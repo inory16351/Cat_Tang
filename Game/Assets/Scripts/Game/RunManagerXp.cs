@@ -118,7 +118,7 @@ namespace CatTang
                         break;
                     }
                     case LvReward.Bullet:
-                        list.Add(ItemOption(Item.Of(RandomBullet())));
+                        if (RandomBullet() is BulletDef lb) list.Add(ItemOption(Item.Of(lb)));     // 전부 풀강이면 이 칸은 빠짐
                         break;
                     case LvReward.Gun:
                         list.Add(ItemOption(Item.Of(RandomGun())));

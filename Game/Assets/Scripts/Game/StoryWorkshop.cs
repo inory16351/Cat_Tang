@@ -136,6 +136,7 @@ namespace CatTang
             // ① 순서대로 멈추기
             var grand = F("GrandClock");
             ui?.Toast("괘종시계 앞으로");
+            StoryObjective.Set("공방 안쪽 괘종시계 앞으로 가기");                 // 대화를 건너뛰어도 할 일을 알게 (2026-11-28 사용자)
             yield return WaitNear(grand ? grand.position : Origin, 6f);
             if (!practice)
             {
@@ -149,6 +150,8 @@ namespace CatTang
             for (int r = 0; r < SeqHours.Length;)
             {
                 bool ok = false;
+                seqTag = $"{r + 1}/{SeqHours.Length}";
+                StoryObjective.Set($"벽시계 {seqTag} — 시계가 빛나는 순서와 숫자를 기억하기");
                 yield return Sequence(SeqHours[r], v => ok = v);
                 if (!p || !p.health.Alive) yield break;
                 if (!ok) { yield return new WaitForSeconds(0.8f); continue; }
@@ -200,6 +203,7 @@ namespace CatTang
             desatTarget = Mathf.Max(desatTarget, DesatFight);                 // 그림자가 떨어져 나오며 반쯤 바랜 공방
             yield return Wave(4, shuffle: false);
             yield return Wave(5, shuffle: true);
+            StoryObjective.Clear();                                         // 할 일 끝 — 끝 연출 · 연습 끝
             if (practice) { yield return Finish(true); yield break; }   // 연습: 끝 연출 · 기록 없음
 
             // 끝: 시계가 하나씩 멈추고 노인이 바늘을 붙잡음
@@ -328,6 +332,8 @@ namespace CatTang
             ui?.Toast("빛난 순서대로, 그 시계 숫자와 같은 시각 탄으로 맞히세요");
             float end = Time.time + SeqTime;
             int done = 0; wrongOrder = false;
+            StoryObjective.Set($"벽시계 {seqTag} — 빛난 순서대로, 그 시계 숫자와 같은 시각 탄으로 맞히기",
+                               () => $"{done}/{seqTargets.Count} · {TimeLeft(end)}");
             while (done < seqTargets.Count && Time.time < end && p.health.Alive && !wrongOrder)
             {
                 needHour = hours[done]; needTarget = seqTargets[done];
@@ -392,6 +398,8 @@ namespace CatTang
             }
             ui?.Toast("톱니 숫자와 같은 시각 탄으로 쏘면 돌아가요");
             float end = Time.time + GearTime;
+            StoryObjective.Set("오르골 톱니 — 톱니 숫자와 같은 시각 탄으로 톱니를 모두 맞히기",
+                               () => $"{gearDone.Count}/{gearHour.Count} · {TimeLeft(end)}");
             while (Time.time < end && gearDone.Count < gearHour.Count && p.health.Alive) yield return null;
             bool ok = gearHour.Count > 0 && gearDone.Count >= gearHour.Count;
             foreach (var l in labels) if (l) Destroy(l);
@@ -467,6 +475,7 @@ namespace CatTang
                 var e = EnemyFactory.RandomMinion(pos, ch);
                 if (e) shadows.Add(e);
             }
+            StoryObjective.Set("시계 그림자를 모두 쓰러뜨리기", ShadowsLeft);
             float nextShuffle = Time.time + 4f;
             while (true)
             {
@@ -475,6 +484,7 @@ namespace CatTang
                 if (shuffle && Time.time >= nextShuffle && tiles.Count == 12)
                 {
                     yield return Shuffled();
+                    StoryObjective.Set("시계 그림자를 모두 쓰러뜨리기", ShadowsLeft);
                     nextShuffle = Time.time + 12f;
                 }
                 yield return null;
@@ -486,6 +496,7 @@ namespace CatTang
         IEnumerator Shuffled()
         {
             ui?.Toast("문자판이 뒤섞여요 — 내 발사 시각 숫자 칸에 서세요");
+            StoryObjective.Set("문자판이 뒤섞여요 — 멈추면 내 발사 시각 숫자 칸 위에 서기", () => p ? $"지금 발사 시각 {p.rev.next}시" : null);
             var home = new Vector3[12];
             for (int k = 0; k < 12; k++) home[k] = tiles[k] ? tiles[k].position : SectorPos(k);
             float t0 = Time.time;
@@ -652,8 +663,13 @@ namespace CatTang
             Destroy(gameObject);
         }
 
+        string seqTag = "";
+        string TimeLeft(float end) => p ? $"{Mathf.Max(0, Mathf.CeilToInt(end - Time.time))}초 · 지금 발사 시각 {p.rev.next}시" : null;
+        string ShadowsLeft() { int n = 0; foreach (var e in shadows) if (e && e.health && e.health.Alive) n++; return $"남은 그림자 {n}"; }
+
         void Cleanup()
         {
+            StoryObjective.Clear();
             if (P) P.OnFired -= OnPlayerFired;
             seqTargets.Clear(); gearHour.Clear(); needTarget = null; needHour = 0;
             foreach (var e in shadows) if (e) Destroy(e.gameObject);

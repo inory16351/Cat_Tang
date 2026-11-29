@@ -84,6 +84,7 @@ namespace CatTang
             p.health.invulnerable = false;
 
             // ① 회중시계 (3시)
+            StoryObjective.Set("골목 안쪽 회중시계 쪽으로 가기");                  // 대화를 건너뛰어도 할 일을 알게 (2026-11-28 사용자)
             yield return WaitNear(M("Watch").position, 4f);
             if (!practice)
             {
@@ -96,6 +97,7 @@ namespace CatTang
                 p.InputLocked = false;
             }
             ui?.Toast("회중시계의 시각 — 바닥 문자판의 그 숫자에 서서, 발사 시각을 맞춰라");
+            StoryObjective.Set("바닥 문자판 3시 칸에 서서, 발사 시각 3시에 쏘기", NowHour);
             yield return Match(M("Dial1").position, Dial1R, 3, null);
             Sfx.Play("e4_tick_1", 0.9f, 0f);
             if (!practice) yield return Say(Child + "::봐! 다시 간다!");
@@ -103,6 +105,7 @@ namespace CatTang
             if (child) StartCoroutine(Walk(child.transform, M("ChildPlaza"), 3.2f));
 
             // ② 광장 큰 문자판
+            StoryObjective.Set("열린 문으로 나가 광장의 큰 문자판으로 가기");
             yield return WaitNear(M("Dial2").position, Dial2R + 1.5f);
             adult = Spawn("ShadowAdult", M("Adult"));
             if (!practice)
@@ -118,6 +121,7 @@ namespace CatTang
             int h2 = PickHour(3);
             yield return SpinHand(h2, 2.2f);
             ui?.Toast("바닥 바늘이 멈춘 숫자에 서서, 발사 시각을 맞춰라");
+            StoryObjective.Set($"바닥 바늘이 멈춘 {h2}시 칸에 서서, 발사 시각 {h2}시에 쏘기 (거리 시계는 미끼)", NowHour);
             yield return Match(M("Dial2").position, Dial2R, h2, null);
             yield return TowerTick(2);
 
@@ -134,6 +138,7 @@ namespace CatTang
             yield return Wave(4);
             yield return Wave(5, trial: true);
             yield return TowerTick(3);
+            StoryObjective.Clear();                                         // 할 일 끝 — 끝 연출 · 연습 끝
             if (practice) { yield return Finish(true); yield break; }   // 연습: 끝 연출 · 기록 없음
 
             // 끝: 종 · 아이가 탑을 올려다봄 → 하얗게
@@ -173,8 +178,12 @@ namespace CatTang
             Destroy(gameObject);
         }
 
+        string NowHour() => p ? $"지금 발사 시각 {p.rev.next}시" : null;
+        string ShadowsLeft() { int n = 0; foreach (var e in shadows) if (e && e.health && e.health.Alive) n++; return $"남은 그림자 {n}"; }
+
         void Cleanup()
         {
+            StoryObjective.Clear();
             foreach (var e in shadows) if (e) Destroy(e.gameObject);
             shadows.Clear();
             if (matchRing) { matchRing.Kill(); matchRing = null; }
@@ -336,6 +345,7 @@ namespace CatTang
                 var e = EnemyFactory.RandomMinion(pos, ch);
                 if (e) shadows.Add(e);
             }
+            StoryObjective.Set("그림자를 모두 쓰러뜨리기", ShadowsLeft);
             if (trial)
             {
                 yield return new WaitForSeconds(2.5f);
@@ -343,7 +353,9 @@ namespace CatTang
                 StartCoroutine(SpinHand(h, 1.4f));
                 yield return new WaitForSeconds(1.5f);
                 BossFx.Toast("시각 패턴 — 바늘이 멈춘 숫자에 서서 발사 시각을 맞춰라");
+                StoryObjective.Set($"시각 패턴 — {h}시 칸에 서서 발사 시각 {h}시에 쏘기", NowHour);
                 yield return Match(c, Dial2R, h, TrialTime);
+                StoryObjective.Set("남은 그림자를 모두 쓰러뜨리기", ShadowsLeft);
             }
             while (true)
             {

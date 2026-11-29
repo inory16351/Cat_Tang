@@ -94,6 +94,7 @@ namespace CatTang
 
             // ① 잔교 끝: 물에 비친 시각
             ui?.Toast("잔교 끝으로");
+            StoryObjective.Set("잔교 끝으로 가기");                               // 대화를 건너뛰어도 할 일을 알게 (2026-11-28 사용자)
             yield return WaitNear(M("JettyEnd").position, 4.5f);
             if (!practice)
             {
@@ -108,6 +109,7 @@ namespace CatTang
             for (int i = 0; i < ClockReal.Length;)
             {
                 bool ok = false;
+                reflTag = $"{i + 1}/{ClockReal.Length}";
                 yield return ReflectedTime(ClockReal[i], r => ok = r);
                 if (!p || !p.health.Alive) yield break;
                 if (!ok) { ui?.Toast("물에 비친 건 거꾸로 — 다시"); yield return new WaitForSeconds(1f); continue; }
@@ -133,6 +135,7 @@ namespace CatTang
                 p.InputLocked = false;
             }
             else ui?.Toast("물수제비 — 돌이 몇 번 튀는지 세어 보세요");
+            StoryObjective.Set("물수제비 — 돌이 몇 번 튀는지 세기");
             for (int i = 0; i < SkipCount.Length;)
             {
                 bool ok = false;
@@ -162,6 +165,7 @@ namespace CatTang
             }
             yield return Wave(4);
             yield return Wave(5, lilies: true);
+            StoryObjective.Clear();                                         // 할 일 끝 — 끝 연출 · 연습 끝
             if (practice) { yield return Finish(true); yield break; }   // 연습: 끝 연출 · 기록 없음
 
             // 끝: 저물녘 잔교 · 두 그림자 → 수면 → 청년만
@@ -233,6 +237,7 @@ namespace CatTang
             ui?.Toast($"물에 비친 시계는 좌우가 뒤집혀 있어요 — 실제 시각에 쏜 탄을 물 위 동그라미에 맞히세요");
             needHour = real; targetHit = false;
             float end = Time.time + ClockTime;
+            StoryObjective.Set($"물에 비친 시계 {reflTag} — 좌우를 뒤집은 실제 시각에 쏜 탄을 물 위 동그라미에 맞히기", () => TimeLeft(end));
             while (Time.time < end && !targetHit && p.health.Alive) yield return null;
             needHour = 0;
             if (numerals) numerals.Sink();
@@ -336,6 +341,7 @@ namespace CatTang
             ui?.Toast("돌이 튄 횟수만큼의 시각에 쏜 탄을 부표에 맞히세요");
             needHour = n; targetHit = false;
             float endT = Time.time + SkipTime;
+            StoryObjective.Set("돌이 튄 횟수만큼의 시각에 쏜 탄을 빛나는 부표에 맞히기", () => TimeLeft(endT));
             while (Time.time < endT && !targetHit && p.health.Alive)
             {
                 if (glow) glow.transform.localScale = Vector3.one * (0.6f + Mathf.Sin(Time.time * 8f) * 0.08f);
@@ -370,10 +376,12 @@ namespace CatTang
                 var e = EnemyFactory.RandomMinion(pos, ch);
                 if (e) shadows.Add(e);
             }
+            StoryObjective.Set("물에서 일어선 그림자를 모두 쓰러뜨리기", ShadowsLeft);
             if (lilies)
             {
                 yield return new WaitForSeconds(2f);
                 yield return Lilies();
+                StoryObjective.Set("남은 그림자를 모두 쓰러뜨리기", ShadowsLeft);
             }
             while (true)
             {
@@ -409,6 +417,8 @@ namespace CatTang
             }
             ui?.Toast("숫자 연잎 — 연잎 숫자와 같은 시각 탄으로 맞히면 피어나요");
             float end = Time.time + LilyTime;
+            StoryObjective.Set("숫자 연잎 — 연잎 숫자와 같은 시각 탄으로 연잎을 모두 맞히기",
+                               () => $"{lilyDone.Count}/{lilyNum.Count} · {TimeLeft(end)}");
             while (Time.time < end && lilyDone.Count < lilyNum.Count && p.health.Alive) yield return null;
             if (lilyDone.Count >= lilyNum.Count && lilyNum.Count > 0)
             {
@@ -497,8 +507,13 @@ namespace CatTang
             Destroy(gameObject);
         }
 
+        string reflTag = "";
+        string TimeLeft(float end) => p ? $"{Mathf.Max(0, Mathf.CeilToInt(end - Time.time))}초 · 지금 발사 시각 {p.rev.next}시" : null;
+        string ShadowsLeft() { int n = 0; foreach (var e in shadows) if (e && e.health && e.health.Alive) n++; return $"남은 그림자 {n}"; }
+
         void Cleanup()
         {
+            StoryObjective.Clear();
             if (P) P.OnFired -= OnPlayerFired;
             if (targetRing) { targetRing.Kill(); targetRing = null; }
             if (numerals) { Destroy(numerals.gameObject); numerals = null; }

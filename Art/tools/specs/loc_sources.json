@@ -47,8 +47,8 @@
  ],
  "없음": [
   "Scripts/Core/KeyBinds.cs:176",
-  "Scripts/UI/InventoryScreen.cs:743",
-  "Scripts/UI/UIKit.cs:331"
+  "Scripts/UI/InventoryScreen.cs:753",
+  "Scripts/UI/UIKit.cs:346"
  ],
  "숫자패드 Enter": [
   "Scripts/Core/KeyBinds.cs:180"
@@ -73,8 +73,8 @@
  ],
  "기억의 방": [
   "Scripts/Core/Meta.cs:125",
-  "Scripts/Game/VillageStory.cs:212",
-  "Scripts/UI/GameUI.cs:1176"
+  "Scripts/Game/VillageStory.cs:222",
+  "Scripts/UI/GameUI.cs:1188"
  ],
  "총포상": [
   "Scripts/Core/Meta.cs:125"
@@ -84,14 +84,19 @@
  ],
  "의상실": [
   "Scripts/Core/Meta.cs:125",
-  "Scripts/Game/VillageStory.cs:213",
-  "Scripts/UI/GameUI.cs:1180"
+  "Scripts/Game/VillageStory.cs:223",
+  "Scripts/UI/GameUI.cs:1192"
  ],
  "태엽 풀린 뻐꾸기": [
   "Scripts/Core/Meta.cs:126",
   "Scripts/Game/Ch3Quest.cs:24",
   "Scripts/Game/Ch4Quest.cs:24",
   "Scripts/Game/Ch5Ending.cs:19",
+  "Scripts/Game/StoryRun.cs:43",
+  "Scripts/Game/StoryRun.cs:44",
+  "Scripts/Game/StoryRun.cs:45",
+  "Scripts/Game/StoryRun.cs:46",
+  "Scripts/Game/StoryRun.cs:47",
   "Scripts/Game/VillageStory.cs:17",
   "Scripts/Game/VillageStory.cs:25",
   "Scripts/Game/VillageStory.cs:26",
@@ -115,8 +120,8 @@
   "Scripts/Game/VillageStory.cs:56",
   "Scripts/Game/VillageStory.cs:57",
   "Scripts/Game/VillageStory.cs:58",
-  "Scripts/Game/VillageStory.cs:203",
-  "Scripts/UI/GameUI.cs:479"
+  "Scripts/Game/VillageStory.cs:213",
+  "Scripts/UI/GameUI.cs:480"
  ],
  "빈 외투 보안관": [
   "Scripts/Core/Meta.cs:126",
@@ -125,7 +130,7 @@
   "Scripts/Game/Ch4Quest.cs:24",
   "Scripts/Game/Ch5Ending.cs:19",
   "Scripts/Game/VillageStory.cs:17",
-  "Scripts/UI/GameUI.cs:479"
+  "Scripts/UI/GameUI.cs:480"
  ],
  "모래시계 대장장이": [
   "Scripts/Core/Meta.cs:126",
@@ -134,16 +139,25 @@
   "Scripts/Game/Ch4Quest.cs:24",
   "Scripts/Game/Ch5Ending.cs:19",
   "Scripts/Game/VillageStory.cs:17",
-  "Scripts/UI/GameUI.cs:479"
+  "Scripts/UI/GameUI.cs:480"
  ],
  "실타래 재봉사": [
   "Scripts/Core/Meta.cs:126",
   "Scripts/Game/Ch3Quest.cs:24",
+  "Scripts/Game/Ch3Quest.cs:43",
   "Scripts/Game/Ch4Quest.cs:24",
+  "Scripts/Game/Ch4Quest.cs:46",
   "Scripts/Game/Ch5Ending.cs:19",
+  "Scripts/Game/Ch5Ending.cs:40",
   "Scripts/Game/ClockQuest.cs:16",
+  "Scripts/Game/ClockQuest.cs:40",
+  "Scripts/Game/ClockQuest.cs:48",
+  "Scripts/Game/ClockQuest.cs:151",
+  "Scripts/Game/ClockQuest.cs:271",
   "Scripts/Game/VillageStory.cs:17",
-  "Scripts/UI/GameUI.cs:479"
+  "Scripts/Game/VillageStory.cs:254",
+  "Scripts/Game/VillageStory.cs:257",
+  "Scripts/UI/GameUI.cs:480"
  ],
  "{0}장 첫 클리어": [
   "Scripts/Core/Meta.cs:195"
@@ -250,6 +264,32 @@
  "건너뛰기  ▶▶": [
   "Scripts/Game/BossIntro.cs:1106"
  ],
+ "공격 {0}→{1}": [
+  "Scripts/Game/BulletLevel.cs:65",
+  "Scripts/UI/GameUI.cs:844"
+ ],
+ "효과 수치 +{0}%": [
+  "Scripts/Game/BulletLevel.cs:65",
+  "Scripts/UI/GameUI.cs:844"
+ ],
+ "개수 +{0}": [
+  "Scripts/Game/BulletLevel.cs:69"
+ ],
+ "+{0} 강화: {1}": [
+  "Scripts/Game/BulletLevel.cs:71"
+ ],
+ "{0} +{1} 강화{2}": [
+  "Scripts/Game/BulletLevel.cs:119"
+ ],
+ "— 최대 강화": [
+  "Scripts/Game/BulletLevel.cs:119"
+ ],
+ "{0} — 보관함에 넣음 (Tab으로 배치)": [
+  "Scripts/Game/BulletLevel.cs:120"
+ ],
+ "보관함이 가득 차 {0}을(를) 골드로 바꿈": [
+  "Scripts/Game/BulletLevel.cs:120"
+ ],
  "산탄 부채꼴": [
   "Scripts/Game/Ch1Bosses.cs:99"
  ],
@@ -271,8 +311,12 @@
  "{0}초": [
   "Scripts/Game/Ch1Bosses.cs:131",
   "Scripts/Game/Ch2Bosses.cs:716",
-  "Scripts/UI/GameUI.cs:451",
-  "Scripts/UI/InventoryScreen.cs:712"
+  "Scripts/Game/StoryLake.cs:511",
+  "Scripts/Game/StoryPlatform.cs:253",
+  "Scripts/Game/StoryWard.cs:541",
+  "Scripts/Game/StoryWorkshop.cs:667",
+  "Scripts/UI/GameUI.cs:452",
+  "Scripts/UI/InventoryScreen.cs:722"
  ],
  "현상금 집행 — {0}시는 {1}의 배수": [
   "Scripts/Game/Ch1Bosses.cs:142"
@@ -382,10 +426,10 @@
  "고양이": [
   "Scripts/Game/Ch2Quest.cs:77",
   "Scripts/Game/Ch2Quest.cs:240",
-  "Scripts/Game/Ch3Quest.cs:208",
-  "Scripts/Game/Ch3Quest.cs:462",
-  "Scripts/Game/Ch3Quest.cs:476",
-  "Scripts/Game/Ch4Quest.cs:530",
+  "Scripts/Game/Ch3Quest.cs:218",
+  "Scripts/Game/Ch3Quest.cs:472",
+  "Scripts/Game/Ch3Quest.cs:486",
+  "Scripts/Game/Ch4Quest.cs:539",
   "Scripts/Game/Ch5Ending.cs:19",
   "Scripts/Game/ClockQuest.cs:31",
   "Scripts/Game/ClockQuest.cs:39",
@@ -394,38 +438,38 @@
   "Scripts/Game/ClockQuest.cs:270",
   "Scripts/Game/StoryInner.cs:22",
   "Scripts/Game/StoryLake.cs:91",
-  "Scripts/Game/StoryLake.cs:146",
-  "Scripts/Game/StoryLake.cs:159",
-  "Scripts/Game/StoryLake.cs:472",
+  "Scripts/Game/StoryLake.cs:149",
+  "Scripts/Game/StoryLake.cs:162",
+  "Scripts/Game/StoryLake.cs:482",
   "Scripts/Game/StoryMap.cs:80",
   "Scripts/Game/StoryMap.cs:81",
   "Scripts/Game/StoryMap.cs:82",
-  "Scripts/Game/StoryMap.cs:129",
-  "Scripts/Game/StoryMap.cs:130",
-  "Scripts/Game/StoryMap.cs:146",
+  "Scripts/Game/StoryMap.cs:133",
+  "Scripts/Game/StoryMap.cs:134",
+  "Scripts/Game/StoryMap.cs:151",
   "Scripts/Game/StoryPlatform.cs:85",
-  "Scripts/Game/StoryPlatform.cs:109",
-  "Scripts/Game/StoryPlatform.cs:149",
-  "Scripts/Game/StoryPlatform.cs:170",
-  "Scripts/Game/StoryRun.cs:41",
-  "Scripts/Game/StoryRun.cs:399",
-  "Scripts/Game/StoryRun.cs:407",
-  "Scripts/Game/StoryRun.cs:418",
-  "Scripts/Game/StoryRun.cs:685",
-  "Scripts/Game/StoryRun.cs:694",
+  "Scripts/Game/StoryPlatform.cs:111",
+  "Scripts/Game/StoryPlatform.cs:153",
+  "Scripts/Game/StoryPlatform.cs:175",
+  "Scripts/Game/StoryRun.cs:55",
+  "Scripts/Game/StoryRun.cs:414",
+  "Scripts/Game/StoryRun.cs:422",
+  "Scripts/Game/StoryRun.cs:478",
+  "Scripts/Game/StoryRun.cs:745",
+  "Scripts/Game/StoryRun.cs:754",
   "Scripts/Game/StoryWard.cs:94",
-  "Scripts/Game/StoryWard.cs:105",
-  "Scripts/Game/StoryWard.cs:108",
-  "Scripts/Game/StoryWard.cs:143",
-  "Scripts/Game/StoryWard.cs:158",
-  "Scripts/Game/StoryWard.cs:167",
-  "Scripts/Game/StoryWard.cs:175",
-  "Scripts/Game/StoryWard.cs:471",
+  "Scripts/Game/StoryWard.cs:106",
+  "Scripts/Game/StoryWard.cs:109",
+  "Scripts/Game/StoryWard.cs:145",
+  "Scripts/Game/StoryWard.cs:160",
+  "Scripts/Game/StoryWard.cs:169",
+  "Scripts/Game/StoryWard.cs:178",
+  "Scripts/Game/StoryWard.cs:480",
   "Scripts/Game/StoryWorkshop.cs:132",
-  "Scripts/Game/StoryWorkshop.cs:159",
-  "Scripts/Game/StoryWorkshop.cs:187",
-  "Scripts/Game/StoryWorkshop.cs:196",
-  "Scripts/Game/StoryWorkshop.cs:584",
+  "Scripts/Game/StoryWorkshop.cs:162",
+  "Scripts/Game/StoryWorkshop.cs:190",
+  "Scripts/Game/StoryWorkshop.cs:199",
+  "Scripts/Game/StoryWorkshop.cs:595",
   "Scripts/Game/VillageStory.cs:23",
   "Scripts/Game/VillageStory.cs:24",
   "Scripts/Game/VillageStory.cs:34",
@@ -438,9 +482,9 @@
   "Scripts/Game/VillageStory.cs:66",
   "Scripts/Game/VillageStory.cs:67",
   "Scripts/Game/VillageStory.cs:70",
-  "Scripts/Game/VillageStory.cs:144",
-  "Scripts/Game/VillageStory.cs:246",
-  "Scripts/UI/GameUI.cs:479"
+  "Scripts/Game/VillageStory.cs:154",
+  "Scripts/Game/VillageStory.cs:256",
+  "Scripts/UI/GameUI.cs:480"
  ],
  "광장 시계가 또 멈췄어.": [
   "Scripts/Game/Ch2Quest.cs:77"
@@ -492,7 +536,7 @@
  ],
  "새 총": [
   "Scripts/Game/Ch2Quest.cs:127",
-  "Scripts/UI/GameUI.cs:980"
+  "Scripts/UI/GameUI.cs:992"
  ],
  "새 총탄": [
   "Scripts/Game/Ch2Quest.cs:127"
@@ -677,64 +721,76 @@
  "넌 싸우고, 난 기다리고. 그게 우리 몫이야.": [
   "Scripts/Game/Ch3Quest.cs:52"
  ],
+ "섬마다 거울 속 물건이 원래 있어야 할 자리를 찾아 쏘기": [
+  "Scripts/Game/Ch3Quest.cs:92"
+ ],
+ "광장의 큰 거울로 가기": [
+  "Scripts/Game/Ch3Quest.cs:93"
+ ],
+ "거울 속 모습을 쏘기": [
+  "Scripts/Game/Ch3Quest.cs:94"
+ ],
+ "깨진 거울 {0}/{1}": [
+  "Scripts/Game/Ch3Quest.cs:97"
+ ],
  "광장의 큰 거울": [
-  "Scripts/Game/Ch3Quest.cs:172"
+  "Scripts/Game/Ch3Quest.cs:182"
  ],
  "거울": [
-  "Scripts/Game/Ch3Quest.cs:173"
+  "Scripts/Game/Ch3Quest.cs:183"
  ],
  "늦었군.": [
-  "Scripts/Game/Ch3Quest.cs:207"
+  "Scripts/Game/Ch3Quest.cs:217"
  ],
  "...내가 말을 하는 건가?": [
-  "Scripts/Game/Ch3Quest.cs:208"
+  "Scripts/Game/Ch3Quest.cs:218"
  ],
  "난 네가 아니야. 정확히는... 반만.": [
-  "Scripts/Game/Ch3Quest.cs:209"
+  "Scripts/Game/Ch3Quest.cs:219"
  ],
  "여긴 뒤집힌 쪽이야.": [
-  "Scripts/Game/Ch3Quest.cs:210"
+  "Scripts/Game/Ch3Quest.cs:220"
  ],
  "거울 속엔 원래 있던 것들이 비쳐.": [
-  "Scripts/Game/Ch3Quest.cs:211"
+  "Scripts/Game/Ch3Quest.cs:221"
  ],
  "비친 자리 말고, 그게 진짜 있어야 할 자리를 쏴.": [
-  "Scripts/Game/Ch3Quest.cs:212",
-  "Scripts/Game/Ch3Quest.cs:247"
+  "Scripts/Game/Ch3Quest.cs:222",
+  "Scripts/Game/Ch3Quest.cs:257"
  ],
  "<color=#FFD54A>거울 속 물건이 원래 있어야 할 자리를 찾아 쏘세요</color>": [
-  "Scripts/Game/Ch3Quest.cs:225"
+  "Scripts/Game/Ch3Quest.cs:235"
  ],
  "이제 광장이야. 마지막은 네 몫이야.": [
-  "Scripts/Game/Ch3Quest.cs:247",
-  "Scripts/Game/Ch3Quest.cs:385"
- ],
- "<color=#FFD54A>거울이 깨졌다 ({0}/{1})</color>": [
-  "Scripts/Game/Ch3Quest.cs:380"
- ],
- "<color=#FFD54A>광장의 큰 거울로</color>": [
+  "Scripts/Game/Ch3Quest.cs:257",
   "Scripts/Game/Ch3Quest.cs:395"
  ],
+ "<color=#FFD54A>거울이 깨졌다 ({0}/{1})</color>": [
+  "Scripts/Game/Ch3Quest.cs:390"
+ ],
+ "<color=#FFD54A>광장의 큰 거울로</color>": [
+  "Scripts/Game/Ch3Quest.cs:405"
+ ],
  "...이건 내가 아니야.": [
-  "Scripts/Game/Ch3Quest.cs:462"
+  "Scripts/Game/Ch3Quest.cs:472"
  ],
  "정말 그래?": [
-  "Scripts/Game/Ch3Quest.cs:476"
+  "Scripts/Game/Ch3Quest.cs:486"
  ],
  "...내가 아니라고.": [
-  "Scripts/Game/Ch3Quest.cs:476"
+  "Scripts/Game/Ch3Quest.cs:486"
  ],
  "<color=#FFD54A>거울 속 모습을 쏘세요</color>": [
-  "Scripts/Game/Ch3Quest.cs:479"
+  "Scripts/Game/Ch3Quest.cs:489"
  ],
  "깨도 비치는 건 그대로야.": [
-  "Scripts/Game/Ch3Quest.cs:524"
+  "Scripts/Game/Ch3Quest.cs:534"
  ],
  "난 여기 있을게. 언제든 들여다봐.": [
-  "Scripts/Game/Ch3Quest.cs:524"
+  "Scripts/Game/Ch3Quest.cs:534"
  ],
  "<color=#FFD54A>마을이 원래대로 돌아왔다</color>": [
-  "Scripts/Game/Ch3Quest.cs:526"
+  "Scripts/Game/Ch3Quest.cs:536"
  ],
  "진자 십자 베기": [
   "Scripts/Game/Ch4Bosses.cs:104"
@@ -787,39 +843,48 @@
  "바느질을 할때는 시작만큼이나 끝맺음도 중요한 법이야.": [
   "Scripts/Game/Ch4Quest.cs:46"
  ],
+ "섬마다 멈춘 시계를 찾아, 톱니 숫자와 같은 시각 탄으로 톱니 쏘기": [
+  "Scripts/Game/Ch4Quest.cs:80"
+ ],
+ "광장 시계 앞으로 가기": [
+  "Scripts/Game/Ch4Quest.cs:81"
+ ],
+ "다시 흐르는 섬 {0}/{1}": [
+  "Scripts/Game/Ch4Quest.cs:84"
+ ],
  "광장 시계": [
-  "Scripts/Game/Ch4Quest.cs:238"
+  "Scripts/Game/Ch4Quest.cs:247"
  ],
  "멈춘 시계": [
-  "Scripts/Game/Ch4Quest.cs:239"
+  "Scripts/Game/Ch4Quest.cs:248"
  ],
  "이번엔 섬마다 시계가 멈췄어.": [
-  "Scripts/Game/Ch4Quest.cs:265"
+  "Scripts/Game/Ch4Quest.cs:274"
  ],
  "시계에 적힌 시각대로 다시 감아 줘.": [
-  "Scripts/Game/Ch4Quest.cs:265",
-  "Scripts/Game/Ch4Quest.cs:292"
+  "Scripts/Game/Ch4Quest.cs:274",
+  "Scripts/Game/Ch4Quest.cs:301"
  ],
  "<color=#FFD54A>섬마다 멈춘 시계를 찾아 톱니 숫자 시각 탄으로 쏘세요</color>": [
-  "Scripts/Game/Ch4Quest.cs:278"
+  "Scripts/Game/Ch4Quest.cs:287"
  ],
  "<color=#FFD54A>시간이 다시 흐른다 ({0}/{1})</color>": [
-  "Scripts/Game/Ch4Quest.cs:474"
+  "Scripts/Game/Ch4Quest.cs:483"
  ],
  "그건 네가 감을 수 있는 시계가 아니야.": [
-  "Scripts/Game/Ch4Quest.cs:528"
+  "Scripts/Game/Ch4Quest.cs:537"
  ],
  "그 바늘은... 누가 붙잡고 있으니까.": [
-  "Scripts/Game/Ch4Quest.cs:529"
+  "Scripts/Game/Ch4Quest.cs:538"
  ],
  "...누가?": [
-  "Scripts/Game/Ch4Quest.cs:530"
+  "Scripts/Game/Ch4Quest.cs:539"
  ],
  "알잖아.": [
-  "Scripts/Game/Ch4Quest.cs:531"
+  "Scripts/Game/Ch4Quest.cs:540"
  ],
  "<color=#FFD54A>마을이 다시 움직인다</color>": [
-  "Scripts/Game/Ch4Quest.cs:549"
+  "Scripts/Game/Ch4Quest.cs:558"
  ],
  "순서대로 연속 명중 — 빛난 순서대로, 그 숫자 시각 탄으로!": [
   "Scripts/Game/Ch4Twins.cs:161"
@@ -832,7 +897,7 @@
  ],
  "안전!": [
   "Scripts/Game/Ch4Twins.cs:266",
-  "Scripts/Game/StoryWorkshop.cs:517"
+  "Scripts/Game/StoryWorkshop.cs:528"
  ],
  "실패 — {0}시 칸 (발사 시각 {1}시)": [
   "Scripts/Game/Ch4Twins.cs:267"
@@ -944,7 +1009,7 @@
  ],
  "봉인 실패": [
   "Scripts/Game/Ch5Bosses.cs:347",
-  "Scripts/Game/StoryWard.cs:444"
+  "Scripts/Game/StoryWard.cs:453"
  ],
  "시간의 주인이 지난 시간을 불러낸다!": [
   "Scripts/Game/Ch5Bosses.cs:597"
@@ -984,8 +1049,10 @@
  ],
  "괘종시계 문지기": [
   "Scripts/Game/Ch5Ending.cs:19",
+  "Scripts/Game/Ch5Ending.cs:44",
+  "Scripts/Game/Ch5Ending.cs:421",
   "Scripts/Game/VillageStory.cs:72",
-  "Scripts/UI/GameUI.cs:479"
+  "Scripts/UI/GameUI.cs:480"
  ],
  "이제야 생각났어. 이 외투, 네 거였지.": [
   "Scripts/Game/Ch5Ending.cs:36"
@@ -1026,51 +1093,61 @@
  "다음 섬으로": [
   "Scripts/Game/Ch5Ending.cs:103"
  ],
+ "{0}에게 작별 인사하기": [
+  "Scripts/Game/Ch5Ending.cs:105"
+ ],
+ "작별 {0}/{1}": [
+  "Scripts/Game/Ch5Ending.cs:105"
+ ],
  "광장으로": [
-  "Scripts/Game/Ch5Ending.cs:118",
-  "Scripts/Game/Ch5Ending.cs:119"
+  "Scripts/Game/Ch5Ending.cs:120",
+  "Scripts/Game/Ch5Ending.cs:121"
+ ],
+ "광장의 거울 속 고양이에게 가기": [
+  "Scripts/Game/Ch5Ending.cs:122"
  ],
  "이제 후회는 없는거지?": [
-  "Scripts/Game/Ch5Ending.cs:126"
- ],
- "...응.": [
-  "Scripts/Game/Ch5Ending.cs:126"
- ],
- "그럼, 이제 내려놔.": [
-  "Scripts/Game/Ch5Ending.cs:126"
- ],
- "E  총 내려놓기": [
   "Scripts/Game/Ch5Ending.cs:129"
  ],
+ "...응.": [
+  "Scripts/Game/Ch5Ending.cs:129"
+ ],
+ "그럼, 이제 내려놔.": [
+  "Scripts/Game/Ch5Ending.cs:129"
+ ],
+ "E  총 내려놓기": [
+  "Scripts/Game/Ch5Ending.cs:132"
+ ],
  "E — 총 내려놓기": [
-  "Scripts/Game/Ch5Ending.cs:130"
+  "Scripts/Game/Ch5Ending.cs:133",
+  "Scripts/Game/Ch5Ending.cs:134"
  ],
  "...이제 내 몫은 끝났어.": [
-  "Scripts/Game/Ch5Ending.cs:140"
+  "Scripts/Game/Ch5Ending.cs:145"
  ],
  "잘 가.": [
-  "Scripts/Game/Ch5Ending.cs:140"
+  "Scripts/Game/Ch5Ending.cs:145"
  ],
  "...기다려 준 건가.": [
-  "Scripts/Game/Ch5Ending.cs:151"
+  "Scripts/Game/Ch5Ending.cs:156"
  ],
  "끝": [
-  "Scripts/Game/Ch5Ending.cs:174"
+  "Scripts/Game/Ch5Ending.cs:179"
  ],
  "기획 · 개발": [
-  "Scripts/Game/Ch5Ending.cs:386"
+  "Scripts/Game/Ch5Ending.cs:391"
  ],
  "도구": [
-  "Scripts/Game/Ch5Ending.cs:387"
+  "Scripts/Game/Ch5Ending.cs:392"
  ],
  "...또 왔군.": [
-  "Scripts/Game/Ch5Ending.cs:414"
+  "Scripts/Game/Ch5Ending.cs:421"
  ],
  "한 번 더 들여다볼 텐가?": [
-  "Scripts/Game/Ch5Ending.cs:414"
+  "Scripts/Game/Ch5Ending.cs:421"
  ],
  "<color=#FFD54A>승천 모드가 열렸다</color> — 시간의 문 (준비 중)": [
-  "Scripts/Game/Ch5Ending.cs:417"
+  "Scripts/Game/Ch5Ending.cs:424"
  ],
  "쌍권총 연사": [
   "Scripts/Game/Ch5MidBoss.cs:41"
@@ -1214,7 +1291,7 @@
  "태엽을 감는 주름진 손": [
   "Scripts/Game/DreamCuts.cs:76",
   "Scripts/Game/DreamCuts.cs:159",
-  "Scripts/Game/StoryRun.cs:63"
+  "Scripts/Game/StoryRun.cs:78"
  ],
  "같은 동작의 작은 손": [
   "Scripts/Game/DreamCuts.cs:76"
@@ -1570,14 +1647,14 @@
  ],
  "체력 +{0}": [
   "Scripts/Game/HeartPickup.cs:176",
-  "Scripts/UI/GameUI.cs:1382"
+  "Scripts/UI/GameUI.cs:1394"
  ],
  "살펴보기": [
   "Scripts/Game/Interactable.cs:11"
  ],
  "연산 {0}": [
-  "Scripts/Game/Inventory.cs:22",
-  "Scripts/UI/InventoryScreen.cs:756"
+  "Scripts/Game/Inventory.cs:23",
+  "Scripts/UI/InventoryScreen.cs:767"
  ],
  "줍기": [
   "Scripts/Game/MementoPickup.cs:14"
@@ -1609,144 +1686,151 @@
  ],
  "최종 보스": [
   "Scripts/Game/RoomDoor.cs:21",
-  "Scripts/Game/RunManager.cs:617"
+  "Scripts/Game/RunManager.cs:642"
  ],
  "중간 보스": [
-  "Scripts/Game/RunManager.cs:91",
+  "Scripts/Game/RunManager.cs:92",
   "Scripts/UI/GameUI.cs:436"
  ],
  "중간 보스 — {0}": [
-  "Scripts/Game/RunManager.cs:108",
-  "Scripts/Game/RunManager.cs:214"
+  "Scripts/Game/RunManager.cs:109",
+  "Scripts/Game/RunManager.cs:215"
  ],
  "{0}장 · 스테이지 {1}/{2} — 방 {3}개": [
-  "Scripts/Game/RunManager.cs:142"
+  "Scripts/Game/RunManager.cs:143"
  ],
  "{0}장": [
-  "Scripts/Game/RunManager.cs:142",
+  "Scripts/Game/RunManager.cs:143",
   "Scripts/UI/GameUI.cs:436",
-  "Scripts/UI/GameUI.cs:1111",
+  "Scripts/UI/GameUI.cs:1123",
   "Scripts/UI/MapView.cs:177"
  ],
  "스테이지 {0}/{1} — 방 {2}개": [
-  "Scripts/Game/RunManager.cs:142"
+  "Scripts/Game/RunManager.cs:143"
  ],
  "{0}을(를) 쓰러뜨렸다 (+30 골드) — 다음 스테이지를 고르면 뒷문이 열림": [
-  "Scripts/Game/RunManager.cs:338"
+  "Scripts/Game/RunManager.cs:343"
  ],
  "다음 방으로": [
-  "Scripts/Game/RunManager.cs:347"
+  "Scripts/Game/RunManager.cs:352"
  ],
  "{0}을(를) 쓰러뜨렸다 (+30 골드)": [
-  "Scripts/Game/RunManager.cs:355"
+  "Scripts/Game/RunManager.cs:360"
  ],
  "최종 보상 — 하나 고르기": [
-  "Scripts/Game/RunManager.cs:367",
-  "Scripts/Game/RunManager.cs:375"
- ],
- "보스의 선물 · 추가 선택": [
-  "Scripts/Game/RunManager.cs:371"
- ],
- "스테이지 보상 — {0}": [
+  "Scripts/Game/RunManager.cs:372",
   "Scripts/Game/RunManager.cs:380"
  ],
+ "보스의 선물 · 추가 선택": [
+  "Scripts/Game/RunManager.cs:376"
+ ],
+ "스테이지 보상 — {0}": [
+  "Scripts/Game/RunManager.cs:385"
+ ],
  "스테이지 보상 — {0} +{1}": [
-  "Scripts/Game/RunManager.cs:396"
+  "Scripts/Game/RunManager.cs:401"
  ],
  "방어구 강화 — {0}단계 (체력 +{1} · 방어력 +{2})": [
-  "Scripts/Game/RunManager.cs:406"
+  "Scripts/Game/RunManager.cs:411"
  ],
  "술집 문이 열렸다 — 들어가면 중간 보스": [
-  "Scripts/Game/RunManager.cs:417"
+  "Scripts/Game/RunManager.cs:422"
+ ],
+ "골드 +{0}": [
+  "Scripts/Game/RunManager.cs:439",
+  "Scripts/Game/RunManagerXp.cs:111"
+ ],
+ "모든 총탄이 최대 강화 — 골드로 받는다": [
+  "Scripts/Game/RunManager.cs:439"
  ],
  "시간의 조각 +{0}": [
-  "Scripts/Game/RunManager.cs:453",
+  "Scripts/Game/RunManager.cs:463",
   "Scripts/Game/RunManagerXp.cs:117",
-  "Scripts/Game/StoryRun.cs:94",
-  "Scripts/Game/StoryRun.cs:109"
+  "Scripts/Game/StoryRun.cs:109",
+  "Scripts/Game/StoryRun.cs:124"
  ],
  "마을에서 영구 강화에 쓴다": [
-  "Scripts/Game/RunManager.cs:453",
+  "Scripts/Game/RunManager.cs:463",
   "Scripts/Game/RunManagerXp.cs:117"
  ],
  "{0} · 공격 {1} · 조건 {2}": [
-  "Scripts/Game/RunManager.cs:471"
+  "Scripts/Game/RunManager.cs:481"
  ],
  "공격 {0}": [
-  "Scripts/Game/RunManager.cs:471",
-  "Scripts/UI/GameUI.cs:836",
-  "Scripts/UI/InventoryScreen.cs:748"
+  "Scripts/Game/RunManager.cs:481",
+  "Scripts/UI/GameUI.cs:845",
+  "Scripts/UI/InventoryScreen.cs:758"
  ],
  "조건 {0}": [
-  "Scripts/Game/RunManager.cs:471",
-  "Scripts/UI/GameUI.cs:836"
+  "Scripts/Game/RunManager.cs:481",
+  "Scripts/UI/GameUI.cs:845"
  ],
  "{0} · 공격 ×{1} · 사거리 {2}m": [
-  "Scripts/Game/RunManager.cs:474"
+  "Scripts/Game/RunManager.cs:484"
  ],
  "공격 ×{0}": [
-  "Scripts/Game/RunManager.cs:474",
-  "Scripts/UI/GameUI.cs:1529",
-  "Scripts/UI/InventoryScreen.cs:753"
+  "Scripts/Game/RunManager.cs:484",
+  "Scripts/UI/GameUI.cs:1541",
+  "Scripts/UI/InventoryScreen.cs:764"
  ],
  "사거리 {0}m": [
-  "Scripts/Game/RunManager.cs:474",
-  "Scripts/UI/InventoryScreen.cs:707",
-  "Scripts/UI/InventoryScreen.cs:753"
+  "Scripts/Game/RunManager.cs:484",
+  "Scripts/UI/InventoryScreen.cs:717",
+  "Scripts/UI/InventoryScreen.cs:764"
  ],
  "탄에 끼워 판정 시각을 바꾼다": [
-  "Scripts/Game/RunManager.cs:475"
+  "Scripts/Game/RunManager.cs:485"
  ],
  "<size=15><color=#8A6A4A>마우스를 올리면 자세히</color></size>": [
-  "Scripts/Game/RunManager.cs:476"
+  "Scripts/Game/RunManager.cs:486"
  ],
- "{0} — 보관함에 넣음 (Tab으로 배치)": [
-  "Scripts/Game/RunManager.cs:500"
+ "강화하기": [
+  "Scripts/Game/RunManager.cs:493"
  ],
- "보관함이 가득 차 {0}을(를) 골드로 바꿈": [
-  "Scripts/Game/RunManager.cs:500"
+ "획득하기": [
+  "Scripts/Game/RunManager.cs:493"
  ],
  "상인": [
-  "Scripts/Game/RunManager.cs:525"
+  "Scripts/Game/RunManager.cs:550"
  ],
  "오르골이 울리며 상인이 나타났다": [
-  "Scripts/Game/RunManager.cs:529"
+  "Scripts/Game/RunManager.cs:554"
  ],
  "거울 너머에 상인이 나타났다": [
-  "Scripts/Game/RunManager.cs:529"
+  "Scripts/Game/RunManager.cs:554"
  ],
  "상인이 나타났다": [
-  "Scripts/Game/RunManager.cs:529"
+  "Scripts/Game/RunManager.cs:554"
  ],
  "최종 보스에게": [
-  "Scripts/Game/RunManager.cs:598"
+  "Scripts/Game/RunManager.cs:623"
  ],
  "{0} 스테이지로": [
-  "Scripts/Game/RunManager.cs:598"
+  "Scripts/Game/RunManager.cs:623"
  ],
  "{0} 문": [
-  "Scripts/Game/RunManager.cs:617"
+  "Scripts/Game/RunManager.cs:642"
  ],
  "보상 문 {0}개": [
-  "Scripts/Game/RunManager.cs:618"
+  "Scripts/Game/RunManager.cs:643"
  ],
  "다음 방": [
-  "Scripts/Game/RunManager.cs:659"
+  "Scripts/Game/RunManager.cs:684"
  ],
  "뒷문이 열렸다 — 뒷문 너머로": [
-  "Scripts/Game/RunManager.cs:682"
+  "Scripts/Game/RunManager.cs:707"
  ],
  "{0} 획득": [
-  "Scripts/Game/RunManager.cs:746"
+  "Scripts/Game/RunManager.cs:780"
  ],
  "{0}{1}장 돌파 — {2}장 · {3}": [
-  "Scripts/Game/RunManager.cs:746"
+  "Scripts/Game/RunManager.cs:780"
  ],
  "{0}{1}장 돌파 — {2}장": [
-  "Scripts/Game/RunManager.cs:746"
+  "Scripts/Game/RunManager.cs:780"
  ],
  "<color=#FFD54A>한 번 더 · 부활</color>": [
-  "Scripts/Game/RunManager.cs:773"
+  "Scripts/Game/RunManager.cs:808"
  ],
  "레벨 업!  Lv {0} — 하나 고르기": [
   "Scripts/Game/RunManagerXp.cs:61"
@@ -1760,9 +1844,6 @@
  ],
  "(최대 체력의 {0}%)": [
   "Scripts/Game/RunManagerXp.cs:99"
- ],
- "골드 +{0}": [
-  "Scripts/Game/RunManagerXp.cs:111"
  ],
  "상인에게서 총탄 · 총 · 하트를 산다": [
   "Scripts/Game/RunManagerXp.cs:111"
@@ -1778,11 +1859,11 @@
  ],
  "아무도 못 데려가.": [
   "Scripts/Game/StoryInner.cs:28",
-  "Scripts/Game/StoryWard.cs:175"
+  "Scripts/Game/StoryWard.cs:178"
  ],
  "거기까지 가게 두지 않아.": [
   "Scripts/Game/StoryInner.cs:28",
-  "Scripts/Game/StoryWard.cs:471"
+  "Scripts/Game/StoryWard.cs:480"
  ],
  "난 아직 쏠 수 있어.": [
   "Scripts/Game/StoryInner.cs:28"
@@ -1801,59 +1882,83 @@
  ],
  "앞으로": [
   "Scripts/Game/StoryInner.cs:128",
-  "Scripts/Game/StoryInner.cs:249"
+  "Scripts/Game/StoryInner.cs:251"
+ ],
+ "하얀 길 끝까지 앞으로 가기": [
+  "Scripts/Game/StoryInner.cs:129"
  ],
  "또 되감았네.": [
-  "Scripts/Game/StoryInner.cs:169"
+  "Scripts/Game/StoryInner.cs:170"
  ],
  "...끝나지 않으면, 지지도 않아.": [
-  "Scripts/Game/StoryInner.cs:169"
+  "Scripts/Game/StoryInner.cs:170"
  ],
  "이기지도 못하고.": [
-  "Scripts/Game/StoryInner.cs:169"
+  "Scripts/Game/StoryInner.cs:170"
  ],
  "쏘면 처음으로 되감겨요 — 쏘지 말고 걸어가세요": [
-  "Scripts/Game/StoryInner.cs:171"
+  "Scripts/Game/StoryInner.cs:172"
  ],
  "되감겼어요 — 쏘지 말고 걸어가세요": [
-  "Scripts/Game/StoryInner.cs:173"
+  "Scripts/Game/StoryInner.cs:174"
+ ],
+ "쏘지 말고 길 끝까지 걸어가기 (쏘면 처음으로 되감김)": [
+  "Scripts/Game/StoryInner.cs:175"
+ ],
+ "앞으로 가기": [
+  "Scripts/Game/StoryInner.cs:252"
  ],
  "쏘지 말고 피하며 버티세요 — 쏠수록 그림자가 커져요": [
-  "Scripts/Game/StoryInner.cs:260"
+  "Scripts/Game/StoryInner.cs:263"
+ ],
+ "쏘지 말고 피하며 버티기 (쏠수록 그림자가 커짐)": [
+  "Scripts/Game/StoryInner.cs:268"
+ ],
+ "남은 시간 {0}초": [
+  "Scripts/Game/StoryInner.cs:268"
  ],
  "버티기 {0}": [
-  "Scripts/Game/StoryInner.cs:321",
-  "Scripts/Game/StoryWard.cs:318"
+  "Scripts/Game/StoryInner.cs:325",
+  "Scripts/Game/StoryWard.cs:324"
  ],
  "떨어진 기억에 다가가세요": [
-  "Scripts/Game/StoryInner.cs:384"
+  "Scripts/Game/StoryInner.cs:388"
+ ],
+ "빛나는 떨어진 기억에 하나씩 다가가기": [
+  "Scripts/Game/StoryInner.cs:390"
+ ],
+ "남은 기억 {0}": [
+  "Scripts/Game/StoryInner.cs:390"
  ],
  "거울로": [
-  "Scripts/Game/StoryInner.cs:419"
+  "Scripts/Game/StoryInner.cs:424"
+ ],
+ "거울 앞으로 가기": [
+  "Scripts/Game/StoryInner.cs:425"
  ],
  "...무서워.": [
-  "Scripts/Game/StoryInner.cs:427"
+  "Scripts/Game/StoryInner.cs:434"
  ],
  "응.": [
-  "Scripts/Game/StoryInner.cs:427"
+  "Scripts/Game/StoryInner.cs:434"
  ],
  "끝나면... 아무것도 안 남을까 봐.": [
-  "Scripts/Game/StoryInner.cs:428"
+  "Scripts/Game/StoryInner.cs:435"
  ],
  "남아. 추억은 사라지지 않아.": [
-  "Scripts/Game/StoryInner.cs:428"
+  "Scripts/Game/StoryInner.cs:435"
  ],
  "...그동안 계속 노력했어. 멈추게 하려고.": [
-  "Scripts/Game/StoryInner.cs:429"
+  "Scripts/Game/StoryInner.cs:436"
  ],
  "알아. 그게 너였으니까.": [
-  "Scripts/Game/StoryInner.cs:429"
+  "Scripts/Game/StoryInner.cs:436"
  ],
  "...인사는 하고 가야겠지.": [
-  "Scripts/Game/StoryInner.cs:430"
+  "Scripts/Game/StoryInner.cs:437"
  ],
  "다들 기다리고 있어.": [
-  "Scripts/Game/StoryInner.cs:430"
+  "Scripts/Game/StoryInner.cs:437"
  ],
  "....눈부시군.": [
   "Scripts/Game/StoryLake.cs:91"
@@ -1864,75 +1969,118 @@
  "잔교 끝으로": [
   "Scripts/Game/StoryLake.cs:96"
  ],
- "시계가 안 보여. 해가 너무 밝아.": [
-  "Scripts/Game/StoryLake.cs:102"
+ "잔교 끝으로 가기": [
+  "Scripts/Game/StoryLake.cs:97"
  ],
- "물을 봐. 거기 비쳐 있잖아.": [
+ "시계가 안 보여. 해가 너무 밝아.": [
   "Scripts/Game/StoryLake.cs:103"
  ],
- "대신 물에 비친 건 거꾸로야.": [
+ "물을 봐. 거기 비쳐 있잖아.": [
   "Scripts/Game/StoryLake.cs:104"
  ],
+ "대신 물에 비친 건 거꾸로야.": [
+  "Scripts/Game/StoryLake.cs:105"
+ ],
  "물에 비친 건 거꾸로 — 다시": [
-  "Scripts/Game/StoryLake.cs:113"
+  "Scripts/Game/StoryLake.cs:115"
  ],
  "...풀렸다.": [
-  "Scripts/Game/StoryLake.cs:117",
-  "Scripts/Game/StoryLake.cs:118"
+  "Scripts/Game/StoryLake.cs:119",
+  "Scripts/Game/StoryLake.cs:120"
  ],
  "이번엔 조금 헷갈릴걸?": [
-  "Scripts/Game/StoryLake.cs:117"
+  "Scripts/Game/StoryLake.cs:119"
  ],
  "내가 몇 번 튀기는지 세어 봐.": [
-  "Scripts/Game/StoryLake.cs:131"
+  "Scripts/Game/StoryLake.cs:133"
  ],
  "물수제비 — 돌이 몇 번 튀는지 세어 보세요": [
-  "Scripts/Game/StoryLake.cs:135"
+  "Scripts/Game/StoryLake.cs:137"
+ ],
+ "물수제비 — 돌이 몇 번 튀는지 세기": [
+  "Scripts/Game/StoryLake.cs:138"
  ],
  "다시 세어 보자": [
-  "Scripts/Game/StoryLake.cs:141"
+  "Scripts/Game/StoryLake.cs:144"
  ],
  "세 번.": [
-  "Scripts/Game/StoryLake.cs:145"
+  "Scripts/Game/StoryLake.cs:148"
  ],
  "다음엔 더 멀리 갈 거야.": [
-  "Scripts/Game/StoryLake.cs:145"
+  "Scripts/Game/StoryLake.cs:148"
  ],
  "봐. 기다리면 다 돌아오잖아.": [
-  "Scripts/Game/StoryLake.cs:146"
+  "Scripts/Game/StoryLake.cs:149"
  ],
  "(기다리면... 돌아온다?)": [
-  "Scripts/Game/StoryLake.cs:146"
+  "Scripts/Game/StoryLake.cs:149"
  ],
  "...물에 비친 게 일어서고 있다.": [
-  "Scripts/Game/StoryLake.cs:159"
+  "Scripts/Game/StoryLake.cs:162"
  ],
  "물에 비친 시계는 좌우가 뒤집혀 있어요 — 실제 시각에 쏜 탄을 물 위 동그라미에 맞히세요": [
-  "Scripts/Game/StoryLake.cs:233"
+  "Scripts/Game/StoryLake.cs:237"
+ ],
+ "물에 비친 시계 {0} — 좌우를 뒤집은 실제 시각에 쏜 탄을 물 위 동그라미에 맞히기": [
+  "Scripts/Game/StoryLake.cs:240"
  ],
  "돌이 튄 횟수만큼의 시각에 쏜 탄을 부표에 맞히세요": [
-  "Scripts/Game/StoryLake.cs:336"
+  "Scripts/Game/StoryLake.cs:341"
+ ],
+ "돌이 튄 횟수만큼의 시각에 쏜 탄을 빛나는 부표에 맞히기": [
+  "Scripts/Game/StoryLake.cs:344"
+ ],
+ "물에서 일어선 그림자를 모두 쓰러뜨리기": [
+  "Scripts/Game/StoryLake.cs:379"
+ ],
+ "남은 그림자를 모두 쓰러뜨리기": [
+  "Scripts/Game/StoryLake.cs:384",
+  "Scripts/Game/StoryMap.cs:358"
  ],
  "숫자 연잎 — 연잎 숫자와 같은 시각 탄으로 맞히면 피어나요": [
-  "Scripts/Game/StoryLake.cs:410"
+  "Scripts/Game/StoryLake.cs:418"
  ],
- "연잎이 다 피었다 — 그림자가 흩어진다": [
-  "Scripts/Game/StoryLake.cs:415"
- ],
- "연잎이 다시 오므라든다": [
+ "숫자 연잎 — 연잎 숫자와 같은 시각 탄으로 연잎을 모두 맞히기": [
   "Scripts/Game/StoryLake.cs:420"
  ],
+ "연잎이 다 피었다 — 그림자가 흩어진다": [
+  "Scripts/Game/StoryLake.cs:425"
+ ],
+ "연잎이 다시 오므라든다": [
+  "Scripts/Game/StoryLake.cs:430"
+ ],
  "해가 지네.": [
-  "Scripts/Game/StoryLake.cs:457"
+  "Scripts/Game/StoryLake.cs:467"
  ],
  "내일도 오자.": [
-  "Scripts/Game/StoryLake.cs:457"
+  "Scripts/Game/StoryLake.cs:467"
  ],
  "...응. 내일도.": [
-  "Scripts/Game/StoryLake.cs:457"
+  "Scripts/Game/StoryLake.cs:467"
  ],
  "...어디 간 거지...?": [
-  "Scripts/Game/StoryLake.cs:472"
+  "Scripts/Game/StoryLake.cs:482"
+ ],
+ "{0}초 · 지금 발사 시각 {1}시": [
+  "Scripts/Game/StoryLake.cs:511",
+  "Scripts/Game/StoryPlatform.cs:253",
+  "Scripts/Game/StoryWard.cs:541",
+  "Scripts/Game/StoryWorkshop.cs:667"
+ ],
+ "지금 발사 시각 {0}시": [
+  "Scripts/Game/StoryLake.cs:511",
+  "Scripts/Game/StoryMap.cs:181",
+  "Scripts/Game/StoryPlatform.cs:253",
+  "Scripts/Game/StoryWard.cs:541",
+  "Scripts/Game/StoryWorkshop.cs:499",
+  "Scripts/Game/StoryWorkshop.cs:667"
+ ],
+ "남은 그림자 {0}": [
+  "Scripts/Game/StoryLake.cs:512",
+  "Scripts/Game/StoryMap.cs:182",
+  "Scripts/Game/StoryPlatform.cs:400",
+  "Scripts/Game/StoryWard.cs:542",
+  "Scripts/Game/StoryWorkshop.cs:668"
  ],
  "......여긴 어디지.": [
   "Scripts/Game/StoryMap.cs:80"
@@ -1943,117 +2091,163 @@
  "노을...... 이렇게 따뜻한 색은 처음 보는군.": [
   "Scripts/Game/StoryMap.cs:82"
  ],
- "시계 놀이 하자!": [
-  "Scripts/Game/StoryMap.cs:92"
+ "골목 안쪽 회중시계 쪽으로 가기": [
+  "Scripts/Game/StoryMap.cs:87"
  ],
- "이 시계, 세 시에 멈췄어.": [
+ "시계 놀이 하자!": [
   "Scripts/Game/StoryMap.cs:93"
  ],
- "바늘이 가리키는 숫자에 서서, 똑같은 시각에 탕! 하는 거야.": [
+ "이 시계, 세 시에 멈췄어.": [
   "Scripts/Game/StoryMap.cs:94"
  ],
+ "바늘이 가리키는 숫자에 서서, 똑같은 시각에 탕! 하는 거야.": [
+  "Scripts/Game/StoryMap.cs:95"
+ ],
  "회중시계의 시각 — 바닥 문자판의 그 숫자에 서서, 발사 시각을 맞춰라": [
-  "Scripts/Game/StoryMap.cs:98"
+  "Scripts/Game/StoryMap.cs:99"
+ ],
+ "바닥 문자판 3시 칸에 서서, 발사 시각 3시에 쏘기": [
+  "Scripts/Game/StoryMap.cs:100"
  ],
  "봐! 다시 간다!": [
-  "Scripts/Game/StoryMap.cs:101"
+  "Scripts/Game/StoryMap.cs:103"
+ ],
+ "열린 문으로 나가 광장의 큰 문자판으로 가기": [
+  "Scripts/Game/StoryMap.cs:108"
  ],
  "얘야, 광장 시계는 혼자선 못 고쳐.": [
-  "Scripts/Game/StoryMap.cs:112"
+  "Scripts/Game/StoryMap.cs:115"
  ],
  "바늘을 잘 봐 두렴.": [
-  "Scripts/Game/StoryMap.cs:113"
+  "Scripts/Game/StoryMap.cs:116"
  ],
  "거리의 시계는 믿지 마라. 저건 늘 제멋대로니까.": [
-  "Scripts/Game/StoryMap.cs:114"
+  "Scripts/Game/StoryMap.cs:117"
  ],
  "바닥 바늘이 멈춘 숫자에 서서, 발사 시각을 맞춰라": [
-  "Scripts/Game/StoryMap.cs:120"
+  "Scripts/Game/StoryMap.cs:123"
+ ],
+ "바닥 바늘이 멈춘 {0}시 칸에 서서, 발사 시각 {1}시에 쏘기 (거리 시계는 미끼)": [
+  "Scripts/Game/StoryMap.cs:124"
  ],
  "저 그림자들은 뭐야?": [
-  "Scripts/Game/StoryMap.cs:128"
+  "Scripts/Game/StoryMap.cs:132"
  ],
  "물러서 있어.": [
-  "Scripts/Game/StoryMap.cs:129"
+  "Scripts/Game/StoryMap.cs:133"
  ],
  "이건 내가 상대하지.": [
-  "Scripts/Game/StoryMap.cs:130"
+  "Scripts/Game/StoryMap.cs:134"
  ],
  "고쳤다!! 움직이기 시작했어!": [
-  "Scripts/Game/StoryMap.cs:145"
+  "Scripts/Game/StoryMap.cs:150"
  ],
  "......!! 멈췄던 시계바늘이......": [
-  "Scripts/Game/StoryMap.cs:146"
+  "Scripts/Game/StoryMap.cs:151"
  ],
  "발사 시각 {0}시 — 쏘면 다음 시각으로 넘어간다": [
-  "Scripts/Game/StoryMap.cs:237"
+  "Scripts/Game/StoryMap.cs:246"
  ],
  "시각을 놓쳤다 — 다시": [
-  "Scripts/Game/StoryMap.cs:243"
+  "Scripts/Game/StoryMap.cs:252"
+ ],
+ "그림자를 모두 쓰러뜨리기": [
+  "Scripts/Game/StoryMap.cs:348"
  ],
  "시각 패턴 — 바늘이 멈춘 숫자에 서서 발사 시각을 맞춰라": [
-  "Scripts/Game/StoryMap.cs:345"
+  "Scripts/Game/StoryMap.cs:355"
+ ],
+ "시각 패턴 — {0}시 칸에 서서 발사 시각 {1}시에 쏘기": [
+  "Scripts/Game/StoryMap.cs:356"
  ],
  "....비?": [
   "Scripts/Game/StoryPlatform.cs:85"
  ],
- "...아직 시간 있어.": [
-  "Scripts/Game/StoryPlatform.cs:95"
+ "승강장의 청년 그림자에게 가기": [
+  "Scripts/Game/StoryPlatform.cs:90"
  ],
- "연기 사이로 지나가면 돼. 틈은 늘 있으니까.": [
+ "...아직 시간 있어.": [
   "Scripts/Game/StoryPlatform.cs:96"
  ],
+ "연기 사이로 지나가면 돼. 틈은 늘 있으니까.": [
+  "Scripts/Game/StoryPlatform.cs:97"
+ ],
  "연기 고리의 빈틈으로 빠져나가세요": [
-  "Scripts/Game/StoryPlatform.cs:100"
+  "Scripts/Game/StoryPlatform.cs:101"
+ ],
+ "연기 고리의 빈틈으로 지나 창가까지 가기": [
+  "Scripts/Game/StoryPlatform.cs:102"
  ],
  "왔구나. 기차가 곧 떠나.": [
-  "Scripts/Game/StoryPlatform.cs:108"
- ],
- "...나한테 하는 말인가?": [
-  "Scripts/Game/StoryPlatform.cs:109"
- ],
- "곧 올게. 약속해.": [
   "Scripts/Game/StoryPlatform.cs:110"
  ],
+ "...나한테 하는 말인가?": [
+  "Scripts/Game/StoryPlatform.cs:111"
+ ],
+ "곧 올게. 약속해.": [
+  "Scripts/Game/StoryPlatform.cs:112"
+ ],
  "안 돼... 아직이야. 조금만 더.": [
-  "Scripts/Game/StoryPlatform.cs:119"
+  "Scripts/Game/StoryPlatform.cs:121"
  ],
  "기관차 앞으로 — 헤드라이트 시계가 가리키는 시각에 쏜 탄을 헤드라이트에 맞히세요": [
-  "Scripts/Game/StoryPlatform.cs:124"
+  "Scripts/Game/StoryPlatform.cs:126"
+ ],
+ "기관차 앞 빛나는 자리로 가기": [
+  "Scripts/Game/StoryPlatform.cs:127"
+ ],
+ "출발 막기 {0}/2": [
+  "Scripts/Game/StoryPlatform.cs:134"
  ],
  "한 번만 더...": [
-  "Scripts/Game/StoryPlatform.cs:138"
+  "Scripts/Game/StoryPlatform.cs:142"
  ],
  "...억지로 붙잡지 마.": [
-  "Scripts/Game/StoryPlatform.cs:139"
+  "Scripts/Game/StoryPlatform.cs:143"
  ],
  "...뭐든 상관없어. 이 기차는 아직 못 보낸다.": [
-  "Scripts/Game/StoryPlatform.cs:149"
+  "Scripts/Game/StoryPlatform.cs:153"
  ],
  "곧 올게.": [
-  "Scripts/Game/StoryPlatform.cs:166"
+  "Scripts/Game/StoryPlatform.cs:171"
  ],
  "......기다릴게. 몇 시가 되든.": [
-  "Scripts/Game/StoryPlatform.cs:169"
+  "Scripts/Game/StoryPlatform.cs:174"
  ],
  "...잠깐...!": [
-  "Scripts/Game/StoryPlatform.cs:170"
+  "Scripts/Game/StoryPlatform.cs:175"
  ],
  "헤드라이트 시계 {0}시 — 발사 시각이 {1}시일 때 쏜 탄을 헤드라이트에 맞히세요": [
-  "Scripts/Game/StoryPlatform.cs:245"
+  "Scripts/Game/StoryPlatform.cs:250"
+ ],
+ "{0} — 발사 시각 {1}시에 쏜 탄을 헤드라이트에 맞히기": [
+  "Scripts/Game/StoryPlatform.cs:252"
  ],
  "{0}시": [
-  "Scripts/Game/StoryPlatform.cs:251",
-  "Scripts/UI/UIKit.cs:329"
+  "Scripts/Game/StoryPlatform.cs:258",
+  "Scripts/Game/StoryWard.cs:430",
+  "Scripts/UI/UIKit.cs:344"
  ],
  "<size=46>{0}초</size>": [
-  "Scripts/Game/StoryPlatform.cs:251"
+  "Scripts/Game/StoryPlatform.cs:258"
  ],
  "출발을 막았다": [
-  "Scripts/Game/StoryPlatform.cs:263"
+  "Scripts/Game/StoryPlatform.cs:270"
  ],
  "기차가 덜컹 — 다시": [
-  "Scripts/Game/StoryPlatform.cs:269"
+  "Scripts/Game/StoryPlatform.cs:276"
+ ],
+ "그림자 승객을 모두 쓰러뜨리기": [
+  "Scripts/Game/StoryPlatform.cs:317"
+ ],
+ "시각 패턴": [
+  "Scripts/Game/StoryPlatform.cs:328"
+ ],
+ "남은 그림자 승객을 모두 쓰러뜨리기": [
+  "Scripts/Game/StoryPlatform.cs:330"
+ ],
+ "출발 막기": [
+  "Scripts/Game/StoryPlatform.cs:399"
  ],
  "보스 패턴 연습": [
   "Scripts/Game/StoryPractice.cs:94",
@@ -2080,382 +2274,445 @@
  "지금 켜진 시너지는 이곳에서 확인할 수 있어요.": [
   "Scripts/Game/StoryRun.cs:18"
  ],
+ "일어났구나... 황야 먼지가 아직 털에 붙어 있네.": [
+  "Scripts/Game/StoryRun.cs:43"
+ ],
+ "술집 문을 넘어갔었구나... 거긴 총소리가 오래 남아.": [
+  "Scripts/Game/StoryRun.cs:43"
+ ],
+ "광장까지 갔었구나... 녹아내린 시계탑은 아직 거기 있어?": [
+  "Scripts/Game/StoryRun.cs:43"
+ ],
+ "역에서 돌아왔구나... 기적 소리가 아직 귀에 남아 있지?": [
+  "Scripts/Game/StoryRun.cs:44"
+ ],
+ "승강장에서 쓰러졌구나... 호루라기 소리가 나면 조심해.": [
+  "Scripts/Game/StoryRun.cs:44"
+ ],
+ "종착역까지 갔었구나... 그 기차는 아직 아무 데도 못 가.": [
+  "Scripts/Game/StoryRun.cs:44"
+ ],
+ "거울 속에서 넘어졌구나... 어느 쪽이 진짜였는지 헷갈리지?": [
+  "Scripts/Game/StoryRun.cs:45"
+ ],
+ "무대 위에서 쓰러졌구나... 박수 소리는 안 났지?": [
+  "Scripts/Game/StoryRun.cs:45"
+ ],
+ "호수까지 갔었구나... 물이 너무 잔잔해서 무서웠을 거야.": [
+  "Scripts/Game/StoryRun.cs:45"
+ ],
+ "톱니 사이에서 돌아왔구나... 째깍 소리가 아직 들려?": [
+  "Scripts/Game/StoryRun.cs:46"
+ ],
+ "단두대 아래까지 갔었구나... 진자는 늘 같은 자리로 돌아와.": [
+  "Scripts/Game/StoryRun.cs:46"
+ ],
+ "두 바늘을 만났구나... 그 둘은 늘 함께 돌아.": [
+  "Scripts/Game/StoryRun.cs:46"
+ ],
+ "거기까지 갔었구나... 끝에 가까울수록 다 부서져 있지?": [
+  "Scripts/Game/StoryRun.cs:47"
+ ],
+ "낯선 그림자를 만났구나... 너랑 많이 닮았지?": [
+  "Scripts/Game/StoryRun.cs:47"
+ ],
+ "시간의 주인을 봤구나... 아직은 아니야. 아직은.": [
+  "Scripts/Game/StoryRun.cs:47"
+ ],
  "......또, 이 소리......": [
-  "Scripts/Game/StoryRun.cs:38"
+  "Scripts/Game/StoryRun.cs:52"
  ],
  "......멈춰야... 해......": [
-  "Scripts/Game/StoryRun.cs:38"
+  "Scripts/Game/StoryRun.cs:52"
  ],
  "젠장... 또 이상한 꿈을 꿨군...": [
-  "Scripts/Game/StoryRun.cs:41"
+  "Scripts/Game/StoryRun.cs:55"
  ],
  "윽...머리가...! 어떤 일이 일어난거지...": [
-  "Scripts/Game/StoryRun.cs:41"
+  "Scripts/Game/StoryRun.cs:55"
  ],
  "...뭔가 이상해.": [
-  "Scripts/Game/StoryRun.cs:41"
+  "Scripts/Game/StoryRun.cs:55"
  ],
  "젠장... 이번엔 너무 조용하군.": [
-  "Scripts/Game/StoryRun.cs:41"
+  "Scripts/Game/StoryRun.cs:55"
  ],
  "...시계 소리가... 안 들려.": [
-  "Scripts/Game/StoryRun.cs:41"
+  "Scripts/Game/StoryRun.cs:55"
  ],
  "멈춘 손": [
-  "Scripts/Game/StoryRun.cs:63"
+  "Scripts/Game/StoryRun.cs:78"
  ],
  "같은 동작을 하는 작은 아이 손": [
-  "Scripts/Game/StoryRun.cs:63"
+  "Scripts/Game/StoryRun.cs:78"
  ],
  "째깍 소리와 심장 소리가 엇갈림": [
-  "Scripts/Game/StoryRun.cs:63"
+  "Scripts/Game/StoryRun.cs:78"
  ],
  "불 꺼진 시계탑": [
-  "Scripts/Game/StoryRun.cs:64"
+  "Scripts/Game/StoryRun.cs:79"
  ],
  "노을 진 시골 시계탑을 올려다보는 아이": [
-  "Scripts/Game/StoryRun.cs:64"
+  "Scripts/Game/StoryRun.cs:79"
  ],
  "천장 조명이 빠르게 지나가는 병원 복도": [
-  "Scripts/Game/StoryRun.cs:64"
+  "Scripts/Game/StoryRun.cs:79"
  ],
  "불 꺼진 시계탑의 문자판": [
-  "Scripts/Game/StoryRun.cs:64"
+  "Scripts/Game/StoryRun.cs:79"
  ],
  "빗속의 플랫폼": [
-  "Scripts/Game/StoryRun.cs:65"
+  "Scripts/Game/StoryRun.cs:80"
  ],
  "떠나는 기차 창에 비친 손": [
-  "Scripts/Game/StoryRun.cs:65",
-  "Scripts/Game/StoryRun.cs:302"
+  "Scripts/Game/StoryRun.cs:80",
+  "Scripts/Game/StoryRun.cs:317"
  ],
  "빗물이 흐르는 병실 창": [
-  "Scripts/Game/StoryRun.cs:65"
+  "Scripts/Game/StoryRun.cs:80"
  ],
  "'곧 올게'라는 먹먹한 목소리": [
-  "Scripts/Game/StoryRun.cs:65"
+  "Scripts/Game/StoryRun.cs:80"
  ],
  "호숫가의 목소리": [
-  "Scripts/Game/StoryRun.cs:66"
+  "Scripts/Game/StoryRun.cs:81"
  ],
  "빛에 가려진 여인의 사진": [
-  "Scripts/Game/StoryRun.cs:66"
+  "Scripts/Game/StoryRun.cs:81"
  ],
  "엎질러진 물이 거꾸로 컵으로 되돌아감": [
-  "Scripts/Game/StoryRun.cs:66"
+  "Scripts/Game/StoryRun.cs:81"
  ],
  "똑, 똑 떨어지는 링거 방울": [
-  "Scripts/Game/StoryRun.cs:66"
+  "Scripts/Game/StoryRun.cs:81"
  ],
  "11:59의 기원": [
-  "Scripts/Game/StoryRun.cs:67"
+  "Scripts/Game/StoryRun.cs:82"
  ],
  "빨간 실이 풀리는 맞잡은 두 손": [
-  "Scripts/Game/StoryRun.cs:67"
+  "Scripts/Game/StoryRun.cs:82"
  ],
  "진자를 붙잡아 멈추는 늙은 손": [
-  "Scripts/Game/StoryRun.cs:67"
+  "Scripts/Game/StoryRun.cs:82"
  ],
  "11:59에서 붙잡힌 빨간 분침": [
-  "Scripts/Game/StoryRun.cs:67"
+  "Scripts/Game/StoryRun.cs:82"
  ],
  "마지막 장": [
-  "Scripts/Game/StoryRun.cs:68"
+  "Scripts/Game/StoryRun.cs:83"
  ],
  "마지막 장까지 넘어간 그림책": [
-  "Scripts/Game/StoryRun.cs:68"
+  "Scripts/Game/StoryRun.cs:83"
  ],
  "총을 내려놓는 고양이": [
-  "Scripts/Game/StoryRun.cs:68"
+  "Scripts/Game/StoryRun.cs:83"
  ],
  "빨간 숄의 그녀가 내민 손": [
-  "Scripts/Game/StoryRun.cs:68"
+  "Scripts/Game/StoryRun.cs:83"
  ],
  "WASD  이동     좌클릭  사격     Space  대시": [
-  "Scripts/Game/StoryRun.cs:129"
+  "Scripts/Game/StoryRun.cs:144"
  ],
  "건드려 기울어 떨어지는 컵 (가까이)": [
-  "Scripts/Game/StoryRun.cs:181"
+  "Scripts/Game/StoryRun.cs:196"
  ],
  "바닥으로 떨어지는 컵 (바닥 높이)": [
-  "Scripts/Game/StoryRun.cs:188"
- ],
- "흩어진 조각 (거꾸로)": [
-  "Scripts/Game/StoryRun.cs:202"
- ],
- "터짐 (거꾸로)": [
   "Scripts/Game/StoryRun.cs:203"
  ],
+ "흩어진 조각 (거꾸로)": [
+  "Scripts/Game/StoryRun.cs:217"
+ ],
+ "터짐 (거꾸로)": [
+  "Scripts/Game/StoryRun.cs:218"
+ ],
  "닿는 순간 (거꾸로)": [
-  "Scripts/Game/StoryRun.cs:204"
+  "Scripts/Game/StoryRun.cs:219"
  ],
  "바닥에 닿는 순간 · 금": [
-  "Scripts/Game/StoryRun.cs:208"
+  "Scripts/Game/StoryRun.cs:223"
  ],
  "터지며 물이 튐": [
-  "Scripts/Game/StoryRun.cs:209"
+  "Scripts/Game/StoryRun.cs:224"
  ],
  "흩어진 조각": [
-  "Scripts/Game/StoryRun.cs:210"
+  "Scripts/Game/StoryRun.cs:225"
  ],
  "노인의 눈 (초근접)": [
-  "Scripts/Game/StoryRun.cs:230"
+  "Scripts/Game/StoryRun.cs:245"
  ],
  "태엽을 감는 주름진 손 + 겹친 아이 손": [
-  "Scripts/Game/StoryRun.cs:239"
+  "Scripts/Game/StoryRun.cs:254"
  ],
  "회중시계 초근접": [
-  "Scripts/Game/StoryRun.cs:243"
+  "Scripts/Game/StoryRun.cs:258"
  ],
  "11:59 (끼어듦)": [
-  "Scripts/Game/StoryRun.cs:247"
- ],
- "들것에서 올려다본 천장": [
-  "Scripts/Game/StoryRun.cs:249"
- ],
- "실려 가는 시점: 병원 복도": [
-  "Scripts/Game/StoryRun.cs:253"
- ],
- "천장 (뒤집힌 각도)": [
-  "Scripts/Game/StoryRun.cs:256"
- ],
- "노을 진 시계탑을 올려다보는 아이": [
-  "Scripts/Game/StoryRun.cs:259"
- ],
- "올려다본 시계탑 시계 (달리 줌)": [
   "Scripts/Game/StoryRun.cs:262"
  ],
+ "들것에서 올려다본 천장": [
+  "Scripts/Game/StoryRun.cs:264"
+ ],
+ "실려 가는 시점: 병원 복도": [
+  "Scripts/Game/StoryRun.cs:268"
+ ],
+ "천장 (뒤집힌 각도)": [
+  "Scripts/Game/StoryRun.cs:271"
+ ],
+ "노을 진 시계탑을 올려다보는 아이": [
+  "Scripts/Game/StoryRun.cs:274"
+ ],
+ "올려다본 시계탑 시계 (달리 줌)": [
+  "Scripts/Game/StoryRun.cs:277"
+ ],
  "시계탑으로 달려가는 아이": [
-  "Scripts/Game/StoryRun.cs:265"
- ],
- "시계탑 크래시 줌 · 금이 감": [
-  "Scripts/Game/StoryRun.cs:267"
- ],
- "금이 퍼지는 시계탑": [
-  "Scripts/Game/StoryRun.cs:272"
- ],
- "유리처럼 박살 나는 시계탑": [
-  "Scripts/Game/StoryRun.cs:273"
- ],
- "엇갈린 기억 조각": [
-  "Scripts/Game/StoryRun.cs:275"
- ],
- "소리 없는 의사의 입 (달리 줌)": [
   "Scripts/Game/StoryRun.cs:280"
  ],
+ "시계탑 크래시 줌 · 금이 감": [
+  "Scripts/Game/StoryRun.cs:282"
+ ],
+ "금이 퍼지는 시계탑": [
+  "Scripts/Game/StoryRun.cs:287"
+ ],
+ "유리처럼 박살 나는 시계탑": [
+  "Scripts/Game/StoryRun.cs:288"
+ ],
+ "엇갈린 기억 조각": [
+  "Scripts/Game/StoryRun.cs:290"
+ ],
+ "소리 없는 의사의 입 (달리 줌)": [
+  "Scripts/Game/StoryRun.cs:295"
+ ],
  "떨리는 손이 협탁 위 물컵으로": [
-  "Scripts/Game/StoryRun.cs:286"
+  "Scripts/Game/StoryRun.cs:301"
  ],
  "제자리로 돌아온 컵": [
-  "Scripts/Game/StoryRun.cs:299"
- ],
- "노인의 손을 꼭 쥐는 손": [
-  "Scripts/Game/StoryRun.cs:305"
- ],
- "째깍: 태엽 감는 손": [
-  "Scripts/Game/StoryRun.cs:309"
- ],
- "째깍: 천장": [
-  "Scripts/Game/StoryRun.cs:310"
- ],
- "째깍: 시계탑": [
-  "Scripts/Game/StoryRun.cs:311"
- ],
- "째깍: 심전도": [
-  "Scripts/Game/StoryRun.cs:312"
- ],
- "째깍: 눈": [
-  "Scripts/Game/StoryRun.cs:313"
- ],
- "째깍: 물컵": [
   "Scripts/Game/StoryRun.cs:314"
  ],
+ "노인의 손을 꼭 쥐는 손": [
+  "Scripts/Game/StoryRun.cs:320"
+ ],
+ "째깍: 태엽 감는 손": [
+  "Scripts/Game/StoryRun.cs:324"
+ ],
+ "째깍: 천장": [
+  "Scripts/Game/StoryRun.cs:325"
+ ],
+ "째깍: 시계탑": [
+  "Scripts/Game/StoryRun.cs:326"
+ ],
+ "째깍: 심전도": [
+  "Scripts/Game/StoryRun.cs:327"
+ ],
+ "째깍: 눈": [
+  "Scripts/Game/StoryRun.cs:328"
+ ],
+ "째깍: 물컵": [
+  "Scripts/Game/StoryRun.cs:329"
+ ],
  "째깍: 아이": [
-  "Scripts/Game/StoryRun.cs:315"
+  "Scripts/Game/StoryRun.cs:330"
  ],
  "째깍: 의사": [
-  "Scripts/Game/StoryRun.cs:316"
+  "Scripts/Game/StoryRun.cs:331"
  ],
  "모여드는 조각": [
-  "Scripts/Game/StoryRun.cs:318"
+  "Scripts/Game/StoryRun.cs:333"
  ],
  "11:59의 벽시계": [
-  "Scripts/Game/StoryRun.cs:322"
+  "Scripts/Game/StoryRun.cs:337"
  ],
  "윽...... 꿈인가.......": [
-  "Scripts/Game/StoryRun.cs:399"
+  "Scripts/Game/StoryRun.cs:414"
  ],
  "머리가 아프군.......": [
-  "Scripts/Game/StoryRun.cs:399"
+  "Scripts/Game/StoryRun.cs:414"
  ],
  "......지금은 잠자리 같은 걸 신경 쓸 때가 아니다.": [
-  "Scripts/Game/StoryRun.cs:407"
+  "Scripts/Game/StoryRun.cs:422"
  ],
  "우선 급한 불부터 해결하자고.": [
-  "Scripts/Game/StoryRun.cs:407"
+  "Scripts/Game/StoryRun.cs:422"
  ],
  "<color=#FFD54A>Tab</color> 키를 눌러 인벤토리를 여세요.": [
-  "Scripts/Game/StoryRun.cs:511"
+  "Scripts/Game/StoryRun.cs:571"
  ],
  "백스텝 샷": [
-  "Scripts/Game/StoryRun.cs:513",
+  "Scripts/Game/StoryRun.cs:573",
   "Data/Tables/Skill.csv:2 (Name)"
  ],
  "우클릭하면 뒤로 물러나며 두 발을 쏴요.": [
-  "Scripts/Game/StoryRun.cs:514"
+  "Scripts/Game/StoryRun.cs:574"
  ],
  "물러나는 순간에는 공격을 받지 않아요.": [
-  "Scripts/Game/StoryRun.cs:514"
+  "Scripts/Game/StoryRun.cs:574"
  ],
  "한 번 쓰면 6초 뒤에 다시 쓸 수 있어요.": [
-  "Scripts/Game/StoryRun.cs:514"
+  "Scripts/Game/StoryRun.cs:574"
  ],
  "<color=#FFD54A>우클릭</color>으로 백스텝 샷을 써 보세요.": [
-  "Scripts/Game/StoryRun.cs:515"
+  "Scripts/Game/StoryRun.cs:575"
  ],
  "총알 시계": [
-  "Scripts/Game/StoryRun.cs:526"
+  "Scripts/Game/StoryRun.cs:586"
  ],
  "각 실린더의 칸은 시계를 의미합니다.": [
-  "Scripts/Game/StoryRun.cs:526"
+  "Scripts/Game/StoryRun.cs:586"
  ],
  "총을 쏠 때마다 시간은 흘러가고,": [
-  "Scripts/Game/StoryRun.cs:526"
+  "Scripts/Game/StoryRun.cs:586"
  ],
  "흘러가는 시간에 따라 특별한 효과를": [
-  "Scripts/Game/StoryRun.cs:526"
+  "Scripts/Game/StoryRun.cs:586"
  ],
  "받을 수 있을지도 몰라요!": [
-  "Scripts/Game/StoryRun.cs:526"
+  "Scripts/Game/StoryRun.cs:586"
  ],
  "탄환 시계 · 1/4": [
-  "Scripts/Game/StoryRun.cs:579"
+  "Scripts/Game/StoryRun.cs:639"
  ],
  "탄환 시계의 12칸은 각각 하나의 시각이에요.": [
-  "Scripts/Game/StoryRun.cs:579"
+  "Scripts/Game/StoryRun.cs:639"
  ],
  "탄은 1시 칸부터 12시 칸까지 차례로 발사돼요.": [
-  "Scripts/Game/StoryRun.cs:579"
+  "Scripts/Game/StoryRun.cs:639"
  ],
  "판정 시각 · 2/4": [
-  "Scripts/Game/StoryRun.cs:580"
+  "Scripts/Game/StoryRun.cs:640"
  ],
  "탄이 놓인 칸의 시각이 그 탄의 '판정 시각'이에요.": [
-  "Scripts/Game/StoryRun.cs:580"
+  "Scripts/Game/StoryRun.cs:640"
  ],
  "판정 시각이 탄의 시각 조건에 맞으면 탄이 활성화돼요.": [
-  "Scripts/Game/StoryRun.cs:580"
+  "Scripts/Game/StoryRun.cs:640"
  ],
  "지금 '{0}'은 {1}시 칸에 있어요 → 판정 시각 {2}시 · 조건 '{3}' → {4}": [
-  "Scripts/Game/StoryRun.cs:581"
+  "Scripts/Game/StoryRun.cs:641"
  ],
  "지금 '{0}'은 보관함에 있어요 → 탄환 시계 칸에 넣어야 판정 시각이 생겨요. (조건 '{1}')": [
-  "Scripts/Game/StoryRun.cs:582"
+  "Scripts/Game/StoryRun.cs:642"
  ],
  "직접 해 보기 · 3/4": [
-  "Scripts/Game/StoryRun.cs:583"
+  "Scripts/Game/StoryRun.cs:643"
  ],
  "'{0}'을 조건에 맞는 칸으로 끌어 옮겨 보세요.": [
-  "Scripts/Game/StoryRun.cs:583"
+  "Scripts/Game/StoryRun.cs:643"
  ],
  "활성화됐어요! 금빛 칸의 탄은 특성과 고유 효과가 켜져요.": [
-  "Scripts/Game/StoryRun.cs:583"
+  "Scripts/Game/StoryRun.cs:643"
  ],
  "확인하는 곳 · 4/4": [
-  "Scripts/Game/StoryRun.cs:584"
+  "Scripts/Game/StoryRun.cs:644"
  ],
  "탄에 마우스를 올리면 시각 조건과 지금 판정 시각을 볼 수 있어요.": [
-  "Scripts/Game/StoryRun.cs:584"
+  "Scripts/Game/StoryRun.cs:644"
  ],
  "아직 안 맞아요": [
-  "Scripts/Game/StoryRun.cs:600"
+  "Scripts/Game/StoryRun.cs:660"
  ],
  "'{0}'이 활성화되면 양옆 칸 탄의 판정 시각이 +{1} 돼요. 연산을 다 계산한 다음에 더해져요.": [
-  "Scripts/Game/StoryRun.cs:650"
+  "Scripts/Game/StoryRun.cs:710"
  ],
  "흠, 지금이다.......": [
-  "Scripts/Game/StoryRun.cs:685"
+  "Scripts/Game/StoryRun.cs:745"
  ],
  "본때를 보여주지!": [
-  "Scripts/Game/StoryRun.cs:685"
+  "Scripts/Game/StoryRun.cs:745"
  ],
  "<color=#FFD54A>Q</color> 키를 누르세요.": [
-  "Scripts/Game/StoryRun.cs:688"
+  "Scripts/Game/StoryRun.cs:748"
  ],
  "하핫, 아직 실력이 녹슬지 않았군!": [
-  "Scripts/Game/StoryRun.cs:694"
+  "Scripts/Game/StoryRun.cs:754"
  ],
  "시너지": [
-  "Scripts/Game/StoryRun.cs:716"
+  "Scripts/Game/StoryRun.cs:776"
  ],
  "<color=#FFD54A>연산</color> 문: 탄의 판정 시각을 바꾸는 연산을 얻을 수 있어요.": [
-  "Scripts/Game/StoryRun.cs:762"
+  "Scripts/Game/StoryRun.cs:822"
  ],
  "연산 · 1/6": [
-  "Scripts/Game/StoryRun.cs:763"
+  "Scripts/Game/StoryRun.cs:823"
  ],
  "연산은 탄에 끼워 판정 시각을 바꾸는 계산이에요.": [
-  "Scripts/Game/StoryRun.cs:764"
+  "Scripts/Game/StoryRun.cs:824"
  ],
  "탄을 다른 칸으로 옮기지 않아도 조건을 맞출 수 있어요.": [
-  "Scripts/Game/StoryRun.cs:764"
+  "Scripts/Game/StoryRun.cs:824"
  ],
  "끼우는 곳 · 2/6": [
-  "Scripts/Game/StoryRun.cs:765"
+  "Scripts/Game/StoryRun.cs:825"
  ],
- "탄을 클릭하면 '탄 강화' 창이 열려요.": [
-  "Scripts/Game/StoryRun.cs:766"
+ "탄을 클릭하면 '연산 강화' 창이 열려요.": [
+  "Scripts/Game/StoryRun.cs:826"
  ],
  "보관함의 연산을 이 칸으로 끌어 끼우면 돼요.": [
-  "Scripts/Game/StoryRun.cs:766"
+  "Scripts/Game/StoryRun.cs:826"
  ],
  "<size=22>기본 '탄환'에는 연산 칸이 없어요.</size>": [
-  "Scripts/Game/StoryRun.cs:767"
+  "Scripts/Game/StoryRun.cs:827"
  ],
  "계산 순서 · 3/6": [
-  "Scripts/Game/StoryRun.cs:768"
+  "Scripts/Game/StoryRun.cs:828"
  ],
  "판정 시각은 칸의 시각에서 시작해서, 위 칸의 연산부터 차례로 계산해요.": [
-  "Scripts/Game/StoryRun.cs:769"
+  "Scripts/Game/StoryRun.cs:829"
  ],
  "예) 3시 칸 → ×2 → 6 → +1 → 7시": [
-  "Scripts/Game/StoryRun.cs:769"
+  "Scripts/Game/StoryRun.cs:829"
  ],
  "순서를 바꾸면 3 → +1 → 4 → ×2 → 8시가 돼요.": [
-  "Scripts/Game/StoryRun.cs:769"
+  "Scripts/Game/StoryRun.cs:829"
  ],
  "계산 규칙 · 4/6": [
-  "Scripts/Game/StoryRun.cs:770"
+  "Scripts/Game/StoryRun.cs:830"
  ],
  "나누어떨어지지 않으면 반올림해요. 예) 5시 칸 ÷2 → 2.5 → 3시": [
-  "Scripts/Game/StoryRun.cs:771"
+  "Scripts/Game/StoryRun.cs:831"
  ],
  "12를 넘거나 0 이하가 되어도 그대로 둬요. 예) 9시 칸 ×2 → 18시 · 1시 칸 −2 → −1시": [
-  "Scripts/Game/StoryRun.cs:771"
+  "Scripts/Game/StoryRun.cs:831"
  ],
  "그래서 '음수 시각' 같은 조건도 맞출 수 있어요.": [
-  "Scripts/Game/StoryRun.cs:771"
+  "Scripts/Game/StoryRun.cs:831"
  ],
  "미리 보기 · 5/6": [
-  "Scripts/Game/StoryRun.cs:772"
+  "Scripts/Game/StoryRun.cs:832"
  ],
  "이 줄은 지금 끼운 연산으로 이 탄이 활성화되는 칸을 보여 줘요.": [
-  "Scripts/Game/StoryRun.cs:773"
+  "Scripts/Game/StoryRun.cs:833"
  ],
  "금빛 칸에 놓으면 활성화돼요.": [
-  "Scripts/Game/StoryRun.cs:773"
+  "Scripts/Game/StoryRun.cs:833"
  ],
  "연산은 판정 시각만 바꿔요. 쏘는 순서는 그대로 1시부터 12시예요.": [
-  "Scripts/Game/StoryRun.cs:773"
+  "Scripts/Game/StoryRun.cs:833"
  ],
  "직접 해 보기 · 6/6": [
-  "Scripts/Game/StoryRun.cs:774"
+  "Scripts/Game/StoryRun.cs:834"
  ],
  "연산을 끼워 이 탄을 활성화해 보세요.": [
-  "Scripts/Game/StoryRun.cs:775"
+  "Scripts/Game/StoryRun.cs:835"
  ],
  "활성화됐어요!": [
-  "Scripts/Game/StoryRun.cs:776"
+  "Scripts/Game/StoryRun.cs:836"
+ ],
+ "극한 회피": [
+  "Scripts/Game/StoryRun.cs:959"
+ ],
+ "공격 직전에 주황 십자가 번쩍여요.": [
+  "Scripts/Game/StoryRun.cs:960"
+ ],
+ "그 순간 대시로 피하면 극한 회피가 발동해요.": [
+  "Scripts/Game/StoryRun.cs:960"
+ ],
+ "잠깐 시간이 느려지고, 그동안 쏘는 탄은 치명타가 잘 터져요.": [
+  "Scripts/Game/StoryRun.cs:960"
+ ],
+ "주황 십자가 번쩍이는 지금 {0}!": [
+  "Scripts/Game/StoryRun.cs:961"
+ ],
+ "극한 회피!": [
+  "Scripts/Game/StoryRun.cs:962"
  ],
  "...여긴...": [
   "Scripts/Game/StoryWard.cs:94"
@@ -2466,53 +2723,78 @@
  "침대 쪽으로": [
   "Scripts/Game/StoryWard.cs:101"
  ],
+ "병실 침대 쪽으로 가기": [
+  "Scripts/Game/StoryWard.cs:102"
+ ],
  "...누구지.": [
-  "Scripts/Game/StoryWard.cs:105"
+  "Scripts/Game/StoryWard.cs:106"
  ],
  "...저건 처음부터 날 보고 있었어.": [
-  "Scripts/Game/StoryWard.cs:108"
+  "Scripts/Game/StoryWard.cs:109"
  ],
  "...몇 시... 지...": [
-  "Scripts/Game/StoryWard.cs:120"
+  "Scripts/Game/StoryWard.cs:121"
  ],
  "...아직... 아니야.": [
-  "Scripts/Game/StoryWard.cs:131"
+  "Scripts/Game/StoryWard.cs:133"
  ],
  "...조금만... 더.": [
-  "Scripts/Game/StoryWard.cs:131"
+  "Scripts/Game/StoryWard.cs:133"
  ],
  "...시간이... 새고 있어.": [
-  "Scripts/Game/StoryWard.cs:143"
+  "Scripts/Game/StoryWard.cs:145"
  ],
  "(새는 걸 막으면 돼.)": [
-  "Scripts/Game/StoryWard.cs:143"
+  "Scripts/Game/StoryWard.cs:145"
  ],
  "...버텼다.": [
-  "Scripts/Game/StoryWard.cs:158"
+  "Scripts/Game/StoryWard.cs:160"
  ],
  "...그림자들이 침대로 몰려든다.": [
-  "Scripts/Game/StoryWard.cs:167"
+  "Scripts/Game/StoryWard.cs:169"
  ],
  "벽시계가 가리킨 시각의 탄으로 시계 앞 표적을 맞히세요": [
-  "Scripts/Game/StoryWard.cs:251"
+  "Scripts/Game/StoryWard.cs:254"
+ ],
+ "벽시계 {0} — 벽시계가 가리킨 {1}시에 쏜 탄으로 시계 앞 표적 맞히기": [
+  "Scripts/Game/StoryWard.cs:256"
  ],
  "시각이 지나갔어요 — 다시": [
-  "Scripts/Game/StoryWard.cs:264"
+  "Scripts/Game/StoryWard.cs:268"
  ],
  "링거가 떨어질 때마다 시간이 새요 — 모래시계를 주워 버티세요": [
-  "Scripts/Game/StoryWard.cs:278"
+  "Scripts/Game/StoryWard.cs:282"
+ ],
+ "링거가 떨어질 때마다 시간이 새요 — 바닥의 모래시계를 주우며 버티기": [
+  "Scripts/Game/StoryWard.cs:283"
+ ],
+ "버틸 시간 {0}초": [
+  "Scripts/Game/StoryWard.cs:284"
  ],
  "시간이 다 샜어요 — 다시": [
-  "Scripts/Game/StoryWard.cs:326"
+  "Scripts/Game/StoryWard.cs:332"
+ ],
+ "침대로 몰려드는 그림자를 모두 쓰러뜨리기": [
+  "Scripts/Game/StoryWard.cs:388",
+  "Scripts/Game/StoryWard.cs:399"
  ],
  "숫자 인장 — 그 시각 탄을 쏘고 인장 위에 서세요 (순서대로)": [
-  "Scripts/Game/StoryWard.cs:420"
+  "Scripts/Game/StoryWard.cs:427"
+ ],
+ "숫자 인장 — 순서대로, 인장 숫자 시각에 쏜 뒤 그 인장 위에 서기": [
+  "Scripts/Game/StoryWard.cs:429"
+ ],
+ "{0}/3 · 다음 {1} · {2}": [
+  "Scripts/Game/StoryWard.cs:430"
+ ],
+ "다음 {0}": [
+  "Scripts/Game/StoryWard.cs:430"
  ],
  "봉인 — 그림자가 움츠러든다": [
-  "Scripts/Game/StoryWard.cs:439"
+  "Scripts/Game/StoryWard.cs:448"
  ],
  "...안 돼.": [
-  "Scripts/Game/StoryWard.cs:471"
+  "Scripts/Game/StoryWard.cs:480"
  ],
  "...시끄럽군.": [
   "Scripts/Game/StoryWorkshop.cs:132"
@@ -2523,64 +2805,83 @@
  "괘종시계 앞으로": [
   "Scripts/Game/StoryWorkshop.cs:138"
  ],
+ "공방 안쪽 괘종시계 앞으로 가기": [
+  "Scripts/Game/StoryWorkshop.cs:139"
+ ],
  "멈춰야 해.": [
-  "Scripts/Game/StoryWorkshop.cs:145"
+  "Scripts/Game/StoryWorkshop.cs:146"
  ],
  "그 사람이 간 시각에.": [
-  "Scripts/Game/StoryWorkshop.cs:145"
+  "Scripts/Game/StoryWorkshop.cs:146"
+ ],
+ "벽시계 {0} — 시계가 빛나는 순서와 숫자를 기억하기": [
+  "Scripts/Game/StoryWorkshop.cs:154"
  ],
  "하나씩... 순서대로.": [
-  "Scripts/Game/StoryWorkshop.cs:158"
+  "Scripts/Game/StoryWorkshop.cs:161"
  ],
  "(시계를... 멈추는 건가?)": [
-  "Scripts/Game/StoryWorkshop.cs:159"
+  "Scripts/Game/StoryWorkshop.cs:162"
  ],
  "이건... 그 사람 거였지.": [
-  "Scripts/Game/StoryWorkshop.cs:171"
+  "Scripts/Game/StoryWorkshop.cs:174"
  ],
  "한 번만 더 듣고 싶어.": [
-  "Scripts/Game/StoryWorkshop.cs:171"
+  "Scripts/Game/StoryWorkshop.cs:174"
  ],
  "...이 노래, 어디서 들었더라.": [
-  "Scripts/Game/StoryWorkshop.cs:187"
+  "Scripts/Game/StoryWorkshop.cs:190"
  ],
  "...시계 그림자가 떨어져 나온다.": [
-  "Scripts/Game/StoryWorkshop.cs:196"
+  "Scripts/Game/StoryWorkshop.cs:199"
  ],
  "빛난 순서대로, 그 시계 숫자와 같은 시각 탄으로 맞히세요": [
-  "Scripts/Game/StoryWorkshop.cs:328"
+  "Scripts/Game/StoryWorkshop.cs:332"
+ ],
+ "벽시계 {0} — 빛난 순서대로, 그 시계 숫자와 같은 시각 탄으로 맞히기": [
+  "Scripts/Game/StoryWorkshop.cs:335"
  ],
  "순서가 틀렸어요 — 처음부터": [
-  "Scripts/Game/StoryWorkshop.cs:349"
+  "Scripts/Game/StoryWorkshop.cs:355"
  ],
  "톱니 숫자와 같은 시각 탄으로 쏘면 돌아가요": [
-  "Scripts/Game/StoryWorkshop.cs:393"
- ],
- "톱니가 다시 멈췄어요 — 다시": [
   "Scripts/Game/StoryWorkshop.cs:399"
  ],
+ "오르골 톱니 — 톱니 숫자와 같은 시각 탄으로 톱니를 모두 맞히기": [
+  "Scripts/Game/StoryWorkshop.cs:401"
+ ],
+ "톱니가 다시 멈췄어요 — 다시": [
+  "Scripts/Game/StoryWorkshop.cs:407"
+ ],
+ "시계 그림자를 모두 쓰러뜨리기": [
+  "Scripts/Game/StoryWorkshop.cs:478",
+  "Scripts/Game/StoryWorkshop.cs:487"
+ ],
  "문자판이 뒤섞여요 — 내 발사 시각 숫자 칸에 서세요": [
-  "Scripts/Game/StoryWorkshop.cs:488"
+  "Scripts/Game/StoryWorkshop.cs:498"
+ ],
+ "문자판이 뒤섞여요 — 멈추면 내 발사 시각 숫자 칸 위에 서기": [
+  "Scripts/Game/StoryWorkshop.cs:499"
  ],
  "{0}시 칸 — 발사 시각은 {1}시": [
-  "Scripts/Game/StoryWorkshop.cs:524"
+  "Scripts/Game/StoryWorkshop.cs:535"
  ],
  "여기서 멈추자.": [
-  "Scripts/Game/StoryWorkshop.cs:575"
+  "Scripts/Game/StoryWorkshop.cs:586"
  ],
  "더 가면... 그 사람이 정말 가 버리니까.": [
-  "Scripts/Game/StoryWorkshop.cs:575"
+  "Scripts/Game/StoryWorkshop.cs:586"
  ],
  "...11시 59분.": [
-  "Scripts/Game/StoryWorkshop.cs:584"
+  "Scripts/Game/StoryWorkshop.cs:595"
  ],
  "재봉사에게 건네기": [
   "Scripts/Game/TailorDelivery.cs:10"
  ],
  "시간의 문": [
   "Scripts/Game/VillageManager.cs:25",
-  "Scripts/Game/VillageStory.cs:192",
-  "Scripts/UI/GameUI.cs:1098",
+  "Scripts/Game/VillageStory.cs:202",
+  "Scripts/UI/GameUI.cs:1110",
   "Scripts/UI/VillageMap.cs:163"
  ],
  "<size=40>다음: {0}장</size>{1}": [
@@ -2590,10 +2891,10 @@
   "Scripts/Game/VillageManager.cs:25"
  ],
  "{0}의 부탁": [
-  "Scripts/Game/VillageManager.cs:40"
+  "Scripts/Game/VillageManager.cs:41"
  ],
  "챕터 {0} 보스를 넘으면": [
-  "Scripts/Game/VillageManager.cs:41"
+  "Scripts/Game/VillageManager.cs:42"
  ],
  "......어떻게 된 거지.": [
   "Scripts/Game/VillageStory.cs:23"
@@ -2687,37 +2988,37 @@
  ],
  "<color=#FFD54A>{0} 해금</color>": [
   "Scripts/Game/VillageStory.cs:101",
-  "Scripts/UI/GameUI.cs:1005"
+  "Scripts/UI/GameUI.cs:1017"
  ],
  "아 그러고보니 손님이 온 모양이던데.....": [
-  "Scripts/Game/VillageStory.cs:203"
+  "Scripts/Game/VillageStory.cs:213"
  ],
  "한번 찾아가봐.": [
-  "Scripts/Game/VillageStory.cs:203"
+  "Scripts/Game/VillageStory.cs:213"
  ],
  "대장장이": [
-  "Scripts/Game/VillageStory.cs:225"
+  "Scripts/Game/VillageStory.cs:235"
  ],
  "아 어서와.": [
-  "Scripts/Game/VillageStory.cs:244"
+  "Scripts/Game/VillageStory.cs:254"
  ],
  "이번이 몇번째 만남인지는 모르겠지만....": [
-  "Scripts/Game/VillageStory.cs:245"
+  "Scripts/Game/VillageStory.cs:255"
  ],
  "....난 그런 기억이 없는데": [
-  "Scripts/Game/VillageStory.cs:246"
+  "Scripts/Game/VillageStory.cs:256"
  ],
  "아 그런 모양이군.": [
-  "Scripts/Game/VillageStory.cs:247"
+  "Scripts/Game/VillageStory.cs:257"
  ],
  "하지만 그런건 이 곳에선 중요하지 않지.": [
-  "Scripts/Game/VillageStory.cs:248"
+  "Scripts/Game/VillageStory.cs:258"
  ],
  "아무튼 골라봐.": [
-  "Scripts/Game/VillageStory.cs:249"
+  "Scripts/Game/VillageStory.cs:259"
  ],
  "무법자에게도 패션은 언제나 중요한 법이지.": [
-  "Scripts/Game/VillageStory.cs:250"
+  "Scripts/Game/VillageStory.cs:260"
  ],
  "WASD 이동 · Space 대시 · E 들어가기{0} · M 지도": [
   "Scripts/UI/GameUI.cs:178"
@@ -2769,7 +3070,7 @@
  ],
  "{0}장 · {1}": [
   "Scripts/UI/GameUI.cs:436",
-  "Scripts/UI/GameUI.cs:1111"
+  "Scripts/UI/GameUI.cs:1123"
  ],
  "{0}장 · 중간 보스": [
   "Scripts/UI/GameUI.cs:436"
@@ -2791,242 +3092,257 @@
   "Scripts/UI/GameUI.cs:437"
  ],
  "장전 중…": [
-  "Scripts/UI/GameUI.cs:442"
+  "Scripts/UI/GameUI.cs:443"
  ],
  "다음 {0}시 · 빈 칸": [
-  "Scripts/UI/GameUI.cs:447"
+  "Scripts/UI/GameUI.cs:448"
  ],
  "다음 {0}시": [
-  "Scripts/UI/GameUI.cs:447",
-  "Scripts/UI/GameUI.cs:448"
+  "Scripts/UI/GameUI.cs:448",
+  "Scripts/UI/GameUI.cs:449"
  ],
  "빈 칸": [
-  "Scripts/UI/GameUI.cs:447",
-  "Scripts/UI/InventoryScreen.cs:389"
+  "Scripts/UI/GameUI.cs:448",
+  "Scripts/UI/InventoryScreen.cs:390"
  ],
  "다음 {0}시 · {1} · 판정 {2}시 · {3}": [
-  "Scripts/UI/GameUI.cs:448"
+  "Scripts/UI/GameUI.cs:449"
  ],
  "판정 {0}시": [
-  "Scripts/UI/GameUI.cs:448"
+  "Scripts/UI/GameUI.cs:449"
  ],
  "<color=#FFD54A>Q 불릿 파티!</color>": [
-  "Scripts/UI/GameUI.cs:450"
- ],
- "열기 {0}/3": [
-  "Scripts/UI/GameUI.cs:450"
- ],
- "총 스킬 {0}": [
   "Scripts/UI/GameUI.cs:451"
  ],
+ "열기 {0}/3": [
+  "Scripts/UI/GameUI.cs:451"
+ ],
+ "총 스킬 {0}": [
+  "Scripts/UI/GameUI.cs:452"
+ ],
  "E · 클릭": [
-  "Scripts/UI/GameUI.cs:565"
+  "Scripts/UI/GameUI.cs:568"
  ],
  "떠돌이 상인": [
-  "Scripts/UI/GameUI.cs:809"
+  "Scripts/UI/GameUI.cs:813"
  ],
  "골드 {0}  ·  보관함 {1}/{2}": [
-  "Scripts/UI/GameUI.cs:816"
+  "Scripts/UI/GameUI.cs:820"
  ],
  "골드 {0}": [
-  "Scripts/UI/GameUI.cs:816"
+  "Scripts/UI/GameUI.cs:820"
  ],
  "보관함 {0}/{1}": [
-  "Scripts/UI/GameUI.cs:816"
+  "Scripts/UI/GameUI.cs:820"
+ ],
+ "최대 강화 (+5)": [
+  "Scripts/UI/GameUI.cs:843"
+ ],
+ "강화 · 공격 {0}→{1}": [
+  "Scripts/UI/GameUI.cs:844"
+ ],
+ "강화": [
+  "Scripts/UI/GameUI.cs:844"
  ],
  "{0} · 공격 {1}": [
-  "Scripts/UI/GameUI.cs:836"
+  "Scripts/UI/GameUI.cs:845"
  ],
  "탄에 끼워 판정 시각을 바꿈": [
-  "Scripts/UI/GameUI.cs:838"
+  "Scripts/UI/GameUI.cs:847"
  ],
  "판매됨": [
-  "Scripts/UI/GameUI.cs:841"
+  "Scripts/UI/GameUI.cs:852"
+ ],
+ "최대 강화": [
+  "Scripts/UI/GameUI.cs:852"
+ ],
+ "강화 {0} 골드": [
+  "Scripts/UI/GameUI.cs:852"
  ],
  "{0} 골드": [
-  "Scripts/UI/GameUI.cs:841"
+  "Scripts/UI/GameUI.cs:852"
  ],
  "하트 · 체력 {0}%  ({1} 골드 · {2}개)": [
-  "Scripts/UI/GameUI.cs:856"
+  "Scripts/UI/GameUI.cs:868"
  ],
  "하트 · 다 팔림": [
-  "Scripts/UI/GameUI.cs:856"
+  "Scripts/UI/GameUI.cs:868"
  ],
  "새로고침  ({0} 골드)": [
-  "Scripts/UI/GameUI.cs:865"
+  "Scripts/UI/GameUI.cs:877"
  ],
  "다시 뽑기 (1회)": [
-  "Scripts/UI/GameUI.cs:891"
+  "Scripts/UI/GameUI.cs:903"
  ],
  "고르기": [
-  "Scripts/UI/GameUI.cs:922"
+  "Scripts/UI/GameUI.cs:934"
  ],
  "총을 주웠다 — {0}": [
-  "Scripts/UI/GameUI.cs:944"
+  "Scripts/UI/GameUI.cs:956"
  ],
  "{0}  <size=18>{1} · ×{2} · 사거리 {3}m</size>": [
-  "Scripts/UI/GameUI.cs:966"
+  "Scripts/UI/GameUI.cs:978"
  ],
  "<b>지금</b>  {0}": [
-  "Scripts/UI/GameUI.cs:976"
- ],
- "<color=#B8862B><b>바꾸면</b>  {0}</color>": [
-  "Scripts/UI/GameUI.cs:976"
- ],
- "왼손 · 짝수 칸": [
-  "Scripts/UI/GameUI.cs:979"
- ],
- "오른손 · 홀수 칸": [
-  "Scripts/UI/GameUI.cs:981"
- ],
- "왼손에 쥐기": [
-  "Scripts/UI/GameUI.cs:983"
- ],
- "{0}을(를) 바닥에 내려놓음": [
-  "Scripts/UI/GameUI.cs:984",
-  "Scripts/UI/GameUI.cs:986"
- ],
- "{0} — 왼손": [
-  "Scripts/UI/GameUI.cs:984"
- ],
- "오른손에 쥐기": [
-  "Scripts/UI/GameUI.cs:985"
- ],
- "{0} — 오른손": [
-  "Scripts/UI/GameUI.cs:986"
- ],
- "버리기 (바닥에 둠)": [
-  "Scripts/UI/GameUI.cs:987"
- ],
- "{0}을(를) 바닥에 둠 — 다시 주울 수 있음": [
   "Scripts/UI/GameUI.cs:988"
  ],
+ "<color=#B8862B><b>바꾸면</b>  {0}</color>": [
+  "Scripts/UI/GameUI.cs:988"
+ ],
+ "왼손 · 짝수 칸": [
+  "Scripts/UI/GameUI.cs:991"
+ ],
+ "오른손 · 홀수 칸": [
+  "Scripts/UI/GameUI.cs:993"
+ ],
+ "왼손에 쥐기": [
+  "Scripts/UI/GameUI.cs:995"
+ ],
+ "{0}을(를) 바닥에 내려놓음": [
+  "Scripts/UI/GameUI.cs:996",
+  "Scripts/UI/GameUI.cs:998"
+ ],
+ "{0} — 왼손": [
+  "Scripts/UI/GameUI.cs:996"
+ ],
+ "오른손에 쥐기": [
+  "Scripts/UI/GameUI.cs:997"
+ ],
+ "{0} — 오른손": [
+  "Scripts/UI/GameUI.cs:998"
+ ],
+ "버리기 (바닥에 둠)": [
+  "Scripts/UI/GameUI.cs:999"
+ ],
+ "{0}을(를) 바닥에 둠 — 다시 주울 수 있음": [
+  "Scripts/UI/GameUI.cs:1000"
+ ],
  "11:59를 넘었다": [
-  "Scripts/UI/GameUI.cs:1001"
+  "Scripts/UI/GameUI.cs:1013"
  ],
  "{0}장 돌파": [
-  "Scripts/UI/GameUI.cs:1001"
+  "Scripts/UI/GameUI.cs:1013"
  ],
  "시간에 삼켜졌다": [
-  "Scripts/UI/GameUI.cs:1001"
+  "Scripts/UI/GameUI.cs:1013"
  ],
  "다음 판은 {0}장까지 갈 수 있다.": [
-  "Scripts/UI/GameUI.cs:1007"
+  "Scripts/UI/GameUI.cs:1019"
  ],
  "최종 보상: <color=#FFD54A>{0}</color>": [
-  "Scripts/UI/GameUI.cs:1008"
+  "Scripts/UI/GameUI.cs:1020"
  ],
  "{0}을(를) 넘었다.{1}{2}": [
-  "Scripts/UI/GameUI.cs:1009"
+  "Scripts/UI/GameUI.cs:1021"
  ],
  "{0}장에서 쓰러졌다. 다시 여관 2층에서 눈을 뜬다.": [
-  "Scripts/UI/GameUI.cs:1009"
+  "Scripts/UI/GameUI.cs:1021"
  ],
  "시간의 조각 +{0}  (보유 {1})": [
-  "Scripts/UI/GameUI.cs:1010"
+  "Scripts/UI/GameUI.cs:1022"
  ],
  "골드는 사라진다.{0}": [
-  "Scripts/UI/GameUI.cs:1010"
+  "Scripts/UI/GameUI.cs:1022"
  ],
  "마을로": [
-  "Scripts/UI/GameUI.cs:1011"
+  "Scripts/UI/GameUI.cs:1023"
  ],
  "잠시 멈춤": [
-  "Scripts/UI/GameUI.cs:1031",
-  "Scripts/UI/GameUI.cs:1052"
+  "Scripts/UI/GameUI.cs:1043",
+  "Scripts/UI/GameUI.cs:1064"
  ],
  "환경설정": [
-  "Scripts/UI/GameUI.cs:1034"
+  "Scripts/UI/GameUI.cs:1046"
  ],
  "슬롯 {0}  ·  넘은 장 {1}  ·  시간의 조각 {2}": [
-  "Scripts/UI/GameUI.cs:1039"
+  "Scripts/UI/GameUI.cs:1051"
  ],
  "슬롯 {0}": [
-  "Scripts/UI/GameUI.cs:1039"
+  "Scripts/UI/GameUI.cs:1051"
  ],
  "넘은 장 {0}": [
-  "Scripts/UI/GameUI.cs:1039"
+  "Scripts/UI/GameUI.cs:1051"
  ],
  "시간의 조각 {0}": [
-  "Scripts/UI/GameUI.cs:1039",
-  "Scripts/UI/GameUI.cs:1147",
-  "Scripts/UI/GameUI.cs:1455",
+  "Scripts/UI/GameUI.cs:1051",
+  "Scripts/UI/GameUI.cs:1159",
+  "Scripts/UI/GameUI.cs:1467",
   "Scripts/UI/LobbyScreen.cs:425"
  ],
  "계속하기": [
-  "Scripts/UI/GameUI.cs:1040"
+  "Scripts/UI/GameUI.cs:1052"
  ],
  "메인 로비로": [
-  "Scripts/UI/GameUI.cs:1041"
+  "Scripts/UI/GameUI.cs:1053"
  ],
  "전투 포기": [
-  "Scripts/UI/GameUI.cs:1042"
+  "Scripts/UI/GameUI.cs:1054"
  ],
  "전투를 포기하고 마을로 이동하시겠습니까?": [
-  "Scripts/UI/GameUI.cs:1055"
+  "Scripts/UI/GameUI.cs:1067"
  ],
  "이번 판에서 얻은 시간의 조각 {0}개만 가져갑니다": [
-  "Scripts/UI/GameUI.cs:1058"
+  "Scripts/UI/GameUI.cs:1070"
  ],
  "예": [
-  "Scripts/UI/GameUI.cs:1059",
+  "Scripts/UI/GameUI.cs:1071",
   "Scripts/UI/LobbyScreen.cs:482"
  ],
  "아니오": [
-  "Scripts/UI/GameUI.cs:1066",
+  "Scripts/UI/GameUI.cs:1078",
   "Scripts/UI/LobbyScreen.cs:483"
  ],
  "모든 장을 넘었다 · 1장부터 5장까지 한 목숨으로": [
-  "Scripts/UI/GameUI.cs:1102"
+  "Scripts/UI/GameUI.cs:1114"
  ],
  "1장부터 한 목숨으로 · 이번 판은 <color=#FFD54A>{0}장</color>까지": [
-  "Scripts/UI/GameUI.cs:1102"
+  "Scripts/UI/GameUI.cs:1114"
  ],
  "1장부터 한 목숨으로": [
-  "Scripts/UI/GameUI.cs:1102"
+  "Scripts/UI/GameUI.cs:1114"
  ],
  "이번 판은 <color=#FFD54A>{0}장</color>까지": [
-  "Scripts/UI/GameUI.cs:1102"
+  "Scripts/UI/GameUI.cs:1114"
  ],
  "{0}장을 넘으면 다음 판부터 갈 수 있음": [
-  "Scripts/UI/GameUI.cs:1114"
+  "Scripts/UI/GameUI.cs:1126"
  ],
  "{0} · 보스: {1}": [
-  "Scripts/UI/GameUI.cs:1114"
+  "Scripts/UI/GameUI.cs:1126"
  ],
  "보스: {0}": [
-  "Scripts/UI/GameUI.cs:1114"
+  "Scripts/UI/GameUI.cs:1126"
  ],
  "넘음 ✓": [
-  "Scripts/UI/GameUI.cs:1118"
+  "Scripts/UI/GameUI.cs:1130"
  ],
  "이번 목표": [
-  "Scripts/UI/GameUI.cs:1118"
+  "Scripts/UI/GameUI.cs:1130"
  ],
  "잠김": [
-  "Scripts/UI/GameUI.cs:1118",
-  "Scripts/UI/GameUI.cs:1373"
+  "Scripts/UI/GameUI.cs:1130",
+  "Scripts/UI/GameUI.cs:1385"
  ],
  "출발 — 1장부터": [
-  "Scripts/UI/GameUI.cs:1121"
+  "Scripts/UI/GameUI.cs:1133"
  ],
  "{0}  ·  시간의 조각 {1}": [
-  "Scripts/UI/GameUI.cs:1147"
+  "Scripts/UI/GameUI.cs:1159"
  ],
  "시간의 조각으로 능력 강화": [
-  "Scripts/UI/GameUI.cs:1176"
+  "Scripts/UI/GameUI.cs:1188"
  ],
  "더 강해진 기억으로 재도전": [
-  "Scripts/UI/GameUI.cs:1176"
+  "Scripts/UI/GameUI.cs:1188"
  ],
  "코스튬은 캐릭터에게 특별한 능력을 더해줍니다.": [
-  "Scripts/UI/GameUI.cs:1180"
+  "Scripts/UI/GameUI.cs:1192"
  ],
  "새로운 의상을 통해 당신의 매력을 뽐내세요.": [
-  "Scripts/UI/GameUI.cs:1180"
+  "Scripts/UI/GameUI.cs:1192"
  ],
  "화력": [
-  "Scripts/UI/GameUI.cs:1261",
+  "Scripts/UI/GameUI.cs:1273",
   "Data/Tables/Memory.csv:2 (Branch)",
   "Data/Tables/Memory.csv:3 (Branch)",
   "Data/Tables/Memory.csv:4 (Branch)",
@@ -3035,7 +3351,7 @@
   "Data/Tables/Memory.csv:7 (Branch)"
  ],
  "생존": [
-  "Scripts/UI/GameUI.cs:1261",
+  "Scripts/UI/GameUI.cs:1273",
   "Data/Tables/Memory.csv:8 (Branch)",
   "Data/Tables/Memory.csv:9 (Branch)",
   "Data/Tables/Memory.csv:10 (Branch)",
@@ -3044,7 +3360,7 @@
   "Data/Tables/Memory.csv:13 (Branch)"
  ],
  "손재주": [
-  "Scripts/UI/GameUI.cs:1261",
+  "Scripts/UI/GameUI.cs:1273",
   "Data/Tables/Memory.csv:14 (Branch)",
   "Data/Tables/Memory.csv:15 (Branch)",
   "Data/Tables/Memory.csv:16 (Branch)",
@@ -3052,198 +3368,201 @@
   "Data/Tables/Memory.csv:18 (Branch)"
  ],
  "{0}층": [
-  "Scripts/UI/GameUI.cs:1277"
+  "Scripts/UI/GameUI.cs:1289"
  ],
  "<size=13>{0}장 클리어</size>": [
-  "Scripts/UI/GameUI.cs:1277"
+  "Scripts/UI/GameUI.cs:1289"
  ],
  "{0} · {1}층{2}": [
-  "Scripts/UI/GameUI.cs:1356"
+  "Scripts/UI/GameUI.cs:1368"
  ],
  "{0}층{1}": [
-  "Scripts/UI/GameUI.cs:1356"
+  "Scripts/UI/GameUI.cs:1368"
  ],
  "기술": [
-  "Scripts/UI/GameUI.cs:1356"
+  "Scripts/UI/GameUI.cs:1368"
  ],
  "<b>해금 완료</b>": [
-  "Scripts/UI/GameUI.cs:1362"
+  "Scripts/UI/GameUI.cs:1374"
  ],
  "<b>현재 Lv {0}</b> <size=15>/ {1}</size>": [
-  "Scripts/UI/GameUI.cs:1367"
+  "Scripts/UI/GameUI.cs:1379"
  ],
  "<color=#2E7D32><b>다음 Lv {0}</b>   {1} <b>{2}</b></color>": [
-  "Scripts/UI/GameUI.cs:1369"
+  "Scripts/UI/GameUI.cs:1381"
  ],
  "{0}장 클리어 시 해금": [
-  "Scripts/UI/GameUI.cs:1371"
+  "Scripts/UI/GameUI.cs:1383"
  ],
  "선행: {0}": [
-  "Scripts/UI/GameUI.cs:1371"
+  "Scripts/UI/GameUI.cs:1383"
  ],
  "해금 완료": [
-  "Scripts/UI/GameUI.cs:1373"
+  "Scripts/UI/GameUI.cs:1385"
  ],
  "해금  ({0} 조각)": [
-  "Scripts/UI/GameUI.cs:1373"
+  "Scripts/UI/GameUI.cs:1385"
  ],
  "강화  ({0} 조각)": [
-  "Scripts/UI/GameUI.cs:1373"
+  "Scripts/UI/GameUI.cs:1385"
  ],
  "공격 +{0}% · 치명 +{1}% · 치명피해 +{2}% · 열기 +{3}%": [
-  "Scripts/UI/GameUI.cs:1382"
+  "Scripts/UI/GameUI.cs:1394"
  ],
  "공격 +{0}%": [
-  "Scripts/UI/GameUI.cs:1382"
+  "Scripts/UI/GameUI.cs:1394"
  ],
  "치명 +{0}%": [
-  "Scripts/UI/GameUI.cs:1382"
+  "Scripts/UI/GameUI.cs:1394"
  ],
  "치명피해 +{0}%": [
-  "Scripts/UI/GameUI.cs:1382"
+  "Scripts/UI/GameUI.cs:1394"
  ],
  "열기 +{0}%": [
-  "Scripts/UI/GameUI.cs:1382"
+  "Scripts/UI/GameUI.cs:1394"
  ],
  "체력 +{0} · 방어 +{1} · 회피 {2}% · 이동 +{3}% · 장전 {4}% · 발동 +{5}% · 조각 +{6}%": [
-  "Scripts/UI/GameUI.cs:1382"
+  "Scripts/UI/GameUI.cs:1394"
  ],
  "방어 +{0}": [
-  "Scripts/UI/GameUI.cs:1382"
+  "Scripts/UI/GameUI.cs:1394"
  ],
  "회피 {0}%": [
-  "Scripts/UI/GameUI.cs:1382"
+  "Scripts/UI/GameUI.cs:1394"
  ],
  "이동 +{0}%": [
-  "Scripts/UI/GameUI.cs:1382"
+  "Scripts/UI/GameUI.cs:1394"
  ],
  "장전 {0}%": [
-  "Scripts/UI/GameUI.cs:1382"
+  "Scripts/UI/GameUI.cs:1394"
  ],
  "발동 +{0}%": [
-  "Scripts/UI/GameUI.cs:1382"
+  "Scripts/UI/GameUI.cs:1394"
  ],
  "조각 +{0}%": [
-  "Scripts/UI/GameUI.cs:1382"
+  "Scripts/UI/GameUI.cs:1394"
  ],
  "공격력": [
-  "Scripts/UI/GameUI.cs:1388"
+  "Scripts/UI/GameUI.cs:1400"
  ],
  "치명타 확률": [
-  "Scripts/UI/GameUI.cs:1388"
+  "Scripts/UI/GameUI.cs:1400"
  ],
  "치명타 피해": [
-  "Scripts/UI/GameUI.cs:1388"
+  "Scripts/UI/GameUI.cs:1400"
  ],
  "열기 획득": [
-  "Scripts/UI/GameUI.cs:1388"
+  "Scripts/UI/GameUI.cs:1400"
  ],
  "최대 체력": [
-  "Scripts/UI/GameUI.cs:1389"
+  "Scripts/UI/GameUI.cs:1401"
  ],
  "회피 재사용": [
-  "Scripts/UI/GameUI.cs:1389"
+  "Scripts/UI/GameUI.cs:1401"
  ],
  "방어": [
-  "Scripts/UI/GameUI.cs:1389"
+  "Scripts/UI/GameUI.cs:1401"
  ],
  "이동 속도": [
-  "Scripts/UI/GameUI.cs:1389"
+  "Scripts/UI/GameUI.cs:1401"
  ],
  "시간의 조각 획득": [
-  "Scripts/UI/GameUI.cs:1390"
+  "Scripts/UI/GameUI.cs:1402"
  ],
  "장전 시간": [
-  "Scripts/UI/GameUI.cs:1390"
+  "Scripts/UI/GameUI.cs:1402"
  ],
  "효과 발동 확률": [
-  "Scripts/UI/GameUI.cs:1390"
+  "Scripts/UI/GameUI.cs:1402"
  ],
  "하위 노드": [
-  "Scripts/UI/GameUI.cs:1395"
+  "Scripts/UI/GameUI.cs:1407"
  ],
  "{0} {1}층 노드 1개": [
-  "Scripts/UI/GameUI.cs:1396"
+  "Scripts/UI/GameUI.cs:1408"
  ],
  "지금 있는 총은 모두 손에 익었다 · 새 총은 아직 만드는 중": [
-  "Scripts/UI/GameUI.cs:1415"
+  "Scripts/UI/GameUI.cs:1427"
  ],
  "지금 있는 탄은 모두 손에 익었다 · 새 탄은 아직 빚는 중": [
-  "Scripts/UI/GameUI.cs:1415"
+  "Scripts/UI/GameUI.cs:1427"
  ],
  "해금 완료 · 이제 판에서 나온다": [
-  "Scripts/UI/GameUI.cs:1450"
+  "Scripts/UI/GameUI.cs:1462"
  ],
  "{0}장 클리어 시": [
-  "Scripts/UI/GameUI.cs:1455"
+  "Scripts/UI/GameUI.cs:1467"
  ],
  "해금  ·  시간의 조각 {0}": [
-  "Scripts/UI/GameUI.cs:1455"
+  "Scripts/UI/GameUI.cs:1467"
  ],
  "해금": [
-  "Scripts/UI/GameUI.cs:1455"
+  "Scripts/UI/GameUI.cs:1467"
  ],
  "'{0}' 해금 — 이제 판에서 나온다": [
-  "Scripts/UI/GameUI.cs:1457"
+  "Scripts/UI/GameUI.cs:1469"
  ],
  "조각이 {0}개 모자람": [
-  "Scripts/UI/GameUI.cs:1460"
+  "Scripts/UI/GameUI.cs:1472"
  ],
  "<color=#{0}>{1}</color>  <size=15><color=#{2}>{3} · 공격 {4} · {5} · 연산 {6}칸</color></size>": [
-  "Scripts/UI/GameUI.cs:1515"
+  "Scripts/UI/GameUI.cs:1527"
  ],
  "<b>우클릭 · {0}</b> (재사용 {1}초)": [
-  "Scripts/UI/GameUI.cs:1527"
+  "Scripts/UI/GameUI.cs:1539"
  ],
  "우클릭 · 백스텝 샷": [
-  "Scripts/UI/GameUI.cs:1527"
+  "Scripts/UI/GameUI.cs:1539"
  ],
  "공격 ×{0} · 연사 {1}발/초 · 장전 {2}초 · 사거리 {3}m{4}": [
-  "Scripts/UI/GameUI.cs:1529"
+  "Scripts/UI/GameUI.cs:1541"
  ],
  "연사 {0}발/초": [
-  "Scripts/UI/GameUI.cs:1529"
+  "Scripts/UI/GameUI.cs:1541"
  ],
  "장전 {0}초": [
-  "Scripts/UI/GameUI.cs:1529",
-  "Scripts/UI/InventoryScreen.cs:753"
+  "Scripts/UI/GameUI.cs:1541",
+  "Scripts/UI/InventoryScreen.cs:764"
  ],
  "사거리 {0}m{1}": [
-  "Scripts/UI/GameUI.cs:1529"
+  "Scripts/UI/GameUI.cs:1541"
  ],
  "치명 +{0}% / 피해 +{1}%": [
-  "Scripts/UI/GameUI.cs:1530"
+  "Scripts/UI/GameUI.cs:1542"
  ],
  "<color=#{0}>{1}</color>  <size=15><color=#{2}>{3} 총</color></size>": [
-  "Scripts/UI/GameUI.cs:1538"
- ],
- "<color=#{0}>{1} 총</color>  <size=15><color=#{2}>{3}</color></size>": [
   "Scripts/UI/GameUI.cs:1550"
  ],
+ "<color=#{0}>{1} 총</color>  <size=15><color=#{2}>{3}</color></size>": [
+  "Scripts/UI/GameUI.cs:1562"
+ ],
  "<color={0}>조건: {1}{2}</color>": [
-  "Scripts/UI/GameUI.cs:1579"
+  "Scripts/UI/GameUI.cs:1591"
  ],
  "구매 {0} 조각": [
-  "Scripts/UI/GameUI.cs:1582"
+  "Scripts/UI/GameUI.cs:1594"
  ],
  "조건 미달성": [
-  "Scripts/UI/GameUI.cs:1582"
+  "Scripts/UI/GameUI.cs:1594"
  ],
  "입는 중": [
-  "Scripts/UI/GameUI.cs:1584"
+  "Scripts/UI/GameUI.cs:1596"
  ],
  "입기": [
-  "Scripts/UI/GameUI.cs:1584"
+  "Scripts/UI/GameUI.cs:1596"
  ],
  "준비": [
-  "Scripts/UI/GameUI.cs:451"
+  "Scripts/UI/GameUI.cs:452"
+ ],
+ "길게 눌러 건너뛰기  ▶▶": [
+  "Scripts/UI/HoldSkip.cs:67"
  ],
  "공격력 +{0}": [
   "Scripts/UI/HudView.cs:226"
  ],
  "탄환 시계": [
   "Scripts/UI/InventoryScreen.cs:134",
-  "Scripts/UI/InventoryScreen.cs:738"
+  "Scripts/UI/InventoryScreen.cs:748"
  ],
  "왼손 · 짝수": [
   "Scripts/UI/InventoryScreen.cs:154"
@@ -3262,177 +3581,177 @@
  ],
  "능력치": [
   "Scripts/UI/InventoryScreen.cs:181",
-  "Scripts/UI/InventoryScreen.cs:706"
- ],
- "전투 중에는 교체할 수 없습니다": [
-  "Scripts/UI/InventoryScreen.cs:284"
- ],
- "끌어놓기로 교체 · 탄을 클릭하면 탄 강화 창 · 활성화된 칸은 금빛": [
-  "Scripts/UI/InventoryScreen.cs:290"
- ],
- "노란 테두리로 표시된 곳에서 해 주세요": [
-  "Scripts/UI/InventoryScreen.cs:319"
- ],
- "연산만 끼울 수 있음": [
-  "Scripts/UI/InventoryScreen.cs:352"
- ],
- "'{0}'의 연산 칸은 {1}개": [
-  "Scripts/UI/InventoryScreen.cs:361"
- ],
- "빈 보관함 칸으로 끌어 놓기": [
-  "Scripts/UI/InventoryScreen.cs:369"
- ],
- "손에 든 총은 팔 수 없음": [
-  "Scripts/UI/InventoryScreen.cs:379"
- ],
- "{0} 판매 +{1} 골드": [
-  "Scripts/UI/InventoryScreen.cs:382"
- ],
- "연산 칸이 가득 참 — 탄을 클릭해 강화 창에서 바꾸기": [
-  "Scripts/UI/InventoryScreen.cs:389"
- ],
- "총은 양손에만 든다 — 왼손 · 오른손 칸끼리 끌어 바꾸기": [
-  "Scripts/UI/InventoryScreen.cs:396"
- ],
- "거기에는 놓을 수 없음": [
-  "Scripts/UI/InventoryScreen.cs:397"
- ],
- "손을 비울 수는 없음": [
-  "Scripts/UI/InventoryScreen.cs:398"
- ],
- "탄 강화": [
-  "Scripts/UI/InventoryScreen.cs:429"
- ],
- "자리 조건: {0} · 연산 칸 {1}": [
-  "Scripts/UI/InventoryScreen.cs:439"
- ],
- "자리 조건: {0}": [
-  "Scripts/UI/InventoryScreen.cs:439"
- ],
- "연산 칸 {0}": [
-  "Scripts/UI/InventoryScreen.cs:439",
-  "Scripts/UI/InventoryScreen.cs:748"
- ],
- "위 (먼저 계산)": [
-  "Scripts/UI/InventoryScreen.cs:447"
- ],
- "아래": [
-  "Scripts/UI/InventoryScreen.cs:447"
- ],
- "이 탄이 활성화되는 칸 (지금 연산 기준)": [
-  "Scripts/UI/InventoryScreen.cs:453"
- ],
- "보관함의 연산": [
-  "Scripts/UI/InventoryScreen.cs:457"
- ],
- "연산을 칸으로 끌어 끼우기 · 칸끼리 끌면 순서 바꾸기 · 칸의 연산을 빈 보관함으로 끌면 떼기": [
-  "Scripts/UI/InventoryScreen.cs:465"
- ],
- "{0}시 칸 · {1} = 판정 <b>{2}시</b>  {3}": [
-  "Scripts/UI/InventoryScreen.cs:689"
- ],
- "{0}시 칸": [
-  "Scripts/UI/InventoryScreen.cs:689"
- ],
- "{0} = 판정 <b>{1}시</b>  {2}": [
-  "Scripts/UI/InventoryScreen.cs:689"
- ],
- "보관함의 탄 — 실린더에 놓으면 판정": [
-  "Scripts/UI/InventoryScreen.cs:691"
- ],
- "{0}  ×{1} · 사거리 {2}m": [
-  "Scripts/UI/InventoryScreen.cs:707"
- ],
- "<b>체력</b>  {0} / {1}": [
-  "Scripts/UI/InventoryScreen.cs:710"
- ],
- "<b>공격력</b>  ×{0}": [
-  "Scripts/UI/InventoryScreen.cs:711"
- ],
- "<b>장전</b>  {0}초   <b>대시</b>  {1}칸 · {2}초": [
-  "Scripts/UI/InventoryScreen.cs:712"
- ],
- "<b>장전</b>  {0}초   <b>대시</b>  {1}칸": [
-  "Scripts/UI/InventoryScreen.cs:712"
- ],
- "<b>회피 확률</b>  {0}%   <b>열기</b>  1발 {1}칸": [
-  "Scripts/UI/InventoryScreen.cs:713"
- ],
- "<b>오른손</b>  {0}": [
-  "Scripts/UI/InventoryScreen.cs:714"
- ],
- "<b>왼손</b>  {0}": [
-  "Scripts/UI/InventoryScreen.cs:715"
- ],
- "<b>활성화</b>  {0} / 12": [
   "Scripts/UI/InventoryScreen.cs:716"
  ],
- "활성화 없음 (기본 '탄환'은 늘 비활성화)": [
+ "전투 중에는 교체할 수 없습니다": [
+  "Scripts/UI/InventoryScreen.cs:285"
+ ],
+ "끌어놓기로 교체 · 탄을 클릭하면 연산 강화 창 · 활성화된 칸은 금빛": [
+  "Scripts/UI/InventoryScreen.cs:291"
+ ],
+ "노란 테두리로 표시된 곳에서 해 주세요": [
+  "Scripts/UI/InventoryScreen.cs:320"
+ ],
+ "연산만 끼울 수 있음": [
+  "Scripts/UI/InventoryScreen.cs:353"
+ ],
+ "'{0}'의 연산 칸은 {1}개": [
+  "Scripts/UI/InventoryScreen.cs:362"
+ ],
+ "빈 보관함 칸으로 끌어 놓기": [
+  "Scripts/UI/InventoryScreen.cs:370"
+ ],
+ "손에 든 총은 팔 수 없음": [
+  "Scripts/UI/InventoryScreen.cs:380"
+ ],
+ "{0} 판매 +{1} 골드": [
+  "Scripts/UI/InventoryScreen.cs:383"
+ ],
+ "연산 칸이 가득 참 — 탄을 클릭해 연산 강화 창에서 바꾸기": [
+  "Scripts/UI/InventoryScreen.cs:390"
+ ],
+ "총은 양손에만 든다 — 왼손 · 오른손 칸끼리 끌어 바꾸기": [
+  "Scripts/UI/InventoryScreen.cs:397"
+ ],
+ "거기에는 놓을 수 없음": [
+  "Scripts/UI/InventoryScreen.cs:398"
+ ],
+ "손을 비울 수는 없음": [
+  "Scripts/UI/InventoryScreen.cs:399"
+ ],
+ "연산 강화": [
+  "Scripts/UI/InventoryScreen.cs:430"
+ ],
+ "자리 조건: {0} · 연산 칸 {1}": [
+  "Scripts/UI/InventoryScreen.cs:440"
+ ],
+ "자리 조건: {0}": [
+  "Scripts/UI/InventoryScreen.cs:440"
+ ],
+ "연산 칸 {0}": [
+  "Scripts/UI/InventoryScreen.cs:440",
+  "Scripts/UI/InventoryScreen.cs:758"
+ ],
+ "위 (먼저 계산)": [
+  "Scripts/UI/InventoryScreen.cs:448"
+ ],
+ "아래": [
+  "Scripts/UI/InventoryScreen.cs:448"
+ ],
+ "이 탄이 활성화되는 칸 (지금 연산 기준)": [
+  "Scripts/UI/InventoryScreen.cs:454"
+ ],
+ "보관함의 연산": [
+  "Scripts/UI/InventoryScreen.cs:458"
+ ],
+ "연산을 칸으로 끌어 끼우기 · 칸끼리 끌면 순서 바꾸기 · 칸의 연산을 빈 보관함으로 끌면 떼기": [
+  "Scripts/UI/InventoryScreen.cs:466"
+ ],
+ "{0}시 칸 · {1} = 판정 <b>{2}시</b>  {3}": [
+  "Scripts/UI/InventoryScreen.cs:699"
+ ],
+ "{0}시 칸": [
+  "Scripts/UI/InventoryScreen.cs:699"
+ ],
+ "{0} = 판정 <b>{1}시</b>  {2}": [
+  "Scripts/UI/InventoryScreen.cs:699"
+ ],
+ "보관함의 탄 — 실린더에 놓으면 판정": [
+  "Scripts/UI/InventoryScreen.cs:701"
+ ],
+ "{0}  ×{1} · 사거리 {2}m": [
+  "Scripts/UI/InventoryScreen.cs:717"
+ ],
+ "<b>체력</b>  {0} / {1}": [
+  "Scripts/UI/InventoryScreen.cs:720"
+ ],
+ "<b>공격력</b>  ×{0}": [
   "Scripts/UI/InventoryScreen.cs:721"
  ],
+ "<b>장전</b>  {0}초   <b>대시</b>  {1}칸 · {2}초": [
+  "Scripts/UI/InventoryScreen.cs:722"
+ ],
+ "<b>장전</b>  {0}초   <b>대시</b>  {1}칸": [
+  "Scripts/UI/InventoryScreen.cs:722"
+ ],
+ "<b>회피 확률</b>  {0}%   <b>열기</b>  1발 {1}칸": [
+  "Scripts/UI/InventoryScreen.cs:723"
+ ],
+ "<b>오른손</b>  {0}": [
+  "Scripts/UI/InventoryScreen.cs:724"
+ ],
+ "<b>왼손</b>  {0}": [
+  "Scripts/UI/InventoryScreen.cs:725"
+ ],
+ "<b>활성화</b>  {0} / 12": [
+  "Scripts/UI/InventoryScreen.cs:726"
+ ],
+ "활성화 없음 (기본 '탄환'은 늘 비활성화)": [
+  "Scripts/UI/InventoryScreen.cs:731"
+ ],
  "<b>{0} {1} · {2}단계</b>": [
-  "Scripts/UI/InventoryScreen.cs:727"
+  "Scripts/UI/InventoryScreen.cs:737"
  ],
  "{0} {1}  <size=16>(2개부터)</size>": [
-  "Scripts/UI/InventoryScreen.cs:727"
+  "Scripts/UI/InventoryScreen.cs:737"
  ],
  "팔기": [
-  "Scripts/UI/InventoryScreen.cs:737"
+  "Scripts/UI/InventoryScreen.cs:747"
  ],
  "탄 · 연산을 여기로 끌어 오면 절반 값에 판다. 총은 팔 수 없다 (주울 때 바꾸거나 버린다).": [
-  "Scripts/UI/InventoryScreen.cs:737"
+  "Scripts/UI/InventoryScreen.cs:747"
  ],
  "오른손 총이 홀수 칸, 왼손 총이 짝수 칸을 쏜다. 발사 순서는 1 → 12.": [
-  "Scripts/UI/InventoryScreen.cs:738"
+  "Scripts/UI/InventoryScreen.cs:748"
  ],
  "탄은 판정 시각이 자리 조건에 맞으면 활성화되어 특성 · 고유 효과가 켜진다 (금빛 칸).": [
-  "Scripts/UI/InventoryScreen.cs:738"
+  "Scripts/UI/InventoryScreen.cs:748"
  ],
- "탄을 클릭하면 강화 창에서 연산을 끼워 판정 시각을 바꿀 수 있다.": [
-  "Scripts/UI/InventoryScreen.cs:738"
+ "탄을 클릭하면 연산 강화 창에서 연산을 끼워 판정 시각을 바꿀 수 있다.": [
+  "Scripts/UI/InventoryScreen.cs:748"
  ],
  "처음 든 '탄환'은 효과가 없는 기본 탄.": [
-  "Scripts/UI/InventoryScreen.cs:738"
+  "Scripts/UI/InventoryScreen.cs:748"
  ],
  "판정 <b>{0}시</b> · {1}": [
-  "Scripts/UI/InventoryScreen.cs:745"
+  "Scripts/UI/InventoryScreen.cs:756"
  ],
  "판정 <b>{0}시</b>": [
-  "Scripts/UI/InventoryScreen.cs:745"
+  "Scripts/UI/InventoryScreen.cs:756"
  ],
  "연산: {0}": [
-  "Scripts/UI/InventoryScreen.cs:746"
+  "Scripts/UI/InventoryScreen.cs:757"
  ],
  "{0} · 공격 {1} · 연산 칸 {2}": [
-  "Scripts/UI/InventoryScreen.cs:748"
+  "Scripts/UI/InventoryScreen.cs:758"
  ],
  "조건: <b>{0}</b>{1}{2}": [
-  "Scripts/UI/InventoryScreen.cs:748"
+  "Scripts/UI/InventoryScreen.cs:758"
  ],
  "특성: {0}": [
-  "Scripts/UI/InventoryScreen.cs:748"
+  "Scripts/UI/InventoryScreen.cs:758"
  ],
- "<size=16>클릭: 탄 강화</size>": [
-  "Scripts/UI/InventoryScreen.cs:748"
+ "<size=16>클릭: 연산 강화</size>": [
+  "Scripts/UI/InventoryScreen.cs:758"
  ],
  "공격 ×{0} · 사거리 {1}m · 장전 {2}초": [
-  "Scripts/UI/InventoryScreen.cs:753"
+  "Scripts/UI/InventoryScreen.cs:764"
  ],
  "<size=16>왼손 · 오른손 칸끼리 끌면 좌우를 바꾼다</size>": [
-  "Scripts/UI/InventoryScreen.cs:753"
+  "Scripts/UI/InventoryScreen.cs:764"
  ],
  "탄에 끼우면 판정 시각에 {0}.": [
-  "Scripts/UI/InventoryScreen.cs:756"
+  "Scripts/UI/InventoryScreen.cs:767"
  ],
  "위 칸부터 계산한다. 12를 넘거나 0 이하가 되어도 값을 그대로 둔다.": [
-  "Scripts/UI/InventoryScreen.cs:756"
+  "Scripts/UI/InventoryScreen.cs:767"
  ],
  "비활성화": [
-  "Scripts/UI/InventoryScreen.cs:745"
+  "Scripts/UI/InventoryScreen.cs:756"
  ],
  "효과 없음": [
-  "Scripts/UI/InventoryScreen.cs:748",
-  "Scripts/UI/UIKit.cs:313"
+  "Scripts/UI/InventoryScreen.cs:758",
+  "Scripts/UI/UIKit.cs:328"
  ],
  "키 칸을 누르고 새 키를 눌러요. 이미 쓰는 키면 서로 바뀌어요. (Esc 취소)": [
   "Scripts/UI/KeyBindsUI.cs:47"
@@ -3612,6 +3931,9 @@
  "보스 패턴 연습 (장별)": [
   "Scripts/UI/SettingsUI.cs:266"
  ],
+ "목표": [
+  "Scripts/UI/StoryObjective.cs:70"
+ ],
  "E · 클릭  계속": [
   "Scripts/UI/StoryOverlay.cs:57"
  ],
@@ -3625,13 +3947,13 @@
   "Scripts/UI/Terms.cs:23"
  ],
  "{0}   <size=15>{1}   <color=#F3EDE2>활성화 {2}</color></size>": [
-  "Scripts/UI/Terms.cs:68"
+  "Scripts/UI/Terms.cs:69"
  ],
  "<size=13><color={0}>다음 단계까지 {1}개</color></size>": [
-  "Scripts/UI/Terms.cs:76"
+  "Scripts/UI/Terms.cs:77"
  ],
  "<size=13><color={0}>최고 단계</color></size>": [
-  "Scripts/UI/Terms.cs:76"
+  "Scripts/UI/Terms.cs:77"
  ],
  "특성  <size=16><color=#C9C2D4>활성 {0} / {1}</color></size>": [
   "Scripts/UI/TraitHud.cs:77"
@@ -3658,121 +3980,154 @@
   "Scripts/UI/TraitHud.cs:152"
  ],
  "<color=#{0}>{1} 탄</color>  ·  공격 <b>{2}</b>": [
-  "Scripts/UI/UIKit.cs:199"
- ],
- "<color=#{0}>{1} 탄</color>": [
-  "Scripts/UI/UIKit.cs:199"
- ],
- "공격 <b>{0}</b>": [
-  "Scripts/UI/UIKit.cs:199"
- ],
- "<color={0}>활성화 조건</color>  {1}": [
-  "Scripts/UI/UIKit.cs:200"
- ],
- "<color={0}>연산 슬롯</color>  {1}개{2}": [
-  "Scripts/UI/UIKit.cs:201"
- ],
- "(끼움: {0})": [
-  "Scripts/UI/UIKit.cs:201"
- ],
- "<color=#FFD54A>고유 효과</color>  <size=16><color={0}>(활성화된 이 탄을 쏠 때)</color></size>": [
   "Scripts/UI/UIKit.cs:209"
  ],
- "<color=#{0}>{1} 총</color>  ·  공격 ×<b>{2}</b>": [
+ "<color=#{0}>{1} 탄</color>": [
+  "Scripts/UI/UIKit.cs:209"
+ ],
+ "공격 <b>{0}</b>": [
+  "Scripts/UI/UIKit.cs:209"
+ ],
+ "<color=#FFD54A>최대 강화 (+5)</color>": [
+  "Scripts/UI/UIKit.cs:213"
+ ],
+ "<color=#FFD54A>가진 탄 +{0} — 얻으면 {1}</color>": [
+  "Scripts/UI/UIKit.cs:214"
+ ],
+ "<color={0}>활성화 조건</color>  {1}": [
+  "Scripts/UI/UIKit.cs:215"
+ ],
+ "<color={0}>연산 슬롯</color>  {1}개{2}": [
   "Scripts/UI/UIKit.cs:216"
  ],
- "<color=#{0}>{1} 총</color>": [
+ "(끼움: {0})": [
   "Scripts/UI/UIKit.cs:216"
  ],
- "공격 ×<b>{0}</b>": [
-  "Scripts/UI/UIKit.cs:216"
- ],
- "<color={0}>사거리</color> {1}m   <color={2}>장전</color> {3}초": [
-  "Scripts/UI/UIKit.cs:217"
- ],
- "치명타 확률 +{0}%": [
-  "Scripts/UI/UIKit.cs:219"
- ],
- "치명타 피해 +{0}%": [
-  "Scripts/UI/UIKit.cs:220"
- ],
- "<color=#FFD54A>오른손 (홀수 칸)</color>  {0}": [
-  "Scripts/UI/UIKit.cs:223"
- ],
- "<color=#7FCBFF>왼손 (짝수 칸)</color>  {0}": [
+ "<color=#FFD54A>고유 효과</color>  <size=16><color={0}>(활성화된 이 탄을 쏠 때)</color></size>": [
   "Scripts/UI/UIKit.cs:224"
  ],
- "<color=#FFD54A>{0} · {1}</color>  <size=16><color={2}>재사용 {3}초</color></size>": [
-  "Scripts/UI/UIKit.cs:227"
+ "<color=#{0}>{1} 총</color>  ·  공격 ×<b>{2}</b>": [
+  "Scripts/UI/UIKit.cs:231"
  ],
- "<size=16><color={0}>지금  오른손 {1}  ·  왼손 {2}</color></size>": [
+ "<color=#{0}>{1} 총</color>": [
+  "Scripts/UI/UIKit.cs:231"
+ ],
+ "공격 ×<b>{0}</b>": [
+  "Scripts/UI/UIKit.cs:231"
+ ],
+ "<color={0}>사거리</color> {1}m   <color={2}>장전</color> {3}초": [
   "Scripts/UI/UIKit.cs:232"
  ],
+ "치명타 확률 +{0}%": [
+  "Scripts/UI/UIKit.cs:234"
+ ],
+ "치명타 피해 +{0}%": [
+  "Scripts/UI/UIKit.cs:235"
+ ],
+ "<color=#FFD54A>오른손 (홀수 칸)</color>  {0}": [
+  "Scripts/UI/UIKit.cs:238"
+ ],
+ "<color=#7FCBFF>왼손 (짝수 칸)</color>  {0}": [
+  "Scripts/UI/UIKit.cs:239"
+ ],
+ "<color=#FFD54A>{0} · {1}</color>  <size=16><color={2}>재사용 {3}초</color></size>": [
+  "Scripts/UI/UIKit.cs:242"
+ ],
+ "<size=16><color={0}>지금  오른손 {1}  ·  왼손 {2}</color></size>": [
+  "Scripts/UI/UIKit.cs:247"
+ ],
  "탄의 연산 슬롯에 끼워 판정 시각을 바꿈": [
-  "Scripts/UI/UIKit.cs:241"
+  "Scripts/UI/UIKit.cs:256"
  ],
  "<color={0}>슬롯 순서대로 적용 · 발사 순서는 그대로</color>": [
-  "Scripts/UI/UIKit.cs:241"
+  "Scripts/UI/UIKit.cs:256"
  ],
  "일반": [
-  "Scripts/UI/UIKit.cs:305",
+  "Scripts/UI/UIKit.cs:320",
   "Data/Tables/Enum.csv:2 (Desc)",
   "Data/Tables/Grade.csv:2 (Name)"
  ],
  "희귀": [
-  "Scripts/UI/UIKit.cs:305",
+  "Scripts/UI/UIKit.cs:320",
   "Data/Tables/Enum.csv:3 (Desc)",
   "Data/Tables/Grade.csv:3 (Name)"
  ],
  "영웅": [
-  "Scripts/UI/UIKit.cs:305",
+  "Scripts/UI/UIKit.cs:320",
   "Data/Tables/Enum.csv:4 (Desc)",
   "Data/Tables/Grade.csv:4 (Name)"
  ],
  "전설": [
-  "Scripts/UI/UIKit.cs:305",
+  "Scripts/UI/UIKit.cs:320",
   "Data/Tables/Enum.csv:5 (Desc)",
   "Data/Tables/Grade.csv:5 (Name)"
  ],
  "<b>오른손 (홀수 칸)</b>  {0}": [
-  "Scripts/UI/UIKit.cs:320"
+  "Scripts/UI/UIKit.cs:335"
  ],
  "<b>왼손 (짝수 칸)</b>  {0}": [
-  "Scripts/UI/UIKit.cs:321"
+  "Scripts/UI/UIKit.cs:336"
  ],
  "홀수 시각": [
-  "Scripts/UI/UIKit.cs:329"
+  "Scripts/UI/UIKit.cs:344"
  ],
  "짝수 시각": [
-  "Scripts/UI/UIKit.cs:329"
+  "Scripts/UI/UIKit.cs:344"
  ],
  "{0}시 초과": [
-  "Scripts/UI/UIKit.cs:329"
+  "Scripts/UI/UIKit.cs:344"
  ],
  "{0}시 미만": [
-  "Scripts/UI/UIKit.cs:330"
+  "Scripts/UI/UIKit.cs:345"
  ],
  "{0}의 배수": [
-  "Scripts/UI/UIKit.cs:330"
+  "Scripts/UI/UIKit.cs:345"
  ],
  "음수 시각": [
-  "Scripts/UI/UIKit.cs:330"
+  "Scripts/UI/UIKit.cs:345"
  ],
  "0시": [
-  "Scripts/UI/UIKit.cs:331",
+  "Scripts/UI/UIKit.cs:346",
   "Data/Tables/Enum.csv:11 (Desc)"
  ],
  "소수 시각": [
-  "Scripts/UI/UIKit.cs:331"
+  "Scripts/UI/UIKit.cs:346"
  ],
  "없음 (항상 활성)": [
-  "Scripts/UI/UIKit.cs:200"
+  "Scripts/UI/UIKit.cs:215"
  ],
  "마을": [
   "Scripts/UI/VillageMap.cs:55"
  ],
  "<size=18>다음: {0}장</size>": [
   "Scripts/UI/VillageMap.cs:163"
+ ],
+ "의상실의 실타래 재봉사 찾아가기": [
+  "Scripts/UI/VillageObjective.cs:43"
+ ],
+ "고친 조각 {0}/{1}": [
+  "Scripts/UI/VillageObjective.cs:44"
+ ],
+ "주운 물건을 실타래 재봉사에게 건네기": [
+  "Scripts/UI/VillageObjective.cs:45"
+ ],
+ "찾은 물건 {0}/{1}": [
+  "Scripts/UI/VillageObjective.cs:46"
+ ],
+ "반딧불을 따라 숨은 물건 찾기": [
+  "Scripts/UI/VillageObjective.cs:46"
+ ],
+ "탄약 공방의 모래시계 대장장이 찾아가기": [
+  "Scripts/UI/VillageObjective.cs:51"
+ ],
+ "시간의 문 너머 첫 중간 보스에게서 {0} 얻어 오기": [
+  "Scripts/UI/VillageObjective.cs:52"
+ ],
+ "모래시계 대장장이에게 {0} 건네기": [
+  "Scripts/UI/VillageObjective.cs:53"
+ ],
+ "총포상의 빈 외투 보안관 찾아가기": [
+  "Scripts/UI/VillageObjective.cs:54"
  ],
  "탄환": [
   "Data/Tables/Bullet.csv:2 (Name)"

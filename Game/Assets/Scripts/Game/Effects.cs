@@ -41,12 +41,13 @@ namespace CatTang
             if (s >= 1 && s <= 12)
             {
                 var b = rev.slots[s].bullet;
+                int lv = rev.slots[s].level;                     // 총탄 강화 단계만큼 효과 수치를 키움 (BulletLevel)
                 if (b != null && rev.Awakened(s))
                     foreach (var e in Ids(b.Effect1, b.Effect2))
                     {
                         if (e.Trigger != trigger || e.Target == "Neighbors") continue;
-                        if (e.Cond == "Slot12") { if (s != 12) continue; yield return NoCond(e); continue; }
-                        yield return e;
+                        if (e.Cond == "Slot12") { if (s != 12) continue; yield return BulletLevel.Scale(NoCond(e), lv); continue; }
+                        yield return BulletLevel.Scale(e, lv);
                     }
             }
             bool rightSide = s % 2 == 1;
@@ -66,7 +67,7 @@ namespace CatTang
             {
                 var b = rev.slots[s].bullet;
                 if (b == null || !rev.Awakened(s)) continue;
-                foreach (var e in Ids(b.Effect1, b.Effect2)) if (e.Trigger == trigger) yield return e;
+                foreach (var e in Ids(b.Effect1, b.Effect2)) if (e.Trigger == trigger) yield return BulletLevel.Scale(e, rev.slots[s].level);
             }
             if (rev.rightGun != null) foreach (var e in Ids(rev.rightGun.HandEffects(true))) if (e.Trigger == trigger) yield return e;
             if (rev.leftGun != null) foreach (var e in Ids(rev.leftGun.HandEffects(false))) if (e.Trigger == trigger) yield return e;

@@ -2,7 +2,7 @@
 //  왼쪽: 탄환 시계(12칸, 활성화되면 금빛 · 연산 수는 작은 점) + 양손 총
 //  가운데: 보관함 4×3 + 팔기 칸 + 골드
 //  오른쪽: 설명 / 능력치 (탭)
-// 탄을 클릭하면 '탄 강화' 창: 위 · 아래 연산 칸, 보관 중인 연산 목록, 활성화되는 시각 미리보기. 전투 중에는 보기만.
+// 탄을 클릭하면 '연산 강화' 창: 위 · 아래 연산 칸, 보관 중인 연산 목록, 활성화되는 시각 미리보기. 전투 중에는 보기만.
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -54,9 +54,9 @@ namespace CatTang
         public int FeaturedHour { get; private set; }
         /// <summary>탄환 시계 h시 칸</summary>
         public RectTransform SlotRect(int h) => slotFrames.TryGetValue(h, out var im) && im ? im.rectTransform : null;
-        /// <summary>'탄 강화' 창이 실린더 탄이면 그 칸 시각 (보관함 탄이면 0)</summary>
+        /// <summary>'연산 강화' 창이 실린더 탄이면 그 칸 시각 (보관함 탄이면 0)</summary>
         public int EnhHour => enhance && enhPlace == SlotPlace.Cylinder ? enhIndex : 0;
-        /// <summary>'탄 강화' 창 오른쪽 보관함에서 연산이 든 칸</summary>
+        /// <summary>'연산 강화' 창 오른쪽 보관함에서 연산이 든 칸</summary>
         public RectTransform[] EnhStoreOpRects => enhWidgets.Where(w => w && w.place == SlotPlace.EnhanceStore && ItemAt(w) is Item it && it.kind == ItemKind.Op).Select(w => (RectTransform)w.transform).ToArray();
 
         // ---- 연산 첫 등장 안내 (OpHints) ----
@@ -74,7 +74,7 @@ namespace CatTang
             return pick ? (RectTransform)pick.transform : null;
         }
 
-        /// <summary>안내용으로 '탄 강화' 창을 엶: 연산 칸이 있는 실린더 탄(연산이 이미 끼워졌으면 우선) → 보관함의 연산 칸 탄 → 1시 칸. 연 탄을 돌려줌</summary>
+        /// <summary>안내용으로 '연산 강화' 창을 엶: 연산 칸이 있는 실린더 탄(연산이 이미 끼워졌으면 우선) → 보관함의 연산 칸 탄 → 1시 칸. 연 탄을 돌려줌</summary>
         public BulletDef OpenEnhanceForTutorial(System.Func<int, BulletDef, bool> prefer = null)
         {
             SlotPlace place = SlotPlace.Cylinder; int idx = 1, best = -1;
@@ -96,13 +96,13 @@ namespace CatTang
             return EnhBullet;
         }
 
-        /// <summary>'탄 강화' 창의 위 · 아래 연산 칸</summary>
+        /// <summary>'연산 강화' 창의 위 · 아래 연산 칸</summary>
         public RectTransform[] EnhOpRects => enhOpFrames.Where(r => r).ToArray();
-        /// <summary>'탄 강화' 창의 판정 줄 (n시 칸 · 연산 = 판정 m시)</summary>
+        /// <summary>'연산 강화' 창의 판정 줄 (n시 칸 · 연산 = 판정 m시)</summary>
         public RectTransform EnhJudgeRect => enhJudge ? enhJudge.rectTransform : null;
-        /// <summary>'탄 강화' 창의 활성화 미리보기 (제목 + 1~12 줄)</summary>
+        /// <summary>'연산 강화' 창의 활성화 미리보기 (제목 + 1~12 줄)</summary>
         public RectTransform[] EnhHoursRects => new[] { enhHoursTitle, enhHours as RectTransform }.Where(r => r).ToArray();
-        // 탄 강화 창
+        // 연산 강화 창
         GameObject enhance;
         SlotPlace enhPlace;
         int enhIndex;
@@ -232,7 +232,7 @@ namespace CatTang
             {
                 case SlotPlace.Cylinder:
                     var sl = rev.slots[w.index];
-                    return sl.bullet == null ? null : new Item { kind = ItemKind.Bullet, bullet = sl.bullet, ops = sl.ops };
+                    return sl.bullet == null ? null : new Item { kind = ItemKind.Bullet, bullet = sl.bullet, ops = sl.ops, level = sl.level };
                 case SlotPlace.Storage:
                 case SlotPlace.EnhanceStore: return p.inv.storage[w.index];
                 case SlotPlace.GunRight: return rev.rightGun == null ? null : Item.Of(rev.rightGun);
@@ -252,6 +252,7 @@ namespace CatTang
                 case SlotPlace.Cylinder:
                     rev.slots[w.index].bullet = it?.bullet;
                     rev.slots[w.index].ops = it != null ? new List<OpDef>(it.ops) : new List<OpDef>();
+                    rev.slots[w.index].level = it != null ? it.level : 0;
                     break;
                 case SlotPlace.Storage:
                 case SlotPlace.EnhanceStore: p.inv.storage[w.index] = it; break;
@@ -287,7 +288,7 @@ namespace CatTang
         }
 
         Coroutine warnCo;
-        const string HelpText = "끌어놓기로 교체 · 탄을 클릭하면 탄 강화 창 · 활성화된 칸은 금빛";
+        const string HelpText = "끌어놓기로 교체 · 탄을 클릭하면 연산 강화 창 · 활성화된 칸은 금빛";
         System.Collections.IEnumerator Warn(string msg)
         {
             var rt = lockText.rectTransform;
@@ -313,7 +314,7 @@ namespace CatTang
         }
 
         // ---- 튜토리얼 '직접 해 보기' 잠금 (2026-11-26 사용자: 유도한 조작이 아니면 넘어가지 않게) ----
-        /// <summary>켜져 있으면 이 조건을 만족하는 끌어놓기만 받음 · 창 닫기 · 탄 강화 창 열고 닫기 막음</summary>
+        /// <summary>켜져 있으면 이 조건을 만족하는 끌어놓기만 받음 · 창 닫기 · 연산 강화 창 열고 닫기 막음</summary>
         public System.Func<SlotWidget, SlotWidget, bool> TutAllow;
         public bool TutLocked => TutAllow != null;
         public const string TutDenyText = "노란 테두리로 표시된 곳에서 해 주세요";
@@ -335,7 +336,7 @@ namespace CatTang
             var a = ItemAt(src);
             if (a == null) return;
 
-            // ---- 탄 강화 창 안 ----
+            // ---- 연산 강화 창 안 ----
             if (dst.place == SlotPlace.EnhanceOp || src.place == SlotPlace.EnhanceOp)
             {
                 var ops = EnhOps;
@@ -386,7 +387,7 @@ namespace CatTang
             if (a.kind == ItemKind.Op && dst.place == SlotPlace.Cylinder)
             {
                 var sl = p.rev.slots[dst.index];
-                if (sl.bullet == null || sl.ops.Count >= sl.bullet.OpSlots) { Gui?.Toast(sl.bullet == null ? "빈 칸" : $"연산 칸이 가득 참 — 탄을 클릭해 강화 창에서 바꾸기"); return; }
+                if (sl.bullet == null || sl.ops.Count >= sl.bullet.OpSlots) { Gui?.Toast(sl.bullet == null ? "빈 칸" : $"연산 칸이 가득 참 — 탄을 클릭해 연산 강화 창에서 바꾸기"); return; }
                 Put(src, null);
                 sl.ops.Add(a.op);
                 Refresh();
@@ -410,7 +411,7 @@ namespace CatTang
             OpenEnhance(w.place, w.index);
         }
 
-        // ---------- 탄 강화 창 ----------
+        // ---------- 연산 강화 창 ----------
         readonly List<SlotWidget> enhWidgets = new();
         readonly List<RectTransform> enhOpFrames = new();
         Text enhJudge;
@@ -426,7 +427,7 @@ namespace CatTang
             UIKit.Dim(enhance.transform, 0.6f);
             var panel = UIKit.Panel("Panel", enhance.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1240, 760), true);
             var P = panel.transform;
-            UIKit.Banner("탄 강화", P, new Vector2(0.5f, 1), new Vector2(0, 10), 460);
+            UIKit.Banner("연산 강화", P, new Vector2(0.5f, 1), new Vector2(0, 10), 460);
             UIKit.CloseButton(P, () => { if (TutLocked) { DenyTut(null); return; } CloseEnhance(); });
             var b = EnhBullet;
             // 왼쪽: 탄 + 연산 칸 2개 (위 · 아래)
@@ -498,6 +499,15 @@ namespace CatTang
                     t.text = it.op.Name;
                 }
                 else if (label) Destroy(label.gameObject);
+                // 총탄 강화 단계 '+n' 배지 (오른쪽 아래, BulletLevel)
+                var lvTag = w.icon.transform.Find("LvTag");
+                if (it.kind == ItemKind.Bullet && it.level > 0)
+                {
+                    var t = lvTag ? lvTag.GetComponent<Text>() : UIKit.Label("LvTag", w.icon.transform, new Vector2(1, 0), new Vector2(-4, 4), new Vector2(60, 30), 22, TextAnchor.LowerRight, true, UIKit.Gold);
+                    if (!lvTag) { t.rectTransform.pivot = new Vector2(1, 0); t.raycastTarget = false; }
+                    t.text = "+" + it.level;
+                }
+                else if (lvTag) Destroy(lvTag.gameObject);
             }
             int stagger = 0;
             for (int s = 1; s <= 12; s++)
@@ -735,17 +745,18 @@ namespace CatTang
             if (w) statsTab = false;
             var it = w ? ItemAt(w) : null;
             if (w && w.place == SlotPlace.Sell) { SetTip(UIKit.Spr("coin"), "팔기", "탄 · 연산을 여기로 끌어 오면 절반 값에 판다. 총은 팔 수 없다 (주울 때 바꾸거나 버린다)."); return; }
-            if (it == null) { SetTip(UIKit.Spr("slot_round"), "탄환 시계", "오른손 총이 홀수 칸, 왼손 총이 짝수 칸을 쏜다. 발사 순서는 1 → 12.\n\n탄은 판정 시각이 자리 조건에 맞으면 활성화되어 특성 · 고유 효과가 켜진다 (금빛 칸).\n탄을 클릭하면 강화 창에서 연산을 끼워 판정 시각을 바꿀 수 있다.\n\n처음 든 '탄환'은 효과가 없는 기본 탄."); return; }
+            if (it == null) { SetTip(UIKit.Spr("slot_round"), "탄환 시계", "오른손 총이 홀수 칸, 왼손 총이 짝수 칸을 쏜다. 발사 순서는 1 → 12.\n\n탄은 판정 시각이 자리 조건에 맞으면 활성화되어 특성 · 고유 효과가 켜진다 (금빛 칸).\n탄을 클릭하면 연산 강화 창에서 연산을 끼워 판정 시각을 바꿀 수 있다.\n\n처음 든 '탄환'은 효과가 없는 기본 탄."); return; }
             switch (it.kind)
             {
                 case ItemKind.Bullet:
                     var b = it.bullet;
                     string traits = b.Trait1 == 0 ? "없음" : string.Join(" · ", new[] { b.Trait1, b.Trait2 }.Where(x => x != 0).Select(x => Tables.Traits.TryGetValue(x, out var t) ? t.Name : x.ToString()));
                     string eff = string.Join("\n", new[] { b.Effect1, b.Effect2 }.Where(x => x != 0).Select(x => Tables.Effects.TryGetValue(x, out var e) ? "· " + Effects.BulletEffectDesc(e, b.Grade) : ""));
+                    string up = it.level > 0 ? $"<color=#C8902A><b>{BulletLevel.UpgradeLine(b, it.level)}</b></color>\n" : "";   // 맨 위 줄 (아래 원문 틀은 그대로 두어 사전에서 찾게)
                     string judge = w.place == SlotPlace.Cylinder ? $"\n판정 <b>{p.rev.JudgeTime(w.index)}시</b> · {(p.rev.Awakened(w.index) ? "<b>활성화</b>" : "비활성화")}" : "";
                     string ops = it.ops.Count > 0 ? $"\n연산: {string.Join(" → ", it.ops.Select(o => o.Name))}" : "";
-                    SetTip(UIKit.BulletIcon(b), b.Name,
-                        $"{UIKit.GradeKo(b.Grade)} · 공격 {b.Damage} · 연산 칸 {b.OpSlots}\n조건: <b>{UIKit.CondKo(b)}</b>{judge}{ops}\n특성: {traits}\n\n{(eff == "" ? "효과 없음" : eff)}\n\n<i>{b.Desc}</i>\n\n<size=16>클릭: 탄 강화</size>");
+                    string body = $"{UIKit.GradeKo(b.Grade)} · 공격 {BulletLevel.Damage(b, it.level)} · 연산 칸 {b.OpSlots}\n조건: <b>{UIKit.CondKo(b)}</b>{judge}{ops}\n특성: {traits}\n\n{(eff == "" ? "효과 없음" : eff)}\n\n<i>{b.Desc}</i>\n\n<size=16>클릭: 연산 강화</size>";
+                    SetTip(UIKit.BulletIcon(b), BulletLevel.Name(b, it.level), up + body);
                     break;
                 case ItemKind.Gun:
                     var g = it.gun;

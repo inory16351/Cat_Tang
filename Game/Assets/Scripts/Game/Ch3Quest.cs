@@ -85,6 +85,16 @@ namespace CatTang
         readonly List<(Renderer r, int layer)> playerLayers = new();
         enum Stage { Idle, Islands, PlazaWait, PlazaShoot, Finished }
         Stage stage;
+
+        /// <summary>마을 상단 목표 줄 (VillageObjective). 할 일이 없으면 null</summary>
+        public static string Goal => !I || !Flipped || Done ? null : I.stage switch
+        {
+            Stage.Islands => "섬마다 거울 속 물건이 원래 있어야 할 자리를 찾아 쏘기",
+            Stage.PlazaWait => "광장의 큰 거울로 가기",
+            Stage.PlazaShoot => "거울 속 모습을 쏘기",
+            _ => null,
+        };
+        public static string GoalExtra => I && I.stage == Stage.Islands ? $"깨진 거울 {BrokenCount}/{Defs.Length}" : null;
         float nextShot;
         float armRaise;
         bool plazaRunning;

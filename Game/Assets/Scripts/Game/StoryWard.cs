@@ -99,6 +99,7 @@ namespace CatTang
             if (!practice)
             {
                 ui?.Toast("침대 쪽으로");
+                StoryObjective.Set("병실 침대 쪽으로 가기");                          // 대화를 건너뛰어도 할 일을 알게 (2026-11-28 사용자)
                 yield return WaitNear(At("BedFront", Origin), 3.5f);
                 p.InputLocked = true;
                 CameraFollow.FocusOn(At("OldManLying", Origin), 0.8f);
@@ -122,6 +123,7 @@ namespace CatTang
                     p.InputLocked = false;
                 }
                 bool ok = false;
+                hourTag = $"{r + 1}/{DeathHours.Length}";
                 yield return DeathHour(DeathHours[r], v => ok = v);
                 if (!p || !p.health.Alive) yield break;
                 if (!ok) { yield return new WaitForSeconds(0.8f); continue; }
@@ -170,6 +172,7 @@ namespace CatTang
             }
             yield return Wave(4);
             yield return Wave(5);
+            StoryObjective.Clear();                                         // 할 일 끝 — 끝 연출 · 연습 끝
             if (practice) { yield return Finish(true); yield break; }   // 연습: 끝 연출(벽시계 쏘기 · 사신 고개) · 기록 없음
             p.InputLocked = true;
             yield return Say("고양이#결의::아무도 못 데려가.");
@@ -250,6 +253,7 @@ namespace CatTang
             if (wc) FxBurst.Spawn(wc.position, 1.4f, FxBurst.Kind.Gold, Gold);
             ui?.Toast("벽시계가 가리킨 시각의 탄으로 시계 앞 표적을 맞히세요");
             float end = Time.time + HourTime;
+            StoryObjective.Set($"벽시계 {hourTag} — 벽시계가 가리킨 {h}시에 쏜 탄으로 시계 앞 표적 맞히기", () => TimeLeft(end));
             while (Time.time < end && !hourHit && p.health.Alive) { if (lb) lb.text = $"{h}  {Mathf.CeilToInt(end - Time.time)}"; yield return null; }
             needHour = 0;
             if (lb) Destroy(lb.gameObject);
@@ -276,6 +280,8 @@ namespace CatTang
             var ivAnchor = new GameObject("IVLabel"); ivAnchor.transform.position = drip + Vector3.up * 1.2f; ivAnchor.transform.SetParent(map, true); temp.Add(ivAnchor);
             var ivLb = BigLabel.Show(ivAnchor.transform, Vector3.zero, "", Pale, 0.8f, BigLabel.Frame.Plain);
             ui?.Toast("링거가 떨어질 때마다 시간이 새요 — 모래시계를 주워 버티세요");
+            StoryObjective.Set("링거가 떨어질 때마다 시간이 새요 — 바닥의 모래시계를 주우며 버티기",
+                               () => $"버틸 시간 {Mathf.Max(0, Mathf.CeilToInt(survive))}초");
             var spots = new List<Vector3>();
             for (int i = 1; i <= 9; i++) { var t = F("HourglassSpot_" + i); if (t) spots.Add(t.position); }
             if (spots.Count == 0) spots.Add(At("BattleCenter", Origin));
@@ -379,6 +385,7 @@ namespace CatTang
             yield return new WaitForSeconds(RunManager.WavePreview);
             var ch = Tables.Chapter(5);
             foreach (var pos in spots) { var e = EnemyFactory.RandomMinion(pos, ch); if (e) shadows.Add(e); }
+            StoryObjective.Set("침대로 몰려드는 그림자를 모두 쓰러뜨리기", ShadowsLeft);
             float nextSeal = Time.time + 5f;
             Coroutine seal = null;
             bool sealing = false;
@@ -389,7 +396,7 @@ namespace CatTang
                 if (!sealing && Time.time >= nextSeal && shadows.Count > 0)
                 {
                     sealing = true;
-                    seal = StartCoroutine(Seals(() => { sealing = false; nextSeal = Time.time + SealEvery; }));
+                    seal = StartCoroutine(Seals(() => { sealing = false; nextSeal = Time.time + SealEvery; StoryObjective.Set("침대로 몰려드는 그림자를 모두 쓰러뜨리기", ShadowsLeft); }));
                 }
                 yield return null;
             }
@@ -419,6 +426,8 @@ namespace CatTang
             }
             ui?.Toast("숫자 인장 — 그 시각 탄을 쏘고 인장 위에 서세요 (순서대로)");
             int doneN = 0; float end = Time.time + SealTime;
+            StoryObjective.Set("숫자 인장 — 순서대로, 인장 숫자 시각에 쏜 뒤 그 인장 위에 서기",
+                               () => $"{doneN}/3 · 다음 {(doneN < 3 ? nums[doneN] + "시" : "-")} · {TimeLeft(end)}");
             while (Time.time < end && doneN < 3 && p.health.Alive)
             {
                 var at = spots[doneN];
@@ -528,8 +537,13 @@ namespace CatTang
             Destroy(gameObject);
         }
 
+        string hourTag = "";
+        string TimeLeft(float end) => p ? $"{Mathf.Max(0, Mathf.CeilToInt(end - Time.time))}초 · 지금 발사 시각 {p.rev.next}시" : null;
+        string ShadowsLeft() { int n = 0; foreach (var e in shadows) if (e && e.health && e.health.Alive) n++; return $"남은 그림자 {n}"; }
+
         void Cleanup()
         {
+            StoryObjective.Clear();
             if (P) P.OnFired -= OnPlayerFired;
             foreach (var e in shadows) if (e) Destroy(e.gameObject);
             shadows.Clear();

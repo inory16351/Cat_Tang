@@ -73,6 +73,15 @@ namespace CatTang
 
         enum Stage { Off, Intro, Islands, Plaza, Finale, Finished }
         Stage stage;
+
+        /// <summary>마을 상단 목표 줄 (VillageObjective). 할 일이 없으면 null</summary>
+        public static string Goal => !I || Done ? null : I.stage switch
+        {
+            Stage.Islands => "섬마다 멈춘 시계를 찾아, 톱니 숫자와 같은 시각 탄으로 톱니 쏘기",
+            Stage.Plaza => "광장 시계 앞으로 가기",
+            _ => null,
+        };
+        public static string GoalExtra => I && I.stage == Stage.Islands ? $"다시 흐르는 섬 {DoneCount}/{Defs.Length}" : null;
         float nextShot;
         int hourNext = -1, shotsThisCycle;
         bool reloading;

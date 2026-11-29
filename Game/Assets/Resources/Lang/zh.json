@@ -3706,9 +3706,9 @@
    "zh": "装入位置 · 2/6"
   },
   {
-   "ko": "탄을 클릭하면 '탄 강화' 창이 열려요.",
-   "en": "Click a bullet to open the 'Bullet Upgrade' window.",
-   "zh": "点击子弹会打开「子弹强化」窗口。"
+   "ko": "탄을 클릭하면 '연산 강화' 창이 열려요.",
+   "en": "Click a bullet to open the 'Operator Upgrade' window.",
+   "zh": "点击子弹会打开「运算符强化」窗口。"
   },
   {
    "ko": "보관함의 연산을 이 칸으로 끌어 끼우면 돼요.",
@@ -5081,9 +5081,9 @@
    "zh": "战斗中无法替换"
   },
   {
-   "ko": "끌어놓기로 교체 · 탄을 클릭하면 탄 강화 창 · 활성화된 칸은 금빛",
-   "en": "Drag to swap · Click a bullet for Bullet Upgrade · Active slots glow gold",
-   "zh": "拖放即可替换 · 点击子弹打开子弹强化窗口 · 已激活的格显示为金色"
+   "ko": "끌어놓기로 교체 · 탄을 클릭하면 연산 강화 창 · 활성화된 칸은 금빛",
+   "en": "Drag to swap · Click a bullet for Operator Upgrade · Active slots glow gold",
+   "zh": "拖放即可替换 · 点击子弹打开运算符强化窗口 · 已激活的格显示为金色"
   },
   {
    "ko": "노란 테두리로 표시된 곳에서 해 주세요",
@@ -5116,9 +5116,9 @@
    "zh": "出售{0} +{1} 金币"
   },
   {
-   "ko": "연산 칸이 가득 참 — 탄을 클릭해 강화 창에서 바꾸기",
-   "en": "Operator Slots full — click the bullet to swap in the upgrade window",
-   "zh": "运算格已满 — 点击子弹，在强化窗口中替换"
+   "ko": "연산 칸이 가득 참 — 탄을 클릭해 연산 강화 창에서 바꾸기",
+   "en": "Operator Slots full — click the bullet to swap in the Operator Upgrade window",
+   "zh": "运算格已满 — 点击子弹，在运算符强化窗口中替换"
   },
   {
    "ko": "총은 양손에만 든다 — 왼손 · 오른손 칸끼리 끌어 바꾸기",
@@ -5136,9 +5136,9 @@
    "zh": "手上不能空着"
   },
   {
-   "ko": "탄 강화",
-   "en": "Bullet Upgrade",
-   "zh": "子弹强化"
+   "ko": "연산 강화",
+   "en": "Operator Upgrade",
+   "zh": "运算符强化"
   },
   {
    "ko": "자리 조건: {0} · 연산 칸 {1}",
@@ -5281,9 +5281,9 @@
    "zh": "子弹的判定时刻满足位置条件时就会激活，开启特性 · 专属效果（金色格）。"
   },
   {
-   "ko": "탄을 클릭하면 강화 창에서 연산을 끼워 판정 시각을 바꿀 수 있다.",
-   "en": "Click a bullet to fit Operators in the upgrade window and change its Judgment Hour.",
-   "zh": "点击子弹，可在强化窗口中装入运算符来改变判定时刻。"
+   "ko": "탄을 클릭하면 연산 강화 창에서 연산을 끼워 판정 시각을 바꿀 수 있다.",
+   "en": "Click a bullet to fit Operators in the Operator Upgrade window and change its Judgment Hour.",
+   "zh": "点击子弹，可在运算符强化窗口中装入运算符来改变判定时刻。"
   },
   {
    "ko": "처음 든 '탄환'은 효과가 없는 기본 탄.",
@@ -5321,9 +5321,9 @@
    "zh": "特性：{0}"
   },
   {
-   "ko": "<size=16>클릭: 탄 강화</size>",
-   "en": "<size=16>Click: Upgrade bullet</size>",
-   "zh": "<size=16>点击：子弹强化</size>"
+   "ko": "<size=16>클릭: 연산 강화</size>",
+   "en": "<size=16>Click: Operator Upgrade</size>",
+   "zh": "<size=16>点击：运算符强化</size>"
   },
   {
    "ko": "공격 ×{0} · 사거리 {1}m · 장전 {2}초",
@@ -8669,6 +8669,531 @@
    "ko": "기본형",
    "en": "Default",
    "zh": "默认"
+  },
+  {
+   "ko": "공격 {0}→{1}",
+   "en": "ATK {0}→{1}",
+   "zh": "攻击 {0}→{1}"
+  },
+  {
+   "ko": "효과 수치 +{0}%",
+   "en": "Effect values +{0}%",
+   "zh": "效果数值 +{0}%"
+  },
+  {
+   "ko": "개수 +{0}",
+   "en": "Count +{0}",
+   "zh": "数量 +{0}"
+  },
+  {
+   "ko": "+{0} 강화: {1}",
+   "en": "+{0} Upgrade: {1}",
+   "zh": "+{0} 强化：{1}"
+  },
+  {
+   "ko": "{0} +{1} 강화{2}",
+   "en": "{0} upgraded to +{1}{2}",
+   "zh": "{0} 强化至 +{1}{2}"
+  },
+  {
+   "ko": "— 최대 강화",
+   "en": "— Max upgrade",
+   "zh": "— 已满强化"
+  },
+  {
+   "ko": "모든 총탄이 최대 강화 — 골드로 받는다",
+   "en": "Every bullet is fully upgraded — take Gold instead",
+   "zh": "所有子弹均已满强化 — 改为获得金币"
+  },
+  {
+   "ko": "강화하기",
+   "en": "Upgrade",
+   "zh": "强化"
+  },
+  {
+   "ko": "획득하기",
+   "en": "Obtain",
+   "zh": "获得"
+  },
+  {
+   "ko": "하얀 길 끝까지 앞으로 가기",
+   "en": "Walk to the end of the white path",
+   "zh": "沿白色道路走到尽头"
+  },
+  {
+   "ko": "쏘지 말고 길 끝까지 걸어가기 (쏘면 처음으로 되감김)",
+   "en": "Walk to the end of the path without firing (firing rewinds you to the start)",
+   "zh": "不要开枪，走到道路尽头（开枪会倒带回起点）"
+  },
+  {
+   "ko": "앞으로 가기",
+   "en": "Move forward",
+   "zh": "向前走"
+  },
+  {
+   "ko": "쏘지 말고 피하며 버티기 (쏠수록 그림자가 커짐)",
+   "en": "Dodge and hold out without firing (each shot makes the shadow bigger)",
+   "zh": "不要开枪，边闪避边坚持（越开枪影子越大）"
+  },
+  {
+   "ko": "남은 시간 {0}초",
+   "en": "{0}s left",
+   "zh": "剩余时间 {0}秒"
+  },
+  {
+   "ko": "빛나는 떨어진 기억에 하나씩 다가가기",
+   "en": "Approach each glowing fallen memory",
+   "zh": "逐一靠近发光的掉落记忆"
+  },
+  {
+   "ko": "남은 기억 {0}",
+   "en": "Memories left: {0}",
+   "zh": "剩余记忆 {0}"
+  },
+  {
+   "ko": "거울 앞으로 가기",
+   "en": "Go to the mirror",
+   "zh": "前往镜子前"
+  },
+  {
+   "ko": "잔교 끝으로 가기",
+   "en": "Go to the end of the pier",
+   "zh": "前往栈桥尽头"
+  },
+  {
+   "ko": "물수제비 — 돌이 몇 번 튀는지 세기",
+   "en": "Stone skipping — count how many times the stone skips",
+   "zh": "打水漂 — 数一数石头跳了几下"
+  },
+  {
+   "ko": "물에 비친 시계 {0} — 좌우를 뒤집은 실제 시각에 쏜 탄을 물 위 동그라미에 맞히기",
+   "en": "Reflected clock {0} — flip it left to right and hit the circle on the water with a bullet fired at the real hour",
+   "zh": "水中倒映的时钟 {0} — 左右翻转得出实际时刻，用该时刻射出的子弹击中水面圆圈"
+  },
+  {
+   "ko": "돌이 튄 횟수만큼의 시각에 쏜 탄을 빛나는 부표에 맞히기",
+   "en": "Hit the glowing buoy with a bullet fired at the hour matching the number of skips",
+   "zh": "用与石头跳跃次数相同时刻射出的子弹击中发光的浮标"
+  },
+  {
+   "ko": "물에서 일어선 그림자를 모두 쓰러뜨리기",
+   "en": "Defeat all the shadows that rose from the water",
+   "zh": "击倒所有从水中站起的影子"
+  },
+  {
+   "ko": "남은 그림자를 모두 쓰러뜨리기",
+   "en": "Defeat the remaining shadows",
+   "zh": "击倒剩余的影子"
+  },
+  {
+   "ko": "숫자 연잎 — 연잎 숫자와 같은 시각 탄으로 연잎을 모두 맞히기",
+   "en": "Numbered lily pads — hit every pad with a bullet matching its number",
+   "zh": "数字莲叶 — 用与莲叶数字相同时刻的子弹击中所有莲叶"
+  },
+  {
+   "ko": "{0}초 · 지금 발사 시각 {1}시",
+   "en": "{0}s · Firing Hour now {1}",
+   "zh": "{0}秒 · 当前发射时刻 {1}点"
+  },
+  {
+   "ko": "지금 발사 시각 {0}시",
+   "en": "Firing Hour now {0}",
+   "zh": "当前发射时刻 {0}点"
+  },
+  {
+   "ko": "남은 그림자 {0}",
+   "en": "Shadows left: {0}",
+   "zh": "剩余影子 {0}"
+  },
+  {
+   "ko": "골목 안쪽 회중시계 쪽으로 가기",
+   "en": "Head to the pocket watch deep in the alley",
+   "zh": "前往小巷深处的怀表"
+  },
+  {
+   "ko": "바닥 문자판 3시 칸에 서서, 발사 시각 3시에 쏘기",
+   "en": "Stand on Slot 3 of the floor dial and fire when your Firing Hour is 3",
+   "zh": "站在地面表盘的3点格上，在发射时刻为3点时开枪"
+  },
+  {
+   "ko": "열린 문으로 나가 광장의 큰 문자판으로 가기",
+   "en": "Go through the open gate to the big dial in the plaza",
+   "zh": "穿过打开的门，前往广场的大表盘"
+  },
+  {
+   "ko": "바닥 바늘이 멈춘 {0}시 칸에 서서, 발사 시각 {1}시에 쏘기 (거리 시계는 미끼)",
+   "en": "Stand on Slot {0} where the floor hand stopped and fire at Firing Hour {1} (the street clock is a decoy)",
+   "zh": "站在地面指针停下的{0}点格上，在发射时刻为{1}点时开枪（街边时钟是诱饵）"
+  },
+  {
+   "ko": "그림자를 모두 쓰러뜨리기",
+   "en": "Defeat all the shadows",
+   "zh": "击倒所有影子"
+  },
+  {
+   "ko": "시각 패턴 — {0}시 칸에 서서 발사 시각 {1}시에 쏘기",
+   "en": "Hour Pattern — stand on Slot {0} and fire at Firing Hour {1}",
+   "zh": "时刻模式 — 站在{0}点格上，在发射时刻为{1}点时开枪"
+  },
+  {
+   "ko": "승강장의 청년 그림자에게 가기",
+   "en": "Go to the young man's shadow on the platform",
+   "zh": "前往站台上的青年影子"
+  },
+  {
+   "ko": "연기 고리의 빈틈으로 지나 창가까지 가기",
+   "en": "Slip through the gaps in the smoke rings to the window",
+   "zh": "穿过烟圈的缝隙，走到窗边"
+  },
+  {
+   "ko": "기관차 앞 빛나는 자리로 가기",
+   "en": "Go to the glowing spot in front of the locomotive",
+   "zh": "前往机车前发光的位置"
+  },
+  {
+   "ko": "출발 막기 {0}/2",
+   "en": "Stop the departure {0}/2",
+   "zh": "阻止发车 {0}/2"
+  },
+  {
+   "ko": "{0} — 발사 시각 {1}시에 쏜 탄을 헤드라이트에 맞히기",
+   "en": "{0} — hit the headlight with a bullet fired at Firing Hour {1}",
+   "zh": "{0} — 用发射时刻{1}点射出的子弹击中车头灯"
+  },
+  {
+   "ko": "그림자 승객을 모두 쓰러뜨리기",
+   "en": "Defeat all the shadow passengers",
+   "zh": "击倒所有影子乘客"
+  },
+  {
+   "ko": "시각 패턴",
+   "en": "Hour Pattern",
+   "zh": "时刻模式"
+  },
+  {
+   "ko": "남은 그림자 승객을 모두 쓰러뜨리기",
+   "en": "Defeat the remaining shadow passengers",
+   "zh": "击倒剩余的影子乘客"
+  },
+  {
+   "ko": "출발 막기",
+   "en": "Stop the departure",
+   "zh": "阻止发车"
+  },
+  {
+   "ko": "일어났구나... 황야 먼지가 아직 털에 붙어 있네.",
+   "en": "You're awake... there's still wasteland dust in your fur.",
+   "zh": "你醒了啊...毛上还沾着荒野的尘土呢。"
+  },
+  {
+   "ko": "술집 문을 넘어갔었구나... 거긴 총소리가 오래 남아.",
+   "en": "You made it past the saloon doors... gunshots linger long in there.",
+   "zh": "你走过了酒馆的门啊...那里的枪声会久久不散。"
+  },
+  {
+   "ko": "광장까지 갔었구나... 녹아내린 시계탑은 아직 거기 있어?",
+   "en": "You reached the plaza... is the melted clock tower still there?",
+   "zh": "你到过广场了啊...融化的钟楼还在那里吗？"
+  },
+  {
+   "ko": "역에서 돌아왔구나... 기적 소리가 아직 귀에 남아 있지?",
+   "en": "Back from the station... the whistle's still ringing in your ears, isn't it?",
+   "zh": "你从车站回来了啊...汽笛声还留在耳边吧？"
+  },
+  {
+   "ko": "승강장에서 쓰러졌구나... 호루라기 소리가 나면 조심해.",
+   "en": "You fell on the platform... be careful when the whistle blows.",
+   "zh": "你倒在站台上了啊...听到哨声时要小心。"
+  },
+  {
+   "ko": "종착역까지 갔었구나... 그 기차는 아직 아무 데도 못 가.",
+   "en": "You went all the way to the last stop... that train still can't go anywhere.",
+   "zh": "你到过终点站了啊...那列火车至今哪儿也去不了。"
+  },
+  {
+   "ko": "거울 속에서 넘어졌구나... 어느 쪽이 진짜였는지 헷갈리지?",
+   "en": "You fell inside the mirror... can't tell which side was real, can you?",
+   "zh": "你在镜子里摔倒了啊...分不清哪边才是真的吧？"
+  },
+  {
+   "ko": "무대 위에서 쓰러졌구나... 박수 소리는 안 났지?",
+   "en": "You fell on the stage... no applause, was there?",
+   "zh": "你倒在舞台上了啊...没有响起掌声吧？"
+  },
+  {
+   "ko": "호수까지 갔었구나... 물이 너무 잔잔해서 무서웠을 거야.",
+   "en": "You made it to the lake... the water was so still, it must have scared you.",
+   "zh": "你到过湖边了啊...水面那么平静，一定很吓人吧。"
+  },
+  {
+   "ko": "톱니 사이에서 돌아왔구나... 째깍 소리가 아직 들려?",
+   "en": "Back from between the gears... can you still hear the ticking?",
+   "zh": "你从齿轮之间回来了啊...还听得见滴答声吗？"
+  },
+  {
+   "ko": "단두대 아래까지 갔었구나... 진자는 늘 같은 자리로 돌아와.",
+   "en": "You went beneath the guillotine... the pendulum always swings back to the same place.",
+   "zh": "你到过断头台下了啊...钟摆总会回到同一个位置。"
+  },
+  {
+   "ko": "두 바늘을 만났구나... 그 둘은 늘 함께 돌아.",
+   "en": "You met the two hands... those two always turn together.",
+   "zh": "你遇见那两根指针了啊...它们总是一起转动。"
+  },
+  {
+   "ko": "거기까지 갔었구나... 끝에 가까울수록 다 부서져 있지?",
+   "en": "You got that far... the closer to the end, the more everything's broken, isn't it?",
+   "zh": "你走到那里了啊...越接近尽头，一切就越破碎吧？"
+  },
+  {
+   "ko": "낯선 그림자를 만났구나... 너랑 많이 닮았지?",
+   "en": "You met a strange shadow... it looked a lot like you, didn't it?",
+   "zh": "你遇见陌生的影子了啊...和你很像吧？"
+  },
+  {
+   "ko": "시간의 주인을 봤구나... 아직은 아니야. 아직은.",
+   "en": "You saw the Master of Time... not yet. Not yet.",
+   "zh": "你见到时间之主了啊...还不是时候。还不是。"
+  },
+  {
+   "ko": "극한 회피",
+   "en": "Perfect Dodge",
+   "zh": "极限闪避"
+  },
+  {
+   "ko": "공격 직전에 주황 십자가 번쩍여요.",
+   "en": "An orange cross flashes right before an attack.",
+   "zh": "攻击前一刻会闪现橙色十字。"
+  },
+  {
+   "ko": "그 순간 대시로 피하면 극한 회피가 발동해요.",
+   "en": "Dash away at that moment to trigger a Perfect Dodge.",
+   "zh": "在那一刻冲刺闪避，就会触发极限闪避。"
+  },
+  {
+   "ko": "잠깐 시간이 느려지고, 그동안 쏘는 탄은 치명타가 잘 터져요.",
+   "en": "Time slows for a moment, and bullets you fire meanwhile crit more often.",
+   "zh": "时间会短暂变慢，期间射出的子弹更容易暴击。"
+  },
+  {
+   "ko": "주황 십자가 번쩍이는 지금 {0}!",
+   "en": "The orange cross is flashing — {0} now!",
+   "zh": "橙色十字正在闪烁 — 现在按{0}！"
+  },
+  {
+   "ko": "극한 회피!",
+   "en": "Perfect Dodge!",
+   "zh": "极限闪避！"
+  },
+  {
+   "ko": "병실 침대 쪽으로 가기",
+   "en": "Go to the hospital bed",
+   "zh": "前往病床"
+  },
+  {
+   "ko": "벽시계 {0} — 벽시계가 가리킨 {1}시에 쏜 탄으로 시계 앞 표적 맞히기",
+   "en": "Wall clock {0} — hit the target by the clock with a bullet fired at {1} o'clock, where it points",
+   "zh": "挂钟 {0} — 用挂钟所指的{1}点射出的子弹击中时钟前的靶子"
+  },
+  {
+   "ko": "링거가 떨어질 때마다 시간이 새요 — 바닥의 모래시계를 주우며 버티기",
+   "en": "Time leaks with every IV drop — pick up hourglasses on the floor and hold out",
+   "zh": "每滴输液落下时间就会流失 — 捡起地上的沙漏坚持下去"
+  },
+  {
+   "ko": "버틸 시간 {0}초",
+   "en": "Hold out {0}s",
+   "zh": "坚持 {0}秒"
+  },
+  {
+   "ko": "침대로 몰려드는 그림자를 모두 쓰러뜨리기",
+   "en": "Defeat all the shadows swarming the bed",
+   "zh": "击倒所有涌向病床的影子"
+  },
+  {
+   "ko": "숫자 인장 — 순서대로, 인장 숫자 시각에 쏜 뒤 그 인장 위에 서기",
+   "en": "Number Seals — in order, fire at each seal's hour, then stand on that seal",
+   "zh": "数字印章 — 按顺序，在印章数字的时刻开枪后站上该印章"
+  },
+  {
+   "ko": "{0}/3 · 다음 {1} · {2}",
+   "en": "{0}/3 · Next {1} · {2}",
+   "zh": "{0}/3 · 下一个 {1} · {2}"
+  },
+  {
+   "ko": "다음 {0}",
+   "en": "Next {0}",
+   "zh": "下一个 {0}"
+  },
+  {
+   "ko": "공방 안쪽 괘종시계 앞으로 가기",
+   "en": "Go to the grandfather clock at the back of the workshop",
+   "zh": "前往工坊深处的落地钟"
+  },
+  {
+   "ko": "벽시계 {0} — 시계가 빛나는 순서와 숫자를 기억하기",
+   "en": "Wall clocks {0} — memorize the order and numbers as the clocks light up",
+   "zh": "挂钟 {0} — 记住时钟亮起的顺序和数字"
+  },
+  {
+   "ko": "벽시계 {0} — 빛난 순서대로, 그 시계 숫자와 같은 시각 탄으로 맞히기",
+   "en": "Wall clocks {0} — in the order they lit up, hit each with a bullet matching its number",
+   "zh": "挂钟 {0} — 按亮起的顺序，用与该时钟数字相同时刻的子弹击中"
+  },
+  {
+   "ko": "오르골 톱니 — 톱니 숫자와 같은 시각 탄으로 톱니를 모두 맞히기",
+   "en": "Music box gears — hit every gear with a bullet matching its number",
+   "zh": "八音盒齿轮 — 用与齿轮数字相同时刻的子弹击中所有齿轮"
+  },
+  {
+   "ko": "시계 그림자를 모두 쓰러뜨리기",
+   "en": "Defeat all the clock shadows",
+   "zh": "击倒所有时钟影子"
+  },
+  {
+   "ko": "문자판이 뒤섞여요 — 멈추면 내 발사 시각 숫자 칸 위에 서기",
+   "en": "The dial is scrambling — when it stops, stand on the slot showing your Firing Hour",
+   "zh": "表盘正在错乱 — 停下后站到与你发射时刻数字相同的格上"
+  },
+  {
+   "ko": "최대 강화 (+5)",
+   "en": "Max upgrade (+5)",
+   "zh": "已满强化（+5）"
+  },
+  {
+   "ko": "강화 · 공격 {0}→{1}",
+   "en": "Upgrade · ATK {0}→{1}",
+   "zh": "强化 · 攻击 {0}→{1}"
+  },
+  {
+   "ko": "강화",
+   "en": "Upgrade",
+   "zh": "强化"
+  },
+  {
+   "ko": "최대 강화",
+   "en": "Max upgrade",
+   "zh": "已满强化"
+  },
+  {
+   "ko": "강화 {0} 골드",
+   "en": "Upgrade {0} Gold",
+   "zh": "强化 {0} 金币"
+  },
+  {
+   "ko": "길게 눌러 건너뛰기  ▶▶",
+   "en": "Hold to skip  ▶▶",
+   "zh": "长按跳过  ▶▶"
+  },
+  {
+   "ko": "목표",
+   "en": "Goal",
+   "zh": "目标"
+  },
+  {
+   "ko": "<color=#FFD54A>최대 강화 (+5)</color>",
+   "en": "<color=#FFD54A>Max upgrade (+5)</color>",
+   "zh": "<color=#FFD54A>已满强化（+5）</color>"
+  },
+  {
+   "ko": "<color=#FFD54A>가진 탄 +{0} — 얻으면 {1}</color>",
+   "en": "<color=#FFD54A>Owned at +{0} — obtaining it gives {1}</color>",
+   "zh": "<color=#FFD54A>已持有 +{0} — 获得后 {1}</color>"
+  },
+  {
+   "ko": "섬마다 거울 속 물건이 원래 있어야 할 자리를 찾아 쏘기",
+   "en": "On each island, find and shoot the spot where the object in the mirror truly belongs",
+   "zh": "在每座岛上，找到镜中物品原本应在的位置并射击"
+  },
+  {
+   "ko": "광장의 큰 거울로 가기",
+   "en": "Go to the big mirror in the plaza",
+   "zh": "前往广场的大镜子"
+  },
+  {
+   "ko": "거울 속 모습을 쏘기",
+   "en": "Shoot the figure in the mirror",
+   "zh": "射击镜中的身影"
+  },
+  {
+   "ko": "깨진 거울 {0}/{1}",
+   "en": "Mirrors broken {0}/{1}",
+   "zh": "已打碎镜子 {0}/{1}"
+  },
+  {
+   "ko": "섬마다 멈춘 시계를 찾아, 톱니 숫자와 같은 시각 탄으로 톱니 쏘기",
+   "en": "Find the stopped clock on each island and shoot its gears with bullets matching their numbers",
+   "zh": "在每座岛上找到停止的时钟，用与齿轮数字相同时刻的子弹射击齿轮"
+  },
+  {
+   "ko": "광장 시계 앞으로 가기",
+   "en": "Go to the Plaza Clock",
+   "zh": "前往广场时钟前"
+  },
+  {
+   "ko": "다시 흐르는 섬 {0}/{1}",
+   "en": "Islands flowing again {0}/{1}",
+   "zh": "恢复流动的岛 {0}/{1}"
+  },
+  {
+   "ko": "{0}에게 작별 인사하기",
+   "en": "Say goodbye to {0}",
+   "zh": "向{0}道别"
+  },
+  {
+   "ko": "작별 {0}/{1}",
+   "en": "Farewells {0}/{1}",
+   "zh": "道别 {0}/{1}"
+  },
+  {
+   "ko": "광장의 거울 속 고양이에게 가기",
+   "en": "Go to the Mirror Cat in the plaza",
+   "zh": "前往广场的镜中猫"
+  },
+  {
+   "ko": "의상실의 실타래 재봉사 찾아가기",
+   "en": "Visit the Skein Tailor at the Wardrobe",
+   "zh": "去衣帽间拜访线团裁缝"
+  },
+  {
+   "ko": "고친 조각 {0}/{1}",
+   "en": "Pieces mended {0}/{1}",
+   "zh": "已修好碎片 {0}/{1}"
+  },
+  {
+   "ko": "주운 물건을 실타래 재봉사에게 건네기",
+   "en": "Hand the item you found to the Skein Tailor",
+   "zh": "把捡到的物品交给线团裁缝"
+  },
+  {
+   "ko": "찾은 물건 {0}/{1}",
+   "en": "Items found {0}/{1}",
+   "zh": "已找到物品 {0}/{1}"
+  },
+  {
+   "ko": "반딧불을 따라 숨은 물건 찾기",
+   "en": "Follow the fireflies to find the hidden items",
+   "zh": "跟随萤火虫找到隐藏的物品"
+  },
+  {
+   "ko": "탄약 공방의 모래시계 대장장이 찾아가기",
+   "en": "Visit the Hourglass Smith at the Ammo Workshop",
+   "zh": "去弹药工坊拜访沙漏铁匠"
+  },
+  {
+   "ko": "시간의 문 너머 첫 중간 보스에게서 {0} 얻어 오기",
+   "en": "Go through the Time Gate and get the {0} from the first Mid-Boss",
+   "zh": "穿过时间之门，从第一个中BOSS处取得{0}"
+  },
+  {
+   "ko": "모래시계 대장장이에게 {0} 건네기",
+   "en": "Hand the {0} to the Hourglass Smith",
+   "zh": "把{0}交给沙漏铁匠"
+  },
+  {
+   "ko": "총포상의 빈 외투 보안관 찾아가기",
+   "en": "Visit the Empty-Coat Sheriff at the Gunsmith",
+   "zh": "去枪械店拜访空外套警长"
   }
  ]
 }

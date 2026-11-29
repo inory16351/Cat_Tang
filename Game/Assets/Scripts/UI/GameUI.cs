@@ -435,6 +435,7 @@ namespace CatTang
             shardText.text = rm ? $"{Meta.Shards} <size=22>(+{rm.shardsThisRun})</size>" : Meta.Shards.ToString();
             roomText.text = rm ? (rm.IsBossRoom ? $"{rm.chapter}장 · {rm.Chapter?.BossName}" : rm.IsMidBossRoom ? $"{rm.chapter}장 · 중간 보스" : $"{rm.chapter}장 · 스테이지 {rm.stageIndex + 1}/{RunManager.Stages} · 방 {rm.roomIndex + 1}/{rm.RoomCount}") + (rm.inCombat ? "" : "  <color=#FFD54A>· 다음 방 · 문으로</color>")
                                 : RoomOverride ?? "여관 앞 마을";
+            if (StoryObjective.Shown) roomText.text = "";                  // 스토리 맵 목표가 같은 자리에 (StoryObjective)
 
             var rev = player.rev;
             if (!village)
@@ -831,27 +832,35 @@ namespace CatTang
                     inner.sprite = it.kind switch { ItemKind.Bullet => UIKit.BulletIcon(it.bullet), ItemKind.Gun => UIKit.GunIcon(it.gun), _ => UIKit.Spr("op_token") };
                     var nm = UIKit.Label("Name", card.transform, new Vector2(0, 1), new Vector2(165, -52), new Vector2(215, 56), 24, TextAnchor.MiddleLeft, true, new Color(0.3f, 0.18f, 0.1f));
                     nm.rectTransform.pivot = new Vector2(0, 0.5f);
-                    nm.text = it.Name;
+                    // 총탄 강화 (BulletLevel): 가진 총탄이면 '+n → +n+1'로, 풀강이면 못 삼 · 보관함 칸이 없어도 강화는 됨
+                    int owned = it.kind == ItemKind.Bullet ? BulletLevel.Owned(player, it.bullet) : -1;
+                    bool upgrade = owned >= 0, maxed = owned >= BulletLevel.Max;
+                    nm.text = upgrade && !maxed ? Loc.T(it.bullet.Name) + $" +{owned}→+{owned + 1}" : it.Name;
                     var ds = UIKit.Label("Desc", card.transform, new Vector2(0, 1), new Vector2(165, -98), new Vector2(215, 56), 18, TextAnchor.UpperLeft, false, new Color(0.3f, 0.2f, 0.12f));
                     ds.rectTransform.pivot = new Vector2(0, 1);
                     ds.text = it.kind switch
                     {
+                        ItemKind.Bullet when maxed => "최대 강화 (+5)",
+                        ItemKind.Bullet when upgrade => $"강화 · 공격 {BulletLevel.Damage(it.bullet, owned)}→{BulletLevel.Damage(it.bullet, owned + 1)}\n효과 수치 +{Mathf.RoundToInt(BulletLevel.EffectPerLevel * 100)}%",
                         ItemKind.Bullet => $"{UIKit.GradeKo(it.bullet.Grade)} · 공격 {it.bullet.Damage}\n조건 {UIKit.CondKo(it.bullet)}",
                         ItemKind.Gun => $"{UIKit.GradeKo(it.gun.Grade)} · ×{it.gun.DamageMul:0.00}",
                         _ => "탄에 끼워 판정 시각을 바꿈"
                     };
                     foreach (var t in new[] { nm, ds }) foreach (var sh in t.GetComponents<Shadow>()) Destroy(sh);
-                    var btn = UIKit.MakeButton("Buy", card.transform, new Vector2(0.5f, 0), new Vector2(55, 36), new Vector2(240, 64), m.sold[i] ? "판매됨" : $"{price} 골드", () =>
+                    bool needSpace = it.kind != ItemKind.Gun && !upgrade;
+                    var btn = UIKit.MakeButton("Buy", card.transform, new Vector2(0.5f, 0), new Vector2(55, 36), new Vector2(240, 64),
+                        m.sold[i] ? "판매됨" : maxed ? "최대 강화" : upgrade ? $"강화 {price} 골드" : $"{price} 골드", () =>
                     {
                         bool isGun = it.kind == ItemKind.Gun;
-                        if (m.sold[idx] || player.inv.gold < price || (!isGun && !player.inv.HasSpace)) return;
+                        if (m.sold[idx] || maxed || player.inv.gold < price || (needSpace && !player.inv.HasSpace)) return;
                         player.inv.gold -= price;
                         m.sold[idx] = true;
                         if (isGun) { ShowGunPick(it.gun, () => OpenShop(m)); return; }   // 총은 교체 창 → 상점으로 돌아옴
-                        player.inv.Add(it);
+                        bool up = BulletLevel.Acquire(player, it, out bool added, out int lv);
+                        if (it.kind == ItemKind.Bullet) Toast(BulletLevel.ToastFor(it, up, added, lv));
                         Redraw();
                     }, 24);
-                    UIKit.SetInteractable(btn, !m.sold[i] && player.inv.gold >= price && (it.kind == ItemKind.Gun || player.inv.HasSpace));
+                    UIKit.SetInteractable(btn, !m.sold[i] && !maxed && player.inv.gold >= price && (!needSpace || player.inv.HasSpace));
                     CursorTip.Attach(card.gameObject, () => UIKit.ItemTip(it));
                 }
                 int healPct = Mathf.RoundToInt(HeartPickup.HealPct * 100);
@@ -922,7 +931,7 @@ namespace CatTang
                 ds.text = o.desc;
                 foreach (var t in new[] { nm, ds }) foreach (var sh in t.GetComponents<Shadow>()) Destroy(sh);
                 bool picked = false;
-                UIKit.MakeButton("Pick", card.transform, new Vector2(0.5f, 0), new Vector2(0, 56), new Vector2(280, 76), "고르기", () =>
+                UIKit.MakeButton("Pick", card.transform, new Vector2(0.5f, 0), new Vector2(0, 56), new Vector2(280, 76), string.IsNullOrEmpty(o.pickLabel) ? "고르기" : o.pickLabel, () =>
                 {
                     if (picked) return;          // 두 번 눌림 방지
                     picked = true;

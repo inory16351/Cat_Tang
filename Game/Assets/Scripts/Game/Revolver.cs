@@ -13,6 +13,7 @@ namespace CatTang
         public BulletDef bullet;
         public List<OpDef> ops = new();
         public float permanentBonus;          // 영구 피해 성장 (처치로 소수까지 쌓이고 공격력엔 정수만 들어감)
+        public int level;                     // 총탄 강화 +0~+5 (BulletLevel)
     }
 
     public class Revolver

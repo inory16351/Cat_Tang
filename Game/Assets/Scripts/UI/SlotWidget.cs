@@ -1,4 +1,4 @@
-// 인벤토리 칸 하나: 끌기 · 놓기 · 클릭(탄 강화 창) · 마우스 올리기(설명). 옮기기 규칙은 InventoryScreen.Move
+// 인벤토리 칸 하나: 끌기 · 놓기 · 클릭(연산 강화 창) · 마우스 올리기(설명). 옮기기 규칙은 InventoryScreen.Move
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;

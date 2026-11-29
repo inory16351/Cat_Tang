@@ -471,6 +471,13 @@ namespace CatTang
         /// <summary>Resources/Story/Dreams/dream{n}/ 의 그림을 이름순으로 번지듯 겹쳐 넘김. 그림이 없으면 물감 번짐 + 기억 조각 설명 자리 표시</summary>
         public IEnumerator PlayDream(int n, string title, string[] fragments, float each = 4.5f, MShot[] authored = null, bool shotEnd = false)
         {
+            var skip = HoldSkip.Show();                                        // 스페이스 1초 꾹 = 건너뛰기 (2026-11-28 사용자, 처음 볼 때부터)
+            try { yield return PlayDreamBody(n, title, fragments, each, authored, shotEnd); }
+            finally { skip.Close(); }
+        }
+
+        IEnumerator PlayDreamBody(int n, string title, string[] fragments, float each, MShot[] authored, bool shotEnd)
+        {
             Clear();
             var frames = Resources.LoadAll<Texture2D>("Story/Dreams/dream" + n);   // 이름만 씀 (재생은 StoryMontage가 텍스처로)
             System.Array.Sort(frames, (a, b) => string.CompareOrdinal(a.name, b.name));
@@ -530,7 +537,8 @@ namespace CatTang
                     }
                     placeholder.text = frag;
                     placeholder.color = new Color(0.25f, 0.22f, 0.3f, 0);
-                    for (float t = 0; t < each; t += Time.unscaledDeltaTime)
+                    if (HoldSkip.Skipped) break;
+                    for (float t = 0; t < each && !HoldSkip.Skipped; t += Time.unscaledDeltaTime)
                     {
                         float a = Mathf.Min(Mathf.Clamp01(t / 1.2f), Mathf.Clamp01((each - t) / 1.0f));
                         placeholder.color = new Color(0.25f, 0.22f, 0.3f, a * 0.85f);

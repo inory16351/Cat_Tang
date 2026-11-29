@@ -177,7 +177,7 @@ namespace CatTang
                 foreach (var id in new[] { c.Effect1, c.Effect2, c.Effect3 })
                 {
                     if (id == 0 || !Tables.Effects.TryGetValue(id, out var e)) continue;
-                    if (e.Type == "GrantBullet" && Tables.Bullets.TryGetValue((int)e.Value, out var gb)) inv.Add(Item.Of(gb));
+                    if (e.Type == "GrantBullet" && Tables.Bullets.TryGetValue((int)e.Value, out var gb)) BulletLevel.Acquire(this, Item.Of(gb), out _, out _);
                     if (e.Type == "GrantRandomOp") inv.Add(Item.Of(RandomOp()));
                 }
             health.ResetHp(MaxHp);
@@ -485,7 +485,7 @@ namespace CatTang
             if (judge < 0) { float nj = Effects.Passive(this, s, "DamageByNegativeJudge") * -judge; add += nj; condAdd += nj; }
             condMul = condAdd > 0 ? (1 + add) / Mathf.Max(0.05f, 1 + add - condAdd) : 1f;
             // 영구 성장은 처치마다 소수로 쌓이고 정수만큼만 들어감 (레테의 물결: 처치당 0.1 → 10명당 +1, 2026-11-18 사용자)
-            float dmg = ((b != null ? b.Damage : 8) + Mathf.Floor(slot.permanentBonus + 1e-4f)) * (gun != null ? gun.DamageMul : 1f) * DamageMul * (1 + add);
+            float dmg = ((b != null ? BulletLevel.Damage(b, slot.level) : 8) + Mathf.Floor(slot.permanentBonus + 1e-4f)) * (gun != null ? gun.DamageMul : 1f) * DamageMul * (1 + add);
             return dmg;
         }
 

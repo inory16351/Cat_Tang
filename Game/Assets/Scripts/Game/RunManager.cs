@@ -12,6 +12,7 @@ namespace CatTang
     public class RewardOption
     {
         public string label, desc;
+        public string pickLabel;                        // 고르기 버튼 글 (비우면 '고르기'). 총탄: 처음이면 '획득하기', 가진 총탄이면 '강화하기'
         public Sprite icon;
         public Item item;                               // 탄 · 총 · 연산이면 그 아이템 (마우스 올림 툴팁용)
         public System.Action apply;
@@ -213,7 +214,8 @@ namespace CatTang
                 Music.PlayFor("midboss", chapter);
                 ui?.Toast("중간 보스 — " + MidBossName);
             }
-            wavesLeft = IsBossRoom || IsMidBossRoom ? 1 : (stageIndex >= 2 ? 3 : Random.value < 0.5f ? 2 : 3);   // 방마다 웨이브 2~3번 (1장 기획서)
+            // 방마다 웨이브: 2번 75% · 3번 25% (2026-11-28 사용자: 소환이 너무 잦아 플레이 시간만 길어짐 → 횟수는 줄이고 한 번에 더 많이)
+            wavesLeft = IsBossRoom || IsMidBossRoom ? 1 : Random.value < 0.75f ? 2 : 3;
             StartCoroutine(SpawnSoon());
         }
 
@@ -229,6 +231,8 @@ namespace CatTang
 
         bool spawning;
         public const float WavePreview = 1f;              // 다음 웨이브 예고 (1장 기획서: 1초)
+        public const float WaveSizeMul = 1.4f;            // 웨이브당 적 배수 (2026-11-28)
+        public const int MaxPerWave = 16;
 
         IEnumerator SpawnWave()
         {
@@ -251,9 +255,10 @@ namespace CatTang
                 yield break;
             }
             spawning = true;
-            // 웨이브당 적 (1장 기획서): 스테이지 1은 4~6마리 → 스테이지 4는 6~9마리. 뒤 장은 +1씩
+            // 웨이브당 적: 예전(1장 기획서: 스테이지 1은 4~6마리 → 스테이지 4는 6~9마리, 뒤 장은 +1씩, 최대 11) × 1.4, 최대 16
+            //   (2026-11-28 사용자: 웨이브 횟수를 줄인 만큼 한 번에 더 나와 방 전체 마릿수는 비슷하게)
             int lo = 4 + Mathf.RoundToInt(stageIndex * 2f / 3f), hi = 6 + stageIndex;
-            int n = Mathf.Min(Random.Range(lo, hi + 1) + (chapter - 1), 11);
+            int n = Mathf.Min(Mathf.RoundToInt((Random.Range(lo, hi + 1) + (chapter - 1)) * WaveSizeMul), MaxPerWave);
             var spots = new List<Vector3>();
             // 2장: 굳은 승객 몇 명이 금 가며 깨지고 그 자리에서 나옴 (웨이브의 60%까지, 모자라면 바닥 원)
             var wake = FrozenPassenger.Pick(current, player.transform.position, 4.5f);
@@ -428,6 +433,11 @@ namespace CatTang
             {
                 case RewardKind.Bullet:
                     foreach (var b in Distinct(() => RandomBullet(), 3)) { var bb = b; list.Add(ItemOption(Item.Of(bb))); }
+                    if (list.Count == 0)                          // 해금한 총탄이 전부 풀강: 골드로 대신
+                    {
+                        int n = FixedAmount(RewardKind.Gold);
+                        list.Add(new RewardOption { label = $"골드 +{n}", desc = "모든 총탄이 최대 강화 — 골드로 받는다", icon = UIKit.Spr("coin"), apply = () => player.inv.gold += n });
+                    }
                     break;
                 case RewardKind.Op:
                     foreach (var o in Distinct(() => PlayerController.RandomOp(), 3)) { var oo = o; list.Add(ItemOption(Item.Of(oo))); }
@@ -443,10 +453,10 @@ namespace CatTang
         {
             var list = new List<RewardOption>();
             var strong = Tables.Bullets.Values.Where(b => (b.Grade == "Epic" || b.Grade == "Legendary") && Meta.BulletUnlocked(b.Id)).ToList();
-            if (strong.Count == 0) strong = Tables.Bullets.Values.Where(b => b.Grade == "Rare" && Meta.BulletUnlocked(b.Id)).ToList();
-            if (strong.Count == 0) strong = new List<BulletDef> { RandomBullet() };
-            var bulletPick = strong[Random.Range(0, strong.Count)];
-            list.Add(ItemOption(Item.Of(bulletPick)));
+            strong.RemoveAll(b => BulletLevel.Maxed(player, b));                              // 풀강한 총탄은 빠짐
+            if (strong.Count == 0) strong = Tables.Bullets.Values.Where(b => b.Grade == "Rare" && Meta.BulletUnlocked(b.Id) && !BulletLevel.Maxed(player, b)).ToList();
+            if (strong.Count == 0 && RandomBullet() is BulletDef rb) strong = new List<BulletDef> { rb };
+            if (strong.Count > 0) list.Add(ItemOption(Item.Of(strong[Random.Range(0, strong.Count)])));
             var guns = Tables.Guns.Values.Where(g => g.Grade != "Common" && Meta.GunUnlocked(g.Id)).ToList();   // 해금한 총만 (총포상 묶음)
             list.Add(ItemOption(Item.Of(guns.Count > 0 ? guns[Random.Range(0, guns.Count)] : RandomGun())));
             int s = 20 + 10 * chapter;
@@ -474,8 +484,15 @@ namespace CatTang
                 ItemKind.Gun => $"{UIKit.GradeKo(it.gun.Grade)} · 공격 ×{it.gun.DamageMul:0.00} · 사거리 {it.gun.Range:0}m\n<i>{it.gun.Desc}</i>",
                 _ => "탄에 끼워 판정 시각을 바꾼다"
             } + "\n<size=15><color=#8A6A4A>마우스를 올리면 자세히</color></size>";
+            if (it.kind == ItemKind.Bullet) { var head = BulletOwnedLine(it.bullet); desc = head + desc; }   // 가진 총탄이면 맨 위에 강화 줄 (원문 틀은 그대로 두어 사전에서 찾게)
             var icon = it.kind switch { ItemKind.Bullet => UIKit.BulletIcon(it.bullet), ItemKind.Gun => UIKit.GunIcon(it.gun), _ => UIKit.Spr("op_token") };
             var o = new RewardOption { label = it.Name, desc = desc, icon = icon, item = it };
+            if (it.kind == ItemKind.Bullet)
+            {
+                int owned = BulletLevel.Owned(player, it.bullet);
+                o.pickLabel = owned >= 0 ? "강화하기" : "획득하기";
+                if (owned >= 0) o.label = Loc.T(it.bullet.Name) + $" +{owned} → +{owned + 1}";
+            }
             // 총은 보관함에 안 들어가고 교체 창을 거침 → 그 창에서 손을 고른 뒤에 다음 단계(문 · 다음 장)로
             if (it.kind == ItemKind.Gun) o.applyThen = done => { if (ui) ui.ShowGunPick(it.gun, done); else done?.Invoke(); };
             else o.apply = () => Give(it);
@@ -496,8 +513,16 @@ namespace CatTang
         void Give(Item it)
         {
             if (it.kind == ItemKind.Gun) { ui?.ShowGunPick(it.gun, null); return; }   // 총은 보관함에 안 들어감: 교체 창
-            bool ok = player.inv.Add(it);
-            ui?.Toast(ok ? $"{it.Name} — 보관함에 넣음 (Tab으로 배치)" : $"보관함이 가득 차 {it.Name}을(를) 골드로 바꿈");
+            bool up = BulletLevel.Acquire(player, it, out bool added, out int lv);      // 가진 총탄이면 +1 강화 (BulletLevel)
+            ui?.Toast(BulletLevel.ToastFor(it, up, added, lv));
+            if (up) FxBurst.Spawn(player.transform.position + Vector3.up, 2.2f, FxBurst.Kind.Gold, new Color(1f, 0.82f, 0.35f));
+        }
+
+        /// <summary>보상 카드 맨 위: 가진 총탄이면 강화 뒤 공격 · 효과 수치</summary>
+        string BulletOwnedLine(BulletDef b)
+        {
+            int owned = BulletLevel.Owned(player, b);
+            return owned < 0 ? "" : $"<color=#B07818><b>{BulletLevel.UpgradeLine(b, owned + 1)}</b></color>\n";
         }
 
         // ---------- 상인 (상인 공통 규칙, 2026-11-18) ----------
@@ -837,7 +862,9 @@ namespace CatTang
         public static BulletDef RandomBullet()
         {
             var weights = new Dictionary<string, float> { { "Common", 60 }, { "Rare", 28 }, { "Epic", 9 }, { "Legendary", 3 } };
-            var pool = Tables.Bullets.Values.Where(b => b.Id != 1000 && Meta.BulletUnlocked(b.Id)).ToList();   // 탄약 공방에서 해금한 묶음만
+            var pl = PlayerController.Instance;
+            var pool = Tables.Bullets.Values.Where(b => b.Id != 1000 && Meta.BulletUnlocked(b.Id) && !BulletLevel.Maxed(pl, b)).ToList();   // 탄약 공방에서 해금한 묶음만 · 풀강(+5)한 총탄은 빠짐
+            if (pool.Count == 0) return null;                                                                 // 전부 풀강
             float total = pool.Sum(b => weights[b.Grade]), r = Random.value * total;
             foreach (var b in pool) { r -= weights[b.Grade]; if (r <= 0) return b; }
             return pool[0];

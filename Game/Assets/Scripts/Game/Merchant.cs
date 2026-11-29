@@ -16,7 +16,11 @@ namespace CatTang
         public void Restock(PlayerController p)
         {
             stock.Clear(); sold.Clear();
-            for (int i = 0; i < 3; i++) stock.Add(Item.Of(RunManager.RandomBullet()));
+            // 총탄 3개: 서로 다른 것 · 풀강한 총탄 빼고 (BulletLevel). 전부 풀강이면 그만큼 비움
+            var picked = new List<BulletDef>();
+            for (int tries = 0; picked.Count < 3 && tries < 40; tries++)
+                if (RunManager.RandomBullet() is BulletDef b && !picked.Contains(b)) picked.Add(b);
+            foreach (var b in picked) stock.Add(Item.Of(b));
             for (int i = 0; i < 2; i++) stock.Add(Item.Of(PlayerController.RandomOp()));
             stock.Add(Item.Of(RunManager.RandomGun()));
             foreach (var _ in stock) sold.Add(false);

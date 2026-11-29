@@ -126,6 +126,7 @@ namespace CatTang
             var end = At("DenialEnd", new Vector3(0, 0, DenialEndZ));
             var endMark = new GameObject("DenialEndMark"); endMark.transform.position = end; endMark.transform.SetParent(map, true); temp.Add(endMark);
             GuideArrow.Show(endMark.transform, "앞으로", keep: true);
+            StoryObjective.Set("하얀 길 끝까지 앞으로 가기");                       // 대화를 건너뛰어도 할 일을 알게 (2026-11-28 사용자)
             var ghosts = new List<Ghost>();
             float[] rise = { -26f, -20f, -14f };
             bool first = true;
@@ -171,6 +172,7 @@ namespace CatTang
                     ui?.Toast("쏘면 처음으로 되감겨요 — 쏘지 말고 걸어가세요");
                 }
                 else ui?.Toast("되감겼어요 — 쏘지 말고 걸어가세요");
+                StoryObjective.Set("쏘지 말고 길 끝까지 걸어가기 (쏘면 처음으로 되감김)");
                 p.InputLocked = false;
             }
             GuideArrow.Clear();
@@ -247,6 +249,7 @@ namespace CatTang
         {
             var center = At("ArenaCenter", new Vector3(0, 0, 3));
             ui?.Toast("앞으로");
+            StoryObjective.Set("앞으로 가기");
             while (Effects.Flat(p.transform.position - center).magnitude > ArenaR - 1.5f) yield return null;
             p.InputLocked = true;
             var shadow = MakeShadowCat(center + new Vector3(0, 0, 3.5f));
@@ -262,6 +265,7 @@ namespace CatTang
 
             var holdLb = BigLabel.Show(p.transform, new Vector3(0, 3.1f, 0), "", Gold, 0.9f, BigLabel.Frame.Timer);
             float hold = HoldTime, size = 1.3f, nextAttack = Time.time + 1.2f, nextBark = Time.time + 5f;
+            StoryObjective.Set("쏘지 말고 피하며 버티기 (쏠수록 그림자가 커짐)", () => $"남은 시간 {Mathf.Max(0, Mathf.CeilToInt(hold))}초");
             int barkI = 0, pattern = 0;
             var orbs = new List<GameObject>();
             fired = false;
@@ -383,6 +387,7 @@ namespace CatTang
             Snd("e4_bell", 0.35f);
             ui?.Toast("떨어진 기억에 다가가세요");
             int left = marks.Count;
+            StoryObjective.Set("빛나는 떨어진 기억에 하나씩 다가가기", () => $"남은 기억 {left}");
             var seen = new bool[marks.Count];
             while (left > 0)
             {
@@ -417,9 +422,11 @@ namespace CatTang
             var stand = At("MirrorStand", new Vector3(0, 0, 27.5f));
             var mark = new GameObject("MirrorStandMark"); mark.transform.position = stand; mark.transform.SetParent(map, true); temp.Add(mark);
             GuideArrow.Show(mark.transform, "거울로", keep: true);
+            StoryObjective.Set("거울 앞으로 가기");
             if (tick) { Sfx.StopLoop(tick, 2f); tick = null; }
             while (Effects.Flat(p.transform.position - stand).magnitude > 2.2f) yield return null;
             GuideArrow.Clear();
+            StoryObjective.Clear();
             p.InputLocked = true;
             if (p.model && mirror) p.model.rotation = Quaternion.LookRotation(Effects.Flat(mirror.position - p.transform.position).normalized);
             CameraFollow.FocusOn(Vector3.Lerp(stand, mirror ? mirror.position : stand, 0.55f), 0.7f);
@@ -477,6 +484,7 @@ namespace CatTang
 
         void Cleanup()
         {
+            StoryObjective.Clear();
             if (finished) return;
             finished = true;
             if (p) { p.OnFired -= OnFired; p.combatEnabled = oldCombat; p.health.invulnerable = false; p.InputLocked = false; }

@@ -206,7 +206,12 @@ namespace CatTang
                 case ItemKind.Bullet:
                 {
                     var b = it.bullet;
-                    lines.Add($"<color=#{Hex(GradeColor(b.Grade))}>{GradeKo(b.Grade)} 탄</color>  ·  공격 <b>{b.Damage}</b>");
+                    lines.Add($"<color=#{Hex(GradeColor(b.Grade))}>{GradeKo(b.Grade)} 탄</color>  ·  공격 <b>{BulletLevel.Damage(b, it.level)}</b>");
+                    // 총탄 강화 (BulletLevel): 이 탄의 단계, 또는 보상 · 상점 카드면 가진 같은 탄의 다음 단계
+                    if (it.level > 0) lines.Add($"<color=#FFD54A>{BulletLevel.UpgradeLine(b, it.level)}</color>");
+                    else if (BulletLevel.Owned(PlayerController.Instance, b) is int own && own >= 0)
+                        lines.Add(own >= BulletLevel.Max ? "<color=#FFD54A>최대 강화 (+5)</color>"
+                                                         : $"<color=#FFD54A>가진 탄 +{own} — 얻으면 {BulletLevel.UpgradeLine(b, own + 1)}</color>");
                     lines.Add($"<color={Sub}>활성화 조건</color>  {(string.IsNullOrEmpty(b.CondType) || b.CondType == "None" ? "없음 (항상 활성)" : CondKo(b))}");
                     lines.Add($"<color={Sub}>연산 슬롯</color>  {b.OpSlots}개" + (it.ops.Count > 0 ? $"  (끼움: {string.Join(", ", it.ops.ConvertAll(o => o.Name))})" : ""));
                     var traits = new List<string>();
@@ -218,7 +223,7 @@ namespace CatTang
                         if (id != 0 && Tables.Effects.TryGetValue(id, out var e)) effects.Add("· " + Effects.BulletEffectDesc(e, b.Grade));
                     if (effects.Count > 0) { lines.Add(""); lines.Add($"<color=#FFD54A>고유 효과</color>  <size=16><color={Dim}>(활성화된 이 탄을 쏠 때)</color></size>"); lines.AddRange(effects); }
                     if (!string.IsNullOrEmpty(b.Desc)) { lines.Add(""); lines.Add($"<i><color={Dim}>{b.Desc}</color></i>"); }
-                    return new TipContent { icon = BulletIcon(b), title = b.Name, titleColor = GradeColor(b.Grade), body = string.Join("\n", lines) };
+                    return new TipContent { icon = BulletIcon(b), title = BulletLevel.Name(b, it.level), titleColor = GradeColor(b.Grade), body = string.Join("\n", lines) };
                 }
                 case ItemKind.Gun:
                 {

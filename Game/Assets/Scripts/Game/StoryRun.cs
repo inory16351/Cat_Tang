@@ -812,7 +812,7 @@ namespace CatTang
         }
     }
 
-    /// <summary>연산 첫 등장 (2026-11-25): 처음 얻으면 Tab 유도 → 인벤토리에서 그 연산 → '탄 강화' 창을 열어 칸마다 비추며 판정 시각 계산을 설명.
+    /// <summary>연산 첫 등장 (2026-11-25): 처음 얻으면 Tab 유도 → 인벤토리에서 그 연산 → '연산 강화' 창을 열어 칸마다 비추며 판정 시각 계산을 설명.
     /// 연산 보상 문이 처음 보이면 짧은 한 줄. 본 기록은 슬롯에 (tut_op · tut_op_door) — 튜토리얼이 끝난 저장에서도 처음 한 번</summary>
     public class OpHints : MonoBehaviour
     {
@@ -823,7 +823,7 @@ namespace CatTang
         public const string Page1Title = "연산 · 1/6";
         public const string Page1 = "연산은 탄에 끼워 판정 시각을 바꾸는 계산이에요.\n탄을 다른 칸으로 옮기지 않아도 조건을 맞출 수 있어요.";
         public const string Page2Title = "끼우는 곳 · 2/6";
-        public const string Page2 = "탄을 클릭하면 '탄 강화' 창이 열려요.\n보관함의 연산을 이 칸으로 끌어 끼우면 돼요.";
+        public const string Page2 = "탄을 클릭하면 '연산 강화' 창이 열려요.\n보관함의 연산을 이 칸으로 끌어 끼우면 돼요.";
         public const string Page2NoSlot = "\n<size=22>기본 '탄환'에는 연산 칸이 없어요.</size>";
         public const string Page3Title = "계산 순서 · 3/6";
         public const string Page3 = "판정 시각은 칸의 시각에서 시작해서, 위 칸의 연산부터 차례로 계산해요.\n예) 3시 칸 → ×2 → 6 → +1 → 7시\n순서를 바꾸면 3 → +1 → 4 → ×2 → 8시가 돼요.";
@@ -869,7 +869,7 @@ namespace CatTang
             var opRt = inv.ShowFirstOp();
             yield return ov.HintAt(Page1Title, Page1, opRt ? opRt : inv.InfoRect);
             if (!inv) yield break;
-            // 2~5. '탄 강화' 창을 열어 연산 칸 · 판정 줄 · 활성화 미리보기를 차례로
+            // 2~5. '연산 강화' 창을 열어 연산 칸 · 판정 줄 · 활성화 미리보기를 차례로
             var b = inv.OpenEnhanceForTutorial((s, bb) => bb.OpSlots > 0 && !p.rev.Awakened(s) && Reachable(p, s, bb));   // 직접 해 보기로 활성화시킬 수 있는 탄을 먼저
             yield return new WaitForSecondsRealtime(0.3f);
             if (!inv) yield break;

@@ -24,6 +24,7 @@ namespace CatTang
             foreach (var g in FindObjectsByType<ChapterGate>(FindObjectsSortMode.None))
                 Interactable.WorldLabel(g.transform, $"시간의 문\n<size=40>다음: {Mathf.Min(Meta.ChaptersCleared + 1, Meta.ChapterCount)}장</size>" + (Meta.StorySeen(Ch5Ending.KeyAscend) ? "\n<size=34>승천 (준비 중)</size>" : ""), new Vector3(0, 8.3f, 0), 0.075f, UIKit.Gold);
             if (!GetComponent<VillageMap>()) gameObject.AddComponent<VillageMap>();   // M 키 마을 지도
+            if (!GetComponent<VillageObjective>()) gameObject.AddComponent<VillageObjective>();   // 마을 퀘스트 목표 줄 (2026-11-28)
             Music.Play("bgm_village");
         }
 

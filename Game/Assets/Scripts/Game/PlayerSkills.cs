@@ -133,8 +133,8 @@ namespace CatTang
                 var b = rev.slots[i].bullet;
                 if (b == null) continue;
                 foreach (var id in new[] { b.Effect1, b.Effect2 })
-                    if (id != 0 && Tables.Effects.TryGetValue(id, out var e) && e.Trigger == "Passive" && e.Target == "AllBullets" && e.Type == type)
-                    { v += e.Value; dur = Mathf.Max(dur, e.Duration); }
+                    if (id != 0 && Tables.Effects.TryGetValue(id, out var e0) && e0.Trigger == "Passive" && e0.Target == "AllBullets" && e0.Type == type)
+                    { var e = BulletLevel.Scale(e0, rev.slots[i].level); v += e.Value; dur = Mathf.Max(dur, e.Duration); }
             }
             return v;
         }

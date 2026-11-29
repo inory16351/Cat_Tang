@@ -702,6 +702,7 @@ namespace CatTang
             float prevDur = 0;
             foreach (var s0 in shots)
             {
+                if (HoldSkip.Skipped) break;                                   // 스페이스 길게 = 건너뛰기 (HoldSkip)
                 var s = s0;
                 curShutter = s.shutter;
                 if (mixTrans > 0 && s.shutter <= 0 && s.dur >= 0.3f && prevDur >= 0.25f && (s.tin == MTrans.Cut || s.tin == MTrans.Dissolve || s.tin == MTrans.Zoom)
@@ -742,7 +743,7 @@ namespace CatTang
                     });
                 }
                 int cue = 0;
-                for (float t = 0; t < s.dur; t += Time.unscaledDeltaTime)
+                for (float t = 0; t < s.dur && !HoldSkip.Skipped; t += Time.unscaledDeltaTime)
                 {
                     float u = Mathf.Clamp01(t / s.dur);
                     while (s.cues != null && cue < s.cues.Length && u >= s.cues[cue].u)

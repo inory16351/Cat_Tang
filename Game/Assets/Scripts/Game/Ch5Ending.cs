@@ -101,6 +101,8 @@ namespace CatTang
                 GuideArrow.Clear();
                 GuideArrow.Show(spot, def.speaker, keep: true);
                 ui.Toast(i == 0 ? "모두에게 작별인사를 전하세요." : "다음 섬으로");   // 2026-11-26 사용자 문구
+                int met = i;
+                StoryObjective.Set($"{def.speaker}에게 작별 인사하기", () => $"작별 {met}/{Isles.Length}");   // 마을 퀘스트 목표 줄 (2026-11-28)
                 while (Effects.Flat(p.transform.position - spot.position).magnitude > TalkR) yield return null;
                 GuideArrow.Clear();
                 p.InputLocked = true;
@@ -117,6 +119,7 @@ namespace CatTang
             var mirror = MirrorSpot();
             GuideArrow.Show(mirror, "광장으로", keep: true);
             ui.Toast("광장으로");
+            StoryObjective.Set("광장의 거울 속 고양이에게 가기");
             while (Effects.Flat(p.transform.position - mirror.position).magnitude > TalkR) yield return null;
             GuideArrow.Clear();
             p.InputLocked = true;
@@ -128,11 +131,13 @@ namespace CatTang
             // [E 총 내려놓기]
             var label = Interactable.WorldLabel(p.transform, "E  총 내려놓기", new Vector3(0, 3.2f, 0), 0.06f, UIKit.Gold);
             ui.Toast("E — 총 내려놓기");
+            StoryObjective.Set("E — 총 내려놓기");
             yield return null;
             float asked = Time.unscaledTime;
             while (!(Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) && !(Gamepad.current != null && Gamepad.current.buttonWest.wasPressedThisFrame)
                    && !(GameUI.DevAutoAdvance && Time.unscaledTime - asked > 2f)) yield return null;   // 개발용 자동 넘김 (연출 녹화 · 시험)
             if (label) Object.Destroy(label.gameObject);
+            StoryObjective.Clear();
             yield return LayGuns(p);
             yield return new WaitForSeconds(1.0f);
 
@@ -395,12 +400,14 @@ namespace CatTang
             }
             Music.Story("bgm_ending", 1.5f);
             float total = 1080f + y + 200f, dur = 26f;
-            for (float t = 0; t < dur; t += Time.unscaledDeltaTime)
+            var skip = HoldSkip.Show();                                        // 스페이스 1초 꾹 = 건너뛰기 (2026-11-28 사용자)
+            for (float t = 0; t < dur && !HoldSkip.Skipped; t += Time.unscaledDeltaTime)
             {
                 roll.anchoredPosition = new Vector2(0, Mathf.Lerp(0, total, t / dur));
                 if (t > 3f && (Keyboard.current?.escapeKey.wasPressedThisFrame ?? false)) break;
                 yield return null;
             }
+            skip.Close();
             Music.StoryEnd(2f);
             yield return new WaitForSecondsRealtime(1.5f);
             Object.Destroy(canvasGo);
