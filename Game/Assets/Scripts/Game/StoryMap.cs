@@ -16,7 +16,7 @@ namespace CatTang
         public const string Key = "storymap_plaza";
         const string Child = "???", Adult = "???";   // 그림자 아이 · 어른 — 이름은 가림 (2026-11-25 사용자)
         static readonly Vector3 Origin = new(0, 0, -900);                  // 판 맵과 멀리 떨어진 자리
-        const float Dial1R = 3.6f, Dial2R = 10f, NumeralRing = 0.805f, ZoneR = 1.6f;
+        const float Dial1R = 3.6f, Dial2R = 10f, NumeralRing = 0.805f;
         const float TrialTime = 12f;                                         // 보스 8초보다 넉넉하게
         static readonly Color Dusk = new(0.66f, 0.36f, 0.38f);
 
@@ -227,17 +227,21 @@ namespace CatTang
             return h;
         }
 
-        /// <summary>그 숫자 자리 원 안에서 발사 시각 = hour 를 0.6초 유지하면 성공. dur 있으면 시간 제한(넘기면 실패 → 피해 작게, 다시)</summary>
+        /// <summary>그 숫자 칸(부채꼴) 안에서 발사 시각 = hour 를 0.6초 유지하면 성공. dur 있으면 시간 제한(넘기면 실패 → 피해 작게, 다시)
+        /// 2026-11-30 사용자: 스토리 맵도 보스처럼 피자 패턴 — 원 안전 지대 대신 문자판 가운데부터 테두리까지 그 시각의 30° 칸 전체가 안전 범위</summary>
         IEnumerator Match(Vector3 dial, float dialR, int hour, float? dur)
         {
             var zone = HourPoint(dial, dialR, hour) + Vector3.up * 0.05f;
             float hold = 0, warnAt = -9;
             float end = dur.HasValue ? Time.time + dur.Value : float.MaxValue;
-            var ring = matchRing = Telegraph.Ring(zone, ZoneR, dur ?? 9999f, BossFx.Safe);
+            float a = hour * 30f * Mathf.Deg2Rad;
+            var dir = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a));
+            var ring = matchRing = Telegraph.Sector(dial + Vector3.up * 0.05f, dir, dialR, 15f, dur ?? 9999f, BossFx.Safe);
+            if (!dur.HasValue) ring.Steady();                    // 시간 제한 없는 칸 = 처음부터 꽉 채워 보임 (제한 있으면 차오르는 게 남은 시간)
             while (true)
             {
                 if (!p || !p.health.Alive) yield break;
-                bool inZone = Flat(p.transform.position - zone).magnitude <= ZoneR;
+                bool inZone = FloorClock.InWedge(dial, hour, p.transform.position, 0f, dialR);
                 bool timeOk = p.rev.next == hour;
                 if (inZone && timeOk) { hold += Time.deltaTime; if (hold >= 0.6f) break; }
                 else

@@ -315,7 +315,12 @@ namespace CatTang
             return null;
         }
 
-        // 시각 패턴: 바닥 시계판의 한 시각 자리에 안전 지대(반경 2m). 8초 뒤 안전 지대 안 + 발사 시각이 그 시각이면 파훼, 아니면 최대 체력 40%
+        // 시각 패턴: 바닥 시계판의 한 숫자 칸(부채꼴)이 안전 범위. 8초 뒤 그 칸 안 + 발사 시각이 그 시각이면 파훼, 아니면 최대 체력 40%
+        // 2026-11-30 사용자: 아무 모션도 안 하는 게 이상함 → 한쪽 무릎 꿇고 손바닥을 바닥에 짚어 에너지를 흘려보냄(8초 내내 짚고 있음, 모션 Ch1M_GiantChannel)
+        //  → 시계판이 손 짚은 자리에서 퍼져 나감 · 짚은 동안 빛 물결 · 끝에 두 손으로 내리눌러 나머지 칸이 터짐
+        //  원 안전 지대는 없앰 — 로아 아르고스 피자처럼 숫자 칸 자체가 안전 범위
+        const float TouchAt = 0.45f;                      // 모션에서 손바닥이 바닥에 닿는 시각
+        const float KneelHeight = 4.1f;                   // 꿇은 몸 높이 (리그에서 잰 몸 꼭대기 3.9m + 여유, 선 자세 판정은 6.2m)
         IEnumerator ClockTrial()
         {
             var p = P;
@@ -323,37 +328,128 @@ namespace CatTang
             if (hour == p.rev.next) hour = hour % 12 + 1;          // 처음부터 맞춰져 있지 않게
             var rm = RunManager.Instance;
             Vector3 c = rm ? rm.RoomCenter : transform.position;
-            // 2026-11-17 사용자: 기믹이 잘 안 보임 → 바닥에 큰 시계판(FloorClock)이 깔리고 큰 바늘이 목표 시각으로 째깍째깍 돌아감,
-            //  그 숫자 자리가 안전 지대. 시각은 바닥에서 읽어 맞춰야 함 — 보스 얼굴 숫자 · 안내 글의 시각 · HUD 표시는 없앰(사용자)
+            // 2026-11-17 사용자: 기믹이 잘 안 보임 → 바닥에 큰 시계판(FloorClock)이 깔리고 큰 바늘이 목표 시각으로 째깍째깍 돌아감.
+            //  시각은 바닥에서 읽어 맞춰야 함 — 보스 얼굴 숫자 · 안내 글의 시각 · HUD 표시는 없앰(사용자)
             Vector2 rs = rm ? rm.RoomSize : new Vector2(24, 24);
             float dialR = Mathf.Clamp(Mathf.Min(rs.x, rs.y) / 2f - 1.5f, 6f, 10f);
-            Vector3 zone = FloorClock.HourPoint(c, dialR, hour);
-            var dial = FloorClock.Show(c, dialR, hour, TrialTime);
-            BigLabel zoneMark = dial ? null : Label(null, zone + Vector3.up * 0.6f, hour.ToString(), BossFx.Safe, 0.9f, BigLabel.Frame.Hour);   // 그림이 없을 때: 예전처럼 원 위에 숫자
-            Telegraph.Ring(zone, 2f, TrialTime, BossFx.Safe);
-            BossFx.Toast("시각 패턴 — 안전 지대의 시각에 발사 시각을 맞춰라");
-            float end = Time.time + TrialTime;
+            // 2026-11-30 사용자: 중앙에서 씀 → 방 가운데로 크게 뛰어 착지한 뒤 시계판 한가운데에서 무릎 꿇음
+            yield return LeapTo(c);
+            float start = Time.time;
+            if (self) self.Anim("Channel");
+            BossFx.Toast("시각 패턴 — 바늘이 멈춘 숫자 칸에 서서 발사 시각을 맞춰라");
+            yield return new WaitForSeconds(TouchAt);
+            // 손바닥이 닿음: 손 자리에서 시계판이 퍼짐 + 몸을 덮는 반구 보호막(그동안 무적) · 몸에서 원형 파장
+            // 꿇은 동안 몸 판정(캡슐)을 꿇은 몸 높이로 낮춤 → 반구가 판정을 다 덮으면서도 시계판 숫자를 가리지 않게 (끝나면 되돌림)
+            var cap = GetComponent<CapsuleCollider>();
+            float capH0 = cap ? cap.height : 0f; Vector3 capC0 = cap ? cap.center : Vector3.zero;
+            if (cap) { cap.height = KneelHeight; cap.center = new Vector3(capC0.x, KneelHeight / 2f, capC0.z); }
+            Vector3 touch = PalmPoint(c.y);
+            var dial = FloorClock.Show(c, dialR, hour, TrialTime - TouchAt, touch, hp);
+            hp.invulnerable = true;
+            Sfx.Play("e_slam", 0.8f);
+            FxBurst.Spawn(KneePoint(c.y) + Vector3.up * 0.2f, 2.4f, FxBurst.Kind.Dust);   // 무릎이 바닥에 쿵 — 흙먼지
+            CameraFollow.Shake(0.2f);
+            FxBurst.Spawn(touch + Vector3.up * 0.2f, 2.2f, FxBurst.Kind.Gold, new Color(1f, 0.62f, 0.22f));
+            // 아래로 에너지를 보냄 (2026-11-30 사용자): 상체를 실어 밀어 넣는 박자(모션 0.8초)마다 손바닥으로 빛이 모였다가(Converge) → 바닥에 꽂히며 퍼짐(Gold) · 몸에서 파장
+            float end = start + TrialTime, nextPulse = Time.time + 0.75f;
+            bool gathered = false;
+            var energy = new Color(1f, 0.62f, 0.22f);
             while (Time.time < end)
             {
                 if (hand) hand.localRotation = Quaternion.Euler(0, hour * 30f, 0);
+                if (!gathered && Time.time >= nextPulse - 0.22f)
+                {
+                    var palm = PalmPoint(c.y, false);
+                    FxBurst.Spawn(palm, 1.6f, FxBurst.Kind.Converge, energy);
+                    gathered = true;
+                }
+                if (Time.time >= nextPulse)
+                {
+                    FxBurst.Spawn(touch + Vector3.up * 0.1f, 1.5f, FxBurst.Kind.Gold, energy);
+                    nextPulse += 0.8f;
+                    gathered = false;
+                }
                 yield return null;
             }
-            if (zoneMark) Destroy(zoneMark.gameObject);
+            if (dial) dial.Detonate();
+            hp.invulnerable = false;
+            if (cap) { cap.height = capH0; cap.center = capC0; }
             if (!p || !p.health.Alive) yield break;
-            bool inZone = Effects.Flat(p.transform.position - zone).magnitude <= 2f;
+            bool inZone = FloorClock.InSlice(c, dialR, hour, p.transform.position);
             bool timeOk = p.rev.next == hour;
             if (inZone && timeOk)
             {
                 BossFx.Toast("시각 패턴 파훼!");
-                FxBurst.Spawn(zone + Vector3.up, 2.5f, FxBurst.Kind.Gold, new Color(1f, 0.85f, 0.35f));
+                FxBurst.Spawn(p.transform.position + Vector3.up, 2.5f, FxBurst.Kind.Gold, new Color(1f, 0.85f, 0.35f));
             }
             else
             {
                 p.health.TakeDamage(p.health.maxHp * 0.4f);
                 FxBurst.Spawn(p.transform.position + Vector3.up, 3f, FxBurst.Kind.Explosion);
-                BossFx.Toast(!inZone ? "안전 지대 밖 — 시각 패턴 실패" : $"발사 시각 {p.rev.next}시 ≠ {hour}시 — 시각 패턴 실패");
+                BossFx.Toast(!inZone ? "안전 칸 밖 — 시각 패턴 실패" : $"발사 시각 {p.rev.next}시 ≠ {hour}시 — 시각 패턴 실패");
             }
-            yield return Wait(T(0.6f));
+            yield return Wait(T(0.9f));                           // 일어나는 모션이 끝날 때까지
+        }
+
+        /// <summary>방 가운데로 크게 뛰어 착지 (착지 자리 예고 · 착지 흔들림, 고양이가 그 자리에 있으면 밀려남). 착지하면 고양이 쪽을 봄</summary>
+        IEnumerator LeapTo(Vector3 c)
+        {
+            var at = new Vector3(c.x, transform.position.y, c.z);
+            var from = transform.position;
+            float dist = Effects.Flat(at - from).magnitude;
+            if (dist > 0.6f)
+            {
+                const float Leap = 0.75f;
+                Telegraph.Ring(at, 2.6f, Leap, Telegraph.Aim);
+                var look = Effects.Flat(at - from);
+                if (look.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(look);
+                float h = 2.5f + dist * 0.2f;
+                for (float t = 0; t < Leap; t += Time.deltaTime)
+                {
+                    float k = t / Leap, e = k * k * (3 - 2 * k);
+                    transform.position = Vector3.Lerp(from, at, e) + Vector3.up * (4 * h * k * (1 - k));
+                    yield return null;
+                }
+                transform.position = at;
+                Sfx.Play("e_slam_1", 0.9f);
+                CameraFollow.Shake(0.3f);
+                FxBurst.Spawn(at + Vector3.up * 0.3f, 3f, FxBurst.Kind.Gold, new Color(1f, 0.62f, 0.22f));
+                var p = P;
+                if (p)
+                {
+                    var away = Effects.Flat(p.transform.position - at);
+                    if (away.magnitude < 3.2f)
+                    {
+                        var to = at + (away.sqrMagnitude > 0.01f ? away.normalized : Vector3.back) * 3.4f;
+                        to.y = p.transform.position.y;
+                        if (RunManager.Instance) to = RunManager.Instance.ClampToRoom(to, 1f);
+                        p.Teleport(to);
+                    }
+                }
+                yield return Wait(0.2f);
+            }
+            var tp = P ? Effects.Flat(P.transform.position - transform.position) : Vector3.back;
+            if (tp.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(tp);
+        }
+
+        /// <summary>꿇은 오른 무릎이 닿은 바닥 자리 (없으면 몸 자리)</summary>
+        Vector3 KneePoint(float floorY)
+        {
+            var a = GetComponentInChildren<Animator>();
+            var b = a && a.isHuman ? a.GetBoneTransform(HumanBodyBones.RightLowerLeg) : null;
+            var at = b ? b.position : transform.position;
+            at.y = floorY;
+            return at;
+        }
+
+        /// <summary>오른손바닥이 닿은 바닥 자리 (휴머노이드 뼈, 없으면 몸 앞)</summary>
+        Vector3 PalmPoint(float floorY, bool onFloor = true)
+        {
+            var a = GetComponentInChildren<Animator>();
+            var b = a && a.isHuman ? a.GetBoneTransform(HumanBodyBones.RightHand) : null;
+            var at = b ? b.position : transform.position + transform.forward * 1.6f + transform.right * 0.6f + Vector3.up;
+            if (onFloor) at.y = floorY;
+            return at;
         }
 
         // 시계 바늘 휘두르기: 반지름 8m, 안전 부채꼴 90°만 남김 · 예고 0.8초 · 피해 20

@@ -96,6 +96,7 @@ namespace CatTang.EditorTools
             Walk(idle, "Ch2M_GiantWalk", 1.4f, 0.22f, 0.12f);
 
             AssetDatabase.SaveAssets();
+            ClipGrounding.Run();                          // 다리가 바닥에 박히는 자세를 리그로 재서 맞춤 (2026-11-30)
             Debug.Log("[Ch2Motion] 2장 전용 클립 8개 → " + Dir);
         }
 
@@ -156,7 +157,10 @@ namespace CatTang.EditorTools
             }
             foreach (var k in keys.Keys) if (!used.Contains(k)) Debug.LogWarning($"[Ch2Motion] {clip.name}: 근육 이름 '{k}'을 고양이 idle 클립에서 못 찾음 — 무시됨");
             MirrorFrontBack(clip, idle, pivot);
-            AnimationUtility.SetAnimationClipSettings(clip, new AnimationClipSettings { loopTime = loop, keepOriginalPositionY = true, keepOriginalOrientation = true, keepOriginalPositionXZ = true, stopTime = end });
+            // 몸 높이를 자세에 구움 (Bake Into Pose Y) — 기준이 되는 고양이 idle · run(CatHero.fbx)과 같은 설정. 2026-11-30: 굽지 않으면 Root Y가 루트 모션이 돼
+            //  애니메이터(루트 모션 끔)가 버림 → 웅크리기 · 무릎 꿇기 · 내려찍기(ROOT −)가 런타임에 덜 낮아져 발이 바닥에서 뜸 (편집기 샘플링에선 낮아져 보여 몰랐음).
+            //  전부 구워야 대기 자세로 발을 맞추는 GroundFeet와 기준이 같음 (ROOT 없는 클립은 높이가 idle 그대로)
+            AnimationUtility.SetAnimationClipSettings(clip, new AnimationClipSettings { loopTime = loop, keepOriginalPositionY = true, keepOriginalOrientation = true, keepOriginalPositionXZ = true, stopTime = end, loopBlendPositionY = true });
             EditorUtility.SetDirty(clip);
         }
 

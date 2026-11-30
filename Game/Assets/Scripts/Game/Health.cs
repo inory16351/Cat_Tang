@@ -11,6 +11,8 @@ namespace CatTang
         public float maxHp = 100;
         public float hp;
         public bool invulnerable;
+        /// <summary>무적일 때 맞음 (1장 보스 시각 패턴 보호막이 번쩍임)</summary>
+        public System.Action OnBlocked;
         /// <summary>체력이 이 아래로 안 내려감 (5장 보스: 체력 0 = 3페이즈 '마지막 1분' 버티기로 넘어가며 죽지 않음)</summary>
         public float minHp;
         public bool isPlayer;
@@ -98,7 +100,7 @@ namespace CatTang
         {
             if (!Alive) return;
             if (isPlayer && dashing) { OnJustDodge?.Invoke(); return; }
-            if (invulnerable) return;
+            if (invulnerable) { OnBlocked?.Invoke(); return; }
             if (isPlayer && PlayerController.Instance)
             {
                 var p = PlayerController.Instance;

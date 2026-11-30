@@ -300,6 +300,7 @@ namespace CatTang.EditorTools
             Ch1(idle); Ch2(idle); Ch3(idle); Ch4(idle); Ch5(idle);
             Intros(idle);
             AssetDatabase.SaveAssets();
+            ClipGrounding.Run();                          // 몸 높이를 굽고 나서 다리가 바닥에 박히는 자세를 리그로 재서 맞춤 (2026-11-30)
             Debug.Log("[EnemyMotions] 적 전용 모션 클립 완료");
         }
 
@@ -356,6 +357,25 @@ namespace CatTang.EditorTools
             // 시간 지연 구역: 오른손바닥을 앞으로 내밀어 공기를 짓누름
             const string PALM = "RA.FB=.75 RA.DU=.15 RF=.4 RH.DU=.6 SP.FB=.2 LA.FB=-.1 HD.ND=-.15 LL.FB=.3 LK=-.3 ROOT=-.05";
             Clip(idle, D1 + "Ch1M_GiantPress", false, (0, ""), (.3f, PALM), (.7f, PALM + " RH.DU=.8 SP.FB=.3 ROOT=-.08"), (.9f, ""));
+            // 시각 패턴 (2026-11-30 사용자: 아무 모션도 안 하는 게 이상함 → 바닥에 손 짚고 에너지를 바닥에 흘려보내는 듯, 8초 내내 짚고 있음):
+            //  오른 무릎 · 정강이를 바닥에 대고 왼발은 앞에 디딘 채(2026-11-30 사용자: 한쪽 다리 꿇고) 오른손바닥을 바닥에 쾅 (0.45 = 시계판이 손 자리에서 퍼짐)
+            //  → 0.8초마다 상체를 실어 손바닥으로 바닥에 에너지를 밀어 넣음(빛 물결 · 파장) → 7.85 몸을 살짝 들어 두 손을 띄움(예비)
+            //  → 8.0 두 손바닥으로 바닥을 내리눌러 나머지 칸이 터짐 → 일어남. 시각은 Ch1Boss.ClockTrial(TouchAt · TrialTime)과 맞춤
+            //  리그에서 잰 값 (2026-11-30, 스킨 메시 최저점 − 선 자세 발바닥, 정강이는 발 뼈를 뺀 정강이만):
+            //   2026-11-30 사용자: 무릎이 확실히 땅에 닿아 보이게 — 예전 값은 발끝만 박히고 무릎(정강이)이 0.38m 떠 있었음.
+            //   오른 허벅지를 조금 뒤로(RL.FB −.3) · 무릎 90°쯤(RK −.6) → 정강이가 바닥에 수평으로 눕고, 발등을 폄(RFT 1). 앞 왼다리는 무릎을 덜 접고(LK −.5) 발바닥을 바닥에(LFT .3)
+            //   TOUCH: 오른 정강이 0.01 · 오른발 −0.03 · 왼발 −0.01 · 오른손 0.01 · 몸 꼭대기 3.9 (선 자세 5.1)  DOWN2: 왼손 −0.06
+            //   이 몸은 팔이 짧아 RA.DU −.45 · RF 0 · RH.DU 1 조합에서만 손이 닿음 (RA.DU를 올리거나 내리면 오히려 뜸)
+            const string LEGS = "RL.FB=-.3 RK=-.6 RFT=1 LL.FB=1.05 LK=-.5 LFT=.3 LL.IO=.12 ROOT=-.41 ";
+            const string TOUCH = LEGS + "SP.FB=.8 CH.FB=.45 SP.LR=.1 HD.ND=.15 RA.FB=.55 RA.DU=-.45 RF=0 RH.DU=1 LA.FB=.5 LA.DU=-.1 LF=-.6 LH.DU=.3";
+            const string REACH = "LL.FB=.6 LK=-.5 RL.FB=-.15 RK=-.4 ROOT=-.18 SP.FB=.5 CH.FB=.2 HD.ND=.05 RA.FB=.7 RA.DU=.1 RF=.2 RH.DU=.4 LA.FB=.3 LF=-.4";
+            const string SURGE = TOUCH + " SP.FB=.87 CH.FB=.5 RS.DU=-.15 ROOT=-.42 HD.ND=.2 RF=.1";
+            const string LIFTUP = TOUCH + " SP.FB=.55 CH.FB=.2 HD.ND=.35 RA.DU=-.15 RF=.3 RH.DU=.4 LA.FB=.7 LA.DU=.25 LF=-.1 ROOT=-.35";
+            const string DOWN2 = TOUCH + " LA.FB=.55 LA.DU=-.3 LF=0 LH.DU=1 SP.FB=.87 CH.FB=.5 SP.LR=0 ROOT=-.42";
+            var ch = new List<(float, string)> { (0, ""), (.3f, REACH), (.45f, SURGE), (.6f, TOUCH) };
+            for (float t = 1.2f; t < 7.5f; t += .8f) { ch.Add((t, SURGE)); ch.Add((t + .35f, TOUCH)); }
+            ch.Add((7.7f, TOUCH)); ch.Add((7.85f, LIFTUP)); ch.Add((8f, DOWN2)); ch.Add((8.3f, DOWN2)); ch.Add((8.9f, ""));
+            Clip(idle, D1 + "Ch1M_GiantChannel", false, ch.ToArray());   // 몸을 낮추므로 Ch2Motion.Make가 Root Y를 자세에 구움
         }
 
         // ======================= 2장 (보스 패턴 나눔 — 같은 클립을 여러 패턴이 나눠 쓰던 것) =======================

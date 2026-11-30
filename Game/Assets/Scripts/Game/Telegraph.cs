@@ -49,7 +49,7 @@ namespace CatTang
         }
         public void OnSpawned()
         {
-            follow = null; grow = false; glint = true; glinted = false; laser = true;
+            follow = null; grow = false; glint = true; glinted = false; laser = true; steady = false;
             born = life = radius = len = width = half = 0f; col = Color.white;
             outer.loop = fill.loop = back.loop = false;
         }
@@ -174,7 +174,9 @@ namespace CatTang
         public void SetDir(Vector3 dir) { dir.y = 0; if (dir.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(dir.normalized); }
         public void SetColor(Color c) => col = c;
 
-        bool grow, glint = true, glinted, laser = true;
+        bool grow, glint = true, glinted, laser = true, steady;
+        /// <summary>공격이 아닌 '여기 서라' 표시 (시간 제한 없는 안전 칸): 처음부터 꽉 채워 은은하게 숨 쉼, 섬광 없음 (2026-11-30 스토리 맵 피자 칸)</summary>
+        public Telegraph Steady() { steady = true; glint = false; Redraw(0.85f); return this; }
         /// <summary>4장: 끝날 때 레이저 베기 호 · 레이저 줄을 띄우지 않음 (무기 칼빛 BladeStreak가 칼날에 붙어 대신 그림)</summary>
         public Telegraph NoLaser() { laser = false; return this; }
 
@@ -229,7 +231,7 @@ namespace CatTang
 
         void Update()
         {
-            float k = Mathf.Clamp01((Time.time - born) / Mathf.Max(0.01f, life));
+            float k = steady ? 0.82f + 0.12f * Mathf.Sin(Time.time * 3.2f) : Mathf.Clamp01((Time.time - born) / Mathf.Max(0.01f, life));
             if (follow) transform.position = follow.position;
             Redraw(k);
             // 공격 직전 예고 섬광 (젠레스 존 제로식 주황 십자 반짝임): 끝나기 0.15초 전 = 이때 회피하면 극한 회피

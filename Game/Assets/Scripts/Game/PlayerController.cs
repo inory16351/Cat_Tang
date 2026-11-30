@@ -44,6 +44,7 @@ namespace CatTang
         Vector3 aimDir = Vector3.forward;
         public Vector3 AimDir => aimDir;            // 강화형 무법자가 조준당했는지 볼 때 씀
         float aimDist = 8f;
+        Vector3 lastCamOff; bool camOffInit;          // 화면 전환 감지 (AimAssist.Boost)
         public float AimDist => aimDist;
         /// <summary>다음에 쏠 칸을 쏘는 총의 사거리 (조준 커서가 사거리 밖을 표시할 때 씀)</summary>
         public float NextRange { get { var g = rev != null ? rev.GunFor(rev.next) : null; return g != null ? g.Range : 12f; } }
@@ -236,6 +237,10 @@ namespace CatTang
             var cam = Camera.main;
             if (cam)
             {
+                // 화면이 확 움직이면(보스 등장 · 방 이동 · 줌) 잠깐 명중 보정을 키움 — 고양이 기준 카메라 자리가 한 프레임에 크게 바뀐 순간
+                var camOff = cam.transform.position - transform.position;
+                if (camOffInit && (camOff - lastCamOff).magnitude > 0.6f) AimAssist.Boost();
+                lastCamOff = camOff; camOffInit = true;
                 var ray = cam.ScreenPointToRay(mouse.position.ReadValue());
                 var plane = new Plane(Vector3.up, new Vector3(0, transform.position.y + 0.9f, 0));
                 if (plane.Raycast(ray, out float d))
@@ -295,6 +300,7 @@ namespace CatTang
         IEnumerator Dash(Vector3 dir)
         {
             dashing = true;
+            AimAssist.Boost();                            // 대시 직후 조준이 흔들리기 쉬움 → 잠깐 명중 보정 키움
             Sfx.Play("dash", 0.7f);
             dashFrom = transform.position;                // 극한 회피 리본이 여기서부터 휘감음
             dashCharges -= 1;
@@ -329,6 +335,7 @@ namespace CatTang
             ScreenFx.PerfectDodge(ultimateActive ? 0.25f : DodgeSlowHold, DodgeSlowRecover);
             // 닷지 액션: 치명타 보정 + 주변 시간 느려짐
             dodgeCritUntil = Time.time + DodgeCritTime;
+            AimAssist.Boost(DodgeSlowHold + DodgeSlowRecover + 0.3f);   // 슬로우 · 회색 화면 동안 명중 보정 키움 (사용자 피드백: 닷지 액션 때 조준 불편)
             Afterimage.Spawn(model, SilDodge);
             CameraFollow.Zoom(ultimateActive ? 0.8f : 0.9f);
             if (!ultimateActive) StartCoroutine(DodgeSlow());
@@ -415,7 +422,7 @@ namespace CatTang
                 float atkSpeed = AttackSpeedBonus + Effects.Passive(this, s, "AttackSpeedAdd") + nextShotSpeedAdd;
                 nextShotSpeedAdd = 0;
                 nextFireTime = Time.time + (gun != null ? gun.FireInterval : 0.3f) / Mathf.Max(0.2f, 1 + atkSpeed);
-                refund = Shoot(s, aimDir, s % 2 == 1 ? rightMuzzle : leftMuzzle, 1f);
+                refund = Shoot(s, AimAssist.Apply(transform.position, aimDir), s % 2 == 1 ? rightMuzzle : leftMuzzle, 1f);   // 명중 보정 (AimAssist)
                 Sfx.Play("shot", 0.75f, 0.08f, 2);
                 if (poser) poser.Recoil(s % 2 == 1);              // 쏜 손 반동
             }
@@ -1031,7 +1038,7 @@ namespace CatTang
             health.invulnerable = false;
             for (int i = 0; i < 2; i++)
             {
-                Shoot(Mathf.Clamp(rev.next, 1, 12), aimDir, i == 0 ? rightMuzzle : leftMuzzle, 0.8f, -1, true);
+                Shoot(Mathf.Clamp(rev.next, 1, 12), AimAssist.Apply(transform.position, aimDir), i == 0 ? rightMuzzle : leftMuzzle, 0.8f, -1, true);
                 if (poser) poser.Recoil(i == 0);
                 yield return new WaitForSeconds(0.08f);
             }

@@ -524,8 +524,12 @@ namespace CatTang.EditorTools
                 float a = AngleAt((i + (float)(rnd.NextDouble() - 0.5) * 0.15f) * cum[360] / n);
                 var p = Rim(s, a, 0f, out float yaw);
                 bool atGap = gaps.Exists(g => (g - (s.c + p)).magnitude < 3.2f);
-                if (!atGap) V(kinds[rnd.Next(kinds.Length)], edge, p, yaw + (float)(rnd.NextDouble() - 0.5) * 8f, 0.92f + (float)rnd.NextDouble() * 0.15f, false);
-                else V("Edge_C", edge, p + Quaternion.Euler(0, yaw, 0) * Vector3.forward * 0.6f, yaw, 0.7f, false);   // 다리 밑받침 (작게)
+                // 2026-11-30 사용자: 시간의 문 다리를 바위 덩어리가 막음 · 가장자리 조각이 다리를 덮어 보임
+                //  → 다리 입구 근처(5.5m)엔 윗면이 납작한 Edge_A만 씀(B · C는 위로 솟음), 다리 밑받침은 윗면이 바닥 아래로 가게 내림
+                bool nearGap = gaps.Exists(g => (g - (s.c + p)).magnitude < 5.5f);
+                string kind = nearGap ? "Edge_A" : kinds[rnd.Next(kinds.Length)];
+                if (!atGap) V(kind, edge, p, yaw + (float)(rnd.NextDouble() - 0.5) * 8f, 0.92f + (float)rnd.NextDouble() * 0.15f, false);
+                else V("Edge_C", edge, p + Quaternion.Euler(0, yaw, 0) * Vector3.forward * 0.6f + Vector3.down * 3.2f, yaw, 0.7f, false);   // 다리 밑받침 (작게, 바닥 아래)
                 var w = Rim(s, a, 1.4f, out _);
                 if (gaps.Exists(g => (g - (s.c + w)).magnitude < 2.6f)) continue;            // 다리 입구는 열어 둠
                 var bc = new GameObject("Bound").AddComponent<BoxCollider>();

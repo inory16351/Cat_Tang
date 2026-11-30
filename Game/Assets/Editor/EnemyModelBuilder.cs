@@ -115,7 +115,7 @@ namespace CatTang.EditorTools
         };
 
         // 애니메이터 구성: 공격 클립 키워드 · 공격 재생 시간(초) · 특수 클립 키워드 · 특수 시간 · 공격 반복 여부
-        static readonly Dictionary<string, (string atk, float atkDur, string sp, float spDur, bool atkLoop)> Anims = new()
+        internal static readonly Dictionary<string, (string atk, float atkDur, string sp, float spDur, bool atkLoop)> Anims = new()
         {
             { "Ch1_Outlaw", ("revolver", 1.0f, null, 0, false) },
             { "Ch1_Outlaw_Plus", ("revolver", 0.9f, null, 0, false) },
@@ -167,14 +167,14 @@ namespace CatTang.EditorTools
 
         // 스킬별 전용 상태 (트리거 없이 Enemy.Anim("상태 이름") → Animator.CrossFade): (상태, 클립 키워드, 재생 시간, 반복)
         // 반복 상태는 Busy가 꺼질 때 Idle로, 아니면 다 재생 후 Idle로. 클립 = EnemyMotions · Ch2Motion (2026-11-19 사용자: 스킬마다 다른 모션, 단조롭지 않게)
-        static readonly Dictionary<string, (string state, string clip, float dur, bool loop)[]> Moves = new()
+        internal static readonly Dictionary<string, (string state, string clip, float dur, bool loop)[]> Moves = new()
         {
             { "Ch1_Outlaw", new[] { ("Burst", "ch1m_outlawfan", 1.05f, false), ("Dash", "ch1m_outlawsidedash", 0.4f, false) } },
             { "Ch1_Outlaw_Plus", new[] { ("Burst", "ch1m_outlawfan", 1.05f, false), ("Dash", "ch1m_outlawsidedash", 0.4f, false) } },
             { "Ch1_Brute", new[] { ("Spin", "ch1m_brutespin", 1.0f, false) } },
             { "Ch1_Brute_Plus", new[] { ("Spin", "ch1m_brutespin", 1.0f, false) } },
             { "Ch1_MidBoss", new[] { ("Intro", "ch1m_hunterintro", 0, false), ("SpinFire", "ch1m_hunterspinfire", 2.4f, false), ("Snipe", "ch1m_huntersnipe", 1.9f, false), ("Tackle", "ch1m_huntertackle", 1.6f, false), ("Summon", "ch1m_hunterwhistle", 0.9f, false) } },
-            { "Ch1_Boss", new[] { ("Intro", "ch1m_giantintro", 0, false), ("Puddles", "ch1m_giantdrip", 1.2f, false), ("Numbers", "ch1m_giantcast", 1.7f, false), ("Rewind", "ch1m_giantrewind", 1.8f, false), ("SlowZone", "ch1m_giantpress", 0.9f, false) } },
+            { "Ch1_Boss", new[] { ("Intro", "ch1m_giantintro", 0, false), ("Puddles", "ch1m_giantdrip", 1.2f, false), ("Numbers", "ch1m_giantcast", 1.7f, false), ("Rewind", "ch1m_giantrewind", 1.8f, false), ("SlowZone", "ch1m_giantpress", 0.9f, false), ("Channel", "ch1m_giantchannel", 8.9f, false) } },
             { "Ch2_MidBoss", new[] { ("Intro", "ch2m_masterintro", 0, false), ("Schedule", "ch2m_masterschedule", 2.9f, false), ("Whistle", "ch2m_masterwhistle", 1.3f, false), ("Call", "ch2m_mastercall", 0.9f, false) } },
             { "Ch2_Boss", new[] { ("Intro", "ch2m_giantintro", 0, false), ("Vent", "ch2m_giantvent", 1.6f, false), ("Heave", "ch2m_giantheave", 1.5f, false), ("CoachSpin", "ch2m_giantcoachspin", 1.4f, false) } },
             { "Ch3_Mage", new[] { ("FlingR", "ch3m_mageflingr", 0.4f, false), ("FlingL", "ch3m_mageflingl", 0.4f, false) } },
@@ -202,7 +202,7 @@ namespace CatTang.EditorTools
             { "Ch5_LordOfTime", new[] { ("Intro", "ch5m_bossintro", 0, false), ("ReapWind", "ch5m_bossreapwind", 1.1f, false), ("ReapDash", "ch5m_bossreapdash", 1.05f, false), ("Reap", "ch5m_bossreap", 1.4f, false), ("Cast", "ch5m_bosscast", 1.1f, false), ("Spear", "ch5m_bossspear", 1.2f, false) } },
         };
         // 달리기 대신 쓸 전용 걷기 (없으면 고양이 run)
-        static readonly Dictionary<string, string> Walks = new()
+        internal static readonly Dictionary<string, string> Walks = new()
         {
             { "Ch4_Soldier", "ch4m_soldiermarch" },      // 받들어총 행군 (고양이 run + 오른팔 고정)
             { "Ch4_Ringer", "ch4m_ringerrun" },
@@ -223,7 +223,7 @@ namespace CatTang.EditorTools
         };
 
         // 고양이 idle 대신 쓸 전용 idle (무기 든 팔을 고정)
-        static readonly Dictionary<string, string> Idles = new()
+        internal static readonly Dictionary<string, string> Idles = new()
         {
             { "Ch4_Soldier", "ch4m_soldieridle" },
             { "Ch4_Ringer", "ch4m_ringeridle" },
