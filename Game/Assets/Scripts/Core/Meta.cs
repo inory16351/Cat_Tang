@@ -22,7 +22,16 @@ namespace CatTang
         // 슬롯을 지우면 세대(gen)를 올려 새 키 묶음을 씀 (PlayerPrefs는 키 목록을 못 얻음)
         static int Gen(int s) => PlayerPrefs.GetInt($"{Root}s{s}.gen", 0);
         static string SlotPrefix(int s) => $"{Root}s{s}g{Gen(s)}.";
-        static string P => SlotPrefix(ActiveSlot);
+        static string P => Sandbox ?? SlotPrefix(ActiveSlot);
+
+        /// <summary>밸런스 봇 전용 저장 (2026-11-30): 켜면 사용자 슬롯 대신 이 접두어 키만 읽고 씀 + 이야기 · 등장 연출은 모두 본 것으로.
+        /// 봇이 판을 돌려도 사용자 저장(슬롯 1~3)은 그대로</summary>
+        public static string Sandbox;
+        public static bool InSandbox => Sandbox != null;
+        public const string BotSandbox = Root + "botsandbox.";
+
+        /// <summary>봇 판의 기억 · 해금 · 진행 상태를 직접 정함 (Sandbox일 때만)</summary>
+        public static void SandboxSet(string key, int value) { if (InSandbox) PlayerPrefs.SetInt(P + key, value); }
 
         public static bool SlotUsed(int s) => PlayerPrefs.GetInt(SlotPrefix(s) + "used", 0) == 1;
         public static int SlotChapters(int s) => PlayerPrefs.GetInt(SlotPrefix(s) + "chapters", 0);
@@ -52,7 +61,7 @@ namespace CatTang
         }
 
         // ---------- 보스 등장 연출 (첫 만남은 스킵 불가) ----------
-        public static bool IntroSeen(string id) => PlayerPrefs.GetInt(P + "intro." + id, 0) == 1;
+        public static bool IntroSeen(string id) => InSandbox || PlayerPrefs.GetInt(P + "intro." + id, 0) == 1;
         public static void MarkIntroSeen(string id) { PlayerPrefs.SetInt(P + "intro." + id, 1); PlayerPrefs.Save(); }
 
         public static void RunEnded()
@@ -133,7 +142,7 @@ namespace CatTang
         public static bool FacilityQuestLocked(Facility f) => ChaptersCleared >= FacilityUnlockChapter[(int)f] && !FacilityUnlocked(f);
 
         // ---------- 마을 이야기 (본 대화 기록) ----------
-        public static bool StorySeen(string key) => PlayerPrefs.GetInt(P + "story." + key, 0) == 1;
+        public static bool StorySeen(string key) => InSandbox || PlayerPrefs.GetInt(P + "story." + key, 0) == 1;
         public static void MarkStory(string key) { PlayerPrefs.SetInt(P + "story." + key, 1); Touch(); }
         public static string StoryPrefKey(string key) => P + "story." + key;   // 개발용 기록 지우기
         /// <summary>이 슬롯에서 판을 한 번도 안 했음 → 새로 시작하면 마을을 거치지 않고 바로 1장 전투부터</summary>

@@ -606,7 +606,8 @@ namespace CatTang.EditorTools
             {
                 float pop = t < 0.12f ? Mathf.Lerp(0.3f, 1.15f, Mathf.Sin(t / 0.12f * Mathf.PI * 0.5f)) : Mathf.Lerp(1.15f, 1f, Mathf.Clamp01((t - 0.12f) / 0.1f));
                 float end = t > 0.85f ? 1 - (t - 0.85f) / 0.15f : 1;
-                sc = s.baseScale * pop * end; heat = p.holdHeat; dis = 0;
+                sc = p.growXZ != 1f ? Vector3.Scale(s.baseScale * pop, new Vector3(1f, end, 1f)) : s.baseScale * pop * end; heat = p.holdHeat; dis = 0;
+                if (p.growXZ != 1f) { float g = Mathf.Lerp(1f, p.growXZ, 1f - (1f - t) * (1f - t)); sc.x *= g; sc.z *= g; }   // FxPart.Pose와 같게
             }
             if (p.blink > 0)
             {

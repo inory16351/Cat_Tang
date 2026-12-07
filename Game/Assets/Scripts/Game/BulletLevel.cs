@@ -25,10 +25,12 @@ namespace CatTang
         /// <summary>개수 효과 보너스: +3 · +5에서 1씩</summary>
         public static int CountBonus(int lv) => (lv >= 3 ? 1 : 0) + (lv >= 5 ? 1 : 0);
 
-        static readonly HashSet<string> CountTypes = new() { "ExtraShot", "Ricochet", "Split", "Pierce" };
+        // 2026-12-07 추가 총탄: 도플갱어 · 공전 · 주시자의 눈 · 거울 파편 · 퀘이사도 개수형 (+3 · +5에서 1개씩, 피해 %는 단계 배율)
+        static readonly HashSet<string> CountTypes = new() { "ExtraShot", "Ricochet", "Split", "Pierce", "SilhouetteVolley", "OrbitShots", "WatcherEye", "ReflectShot", "MeteorPierce" };
         static readonly HashSet<string> RuleTypes = new()
         {
             "TraitCountBonus", "JudgeTimeAdd", "ReverseCylinder", "InstantReload", "Homing", "CritChance", "GrantBullet", "GrantRandomOp",
+            "HallucKeepStacks",
         };
 
         static readonly Dictionary<(int, int, string), EffectDef> cache = new();   // (효과, 단계, 조건) — 12시 칸 조건을 채운 복사본(Effects.NoCond)과 따로
@@ -117,7 +119,7 @@ namespace CatTang
         public static string ToastFor(Item it, bool upgraded, bool added, int newLevel)
         {
             if (upgraded) return $"{it.bullet.Name} +{newLevel} 강화" + (newLevel >= Max ? " — 최대 강화" : "");
-            return added ? $"{it.Name} — 보관함에 넣음 (Tab으로 배치)" : $"보관함이 가득 차 {it.Name}을(를) 골드로 바꿈";
+            return added ? $"{it.Name} — 보관함에 넣음" : $"보관함이 가득 참 — {it.Name}";
         }
     }
 }

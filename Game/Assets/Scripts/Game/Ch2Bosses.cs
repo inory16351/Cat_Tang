@@ -193,7 +193,7 @@ namespace CatTang
             yield return Wait(T(0.35f));
         }
 
-        // 시간표 탄막: 전광판처럼 뒤집히는 가로 줄 탄 4줄, 줄마다 빈칸 1곳, 0.6초 간격, 6m/초, 피해 15
+        // 시간표 탄막: 전광판처럼 뒤집히는 가로 줄 탄 4줄, 줄마다 빈칸 1곳, 0.6초 간격, 6m/초, 피해 15 → 7.5 (2026-12-02 밸런스: 중간 보스 피해의 53%가 이 패턴)
         IEnumerator Timetable()
         {
             var d = ToPlayer();
@@ -216,7 +216,7 @@ namespace CatTang
                 {
                     float lat = center + x;
                     if (Mathf.Abs(lat - gapAt) < 1.1f) continue;
-                    EnemyProjectile.Spawn(origin + side * lat + Vector3.up * 1.2f, d, 6f, 15f, 18f, EnemyProjectile.Style.Ticket);
+                    EnemyProjectile.Spawn(origin + side * lat + Vector3.up * 1.2f, d, 6f, 7.5f, 18f, EnemyProjectile.Style.Ticket);
                 }
                 FxBurst.Spawn(origin + Vector3.up * 1.5f, 1.2f, FxBurst.Kind.Spark, Ch2Fx.Yellow);
                 yield return Wait(T(0.6f));
@@ -470,7 +470,7 @@ namespace CatTang
 
         const float RingEvery = 5f, RingSpeed = 4.5f, RingDmg = 12f, RingLayerGap = 0.6f;   // 2026-11-18 사용자: 너무 잦고 빠름 → 5초마다 · 4.5m/초 (겹 사이 0.6초 = 약 2.7m 유지)
         const int RingLayers = 3;
-        const float DepartTime = 10f, DepartStun = 3f, DepartFailDmg = 0.4f;
+        const float DepartTime = 10f, DepartStun = 3f, DepartFailDmg = 0.25f;   // 2026-12-02 밸런스: 최대 체력 40% → 25%
         const int Coaches = 4;
         const float CoachLap = 6f, CoachDmg = 20f, CoachBand = 2f;
 
@@ -489,6 +489,9 @@ namespace CatTang
         // 출발 시각 판정 (OnFired)
         int departHour;
         bool departOn, departHit;
+        /// <summary>출발 저지 기믹 중 · 맞혀야 할 시각 (밸런스 봇이 읽음)</summary>
+        public bool DepartOn => departOn && !departHit;
+        public int DepartHour => departHour;
 
         protected override void Setup()
         {

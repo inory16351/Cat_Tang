@@ -21,7 +21,17 @@ namespace CatTang
         Image hpFill;
         RectTransform hpFillRt;
         float hpFillW;
-        Text hpText, goldText, shardText, roomText, nextText, promptText, toastText, heatText, skillText;
+        Text hpText, goldText, shardText, roomText, promptText, toastText, heatText, skillText;
+        // 장전 HUD 위: 현재 시각 · Reloading 타이포 이미지 (2026-12-02 사용자: 글 대신 구운 이미지, 시각만 · 탄 종류 · 판정 X)
+        //   그림 = Resources/UI/hud_time (Art/tools/ui_bake_hud_time.py) · 시각이 바뀌면 이전 시각은 위로 빠지며 사라지고 새 시각이 아래에서 튀어 오름
+        RectTransform timeRoot, reloadRoot, timeBackdrop;
+        readonly Image[] timeImg = new Image[2];
+        readonly Image[] reloadDots = new Image[5];
+        int timeCur, timeShown;
+        float timeSwapT = 1f;
+        // 2026-12-02: 금 테를 뺀 그림 기준. Reloading은 g 꼬리 · 위 여백이 있어 같은 높이면 글자가 작아 보임 →
+        //   잉크 높이를 재서(시간 숫자 114/126px · R 125/170px) 화면에서 둘 다 글자 높이 38px, 세로 가운데도 같게 (사용자: "위아래 크기 기준으로 중앙 맞춰서")
+        const float TimeH = 42f, ReloadH = 52f, ReloadDrop = 2.8f, TimeSwapDur = 0.22f;
         Text[] dash = new Text[3];
         Image dashBar;
         bool dashArt;
@@ -137,10 +147,8 @@ namespace CatTang
 
         // ---------- 튜토리얼 잠금 (TutorialGate): 안 배운 기능의 HUD는 숨기고, 배우는 순간 금빛 등장 연출 ----------
         TraitHud traitHud;
-        Text help;
         readonly RectTransform[] heatCells = new RectTransform[3];
         readonly List<TutFeature> revealQueue = new();
-        string helpShown;
         /// <summary>'총 스킬' 표시 (튜토리얼 안내가 비춤)</summary>
         public RectTransform SkillRect => skillText ? skillText.rectTransform : null;
 
@@ -158,29 +166,10 @@ namespace CatTang
                 if (heatText) Show(heatText.gameObject, ult);
                 foreach (var c in heatCells) if (c) Show(c.gameObject, ult);
                 if (skillText) Show(skillText.gameObject, TutorialGate.Open(TutFeature.Skill));
-                if (nextText) Show(nextText.gameObject, TutorialGate.Open(TutFeature.Judge));
+                if (timeRoot) Show(timeRoot.gameObject, TutorialGate.Open(TutFeature.Judge));
                 if (traitHud) Show(traitHud.gameObject, TutorialGate.Open(TutFeature.Synergy));
             }
-            if (!help) return;
-            string h = HelpLine();
-            if (h != helpShown)
-            {
-                bool first = helpShown == null;
-                helpShown = help.text = h;
-                if (!first) StartCoroutine(TutorialGate.Reveal(help.rectTransform, false));
-            }
-        }
-
-        /// <summary>왼쪽 아래 조작 도움말: 배운 키만</summary>
-        string HelpLine()
-        {
-            bool tab = TutorialGate.Open(TutFeature.Inventory);
-            if (village) return "WASD 이동 · Space 대시 · E 들어가기" + (tab ? " · Tab 인벤토리" : "") + " · M 지도";
-            var mid = new List<string>();
-            if (TutorialGate.Open(TutFeature.Skill)) mid.Add("우클릭 총 스킬");
-            if (TutorialGate.Open(TutFeature.Ultimate)) mid.Add("Q 불릿 파티");
-            return "WASD 이동 · 마우스 조준 · 좌클릭 사격 · Space 대시\n" + (mid.Count > 0 ? string.Join(" · ", mid) + "\n" : "")
-                   + "E 상호작용" + (tab ? " · Tab 인벤토리" : "") + " · Esc 포기";
+            // 왼쪽 아래 조작 도움말은 없앰 (2026-12-02 사용자: 기본 조작법 같은 게임 안에서 필요 없는 글 제거 — 조작은 환경설정 '조작' 탭)
         }
 
         /// <summary>풀린 기능의 HUD 등장 연출: 인벤토리 같은 창이 닫히고 HUD가 보일 때 (대화 중이면 끝난 뒤)</summary>
@@ -197,7 +186,7 @@ namespace CatTang
                         for (int i = 0; i < 3; i++) if (heatCells[i]) StartCoroutine(TutorialGate.Reveal(heatCells[i], false, 0.08f * i));
                         break;
                     case TutFeature.Skill: if (skillText) StartCoroutine(TutorialGate.Reveal(skillText.rectTransform)); break;
-                    case TutFeature.Judge: if (nextText) StartCoroutine(TutorialGate.Reveal(nextText.rectTransform)); break;
+                    case TutFeature.Judge: if (timeRoot) StartCoroutine(TutorialGate.Reveal(timeRoot)); break;
                     case TutFeature.Synergy: if (traitHud) StartCoroutine(TutorialGate.Reveal((RectTransform)traitHud.transform)); break;
                 }
             }
@@ -346,18 +335,16 @@ namespace CatTang
             bossBar.SetActive(false);
             roomText = UIKit.Label("Room", hudRoot, new Vector2(0.5f, 1), new Vector2(0, -40), new Vector2(900, 44), 28, TextAnchor.MiddleCenter, true, UIKit.Cream);
             float up = village ? 0 : HudLift - 4f;                       // 장전 HUD가 경험치 바만큼 올라간 만큼 같이
-            nextText = UIKit.Label("Next", hudRoot, new Vector2(0.5f, 0), new Vector2(0, 285 + up), new Vector2(1000, 36), 22, TextAnchor.MiddleCenter);
+            BuildTimeHud(new Vector2(0, 262 + up));                     // 2026-12-02 사용자: 조금 더 아래로 (시계 HUD 톱니 바로 위)
             heatText = UIKit.Label("Heat", hudRoot, new Vector2(0.5f, 0), new Vector2(390, 40 + up), new Vector2(260, 40), 26, TextAnchor.MiddleLeft, true, UIKit.Gold);
             skillText = UIKit.Label("Skill", hudRoot, new Vector2(1, 0), new Vector2(-30, 30), new Vector2(420, 130), 20, TextAnchor.LowerRight);
-            help = UIKit.Label("Help", hudRoot, new Vector2(0, 0), new Vector2(26, 26), new Vector2(560, 150), 18, TextAnchor.LowerLeft, false, new Color(1, 1, 1, 0.55f));
-            help.text = HelpLine();                                      // 배운 키만 (TutorialGate, ApplyGate가 바뀔 때마다 고침)
             // 상호작용 안내
             prompt = UIKit.Img("Prompt", hudRoot, "button", new Vector2(0.5f, 0), new Vector2(0, 340 + up), new Vector2(460, 84), true, 2.2f).gameObject;
             promptText = UIKit.Label("Text", prompt.transform, new Vector2(0.5f, 0.5f), new Vector2(0, 2), new Vector2(420, 60), 28, TextAnchor.MiddleCenter, true);
             prompt.SetActive(false);
             if (village)
             {
-                foreach (var g in new GameObject[] { hpFill.transform.parent.gameObject, dashGauge, coin.gameObject, goldText.gameObject, nextText.gameObject, heatText.gameObject, skillText.gameObject })
+                foreach (var g in new GameObject[] { hpFill.transform.parent.gameObject, dashGauge, coin.gameObject, goldText.gameObject, timeRoot.gameObject, heatText.gameObject, skillText.gameObject })
                     g.SetActive(false);
             }
         }
@@ -382,10 +369,22 @@ namespace CatTang
             {
                 if (kb.tabKey.wasPressedThisFrame)
                 {
-                    if (inventory) CloseAll();
+                    if (inventory) CloseInventory();
                     else if (!current && TutorialGate.Open(TutFeature.Inventory)) OpenInventory();   // 튜토리얼에서 Tab을 배우기 전엔 무시
                 }
-                if (kb.escapeKey.wasPressedThisFrame && current && !resultsOpen) CloseAll();
+                if (KeyBinds.Down(Act.LevelUp) && !resultsOpen)
+                {
+                    var rmL = RunManager.Instance;
+                    if (levelDefer != null) { var a = levelDefer; a(); }                  // 레벨 업 창에서 T = 미루기
+                    else if (!current && rmL) rmL.RequestLevelUp();                     // 전투가 멈췄으면 레벨 업 창
+                }
+                if (kb.escapeKey.wasPressedThisFrame && current && !resultsOpen)
+                {
+                    if (onEsc != null) { var a = onEsc; a(); }                          // 레벨 업 = 미루기 · 교환 창 = 버리기
+                    else if (rewardOpen) { }                                            // 스테이지 · 보스 보상은 Esc로 안 닫힘 (닫히면 보상도 다음 단계도 사라짐)
+                    else if (inventory) CloseInventory();
+                    else CloseAll();
+                }
                 else if (kb.escapeKey.wasPressedThisFrame && village && !current && !player.InputLocked && !leaving && !VillageMap.EscUsed) OpenPause();         // 깨어나는 중엔 안 열림 (2026-11-26 사용자: Esc = 게임 멈춤 + 환경설정)
                 else if (kb.escapeKey.wasPressedThisFrame && !village && !current && !resultsOpen && !player.InputLocked && !leaving && !MapView.EscUsed
                          && player.health.Alive) OpenPause();                  // 판 안: 멈춤 + 환경설정 (전투 포기는 그 안의 버튼)
@@ -440,16 +439,10 @@ namespace CatTang
             var rev = player.rev;
             if (!village)
             {
-                if (rev.reloading) nextText.text = "장전 중…";
-                else
-                {
-                    int s = Mathf.Clamp(rev.next, 1, 12);
-                    var b = rev.slots[s].bullet;
-                    nextText.text = b == null ? $"다음 {s}시 · 빈 칸" :
-                        $"다음 {s}시 · {b.Name} · 판정 {rev.JudgeTime(s)}시 · {(rev.Awakened(s) ? "<color=#FFD54A>활성화</color>" : "<color=#9AA0A6>비활성화</color>")}";
-                }
+                UpdateTimeHud(rev);
                 heatText.text = rev.heat >= Revolver.HeatMax ? "<color=#FFD54A>Q 불릿 파티!</color>" : $"열기 {rev.heat:0.0}/3";
-                skillText.text = $"총 스킬 {(player.SkillCooldownLeft > 0 ? player.SkillCooldownLeft.ToString("0.0") + "초" : "준비")}";
+                // 2026-12-07: 손마다 따로 (키 1 = 오른손, 2 = 왼손)
+                skillText.text = $"총 스킬 오른손 {(player.SkillCooldownLeftR > 0 ? player.SkillCooldownLeftR.ToString("0.0") + "초" : "준비")} · 왼손 {(player.SkillCooldownLeftL > 0 ? player.SkillCooldownLeftL.ToString("0.0") + "초" : "준비")}";
             }
             var fcs = player.Focus;
             bool showPrompt = fcs && !current && !player.InputLocked;            // 깨어남 · 이야기 연출 중엔 숨김
@@ -565,7 +558,7 @@ namespace CatTang
             float nameSwap = -1f; string nameNext = null; const float NameSwapT = 0.26f;
             var body = UIKit.Label("Line", panel, new Vector2(0.5f, 0.5f), new Vector2(0, -14), new Vector2(1160, 140), 28, TextAnchor.MiddleLeft, false, UIKit.Cream);
             var hint = UIKit.Label("Hint", panel, new Vector2(1, 0), new Vector2(-110, 30), new Vector2(200, 30), 18, TextAnchor.MiddleRight, false, new Color(1, 1, 1, 0.55f));
-            hint.text = "E · 클릭";
+            hint.text = "▶";                                             // 다음 줄 표시만 (키 안내 글 없음)
             string active = null;
             float shadeTarget = 0.72f, namePop = 0, lean = 0, leanTarget = 0, flash = 0, closing = -1;
             var ache = new Color(1f, 0.55f, 0.55f);
@@ -725,6 +718,95 @@ namespace CatTang
             toastText.text = "";
         }
 
+        // ---------- 장전 HUD 위: 현재 시각 · Reloading ----------
+        static Sprite HudTime(string name) => UIKit.Spr("hud_time/" + name);
+
+        static void FitHeight(Image im, Sprite spr, float h)
+        {
+            im.sprite = spr;
+            float w = spr ? h * spr.rect.width / spr.rect.height : h * 3f;
+            im.rectTransform.sizeDelta = new Vector2(w, h);
+        }
+
+        void BuildTimeHud(Vector2 pos)
+        {
+            timeRoot = UIKit.MakeRect("Time", hudRoot, new Vector2(0.5f, 0), pos, new Vector2(420, 70));
+            // 글자 뒤 은은한 비네트: 밝은 바닥 위에서도 글자가 붕 뜨지 않게, 장전 HUD 그림자 색과 같은 짙은 보라 갈색
+            var bd = UIKit.MakeRect("Backdrop", timeRoot, new Vector2(0.5f, 0.5f), new Vector2(4, -4), new Vector2(300, 94)).gameObject.AddComponent<Image>();
+            bd.sprite = HudTime("backdrop"); bd.raycastTarget = false;
+            timeBackdrop = bd.rectTransform;
+            for (int k = 0; k < 2; k++)
+            {
+                var im = UIKit.MakeRect("Clock" + k, timeRoot, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150, TimeH)).gameObject.AddComponent<Image>();
+                im.raycastTarget = false; im.preserveAspect = true; im.enabled = false;
+                timeImg[k] = im;
+            }
+            reloadRoot = UIKit.MakeRect("Reloading", timeRoot, new Vector2(0.5f, 0.5f), new Vector2(0, -ReloadDrop), new Vector2(300, ReloadH));
+            var rs = HudTime("reloading");
+            var dotSpr = HudTime("reloading_dot");
+            float rw = rs ? ReloadH * rs.rect.width / rs.rect.height : 180f;
+            // 2026-12-02 사용자: 'Reloading' 글자만 가운데에, 점은 옆으로 더 떨어뜨림
+            float dot = dotSpr ? ReloadH * dotSpr.rect.height / (rs ? rs.rect.height : 205f) : 20f, step = dot * 1.05f;
+            const float DotGap = 14f;
+            float x0 = -rw / 2f;
+            var ri = UIKit.MakeRect("Word", reloadRoot, new Vector2(0.5f, 0.5f), new Vector2(x0, 0), new Vector2(rw, ReloadH), new Vector2(0, 0.5f)).gameObject.AddComponent<Image>();
+            ri.sprite = rs; ri.raycastTarget = false; ri.preserveAspect = true;
+            for (int k = 0; k < reloadDots.Length; k++)
+            {
+                // 점은 'Reloading' 글자 바닥줄에 맞춤 (g의 꼬리 아래가 아니라 글자 밑선)
+                var d = UIKit.MakeRect("Dot" + k, reloadRoot, new Vector2(0.5f, 0.5f), new Vector2(x0 + rw + DotGap + dot / 2f + step * k, -ReloadH * 0.282f + dot * 0.32f), new Vector2(dot, dot)).gameObject.AddComponent<Image>();
+                d.sprite = dotSpr; d.raycastTarget = false; d.preserveAspect = true;
+                reloadDots[k] = d;
+            }
+            reloadRoot.gameObject.SetActive(false);
+        }
+
+        /// <summary>현재 시각(다음에 쏠 칸)만 이미지로. 장전 중이면 Reloading + 점이 하나씩 늘어남</summary>
+        void UpdateTimeHud(Revolver rev)
+        {
+            if (!timeRoot) return;
+            bool rl = rev.reloading;
+            if (reloadRoot.gameObject.activeSelf != rl) reloadRoot.gameObject.SetActive(rl);
+            if (timeBackdrop) timeBackdrop.sizeDelta = Vector2.MoveTowards(timeBackdrop.sizeDelta, rl ? new Vector2(460, 94) : new Vector2(300, 94), 1600f * Time.unscaledDeltaTime);   // Reloading은 더 길어 비네트도 넓게
+            if (rl)
+            {
+                for (int k = 0; k < 2; k++) timeImg[k].enabled = false;
+                int n = (int)(Time.time * 6f) % (reloadDots.Length + 1);
+                for (int k = 0; k < reloadDots.Length; k++) reloadDots[k].enabled = k < n;
+                timeShown = 0;                                        // 장전이 끝나면 새 시각이 튀어 오름
+                return;
+            }
+            int s = Mathf.Clamp(rev.next, 1, 12);
+            if (s != timeShown)
+            {
+                bool first = timeShown == 0 && !timeImg[timeCur].enabled;
+                timeCur = 1 - timeCur;                                // 새 시각은 다른 그림에, 이전 그림은 빠져나가는 연출용
+                FitHeight(timeImg[timeCur], HudTime($"time_{s:00}"), TimeH);
+                timeImg[timeCur].enabled = true;
+                timeImg[timeCur].transform.SetAsLastSibling();
+                timeImg[1 - timeCur].enabled = !first && timeShown != 0;
+                timeShown = s;
+                timeSwapT = 0f;
+            }
+            // 전환: 이전 시각 = 위로 밀려 올라가며 납작해지고 사라짐 · 새 시각 = 아래에서 올라오며 살짝 튀었다 자리 잡음 (0.22초)
+            timeSwapT = Mathf.Min(1f, timeSwapT + Time.unscaledDeltaTime / TimeSwapDur);
+            float u = timeSwapT;
+            var inRt = timeImg[timeCur].rectTransform;
+            float back = 1f + 2.2f * Mathf.Pow(u - 1f, 3) + 1.2f * Mathf.Pow(u - 1f, 2);   // OutBack
+            inRt.anchoredPosition = new Vector2(0, Mathf.LerpUnclamped(-TimeH * 0.55f, 0f, back));
+            inRt.localScale = new Vector3(1f, Mathf.LerpUnclamped(0.55f, 1f, back), 1f);
+            timeImg[timeCur].color = new Color(1, 1, 1, Mathf.Clamp01(u * 2.2f));
+            var outIm = timeImg[1 - timeCur];
+            if (outIm.enabled)
+            {
+                float e = u * u;
+                outIm.rectTransform.anchoredPosition = new Vector2(0, TimeH * 0.6f * e);
+                outIm.rectTransform.localScale = new Vector3(1f + 0.08f * e, 1f - 0.5f * e, 1f);
+                outIm.color = new Color(1, 1, 1, 1f - Mathf.Clamp01(u * 1.6f));
+                if (u >= 1f) outIm.enabled = false;
+            }
+        }
+
         // ---------- 경험치 바 (세피리아식, 화면 아래 장전 HUD 밑 — 2026-11-17 사용자: 대시 칸 아래 → 장전 UI 아래) ----------
         // 그림 = Codex UI/xp_bar (놋쇠 틀 + 왼쪽 레벨 배지). 안쪽 빈 홈(XpSlot, 그림 비율)에 청록 채움을 왼쪽부터, 배지 가운데(XpBadge)에 레벨 숫자
         public static readonly Rect XpSlot = new(0.106f, 0.38f, 0.832f, 0.24f);       // x, y(아래부터), w, h — 그림 기준 비율 (docs/tools/ui_xp_cut.py로 잰 홈 안쪽)
@@ -735,6 +817,8 @@ namespace CatTang
         /// <summary>장전 HUD를 화면 아래에서 띄우는 높이 = 경험치 바 높이 + 여백</summary>
         static float HudLift => XpBottom + XpH + 2f;
         Image xpFill; RectTransform xpFillRt; Text xpLevel; float xpFillW, xpShown; int xpLastLevel;
+        // 2026-12-02 사용자 (세피리아식): 경험치 바 옆 'Level Up! - T' — 안 고른 레벨 업이 있으면 보임, 전투가 멈추면 밝게 두근거림
+        RectTransform lvReady; CanvasGroup lvReadyCg; Text lvReadyKey;
 
         void BuildXpBar()
         {
@@ -759,6 +843,17 @@ namespace CatTang
             xpFillRt = xpFill.rectTransform;
             xpLevel = UIKit.Label("Level", root, new Vector2(0, 0), new Vector2(XpW * XpBadge.x, h * XpBadge.y), new Vector2(80, 50), 22, TextAnchor.MiddleCenter, true, UIKit.Gold);
             xpLevel.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+
+            lvReady = UIKit.MakeRect("LevelUpReady", root, new Vector2(1, 0.5f), new Vector2(12, 0), new Vector2(380, 44), new Vector2(0, 0.5f));
+            lvReadyCg = lvReady.gameObject.AddComponent<CanvasGroup>();
+            lvReadyCg.blocksRaycasts = false;
+            var lt = UIKit.Spr("level_up_text");
+            float lw = lt ? 30f * lt.rect.width / lt.rect.height : 200f;
+            var li = UIKit.MakeRect("Word", lvReady, new Vector2(0, 0.5f), Vector2.zero, new Vector2(lw, 30f), new Vector2(0, 0.5f)).gameObject.AddComponent<Image>();
+            li.sprite = lt; li.preserveAspect = true; li.raycastTarget = false;
+            lvReadyKey = UIKit.Label("Key", lvReady, new Vector2(0, 0.5f), new Vector2(lw + 8f, 0), new Vector2(160, 40), 26, TextAnchor.MiddleLeft, true, UIKit.Gold);
+            lvReadyKey.rectTransform.pivot = new Vector2(0, 0.5f);
+            lvReady.gameObject.SetActive(false);
         }
 
         void UpdateXpBar()
@@ -770,6 +865,15 @@ namespace CatTang
             xpFillRt.sizeDelta = new Vector2(Mathf.Max(0, xpFillW * xpShown), xpFillRt.sizeDelta.y);
             xpFill.enabled = xpShown > 0.005f;
             xpLevel.text = rm.level.ToString();
+            if (!lvReady) return;
+            int pend = rm.PendingLevels;
+            bool on = pend > 0;
+            if (lvReady.gameObject.activeSelf != on) lvReady.gameObject.SetActive(on);
+            if (!on) return;
+            bool ready = rm.LevelUpReady;
+            lvReadyKey.text = $"- {KeyBinds.Name(Act.LevelUp)}" + (pend > 1 ? $"  <size=20>×{pend}</size>" : "");
+            lvReadyCg.alpha = ready ? 1f : 0.5f;                                   // 전투 중엔 흐리게 (전투가 멈춰야 고름)
+            lvReady.localScale = Vector3.one * (ready ? 1f + 0.05f * Mathf.Sin(Time.unscaledTime * 6f) : 1f);
         }
 
         /// <summary>창(보상 · 상점 · 보관함 · 결과 등)이 열려 있음 — 레벨 업 창은 닫힌 뒤에 뜸</summary>
@@ -794,14 +898,28 @@ namespace CatTang
             if (current) Destroy(current);
             current = null;
             inventory = null;
+            sellShop = null;
+            onEsc = levelDefer = null;
+            rewardOpen = false;
             if (player) player.InputLocked = false;
             Time.timeScale = 1f;
         }
 
-        public void OpenInventory()
+        /// <param name="shop">상인 창에서 '팔기'로 열었으면 그 상인 — 이때만 팔기 칸이 나오고, 닫으면 상점으로 돌아감 (2026-12-02 사용자: 판매는 상점에서만)</param>
+        public void OpenInventory(Merchant shop = null)
         {
             var go = OpenScreen("InventoryRoot");
-            inventory = InventoryScreen.Open(go.transform, player);
+            sellShop = shop;
+            inventory = InventoryScreen.Open(go.transform, player, shop != null);
+        }
+
+        Merchant sellShop;
+        /// <summary>인벤토리 닫기: 상점에서 열었으면 상점으로 돌아감</summary>
+        public void CloseInventory()
+        {
+            var m = sellShop;
+            CloseAll();
+            if (m) OpenShop(m);
         }
 
         // ---------- 상인 ----------
@@ -817,7 +935,7 @@ namespace CatTang
             {
                 for (int c = panel.transform.childCount - 1; c >= 0; c--)
                     if (panel.transform.GetChild(c).name.StartsWith("Card")) Destroy(panel.transform.GetChild(c).gameObject);
-                gold.text = $"골드 {player.inv.gold}  ·  보관함 {player.inv.storage.Count(x => x != null)}/{Inventory.StorageSize}";
+                gold.text = $"골드 {player.inv.gold}  ·  보관함 {player.inv.storage.Count(x => x != null)}/{Inventory.Size}";
                 for (int i = 0; i < m.stock.Count; i++)
                 {
                     var it = m.stock[i];
@@ -852,19 +970,22 @@ namespace CatTang
                         m.sold[i] ? "판매됨" : maxed ? "최대 강화" : upgrade ? $"강화 {price} 골드" : $"{price} 골드", () =>
                     {
                         bool isGun = it.kind == ItemKind.Gun;
-                        if (m.sold[idx] || maxed || player.inv.gold < price || (needSpace && !player.inv.HasSpace)) return;
+                        if (m.sold[idx] || maxed || player.inv.gold < price) return;
                         player.inv.gold -= price;
                         m.sold[idx] = true;
                         if (isGun) { ShowGunPick(it.gun, () => OpenShop(m)); return; }   // 총은 교체 창 → 상점으로 돌아옴
+                        if (needSpace && !player.inv.HasSpace) { ShowItemSwap(it, () => OpenShop(m)); return; }   // 보관함이 가득 → 교환 창 → 상점으로
                         bool up = BulletLevel.Acquire(player, it, out bool added, out int lv);
                         if (it.kind == ItemKind.Bullet) Toast(BulletLevel.ToastFor(it, up, added, lv));
+                        BulletSynthesis.TryAll(player, Toast);                          // 솔라 + 루나 → 에퀴녹스
                         Redraw();
                     }, 24);
-                    UIKit.SetInteractable(btn, !m.sold[i] && !maxed && player.inv.gold >= price && (!needSpace || player.inv.HasSpace));
+                    UIKit.SetInteractable(btn, !m.sold[i] && !maxed && player.inv.gold >= price);
                     CursorTip.Attach(card.gameObject, () => UIKit.ItemTip(it));
                 }
                 int healPct = Mathf.RoundToInt(HeartPickup.HealPct * 100);
-                var heal = UIKit.MakeButton("CardHeal", panel.transform, new Vector2(0.5f, 0), new Vector2(-260, 52), new Vector2(420, 74),
+                // 아래 줄 버튼 셋: 하트 · 팔기 · 새로고침 (패널 1400 안에 410씩)
+                var heal = UIKit.MakeButton("CardHeal", panel.transform, new Vector2(0.5f, 0), new Vector2(-445, 52), new Vector2(410, 74),
                     m.heartsLeft > 0 ? $"하트 · 체력 {healPct}%  ({Merchant.HeartCost} 골드 · {m.heartsLeft}개)" : "하트 · 다 팔림", () =>
                 {
                     if (m.heartsLeft <= 0 || player.inv.gold < Merchant.HeartCost || player.health.hp >= player.health.maxHp) return;
@@ -874,7 +995,9 @@ namespace CatTang
                     Redraw();
                 }, 22);
                 UIKit.SetInteractable(heal, m.heartsLeft > 0 && player.inv.gold >= Merchant.HeartCost && player.health.hp < player.health.maxHp);
-                var reroll = UIKit.MakeButton("CardReroll", panel.transform, new Vector2(0.5f, 0), new Vector2(260, 52), new Vector2(420, 74), $"새로고침  ({m.RerollCost} 골드)", () =>
+                // 팔기 (2026-12-02 사용자: 판매는 상점에서만) — 인벤토리를 팔기 칸이 있는 채로 열고, 닫으면 이 상점으로 돌아옴
+                UIKit.MakeButton("CardSell", panel.transform, new Vector2(0.5f, 0), new Vector2(0, 52), new Vector2(410, 74), "가진 것 팔기", () => OpenInventory(m), 22);
+                var reroll = UIKit.MakeButton("CardReroll", panel.transform, new Vector2(0.5f, 0), new Vector2(445, 52), new Vector2(410, 74), $"새로고침  ({m.RerollCost} 골드)", () =>
                 {
                     if (player.inv.gold < m.RerollCost) return;
                     player.inv.gold -= m.RerollCost;
@@ -892,10 +1015,19 @@ namespace CatTang
         public static event System.Action RewardPicked;
 
         /// <param name="reroll">선택지를 새로 뽑는 함수 — 기억의 방 '다시 뽑기'를 해금했고 이번 판에 안 썼으면 '다시 뽑기' 버튼이 나옴</param>
-        public void ShowRewardPick(string title, List<RewardOption> options, System.Action onDone, System.Func<List<RewardOption>> reroll = null)
+        /// <summary>Esc를 눌렀을 때 할 일 (레벨 업 = 미루기 · 교환 창 = 버리기). 창이 닫히면 비움</summary>
+        System.Action onEsc;
+        /// <summary>레벨 업 창의 미루기 (T · Esc)</summary>
+        System.Action levelDefer;
+        bool rewardOpen;
+
+        /// <param name="onDefer">있으면 Esc · T로 미룰 수 있음 (레벨 업, 2026-12-02 사용자: 세피리아식) — 없으면 Esc로 안 닫힘</param>
+        public void ShowRewardPick(string title, List<RewardOption> options, System.Action onDone, System.Func<List<RewardOption>> reroll = null, System.Action onDefer = null)
         {
             var done0 = onDone; onDone = () => { RewardPicked?.Invoke(); done0?.Invoke(); };
             var go = OpenScreen("RewardPick");
+            rewardOpen = true;
+            if (onDefer != null) levelDefer = onEsc = () => { CursorTip.Hide(); CloseAll(); onDefer(); };
             var rm = RunManager.Instance;
             if (reroll != null && rm && rm.RerollLeft)
             {
@@ -907,7 +1039,7 @@ namespace CatTang
                     Sfx.Play("ui_click_1", 0.7f);
                     CursorTip.Hide();
                     CloseAll();
-                    ShowRewardPick(title, reroll(), done0);
+                    ShowRewardPick(title, reroll(), done0, null, onDefer);
                 }, 22);
             }
             UIKit.Dim(go.transform, 0.78f);
@@ -944,6 +1076,105 @@ namespace CatTang
                 }, 26);
                 if (o.item != null) CursorTip.Attach(card.gameObject, () => UIKit.ItemTip(o.item));
             }
+            if (BotInput.Active) StartCoroutine(BotPickReward(options, onDone));
+        }
+
+        // 밸런스 봇 (2026-11-30): 보상 창을 스스로 고름 (고르는 기준 = BalanceBot.PickReward)
+        System.Collections.IEnumerator BotPickReward(List<RewardOption> options, System.Action onDone)
+        {
+            yield return new WaitForSecondsRealtime(0.15f);
+            int i = BalanceBot.PickReward(options);
+            if (!current || i < 0 || i >= options.Count) yield break;
+            var o = options[i];
+            CursorTip.Hide();
+            CloseAll();
+            if (o.applyThen != null) { o.applyThen(onDone); yield break; }
+            o.apply?.Invoke();
+            onDone?.Invoke();
+        }
+
+        // ---------- 탄 · 연산 얻기 (2026-12-02 사용자: 보관함이 가득 차면 줍기를 막고 총처럼 교환) ----------
+        /// <summary>보상 · 바닥 줍기로 아이템을 얻음: 총 = 교체 창, 가진 총탄 = +1 강화, 자리가 있으면 보관함, 가득 차 있으면 교환 창. 다 끝나면 after</summary>
+        public void GiveItem(Item it, System.Action after)
+        {
+            if (it == null || !player) { after?.Invoke(); return; }
+            if (it.kind == ItemKind.Gun) { ShowGunPick(it.gun, after); return; }
+            bool up = BulletLevel.Acquire(player, it, out bool added, out int lv);      // 가진 총탄이면 +1 강화 (BulletLevel)
+            if (!up && !added) { ShowItemSwap(it, after); return; }
+            Toast(BulletLevel.ToastFor(it, up, added, lv));
+            if (up) FxBurst.Spawn(player.transform.position + Vector3.up, 2.2f, FxBurst.Kind.Gold, new Color(1f, 0.82f, 0.35f));
+            BulletSynthesis.TryAll(player, Toast);                                     // 솔라 + 루나 → 에퀴녹스 (전투 밖에서만)
+            after?.Invoke();
+        }
+
+        /// <summary>보관함이 가득 찬 채로 탄 · 연산을 얻음: 보관함 칸 하나를 눌러 바꾸거나(빠진 것은 바닥에), 새 것을 바닥에 버림 (Esc = 버리기)</summary>
+        public void ShowItemSwap(Item it, System.Action after)
+        {
+            if (it == null || player == null) { after?.Invoke(); return; }
+            if (BotInput.Active) { ItemPickup.Drop(it, player.transform.position); after?.Invoke(); return; }   // 밸런스 봇: 버림
+            var go = OpenScreen("ItemSwap");
+            UIKit.Dim(go.transform, 0.8f);
+            UIKit.Banner($"보관함이 가득 찼다 — {it.Name}", go.transform, new Vector2(0.5f, 0.5f), new Vector2(0, 400), 860);
+            var brown = new Color(0.3f, 0.18f, 0.1f);
+            bool done = false;
+
+            void Finish(Item dropped)
+            {
+                if (done) return;
+                done = true;
+                if (dropped != null) ItemPickup.Drop(dropped, player.transform.position);
+                CursorTip.Hide();
+                CloseAll();
+                after?.Invoke();
+            }
+            Sprite IconOf(Item x) => x.kind == ItemKind.Bullet ? UIKit.BulletIcon(x.bullet) : x.kind == ItemKind.Gun ? UIKit.GunIcon(x.gun) : UIKit.Spr("op_token");
+
+            // 왼쪽: 새로 얻은 것
+            var card = UIKit.Panel("New", go.transform, new Vector2(0.5f, 0.5f), new Vector2(-480, -20), new Vector2(420, 560), false, "tooltip", 1.8f);
+            UIKit.Label("Head", card.transform, new Vector2(0.5f, 1), new Vector2(0, -42), new Vector2(380, 40), 24, TextAnchor.MiddleCenter, true, UIKit.Gold).text = "새로 얻은 것";
+            var ic = UIKit.MakeRect("Icon", card.transform, new Vector2(0.5f, 1), new Vector2(0, -160), new Vector2(160, 160)).gameObject.AddComponent<Image>();
+            ic.sprite = IconOf(it); ic.preserveAspect = true; ic.raycastTarget = false;
+            if (it.kind == ItemKind.Op) UIKit.Label("Op", ic.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120, 60), 40, TextAnchor.MiddleCenter, true).text = it.op.Name;
+            var nm = UIKit.Label("Name", card.transform, new Vector2(0.5f, 1), new Vector2(0, -270), new Vector2(380, 70), 26, TextAnchor.MiddleCenter, true, brown);
+            nm.text = it.Name;
+            foreach (var sh in nm.GetComponents<Shadow>()) Destroy(sh);
+            CursorTip.Attach(card.gameObject, () => UIKit.ItemTip(it));
+            UIKit.MakeButton("Drop", card.transform, new Vector2(0.5f, 0), new Vector2(0, 60), new Vector2(300, 74), "버리기 (바닥에)", () => Finish(it), 24);
+
+            // 오른쪽: 보관함 — 칸을 누르면 그 칸과 바꿈
+            UIKit.Label("Pick", go.transform, new Vector2(0.5f, 0.5f), new Vector2(230, 250), new Vector2(620, 36), 24, TextAnchor.MiddleCenter, true, UIKit.Cream).text = "바꿀 칸 고르기 — 빠진 것은 바닥에 떨어짐";
+            int n = Inventory.Size;
+            for (int i = 0; i < n; i++)
+            {
+                int idx = i;
+                var old = player.inv.storage[i];
+                int sc = n > 16 ? 5 : 4;
+                var slot = UIKit.Img("Slot" + i, go.transform, "slot", new Vector2(0.5f, 0.5f), new Vector2(230 - (sc - 1) * 67 + (i % sc) * 134, 160 - (i / sc) * 134), new Vector2(122, 122));
+                slot.raycastTarget = true;
+                if (old != null)
+                {
+                    var si = UIKit.MakeRect("Item", slot.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(88, 88)).gameObject.AddComponent<Image>();
+                    si.sprite = IconOf(old); si.preserveAspect = true; si.raycastTarget = false;
+                    if (old.kind == ItemKind.Op) UIKit.Label("Op", si.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(80, 40), 24, TextAnchor.MiddleCenter, true).text = old.op.Name;
+                    if (old.kind == ItemKind.Bullet && old.level > 0)
+                    {
+                        var lt = UIKit.Label("Lv", si.transform, new Vector2(1, 0), new Vector2(-2, 2), new Vector2(60, 30), 22, TextAnchor.LowerRight, true, UIKit.Gold);
+                        lt.rectTransform.pivot = new Vector2(1, 0); lt.raycastTarget = false; lt.text = $"+{old.level}";
+                    }
+                    CursorTip.Attach(slot.gameObject, () => UIKit.ItemTip(old));
+                }
+                var btn = slot.gameObject.AddComponent<Button>();
+                btn.targetGraphic = slot;
+                btn.onClick.AddListener(() =>
+                {
+                    var was = player.inv.storage[idx];
+                    player.inv.storage[idx] = it;
+                    Sfx.Play("ui_click_1", 0.7f);
+                    Toast($"{it.Name} — 보관함에 넣음" + (was != null ? $" · {was.Name}은(는) 바닥에" : ""));
+                    Finish(was);
+                });
+            }
+            onEsc = () => Finish(it);
         }
 
         // ---------- 총 줍기: 오른손 교체 · 왼손 교체 · 버리기 ----------
@@ -953,7 +1184,7 @@ namespace CatTang
             if (g == null || player == null) { after?.Invoke(); return; }
             var go = OpenScreen("GunPick");
             UIKit.Dim(go.transform, 0.8f);
-            UIKit.Banner($"총을 주웠다 — {g.Name}", go.transform, new Vector2(0.5f, 0.5f), new Vector2(0, 380), 860);
+            var bannerText = UIKit.Banner($"총을 주웠다 — {g.Name}", go.transform, new Vector2(0.5f, 0.5f), new Vector2(0, 380), 860);
             var rev = player.rev;
             var brown = new Color(0.3f, 0.18f, 0.1f);
             var body = new Color(0.32f, 0.22f, 0.14f);
@@ -965,39 +1196,141 @@ namespace CatTang
                 after?.Invoke();
             }
 
-            GameObject GunCard(string name, Vector2 pos, GunDef gun, string head, Color headCol, string text)
+            // 2026-12-07 사용자: "오른손 왼손 개념이 이해하기 힘들 것 같음" → 시안 승인: 손마다 쏘는 시계 칸을 그림으로 보여 주고, 그 손에 들 때 효과만 적음
+            //   위: 새 총 · 가운데: 왼손 / 오른손 카드 (화면 배치 = 손 위치, 미니 시계 + 이 손에 들면 + 지금 이 손의 총) · 아래: 버리기
+            //   그림 = Codex (UI/gun_hand_clock 시계판 · UI/gun_hand_paw 총 든 앞발, 왼손은 좌우 반전). 열릴 때 등장 연출 (GunPickIntro)
+            var mid = new Vector2(0.5f, 0.5f);
+            var strip = UIKit.Panel("NewGun", go.transform, mid, new Vector2(0, 215), new Vector2(1000, 150), false, "tooltip", 1.8f);
+            var gIcon = UIKit.MakeRect("Icon", strip.transform, mid, new Vector2(-405, 0), new Vector2(120, 120)).gameObject.AddComponent<Image>();
+            gIcon.sprite = UIKit.GunIcon(g); gIcon.preserveAspect = true; gIcon.raycastTarget = false;
+            var gName = UIKit.Label("Name", strip.transform, mid, new Vector2(70, 28), new Vector2(780, 44), 28, TextAnchor.MiddleLeft, true, brown);
+            gName.supportRichText = true;
+            gName.text = $"{g.Name}  <size=19>{UIKit.GradeKo(g.Grade)} · 피해 ×{g.DamageMul:0.00} · 사거리 {g.Range:0}m</size>";
+            var gDesc = UIKit.Label("Desc", strip.transform, mid, new Vector2(70, -26), new Vector2(780, 56), 18, TextAnchor.MiddleLeft, false, body);
+            gDesc.text = $"<i>{g.Desc}</i>";
+            foreach (var t in new[] { gName, gDesc }) foreach (var sh in t.GetComponents<Shadow>()) Destroy(sh);
+
+            var cardDots = new List<List<RectTransform>>();
+            RectTransform HandCard(bool right, Vector2 pos)
             {
-                var card = UIKit.Panel(name, go.transform, new Vector2(0.5f, 0.5f), pos, new Vector2(500, 560), false, "tooltip", 1.8f);
-                UIKit.Label("Head", card.transform, new Vector2(0.5f, 1), new Vector2(0, -42), new Vector2(460, 40), 24, TextAnchor.MiddleCenter, true, headCol).text = head;
-                var frame = UIKit.Img("Frame", card.transform, "slot", new Vector2(0.5f, 1), new Vector2(0, -140), new Vector2(140, 140));
-                frame.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-                frame.enabled = false;                                   // 네모 틀 없이 아이콘만
-                var ic = UIKit.MakeRect("Icon", frame.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(140, 140)).gameObject.AddComponent<Image>();
-                ic.sprite = UIKit.GunIcon(gun); ic.preserveAspect = true; ic.raycastTarget = false;
-                var nm = UIKit.Label("Name", card.transform, new Vector2(0.5f, 1), new Vector2(0, -232), new Vector2(460, 40), 26, TextAnchor.MiddleCenter, true, brown);
-                nm.text = gun != null ? $"{gun.Name}  <size=18>{UIKit.GradeKo(gun.Grade)} · ×{gun.DamageMul:0.00} · 사거리 {gun.Range:0}m</size>" : "-";
-                var ds = UIKit.Label("Desc", card.transform, new Vector2(0.5f, 1), new Vector2(0, -268), new Vector2(450, 190), 18, TextAnchor.UpperLeft, false, body);
-                ds.rectTransform.pivot = new Vector2(0.5f, 1);
-                ds.supportRichText = true;
-                ds.text = text;
-                foreach (var t in new[] { nm, ds }) foreach (var sh in t.GetComponents<Shadow>()) Destroy(sh);
-                return card.gameObject;
+                var cur = right ? rev.rightGun : rev.leftGun;
+                var col = right ? UIKit.Gold : UIKit.Blue;
+                string hex = right ? "#A8761E" : "#2F6FA8";                     // 양피지 카드 위에서 읽히게 손 색을 한 단계 짙게
+                var card = UIKit.Panel(right ? "RightHand" : "LeftHand", go.transform, mid, pos, new Vector2(640, 420), false, "tooltip", 1.8f);
+                var T = card.transform;
+                var paw = UIKit.Img("Paw", T, "gun_hand_paw", new Vector2(0.5f, 1), new Vector2(-230, -52), new Vector2(84, 84));
+                paw.preserveAspect = true; paw.raycastTarget = false;
+                if (!paw.sprite) paw.enabled = false;
+                if (!right) paw.rectTransform.localScale = new Vector3(-1f, 1f, 1f);   // 왼손 = 좌우 반전
+                var head = UIKit.Label("Head", T, new Vector2(0.5f, 1), new Vector2(10, -52), new Vector2(360, 44), 30, TextAnchor.MiddleCenter, true, col);
+                head.text = right ? "오른손에 들기" : "왼손에 들기";
+                // 미니 시계: 이 손이 쏘는 칸만 손 색으로 크게
+                var dots = new List<RectTransform>();
+                var clock = UIKit.MakeRect("Clock", T, mid, new Vector2(-165, -20), new Vector2(210, 210));
+                var face = UIKit.Img("Face", clock, "gun_hand_clock", mid, Vector2.zero, new Vector2(210, 210));
+                face.preserveAspect = true; face.raycastTarget = false;
+                if (!face.sprite) { face.sprite = UIKit.Spr("slot_round"); face.color = new Color(0.28f, 0.18f, 0.14f); }
+                for (int h = 1; h <= 12; h++)
+                {
+                    float a = h * 30f * Mathf.Deg2Rad;
+                    var dp = new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * 75f;                // 시계판 그림의 소켓 반지름 (gun_hand_clock, 잰 값 0.356 × 210)
+                    bool on = (h % 2 == 1) == right;
+                    var d = UIKit.Img("H" + h, clock, "slot_round", mid, dp, on ? new Vector2(34, 34) : new Vector2(15, 15));
+                    d.color = on ? col : new Color(1f, 1f, 1f, 0.22f); d.raycastTarget = false;
+                    if (on)
+                    {
+                        var n = UIKit.Label("N", d.transform, mid, Vector2.zero, new Vector2(34, 26), 15, TextAnchor.MiddleCenter, true, brown);
+                        n.text = h.ToString();
+                        foreach (var sh in n.GetComponents<Shadow>()) Destroy(sh);
+                    }
+                    dots.Add(d.rectTransform);
+                }
+                cardDots.Add(dots);
+                string hours = right ? "1 · 3 · 5 · 7 · 9 · 11시" : "2 · 4 · 6 · 8 · 10 · 12시";
+                var txt = UIKit.Label("Text", T, mid, new Vector2(120, -10), new Vector2(360, 250), 19, TextAnchor.UpperLeft, false, body);
+                txt.supportRichText = true;
+                txt.text = $"<color={hex}><b>{hours}를 쏨</b></color>\n\n<b>이 손에 들면</b>\n{HandEffectLines(g, right, hex)}\n\n" +
+                           $"<size=16>지금 이 손: {(cur != null ? $"{cur.Name} (바닥에 내려놓음)" : "비어 있음")}\n{(cur != null ? UIKit.HandEffectLine(cur, right) : "")}</size>";
+                foreach (var t in new[] { head, txt }) foreach (var sh in t.GetComponents<Shadow>()) Destroy(sh);
+                UIKit.MakeButton(right ? "TakeRight" : "TakeLeft", T, new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(340, 72), right ? "오른손에 들기" : "왼손에 들기", () =>
+                {
+                    var old = right ? rev.rightGun : rev.leftGun;
+                    if (right) rev.rightGun = g; else rev.leftGun = g;
+                    Toast(old != null ? $"{old.Name}을(를) 바닥에 내려놓음" : $"{g.Name} — {(right ? "오른손" : "왼손")}");
+                    Finish(old);
+                }, 24);
+                return card.rectTransform;
             }
-
-            string Swap(GunDef cur, bool right) =>
-                $"<b>지금</b>  {(cur != null ? UIKit.HandEffectLine(cur, right) : "-")}\n\n<color=#B8862B><b>바꾸면</b>  {UIKit.HandEffectLine(g, right)}</color>";
-
-            // 왼쪽 = 왼손, 가운데 = 새 총, 오른쪽 = 오른손 (화면 배치 = 손 위치)
-            var lc = GunCard("CardLeft", new Vector2(-540, -20), rev.leftGun, "왼손 · 짝수 칸", UIKit.Blue, Swap(rev.leftGun, false));
-            var nc = GunCard("CardNew", new Vector2(0, -20), g, "새 총", UIKit.Gold, UIKit.GunHandText(g) + $"\n\n<i>{g.Desc}</i>");
-            var rc = GunCard("CardRight", new Vector2(540, -20), rev.rightGun, "오른손 · 홀수 칸", UIKit.Gold, Swap(rev.rightGun, true));
-
-            UIKit.MakeButton("TakeLeft", lc.transform, new Vector2(0.5f, 0), new Vector2(0, 56), new Vector2(340, 76), "왼손에 쥐기", () =>
-            { var old = rev.leftGun; rev.leftGun = g; Toast(old != null ? $"{old.Name}을(를) 바닥에 내려놓음" : $"{g.Name} — 왼손"); Finish(old); }, 24);
-            UIKit.MakeButton("TakeRight", rc.transform, new Vector2(0.5f, 0), new Vector2(0, 56), new Vector2(340, 76), "오른손에 쥐기", () =>
-            { var old = rev.rightGun; rev.rightGun = g; Toast(old != null ? $"{old.Name}을(를) 바닥에 내려놓음" : $"{g.Name} — 오른손"); Finish(old); }, 24);
-            UIKit.MakeButton("Leave", nc.transform, new Vector2(0.5f, 0), new Vector2(0, 56), new Vector2(340, 76), "버리기 (바닥에 둠)", () =>
+            var lc = HandCard(false, new Vector2(-345, -125));                  // 화면 왼쪽 = 왼손
+            var rc = HandCard(true, new Vector2(345, -125));                    // 화면 오른쪽 = 오른손
+            var leave = UIKit.MakeButton("Leave", go.transform, mid, new Vector2(0, -395), new Vector2(380, 70), "버리기 (바닥에 둠)", () =>
             { Toast($"{g.Name}을(를) 바닥에 둠 — 다시 주울 수 있음"); Finish(g); }, 22);
+            StartCoroutine(GunPickIntro((RectTransform)bannerText.transform.parent, strip.rectTransform, lc, rc, cardDots, (RectTransform)leave.transform));
+            if (BotInput.Active) StartCoroutine(BotGunPick());
+
+            // 밸런스 봇: 공격 배율이 더 낮은 손과 바꿈, 새 총이 더 약하면 버림
+            System.Collections.IEnumerator BotGunPick()
+            {
+                yield return new WaitForSecondsRealtime(0.15f);
+                float l = rev.leftGun != null ? rev.leftGun.DamageMul : 0f, r = rev.rightGun != null ? rev.rightGun.DamageMul : 0f;
+                if (g.DamageMul <= Mathf.Min(l, r)) { Finish(g); yield break; }
+                if (l <= r) { var old = rev.leftGun; rev.leftGun = g; Finish(old); }
+                else { var old = rev.rightGun; rev.rightGun = g; Finish(old); }
+            }
+        }
+
+        /// <summary>손 효과 줄마다 어디서 터지는지: '홀수 시간' · '짝수 시간'(그 손이 쏘는 시간의 탄에만, 손 색) · '항상'([전역], 칸과 무관) — 2026-12-07 사용자 "총 효과가 해당 시간에만 발동하나?"</summary>
+        static string HandEffectLines(GunDef g, bool right, string hex)
+        {
+            var lines = new List<string>();
+            foreach (var id in g.HandEffects(right))
+            {
+                if (id == 0 || !Tables.Effects.TryGetValue(id, out var e)) continue;
+                bool own = e.Target == "OwnBullets";
+                string desc = e.Desc.Replace("[전역] ", "").Replace("[전역]", "");
+                lines.Add(own ? $"<color={hex}>[{(right ? "홀수 시간" : "짝수 시간")}]</color> {desc}" : $"<color=#7A6A55>[항상]</color> {desc}");   // 2026-12-07 사용자: '이 손 칸'은 헷갈림 → 홀수 · 짝수 시간
+            }
+            return lines.Count == 0 ? "효과 없음" : string.Join("\n", lines);
+        }
+
+        // ---------- 총 교체 창 등장 연출 (2026-12-07 사용자: "UI 등장 연출도 넣어") ----------
+        // 띠가 위에서 떨어지듯 → 새 총 → 왼손 · 오른손 카드가 양옆에서 밀려 들어옴 → 시계 칸이 1시부터 차례로 톡톡 → 버리기 버튼. 게임이 멈춘 동안이라 실시간
+        System.Collections.IEnumerator GunPickIntro(RectTransform banner, RectTransform strip, RectTransform left, RectTransform right, List<List<RectTransform>> dots, RectTransform leave)
+        {
+            StartCoroutine(PopIn(banner, 0f, new Vector2(0, 70), 1.15f, 0.28f));
+            StartCoroutine(PopIn(strip, 0.08f, new Vector2(0, 36), 0.92f, 0.26f));
+            StartCoroutine(PopIn(left, 0.18f, new Vector2(-200, 0), 0.9f, 0.32f));
+            StartCoroutine(PopIn(right, 0.24f, new Vector2(200, 0), 0.9f, 0.32f));
+            for (int c = 0; c < dots.Count; c++)
+                for (int k = 0; k < dots[c].Count; k++)
+                    StartCoroutine(PopIn(dots[c][k], 0.42f + c * 0.06f + k * 0.03f, Vector2.zero, 0f, 0.16f));
+            StartCoroutine(PopIn(leave, 0.62f, new Vector2(0, -30), 0.9f, 0.22f));
+            yield return new WaitForSecondsRealtime(0.2f);
+            Sfx.Play("ui_click_1", 0.45f);
+        }
+
+        /// <summary>UI 한 조각 등장: delay 뒤 from만큼 비켜 난 자리 · s0 크기 · 투명에서 제자리 · 제 크기로 (살짝 튀었다 자리 잡음). 실시간</summary>
+        public System.Collections.IEnumerator PopIn(RectTransform rt, float delay, Vector2 from, float s0, float dur)
+        {
+            if (!rt) yield break;
+            if (!rt.TryGetComponent<CanvasGroup>(out var cg)) cg = rt.gameObject.AddComponent<CanvasGroup>();
+            var home = rt.anchoredPosition; var hs = rt.localScale;
+            cg.alpha = 0f; rt.anchoredPosition = home + from; rt.localScale = hs * s0;
+            float t = -delay;
+            while (t < dur)
+            {
+                t += Time.unscaledDeltaTime;
+                if (!rt) yield break;
+                if (t < 0f) { yield return null; continue; }
+                float u = Mathf.Clamp01(t / dur);
+                float e = 1f + 2.70158f * Mathf.Pow(u - 1f, 3) + 1.70158f * Mathf.Pow(u - 1f, 2);   // OutBack
+                cg.alpha = Mathf.Clamp01(u * 2.5f);
+                rt.anchoredPosition = Vector2.LerpUnclamped(home + from, home, e);
+                rt.localScale = hs * Mathf.LerpUnclamped(s0, 1f, e);
+                yield return null;
+            }
+            if (!rt) yield break;
+            cg.alpha = 1f; rt.anchoredPosition = home; rt.localScale = hs;
         }
 
         // ---------- 판 결과 ----------
@@ -1331,7 +1664,7 @@ namespace CatTang
                 var btn = sock.gameObject.AddComponent<Button>();
                 btn.onClick.AddListener(() => { memSel = node.Id; Sfx.Play("ui_click_1", 0.5f); redraw(); });
                 var ic = UIKit.MakeRect("Icon", sock.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size * 0.58f, size * 0.58f)).gameObject.AddComponent<Image>();
-                ic.sprite = MemSpr("icon_" + n.Id); ic.preserveAspect = true; ic.raycastTarget = false;
+                ic.sprite = MemSpr("icon_" + n.Id); ic.preserveAspect = true; ic.raycastTarget = false; if (!ic.sprite) ic.enabled = false;
                 ic.color = !avail ? new Color(0.35f, 0.33f, 0.35f, 0.8f) : lv == 0 ? new Color(0.75f, 0.72f, 0.7f, 0.9f) : Color.white;
                 if (!ic.sprite) ic.enabled = false;
                 if (sel)   // 고른 노드: 노란 테두리 고리
@@ -1392,7 +1725,7 @@ namespace CatTang
             // 합계 (설명 판 아래)
             var sum = UIKit.Label("Sum", content, new Vector2(0.5f, 0.5f), new Vector2(440, -290), new Vector2(420, 40), 14, TextAnchor.MiddleCenter, false, UIKit.Cream);
             sum.text = $"공격 +{Meta.Stat("DamageMul") * 100:0}% · 치명 +{Meta.Stat("CritChance") * 100:0}% · 치명피해 +{Meta.Stat("CritDamage") * 100:0}% · 열기 +{Meta.Stat("HeatGain") * 100:0}%\n" +
-                       $"체력 +{Meta.Stat("MaxHp"):0} · 방어 +{Meta.Stat("Defense"):0} · 회피 {Meta.Stat("DodgeCooldown") * 100:0}% · 이동 +{Meta.Stat("MoveSpeed") * 100:0}% · 장전 {Meta.Stat("ReloadTime") * 100:0}% · 발동 +{Meta.Stat("ProcChance") * 100:0}% · 조각 +{Meta.Stat("ShardGain") * 100:0}%";
+                       $"체력 +{Meta.Stat("MaxHp"):0} · 방어 +{Meta.Stat("Defense"):0} · 회피 {Meta.Stat("DodgeCooldown") * 100:0}% · 이동 +{Meta.Stat("MoveSpeed") * 100:0}% · 장전 {Meta.Stat("ReloadTime") * 100:0}% · 발동 +{Meta.Stat("ProcChance") * 100:0}% · 조각 +{Meta.Stat("ShardGain") * 100:0}% · 보관함 +{Meta.Stat("StorageSlots"):0}칸";
         }
 
         static string StatLabel(string stat) => stat switch
@@ -1535,8 +1868,8 @@ namespace CatTang
             BundleText(card, string.Join(" · ", fx), new Vector2(tx, top - 60), new Vector2(tw, h - 66), 15, TextAnchor.UpperLeft, false, Ink);
         }
 
-        static string SkillLine(GunDef g) => Tables.Skills.TryGetValue(g.SkillId, out var sk) && (sk.Action == "LanternField" || sk.Action == "SteamDash")
-            ? $"<b>우클릭 · {sk.Name}</b> (재사용 {sk.Cooldown:0}초)\n{sk.Desc}" : "우클릭 · 백스텝 샷";
+        static string SkillLine(GunDef g) => Tables.Skills.TryGetValue(g.SkillId, out var sk) && PlayerController.IsNewSkill(sk)
+            ? $"<b>총 스킬 · {sk.Name}</b> (재사용 {sk.Cooldown:0}초)\n{sk.Desc}" : "총 스킬 · 백스텝 샷";
 
         static string GunStats(GunDef g) => $"공격 ×{g.DamageMul:0.00} · 연사 {1f / Mathf.Max(0.05f, g.FireInterval):0.0}발/초 · 장전 {g.ReloadTime:0.0}초 · 사거리 {g.Range:0}m"
             + (g.CritChance > 0 ? $" · 치명 +{g.CritChance * 100:0}% / 피해 +{g.CritDamage * 100:0}%" : "");

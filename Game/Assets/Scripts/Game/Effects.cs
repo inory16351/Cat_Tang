@@ -95,6 +95,8 @@ namespace CatTang
                 case "TargetTimeLocked": return target && target.TimeLocked;
                 case "TargetBoss": return target && target.IsBoss;
                 case "TargetHpBelow": return target && target.hp <= target.maxHp * e.CondValue / 100f * (e.Type == "Execute" ? 1 + GlobalPassive(p, "ExecuteRangeAdd") : 1f);   // 코스튬 장의사 정장: 처형 범위 +20%
+                case "TargetHpAtLeast": return target && target.hp >= target.maxHp * e.CondValue / 100f;   // 첫인상: 체력 50% 이상 적
+                case "TargetAnyStatus": return target && target.HasStatus;                                 // 백야: 상태 이상 중인 적
                 case "JudgeEven": return judge % 2 == 0;
                 case "JudgeNegative": return judge < 0;
                 case "JudgeOver": return judge > e.CondValue;
@@ -129,6 +131,40 @@ namespace CatTang
             float v = 0;
             foreach (var e in Global(p, "Passive")) if (e.Type == type && e.Target != "OwnBullets" && e.Target != "Neighbors") v += e.Value;
             return v;
+        }
+
+        /// <summary>칸 s를 쏜 총의 그 손 'OwnBullets' 패시브 합 (전역 패시브에서 빠지는 것: 그 손 탄 사격에만)</summary>
+        public static float OwnGunPassive(PlayerController p, int s, string type)
+        {
+            if (s < 1 || s > 12) return 0f;
+            bool right = s % 2 == 1;
+            var g = right ? p.rev.rightGun : p.rev.leftGun;
+            if (g == null) return 0f;
+            float v = 0;
+            foreach (var e in Ids(g.HandEffects(right))) if (e.Trigger == "Passive" && e.Type == type && e.Target == "OwnBullets") v += e.Value;
+            return v;
+        }
+
+        /// <summary>전역 + 그 손 총 전용 패시브 합 (s = 0이면 전역만)</summary>
+        public static float AllPassive(PlayerController p, int s, string type) => GlobalPassive(p, type) + OwnGunPassive(p, s, type);
+
+        /// <summary>전역 패시브 중 가장 큰 값 (단계 효과처럼 '교체'되는 값 · 최대값 규칙)</summary>
+        public static EffectDef FirstGlobal(PlayerController p, string trigger, string type)
+        {
+            foreach (var e in Global(p, trigger)) if (e.Type == type) return e;
+            return null;
+        }
+
+        static int dAvgFrame = -1; static float dAvg;
+        /// <summary>D평균 = 12칸 탄 공격력 평균 (치명타 제외, 한 프레임 캐시) — 환각 · 유성 · 새 범위 피해의 기준</summary>
+        public static float DAvg(PlayerController p)
+        {
+            if (Time.frameCount == dAvgFrame) return dAvg;
+            dAvgFrame = Time.frameCount;
+            float s = 0; int n = 0;
+            for (int i = 1; i <= 12; i++) { if (p.rev.slots[i].bullet == null) continue; s += p.ShotDamage(i); n++; }
+            dAvg = n > 0 ? s / n : 10f * p.DamageMul;
+            return dAvg;
         }
 
         // ---------- 범위 효과 ----------
@@ -201,6 +237,8 @@ namespace CatTang
                 3006 => new Color(1f, 0.6f, 0.25f),      // 지연
                 3007 => new Color(0.65f, 0.5f, 1f),      // 예지
                 3008 => new Color(1f, 0.85f, 0.35f),     // 영원
+                3010 => new Color(0.62f, 1f, 0.5f),      // 환각 (2026-12-07: 라임 프리즘빛)
+                3011 => new Color(0.92f, 0.95f, 1f),     // 유성 (별빛 흰색)
                 _ => new Color(0.44f, 0.49f, 1f)         // 미련 (2026-11-25 사용자: 푸른 원혼빛, 망각 · 영원과 구분되게 남보라 쪽)
             };
         }

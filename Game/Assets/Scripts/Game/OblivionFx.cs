@@ -3,7 +3,7 @@
 // 사용자 방향: 불똥은 빼고 얼음에 갇히는 느낌만 / 얼음 감옥 크기는 몬스터 크기에 비례 / 깨질 땐 더 화려하게 /
 //              6단계(풀릴 때 폭발)는 얼음 꽃을 피웠다가 깨뜨리는 느낌 (스컬 정수 '나이아스' 참고)
 //  - Hit: 지금 망각 타격(얼음 가시 박혔다 깨짐)에서 파란 불똥(BakedSpark)만 뺌
-//  - 1~5단계 IceLock: 가둠 순간 발밑에서 반투명 각진 얼음 덩어리(fx_ice_block)가 0.14초에 솟아 몸(모델 크기 그대로)을 덮음 → 갇힌 동안 유지 →
+//  - 1~5단계 IceLock: 가둠 순간 블렌더로 구운 둥근 얼음 우리(FX/IceLock/fx_icelock_0~2, 2026-11-30 그림판 · 각진 상자 대신)가 밑동부터 솟아 몸을 가운데 두고 감쌈 → 갇힌 동안 유지 →
 //    풀리거나 죽으면 하얗게 번쩍하며 조각으로 깨짐
 //  - 6단계 IceBloom: 감옥 대신 가둠 순간 블렌더로 구운 별 모양 얼음 수정 무더기(FX/IceBloom/fx_icebloom_0~2)가 땅에서 솟음 (2026-11-25, 전엔 꽃잎 16장 + 바닥 그림) → 갇힌 동안 유지 →
 //    풀리면 하얗게 차올라 번쩍(짧은 멈춤) 깨짐: 꽃잎이 각진 얼음 조각 · 유리 조각으로 터져 튀고, 흰 별 섬광 · 반짝임 · 서리 고리 세 겹 · 흔들림
@@ -121,6 +121,44 @@ namespace CatTang
                 if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
             }
             return b;
+        }
+
+        // 몸 실측표 (Resources/FX/IceLock/body_fit.json): 적 종류마다 대기 자세에서 잰 몸 둘레 반지름 r · 키 h ('Model' 배율 1 기준)
+        //  (2026-11-30: 게임 중 SkinnedMeshRenderer.BakeMesh로 재던 때 조사 판이 2장에서 그래픽 드라이버 충돌로 세 번 꺼짐,
+        //   적 모델은 Read/Write가 꺼져 원본 정점도 못 읽음 → 에디터에서 한 번 재 두고 게임 중엔 표만 읽음. 새 적을 넣으면 표에 한 줄 추가)
+        [System.Serializable] class FitRow { public string name; public float r, h; }
+        [System.Serializable] class FitTable { public FitRow[] fits; }
+        static Dictionary<string, Vector2> fitTable;
+
+        static Dictionary<string, Vector2> FitTableData()
+        {
+            if (fitTable != null) return fitTable;
+            fitTable = new Dictionary<string, Vector2>();
+            var ta = Resources.Load<TextAsset>("FX/IceLock/body_fit");
+            if (ta)
+            {
+                var tb = JsonUtility.FromJson<FitTable>(ta.text);
+                if (tb?.fits != null) foreach (var row in tb.fits) if (!string.IsNullOrEmpty(row.name)) fitTable[row.name] = new Vector2(row.r, row.h);
+            }
+            return fitTable;
+        }
+
+        /// <summary>몸 실측 (2026-11-30 사용자: "몬스터 크기에 맞춰서"): 렌더러 범위는 무기 · 뻗은 팔 · 넉넉한 스킨 범위까지 잡혀 부정확
+        ///  → 실측표의 둘레 반지름(정점 상위 90%선 = 무기 끝 · 손끝 빼고 몸통 · 팔) · 키 × 지금 모델 배율. 가운데는 지금 뼈들의 평균 위치. 표에 없으면 false</summary>
+        public static bool BodyFit(Transform t, out Vector3 center, out float radius, out float top)
+        {
+            center = t.position; radius = 0.5f; top = t.position.y + 2f;
+            string key = t.name.Replace("(Clone)", "").Trim();
+            if (!FitTableData().TryGetValue(key, out var fit)) return false;
+            var root = t.Find("Model") ?? t;
+            float s = Mathf.Max(0.01f, root.lossyScale.y);
+            radius = fit.x * s;
+            top = t.position.y + fit.y * s;
+            Vector3 c = Vector3.zero; int n = 0;
+            foreach (var sk in root.GetComponentsInChildren<SkinnedMeshRenderer>())
+                foreach (var b in sk.bones) if (b) { c += b.position; n++; }
+            if (n > 0) center = new Vector3(c.x / n, t.position.y, c.z / n);
+            return true;
         }
 
         static readonly Dictionary<Transform, MonoBehaviour> active = new();
@@ -265,56 +303,117 @@ namespace CatTang
     /// <summary>1~5단계 가둠: 얼음 감옥 — 갇힌 동안 유지(Health.TimeLocked), 풀리거나 죽으면 깨짐 (2026-11-18 사용자: 풀릴 때도 깨지게)</summary>
     public class IceLock : MonoBehaviour
     {
-        Transform target, block;
+        // 2026-11-30 사용자: "이미지 없이 블렌더 효과로만" · "둥글게 몬스터를 둘러싸는 형태로, 몬스터가 중앙에"
+        //   → 그림판(cx_ice_lock) · 각진 상자 대신 블렌더로 구운 둥근 얼음 우리(Resources/FX/IceLock/fx_icelock_0~2, Art/tools/blender_fx_icelock.py)
+        //   바닥 서리판이 번지고 → 둘레 수정 기둥이 빙글 돌며 밑동에서 솟고 → 위 칸 수정이 안으로 기울어 지붕을 닫음 (IceBloom과 같은 자람 규칙)
+        static GameObject[] src;
+        static Material bodyMat, tipMat, frostMat;
+        struct Grow { public Transform t; public Vector3 full; public float delay, len; }
+        readonly List<Grow> grows = new();
+        Transform target, cage;
+        Renderer[] cageR;
         Health hp;
-        MeshRenderer r, card;
-        Material[] cardFrames;
-        MaterialPropertyBlock cardB;   // 필드 초기화에서 만들면 Unity 오류 → Begin에서
         MaterialPropertyBlock b;
         Vector3 full, offset;
         float born, minDur;
-        static readonly int FadeId = Shader.PropertyToID("_Fade"), ShallowId = Shader.PropertyToID("_Shallow");
+        static readonly int ShallowId = Shader.PropertyToID("_Shallow");
+
+        static GameObject Src()
+        {
+            if (src == null)
+            {
+                src = new GameObject[3];
+                for (int i = 0; i < 3; i++) src[i] = Resources.Load<GameObject>("FX/IceLock/fx_icelock_" + i);
+                var baseIce = OblivionFx.IceMat(false);
+                if (baseIce)
+                {
+                    bodyMat = new Material(baseIce) { name = "IceLockBody" };
+                    // 반투명 (2026-11-30 사용자: "반투명하게 만들어서 안에 몬스터 보이게") — 몸통은 옅게, 흰 테두리 · 외곽선으로 덩어리 윤곽만 살림
+                    bodyMat.SetFloat("_Alpha", 0.22f); bodyMat.SetColor("_Rim", Color.white); bodyMat.SetFloat("_OutlinePx", 1.8f);
+                    bodyMat.SetColor("_Tint", new Color(0.8f, 0.92f, 1f));
+                    tipMat = new Material(baseIce) { name = "IceLockTip" };
+                    tipMat.SetFloat("_Alpha", 0.38f); tipMat.SetColor("_Rim", Color.white); tipMat.SetFloat("_OutlinePx", 1.6f);
+                    tipMat.SetColor("_Tint", new Color(0.95f, 0.99f, 1f));
+                    frostMat = new Material(baseIce) { name = "IceLockFrost" };
+                    frostMat.SetFloat("_Alpha", 0.24f); frostMat.SetFloat("_OutlinePx", 0f);
+                    frostMat.SetColor("_Tint", new Color(0.85f, 0.97f, 1f));
+                }
+            }
+            return src[Random.Range(0, 3)];
+        }
 
         public void Begin(Transform t, float minimum)
         {
             target = t; hp = t.GetComponent<Health>(); minDur = minimum; born = Time.time;
             var bb = OblivionFx.BodyBounds(t);
-            // 몬스터 크기에 비례 (2026-11-18 사용자): 몸 폭 · 높이에 살짝 여유만 (보스는 너무 커지지 않게)
-            float w = Mathf.Clamp(Mathf.Max(bb.size.x, bb.size.z) * 1.05f, 0.6f, 6f);
-            full = new Vector3(w, Mathf.Clamp((bb.max.y - t.position.y) * 1.08f, 0.8f, 8f), w);
-            offset = new Vector3(bb.center.x - t.position.x, 0, bb.center.z - t.position.z);
-            transform.position = new Vector3(bb.center.x, t.position.y, bb.center.z);
-            block = new GameObject("IceBlock").transform;
-            block.SetParent(transform, false);
-            block.localRotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0);
-            block.gameObject.AddComponent<MeshFilter>().sharedMesh = FxMeshes.Lib("fx_ice_block");
-            r = block.gameObject.AddComponent<MeshRenderer>();
-            r.sharedMaterial = OblivionFx.IceMat(false);
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            r.receiveShadows = false;
+            // 몬스터 크기에 비례 (2026-11-18 사용자): 우리 반지름 = 몸 폭 절반 + 여유, 높이 = 몸 높이 (보스는 너무 커지지 않게)
+            // 몸 폭은 들고 있는 총 · 팔까지 잡혀 넓게 나옴 → 0.85배 (2026-11-30: 1.2배는 몸의 세 배쯤 커 보였음)
+            // 2026-11-30 사용자 "몬스터 크기에 맞춰서": 범위 대신 몸 정점 실측(BodyFit) → 얼음 반지름 = 몸 둘레 + 0.14, 높이 = 키 + 0.12
+            //   블렌더 덩어리(fx_icelock_*)는 반지름 0.42 · 높이 1 기준
+            const float ChunkR = 0.42f;
+            float w, h; Vector3 ctr;
+            if (OblivionFx.BodyFit(t, out ctr, out float br, out float top))
+            {
+                w = Mathf.Clamp((br + 0.14f) / ChunkR, 0.7f, 9f);
+                h = Mathf.Clamp(top - t.position.y + 0.12f, 0.8f, 8f);
+            }
+            else
+            {
+                ctr = new Vector3(bb.center.x, t.position.y, bb.center.z);
+                w = Mathf.Clamp(Mathf.Max(bb.size.x, bb.size.z) * 0.85f, 0.8f, 6.5f);
+                h = Mathf.Clamp((bb.max.y - t.position.y) * 0.95f, 0.9f, 8f);
+            }
+            full = new Vector3(w, h, w);
+            offset = new Vector3(ctr.x - t.position.x, 0, ctr.z - t.position.z);
+            transform.position = new Vector3(ctr.x, t.position.y, ctr.z);
             b = new MaterialPropertyBlock();
-            cardB = new MaterialPropertyBlock();
-            card = OblivionFx.ImageCard(transform, "cx_ice_lock", out cardFrames);
+            var pf = Src();
+            if (pf)
+            {
+                var go = Instantiate(pf, transform);
+                go.name = "Cage";
+                cage = go.transform;
+                cage.localRotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0);
+                cage.localScale = full;                                  // 블렌더 반지름 0.5 · 높이 1 → 몸 폭 · 높이
+                foreach (Transform c in cage)
+                {
+                    float d = 0f, len = 0.16f;
+                    if (c.name.StartsWith("frost")) len = 0.3f;
+                    else if (c.name.StartsWith("c_") && c.name.Length >= 6 && int.TryParse(c.name.Substring(2, 4), out int ms)) d = ms / 1000f;
+                    grows.Add(new Grow { t = c, full = c.localScale, delay = d, len = len });
+                    c.localScale = Vector3.zero;
+                }
+                cageR = go.GetComponentsInChildren<Renderer>();
+                foreach (var r in cageR)
+                {
+                    var ms = r.sharedMaterials;
+                    for (int i = 0; i < ms.Length; i++)
+                    {
+                        string n = ms[i] ? ms[i].name : "";
+                        ms[i] = n.Contains("Frost") ? frostMat : n.Contains("Tip") ? tipMat : bodyMat;
+                    }
+                    r.sharedMaterials = ms;
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    r.receiveShadows = false;
+                }
+            }
             Pose(0f);
             OblivionFx.Ring(new Vector3(transform.position.x, t.position.y, transform.position.z), 10f, w * 1.1f, 0.15f, new Color(0.85f, 0.96f, 1f), w * 0.3f);
         }
 
         void Pose(float t)
         {
-            float k = Mathf.Clamp01(t / 0.14f);
-            float grow = 1f - (1f - k) * (1f - k) * (1f - k) + Mathf.Sin(Mathf.Clamp01((t - 0.14f) / 0.12f) * Mathf.PI) * 0.05f;
-            block.localScale = new Vector3(full.x * (0.75f + 0.25f * k), full.y * Mathf.Max(0.02f, grow), full.z * (0.75f + 0.25f * k));
-            float white = 1f - Mathf.Clamp01((t - 0.05f) / 0.25f);
-            b.SetColor(ShallowId, Color.Lerp(new Color(0.86f, 0.97f, 1f), Color.white, white));
-            b.SetFloat(FadeId, 1f);
-            r.SetPropertyBlock(b);
-            if (card)
+            foreach (var g in grows)
             {
-                int n = cardFrames.Length;
-                int fi = Mathf.Min(n - 1, Mathf.FloorToInt(t / 0.36f * (n - 1)));
-                float sz = Mathf.Max(full.x, full.y) * 1.45f;
-                OblivionFx.PoseCard(card, cardFrames, cardB, transform.position + Vector3.up * sz * 0.42f, sz, fi, 1f);
+                if (!g.t) continue;
+                float x = Mathf.Clamp01((t - g.delay) / g.len);
+                float k = x <= 0 ? 0f : 1f - Mathf.Pow(1f - x, 3f) + Mathf.Sin(x * Mathf.PI) * 0.08f;
+                g.t.localScale = g.full * Mathf.Max(0.0001f, k);
             }
+            if (cageR == null) return;
+            float white = 1f - Mathf.Clamp01((t - 0.05f) / 0.3f);                  // 얼어붙는 순간 하얗게 → 얼음색
+            b.SetColor(ShallowId, Color.Lerp(new Color(0.86f, 0.97f, 1f), Color.white, white));
+            foreach (var r in cageR) if (r) r.SetPropertyBlock(b);
         }
 
         bool Holding(float t) => target && (hp == null || (hp.Alive && (hp.TimeLocked || t < minDur)));

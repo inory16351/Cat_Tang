@@ -13,28 +13,8 @@ namespace CatTang
     public partial class PlayerController
     {
         // ---------- 총 스킬 ----------
-        static bool NewSkill(SkillDef sk) => sk != null && (sk.Action == "LanternField" || sk.Action == "SteamDash");
-
-        /// <summary>우클릭 스킬: 양손 총 중 새 스킬을 가진 총(오른손 먼저)의 스킬, 없으면 null = 백스텝 샷</summary>
-        public SkillDef CurrentSkill
-        {
-            get
-            {
-                foreach (var g in new[] { rev.rightGun, rev.leftGun })
-                    if (g != null && Tables.Skills.TryGetValue(g.SkillId, out var sk) && NewSkill(sk)) return sk;
-                return null;
-            }
-        }
-
-        IEnumerator UseSkill()
-        {
-            var sk = CurrentSkill;
-            if (sk == null) { yield return BackstepShot(); yield break; }
-            nextSkill = Time.time + sk.Cooldown;
-            foreach (var e in Effects.Global(this, "OnSkill")) if (e.Type == "HeatGain") rev.AddHeat(e.Value);
-            if (sk.Action == "LanternField") yield return LanternThrow(sk);
-            else yield return SteamDash(sk);
-        }
+        // 2026-12-07 사용자: 우클릭 하나 → 키 1 = 오른손 총 스킬, 키 2 = 왼손 총 스킬 (손마다 재사용 대기 따로) — UseHandSkill (PlayerNewItems.cs)
+        IEnumerator UseSkill() => UseHandSkill(true);
 
         static readonly Color LanternAmber = new(1f, 0.72f, 0.35f);
         static readonly Color SteamWhite = new(0.92f, 0.94f, 1f);
@@ -75,7 +55,7 @@ namespace CatTang
             float baseDmg = ShotDamage(s);
             for (float t = 0; t < dur; t += Time.deltaTime)
             {
-                cc.Move(dir * (dist / dur) * Time.deltaTime);
+                if (cc.enabled) cc.Move(dir * (dist / dur) * Time.deltaTime);
                 // 경로 적: 몸 주변 1.4m에 닿으면 관통 사격 한 발씩
                 foreach (var en in Enemy.All.ToArray())
                 {
@@ -84,9 +64,9 @@ namespace CatTang
                     hitSet.Add(en.health);
                     var at = en.transform.position + Vector3.up * 0.9f;
                     Tracer.Spawn(transform.position + Vector3.up * 0.9f, at, SteamWhite, 0.12f, true);
-                    bool crit = CritChanceFor(s) > Random.value;
+                    bool crit = RollCritPrd(s);
                     en.health.HitFrom(dir);
-                    ApplyHit(s, en.health, baseDmg * (crit ? CritDamage : 1f), at, 1f, dir, SteamWhite, crit);
+                    ApplyHit(s, en.health, baseDmg * (crit ? CritDamageFor(s) : 1f), at, 1f, dir, SteamWhite, crit);
                 }
                 yield return null;
             }
@@ -116,7 +96,7 @@ namespace CatTang
         {
             var d = at - transform.position; d.y = 0;
             if (d.sqrMagnitude > 1e-4f) { aimDir = d.normalized; aimDist = d.magnitude; }
-            nextSkill = 0;
+            nextSkillR = 0;
             StartCoroutine(UseSkill());
         }
 
@@ -152,7 +132,8 @@ namespace CatTang
         {
             float mul = 0.3f + ResMod(s, "ResonanceDamageAdd");
             float radius = forceRadius > 0 ? forceRadius : 2f + ResMod(s, "ResonanceRadiusAdd") + (LanternField.Boosts(at) ? 1f : 0f);
-            float dmg = baseDmg * mul * (1 + Effects.GlobalPassive(this, "AreaDamageAdd"));
+            float dmg = baseDmg * mul * (1 + Effects.GlobalPassive(this, "AreaDamageAdd")) * (1 + Effects.OwnGunPassive(this, s, "ResonanceFinalAdd"));   // 레퀴엠 오른손: 공명 최종 피해 +35%
+            GiantWraithCheck(at, dmg);                                           // 미련 10단계: 공명 3번마다 거대 원혼
             float vsSlow = Effects.Passive(this, s, "ResonanceVsSlowedAdd");
             float slow = ResMod(s, "ResonanceSlow"), slowDur = ResSlowDuration(s);
             if (show) GunkataFx.SmallFlash(at, 1.2f * Mathf.Max(1f, radius / 2f), col);

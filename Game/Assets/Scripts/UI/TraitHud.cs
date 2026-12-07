@@ -1,4 +1,4 @@
-// 활성 특성 HUD (왼쪽, 대시 게이지 아래): 지금 셀 수 있는 특성마다 한 줄 = 아이콘 · 이름 · 개수 · 단계 칸(2 · 4 · 6).
+// 활성 특성 HUD (왼쪽, 대시 게이지 아래): 지금 셀 수 있는 특성마다 한 줄 = 아이콘 · 이름 · 개수 · 단계 칸(2 · 4 · 6 · 8 · 10, 2026-12-07).
 // 단계가 켜진 특성은 밝게, 아직 2개 미만이면 흐리게. 줄에 마우스를 올리면 옆에 툴팁: 특성 설명 + 단계별 효과(켜진 단계는 금색) + 다음 단계까지 남은 개수.
 using System.Collections.Generic;
 using System.Linq;
@@ -10,8 +10,11 @@ namespace CatTang
 {
     public class TraitHud : MonoBehaviour
     {
-        const float RowW = 290, RowH = 46, Gap = 5;
-        static readonly int[] Tiers = { 2, 4, 6 };
+        const float RowW = 340, RowH = 46, Gap = 5;
+        static int[] Tiers => Revolver.Tiers;
+        /// <summary>이번 판에 10단계(완성)를 처음 찍은 특성 — 그 순간에만 완성 효과음 · 시계 문양</summary>
+        static readonly HashSet<int> completed = new();
+        static PlayerController completedFor;
         RectTransform root, tip;
         Text header, tipText, tipTitle, tipDesc;
         Image tipIcon;
@@ -76,6 +79,16 @@ namespace CatTang
             int active = list.Count(x => x.tier > 0);
             header.text = list.Count == 0 ? "" : $"특성  <size=16><color=#C9C2D4>활성 {active} / {list.Count}</color></size>";
             for (int i = 0; i < list.Count; i++) rows.Add(MakeRow(list[i].id, list[i].n, list[i].tier, -34 - i * (RowH + Gap), rev));
+            // 10단계 처음 달성 (2026-12-07 기획): 전용 효과음 + 고양이 머리 위 시계 문양 완성 — 이번 판에 한 번
+            var p = PlayerController.Instance;
+            if (p != completedFor) { completed.Clear(); completedFor = p; }
+            foreach (var x in list)
+                if (x.tier >= 10 && completed.Add(x.id) && p)
+                {
+                    Sfx.Play(Sfx.Has("trait_complete") ? "trait_complete" : "levelup", 0.9f, 0f);
+                    var col = TraitColor(x.id);
+                    { var tc = FxEffect.Spawn("FX_TraitComplete", p.transform.position, Quaternion.identity, 1f, col); if (tc) tc.Follow(p.transform); else GunkataFx.Flare(p.transform.position + Vector3.up * 2.2f, 3f, col, true); }
+                }
             if (hoverTrait != 0 && !counts.ContainsKey(hoverTrait)) Hover(0, 0);
         }
 
@@ -92,7 +105,8 @@ namespace CatTang
             {
                 var ol = rt.gameObject.AddComponent<Outline>();
                 ol.effectColor = new Color(0.98f, 0.78f, 0.32f, 0.9f);
-                ol.effectDistance = new Vector2(1.5f, -1.5f);
+                ol.effectDistance = tier >= 10 ? new Vector2(3f, -3f) : new Vector2(1.5f, -1.5f);   // 완성 = 굵은 금빛 테두리
+                if (tier >= 10) bg.color = new Color(0.3f, 0.2f, 0.1f, 0.97f);
             }
             var c = TraitColor(id);
             // 아이콘 (Codex: Icons/traits/trait_<id>), 없으면 색 마름모
@@ -103,21 +117,21 @@ namespace CatTang
             else { ic.rectTransform.sizeDelta = new Vector2(14, 14); ic.rectTransform.anchoredPosition = new Vector2(14, 0); ic.rectTransform.localRotation = Quaternion.Euler(0, 0, 45); ic.color = tier > 0 ? c : Color.Lerp(c, Color.gray, 0.6f); }
             // 이름 · 개수
             string name = Tables.Traits.TryGetValue(id, out var t) ? t.Name : id.ToString();
-            var lbl = UIKit.Label("Name", rt, new Vector2(0, 0.5f), new Vector2(RowH + 4, 0), new Vector2(110, RowH), 20, TextAnchor.MiddleLeft, true, tier > 0 ? UIKit.Cream : UIKit.Muted);
+            var lbl = UIKit.Label("Name", rt, new Vector2(0, 0.5f), new Vector2(RowH + 4, 0), new Vector2(108, RowH), 20, TextAnchor.MiddleLeft, true, tier > 0 ? UIKit.Cream : UIKit.Muted);
             lbl.rectTransform.pivot = new Vector2(0, 0.5f);
             lbl.text = name;
             var cnt = UIKit.Label("Count", rt, new Vector2(0, 0.5f), new Vector2(RowH + 112, 0), new Vector2(36, RowH), 22, TextAnchor.MiddleCenter, true, tier > 0 ? c : UIKit.Muted);
             cnt.rectTransform.pivot = new Vector2(0, 0.5f);
             cnt.text = n.ToString();
-            // 단계 칸 2 · 4 · 6 (찬 단계 = 금색 칸)
+            // 단계 칸 2 · 4 · 6 · 8 · 10 (찬 단계 = 금색 칸, 10단계 = 완성: 줄 전체가 금빛 테두리 굵게)
             int red = rev.TierThresholdReduce;
             for (int k = 0; k < Tiers.Length; k++)
             {
                 bool on = tier >= Tiers[k];
-                var box = UIKit.MakeRect("Tier" + k, rt, new Vector2(1, 0.5f), new Vector2(-8 - (2 - k) * 27, 0), new Vector2(24, 22), new Vector2(1, 0.5f)).gameObject.AddComponent<Image>();
+                var box = UIKit.MakeRect("Tier" + k, rt, new Vector2(1, 0.5f), new Vector2(-8 - (Tiers.Length - 1 - k) * 25, 0), new Vector2(22, 22), new Vector2(1, 0.5f)).gameObject.AddComponent<Image>();
                 box.raycastTarget = false;
                 box.color = on ? new Color(0.98f, 0.78f, 0.32f) : new Color(0.22f, 0.19f, 0.27f, 0.9f);
-                var bt = UIKit.Label("N", box.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24, 22), 15, TextAnchor.MiddleCenter, true, on ? new Color(0.15f, 0.08f, 0.05f) : new Color(0.55f, 0.5f, 0.6f));
+                var bt = UIKit.Label("N", box.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(22, 22), 14, TextAnchor.MiddleCenter, true, on ? new Color(0.15f, 0.08f, 0.05f) : new Color(0.55f, 0.5f, 0.6f));
                 foreach (var sh in bt.GetComponents<Shadow>()) Destroy(sh);
                 bt.text = (Tiers[k] - red).ToString();
             }
@@ -149,7 +163,7 @@ namespace CatTang
             Tables.Traits.TryGetValue(hoverTrait, out var t);
             var ico = Icon(hoverTrait);
             tipIcon.sprite = ico; tipIcon.enabled = ico;
-            tipTitle.text = $"<b>{t?.Name ?? hoverTrait.ToString()}</b>   <size=18><color=#F3EDE2>{n}개 · {(tier > 0 ? (tier / 2) + "단계 활성" : "비활성")}</color></size>";
+            tipTitle.text = $"<b>{t?.Name ?? hoverTrait.ToString()}</b>   <size=18><color=#F3EDE2>{n}개 · {(tier >= 10 ? "완성" : tier > 0 ? (tier / 2) + "단계 활성" : "비활성")}</color></size>";
             tipDesc.text = t != null ? t.Desc : "";
             var lines = new List<string>();
             foreach (var (trait, tr, effect) in Tables.TraitTiers.Where(x => x.trait == hoverTrait).OrderBy(x => x.tier))

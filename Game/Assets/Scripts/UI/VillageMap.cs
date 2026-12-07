@@ -54,7 +54,6 @@ namespace CatTang
             var title = UIKit.Label("Title", panel, new Vector2(0.5f, 1f), new Vector2(0, -95), new Vector2(900, 60), 40, TextAnchor.MiddleCenter, true, Ink);
             title.text = "마을";
             hint = UIKit.Label("Hint", panel, new Vector2(0.5f, 0f), new Vector2(0, 70), new Vector2(900, 40), 24, TextAnchor.MiddleCenter, false, new Color(0.45f, 0.3f, 0.2f));
-            hint.text = KeyBinds.Name(Act.Map) + " · 닫기";
             canvas.gameObject.SetActive(false);
             IsOpen = false;
         }
@@ -81,7 +80,6 @@ namespace CatTang
         void Show(bool on)
         {
             IsOpen = on;
-            if (on && hint) hint.text = KeyBinds.Name(Act.Map) + " · 닫기";     // 키를 바꿨을 수 있음
             canvas.gameObject.SetActive(on);
             if (on) { Build(); Refresh(); Sfx.Play("ui_click", 0.6f, 0f); }
             else closedFrame = Time.frameCount;

@@ -13,6 +13,7 @@ namespace CatTang
 
         static Sfx inst;
         readonly List<AudioSource> pool = new();
+        readonly float[] started = new float[Voices];
         static readonly Dictionary<string, AudioClip[]> clips = new();
         static readonly Dictionary<string, (float t, int n)> recent = new();
 
@@ -97,12 +98,20 @@ namespace CatTang
             }
             else recent[name] = (now, 1);
 
+            // 소스 하나 = 소리 하나 (2026-11-30): 예전 PlayOneShot은 한 소스에 소리가 계속 겹쳐 쌓여 오디오 채널이 바닥나고
+            //  (Ran out of virtual channels), 다 찼을 때 '가장 오래 울린 것'을 고르려 읽은 s.time은 클립 없는 소스라 늘 0 + 경고 → 6분에 경고 12만 줄
+            //  → clip을 직접 넣고 Play, 시작 시각은 따로 기록해 다 차면 가장 먼저 시작한 소리를 끊음
             var m = Inst;
-            AudioSource src = null;
-            foreach (var s in m.pool) if (!s.isPlaying) { src = s; break; }
-            if (!src) { src = m.pool[0]; foreach (var s in m.pool) if (s.time > src.time) src = s; }   // 다 차면 가장 오래 울린 것을 끊음
+            int pick = -1;
+            for (int i = 0; i < m.pool.Count; i++) if (!m.pool[i].isPlaying) { pick = i; break; }
+            if (pick < 0) { pick = 0; for (int i = 1; i < m.pool.Count; i++) if (m.started[i] < m.started[pick]) pick = i; }
+            var src = m.pool[pick];
+            m.started[pick] = now;
+            src.Stop();
+            src.clip = set[Random.Range(0, set.Length)];
+            src.volume = Mathf.Clamp01(vol) * Volume;
             src.pitch = 1f + Random.Range(-pitchJitter, pitchJitter);
-            src.PlayOneShot(set[Random.Range(0, set.Length)], Mathf.Clamp01(vol) * Volume);
+            src.Play();
         }
     }
 }

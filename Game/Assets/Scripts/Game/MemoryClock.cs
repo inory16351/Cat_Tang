@@ -130,7 +130,7 @@ namespace CatTang
             mpb = new MaterialPropertyBlock();
             var mat = new Material(Shader.Find("Sprites/Default")) { mainTexture = MemoryClock.Tex, renderQueue = 3105 };
             icon = Quad("Icon", mat, new Vector3(0, 0, 0), 0.34f * S, 0.34f * S);
-            if (digitMats == null)
+            if (digitMats == null || !digitMats[0])          // 플레이 진입 때 도메인 리로드가 꺼져 있어 지난 플레이의 파괴된 재질이 남을 수 있음
             {
                 digitMats = new Material[10]; digitAspect = new float[10];
                 for (int i = 0; i < 10; i++)

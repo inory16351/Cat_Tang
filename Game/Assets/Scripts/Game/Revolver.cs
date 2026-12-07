@@ -85,6 +85,7 @@ namespace CatTang
                 case "MultipleOf": return value != 0 && t % value == 0;
                 case "Negative": return t < 0;
                 case "Zero": return t == 0;
+                case "Always": return true;                    // 합성 전용 탄 (에퀴녹스): 자리와 상관없이 늘 활성화
                 case "Prime":
                     if (t < 2) return false;
                     for (int d = 2; d * d <= t; d++) if (t % d == 0) return false;
@@ -150,8 +151,15 @@ namespace CatTang
         public int TierOf(int count)
         {
             int r = TierThresholdReduce;
-            return count >= 6 - r ? 6 : count >= 4 - r ? 4 : count >= 2 - r ? 2 : 0;
+            // 2026-12-07: 2 · 4 · 6 · 8 · 10단계 (코스튬 문턱 감소는 모든 단계에)
+            for (int t = 10; t >= 2; t -= 2) if (count >= t - r) return t;
+            return 0;
         }
+
+        public static readonly int[] Tiers = { 2, 4, 6, 8, 10 };
+
+        /// <summary>특성 trait의 지금 단계 (0 = 없음)</summary>
+        public int TierOfTrait(int trait) => TraitCounts().TryGetValue(trait, out var c) ? TierOf(c) : 0;
 
         // 단계 효과는 '교체' (2026-11-27 사용자 · 총탄 기획서): 닿은 가장 높은 단계의 줄만 켬.
         //   TraitTier 표의 6단계 줄에 4단계 값(확률 · 수치)을 다시 적어 두었으므로 6단계 = 4단계 값 + 새 효과

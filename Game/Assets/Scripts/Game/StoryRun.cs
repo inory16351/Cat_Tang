@@ -46,8 +46,52 @@ namespace CatTang
             { "태엽 풀린 뻐꾸기#다정::톱니 사이에서 돌아왔구나... 째깍 소리가 아직 들려?", "태엽 풀린 뻐꾸기#쓸쓸::단두대 아래까지 갔었구나... 진자는 늘 같은 자리로 돌아와.", "태엽 풀린 뻐꾸기#엄숙::두 바늘을 만났구나... 그 둘은 늘 함께 돌아." },
             { "태엽 풀린 뻐꾸기#쓸쓸::거기까지 갔었구나... 끝에 가까울수록 다 부서져 있지?", "태엽 풀린 뻐꾸기#의미심장::낯선 그림자를 만났구나... 너랑 많이 닮았지?", "태엽 풀린 뻐꾸기#엄숙::시간의 주인을 봤구나... 아직은 아니야. 아직은." },
         };
-        public static string DeathLine((int chapter, int place) d) =>
-            DeathLines[Mathf.Clamp(d.chapter, 1, 5) - 1, Mathf.Clamp(d.place, 0, 2)];
+
+        // 2026-12-02 사용자: "죽었다가 로비로 나오면 뻐꾸기가 하는 대사 몇개 더 만들어서 랜덤 가중치로" → 아래 줄들을 가중치로 섞어 하나 고름 (직전 줄은 안 나옴)
+        //   쓰러진 자리 줄(위 표, 사용자 확정) 4 · 그 장의 줄 2 · 어느 장에서나 1 · 여러 번 돌아온 뒤(판 8회~)의 줄 0 → 1.5
+        static readonly string[][] DeathLinesChapter =
+        {
+            new[] { "태엽 풀린 뻐꾸기#다정::녹아내린 거리에서 길을 잃었구나... 그 동네는 늘 조금씩 흘러내려.", "태엽 풀린 뻐꾸기#쓸쓸::해가 지지 않는 황야였지... 그래서 더 지쳤을 거야." },
+            new[] { "태엽 풀린 뻐꾸기#쓸쓸::떠나는 기차를 돌아봤구나... 그러다 넘어진 거지?", "태엽 풀린 뻐꾸기#다정::시간표는 다 틀렸어. 늦었다고 미안해할 필요 없어." },
+            new[] { "태엽 풀린 뻐꾸기#의미심장::모래 위 발자국은 금방 지워져... 그래도 네 건 남아 있었어.", "태엽 풀린 뻐꾸기#쓸쓸::신기루는 가까워 보여도 닿지 않아... 알면서도 걷게 되지." },
+            new[] { "태엽 풀린 뻐꾸기#엄숙::톱니는 쉬지 않아... 그러니 너라도 조금 쉬어.", "태엽 풀린 뻐꾸기#다정::그 안은 시끄러웠지? 여긴 조용해. 내 노래 빼고는." },
+            new[] { "태엽 풀린 뻐꾸기#쓸쓸::끝이 가까워질수록 돌아오는 길이 길어지지...", "태엽 풀린 뻐꾸기#엄숙::무너지는 곳에서도 넌 끝까지 서 있었어. 다 봤어." },
+        };
+        static readonly string[] DeathLinesAny =
+        {
+            "태엽 풀린 뻐꾸기#다정::돌아왔구나... 이번엔 조금 더 멀리 갔지?",
+            "태엽 풀린 뻐꾸기#쓸쓸::뻐꾹... 네가 쓰러지는 소리를 또 들었어.",
+            "태엽 풀린 뻐꾸기#다정::괜찮아. 여기선 바늘이 앞으로 가지 않으니까.",
+            "태엽 풀린 뻐꾸기#엄숙::넘어진 자리를 기억해 둬. 다음엔 거기서 한 걸음 더 나아가는 거야.",
+            "태엽 풀린 뻐꾸기#의미심장::몇 번째인지 세어 봤어? ...나는 세다가 그만뒀어.",
+            "태엽 풀린 뻐꾸기#쓸쓸::태엽이 또 조금 풀렸네... 너도, 나도.",
+            "태엽 풀린 뻐꾸기#엄숙::쓰러질 때마다 시계는 같은 곳을 가리켜. 열두 시 일 분 전.",
+            "태엽 풀린 뻐꾸기#의미심장::넌 돌아오는 게 아니야... 아직 떠나지 못한 거지.",
+        };
+        static readonly string[] DeathLinesVeteran =
+        {
+            "태엽 풀린 뻐꾸기#쓸쓸::또 왔구나... 이젠 발소리만 들어도 알아.",
+            "태엽 풀린 뻐꾸기#다정::이번에도 무사히... 아니, 무사하진 않았구나.",
+            "태엽 풀린 뻐꾸기#의미심장::이 길, 이제 눈 감고도 걷겠지? 그래도 끝은 아직이야.",
+        };
+        const string LastDeathLineKey = "cattang.lastdeathline";
+
+        public static string DeathLine((int chapter, int place) d)
+        {
+            int ch = Mathf.Clamp(d.chapter, 1, 5);
+            var pool = new List<(string line, float w)> { (DeathLines[ch - 1, Mathf.Clamp(d.place, 0, 2)], 4f) };
+            foreach (var l in DeathLinesChapter[ch - 1]) pool.Add((l, 2f));
+            foreach (var l in DeathLinesAny) pool.Add((l, 1f));
+            if (Meta.SlotRuns(Meta.ActiveSlot) >= 8) foreach (var l in DeathLinesVeteran) pool.Add((l, 1.5f));
+            string last = PlayerPrefs.GetString(LastDeathLineKey, "");
+            if (pool.Count > 1) pool.RemoveAll(x => x.line == last);                 // 같은 줄이 두 번 연달아 나오지 않게
+            float total = 0; foreach (var x in pool) total += x.w;
+            float r = Random.value * total;
+            string pick = pool[pool.Count - 1].line;
+            foreach (var x in pool) { r -= x.w; if (r <= 0) { pick = x.line; break; } }
+            PlayerPrefs.SetString(LastDeathLineKey, pick);
+            return pick;
+        }
         // 장마다 다른 기절 · 깨어남 대사 (2026-11-24 사용자: 1장은 지금 대사, 2~5장은 사용자가 만들 때 적어 줌 → 그때까지 비워 둠 = 대사 없이 연출만)
         public static readonly string[] FaintLines = { "......또, 이 소리......", "", "", "......멈춰야... 해......", "" };   // 4장 (2026-11-26 사용자 확정)
         // 2장 (2026-11-25 사용자): 기절 대사 없음 · 깨어남 첫 줄 — 이어지는 대화는 VillageStory "ch2"
@@ -571,8 +615,9 @@ namespace CatTang
         public const string TabPrompt = "<color=#FFD54A>Tab</color> 키를 눌러 인벤토리를 여세요.";
         // 총 스킬 안내 (2026-11-25 사용자 확정)
         public const string SkillTitle = "백스텝 샷";
-        public const string SkillText = "우클릭하면 뒤로 물러나며 두 발을 쏴요.\n물러나는 순간에는 공격을 받지 않아요.\n한 번 쓰면 6초 뒤에 다시 쓸 수 있어요.";
-        public const string SkillPrompt = "<color=#FFD54A>우클릭</color>으로 백스텝 샷을 써 보세요.";
+        // 2026-12-07: 총 스킬 키가 우클릭 → 1(오른손) · 2(왼손)로 바뀜 (문구 컨펌 대기)
+        public const string SkillText = "1을 누르면 오른손 총으로, 2를 누르면 왼손 총으로 스킬을 써요.\n지금 총은 뒤로 물러나며 두 발을 쏘고, 물러나는 순간에는 공격을 받지 않아요.\n손마다 따로 6초 뒤에 다시 쓸 수 있어요.";
+        public const string SkillPrompt = "<color=#FFD54A>1</color>로 백스텝 샷을 써 보세요.";
 
         IEnumerator Basics(PlayerController p)
         {

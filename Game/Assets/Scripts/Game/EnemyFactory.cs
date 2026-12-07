@@ -62,7 +62,7 @@ namespace CatTang
             if (ch != null && ch.Id == 3) return RandomCh3(pos, ch, elite);
             if (ch != null && ch.Id == 2)
             {
-                // 2장: 차장 40% · 짐꾼 30% · 신호수 30% (세 종류가 처음부터 섞여 나옴)
+                // 2장: 차장 40% · 짐꾼 30% · 신호수 30% (세 종류가 처음부터 섞여 나옴). 체력은 문서 고정값 × EnemyHpScale (2026-12-07: 1장 대비 ×2.85라 방 시간이 2배 → 0.65)
                 float r2 = Random.value;
                 if (r2 < 0.4f) return Conductor(pos, ch, elite);
                 if (r2 < 0.7f) return Porter(pos, ch, elite);
@@ -178,7 +178,7 @@ namespace CatTang
         // 태엽 차장: 원거리 · 이속 2.8 · 7~10m 유지 · 승차권 3갈래 2.5초마다 · 발당 피해 10 · 내구 60
         public static Enemy Conductor(Vector3 pos, ChapterDef ch, bool elite = false)
         {
-            var e = Root("Enemy_Conductor", pos, 60, Enemy.Kind.Conductor, 0.55f, 2.6f);
+            var e = Root("Enemy_Conductor", pos, 60 * ch.EnemyHpScale, Enemy.Kind.Conductor, 0.55f, 2.6f);
             if (!AttachModelFor(e, "Ch2_Conductor", elite, out bool plus)) Proto2(e, ch, new Color(0.35f, 0.32f, 0.45f), 2.2f, 0.6f);
             e.chapter = ch;
             e.speed = 2.8f;
@@ -192,7 +192,7 @@ namespace CatTang
         // 트렁크 짐꾼: 방패 근접 · 이속 3.2 · 정면 120° 탄 막음 · 내리찍기 피해 15 · 내구 160
         public static Enemy Porter(Vector3 pos, ChapterDef ch, bool elite = false)
         {
-            var e = Root("Enemy_Porter", pos, 160, Enemy.Kind.Porter, 0.95f, 2.8f);
+            var e = Root("Enemy_Porter", pos, 160 * ch.EnemyHpScale, Enemy.Kind.Porter, 0.95f, 2.8f);
             if (!AttachModelFor(e, "Ch2_Porter", elite, out bool plus))
             {
                 Proto2(e, ch, new Color(0.32f, 0.3f, 0.4f), 2.4f, 1.1f);
@@ -210,7 +210,7 @@ namespace CatTang
         // 신호수: 설치형 · 이속 3.0 · 8m 유지 · 4초마다 신호등 2개 · 폭발 피해 12 · 내구 60
         public static Enemy Signal(Vector3 pos, ChapterDef ch, bool elite = false)
         {
-            var e = Root("Enemy_Signal", pos, 60, Enemy.Kind.Signal, 0.6f, 1.9f);
+            var e = Root("Enemy_Signal", pos, 60 * ch.EnemyHpScale, Enemy.Kind.Signal, 0.6f, 1.9f);
             if (!AttachModelFor(e, "Ch2_Signal", elite, out bool plus)) Proto2(e, ch, new Color(0.38f, 0.33f, 0.42f), 1.6f, 0.6f);
             e.chapter = ch;
             e.speed = 3f;
@@ -250,7 +250,7 @@ namespace CatTang
 
         static Enemy Make3(string name, string model, Vector3 pos, ChapterDef ch, bool elite, float hp, Enemy.Kind kind, float r, float h, float speed, Color tint, System.Action<Transform> extra = null)
         {
-            var e = Root(name, pos, hp, kind, r, h);
+            var e = Root(name, pos, hp * (ch != null ? ch.EnemyHpScale : 1f), kind, r, h);   // 체력 보정 (Chapter.csv EnemyHpScale)
             if (!AttachModelFor(e, model, elite, out bool plus))
             {
                 Proto2(e, ch, Color.Lerp(Ch3Body, tint, 0.4f), h * 0.85f, r * 1.1f);
@@ -302,7 +302,7 @@ namespace CatTang
 
         static Enemy Make4(string name, string model, Vector3 pos, ChapterDef ch, bool elite, float hp, Enemy.Kind kind, float r, float h, float speed, float shotDmg, float meleeDmg)
         {
-            var e = Root(name, pos, hp, kind, r, h);
+            var e = Root(name, pos, hp * (ch != null ? ch.EnemyHpScale : 1f), kind, r, h);   // 체력 보정 (Chapter.csv EnemyHpScale)
             if (!AttachModelFor(e, model, elite, out bool plus)) Proto2(e, ch, new Color(0.3f, 0.3f, 0.33f), h * 0.85f, r * 1.1f);
             e.chapter = ch;
             e.speed = speed;
@@ -363,7 +363,7 @@ namespace CatTang
 
         static Enemy Make5(string name, string model, Vector3 pos, ChapterDef ch, bool elite, float hp, Enemy.Kind kind, float r, float h, float speed, float shotDmg, float meleeDmg)
         {
-            var e = Root(name, pos, hp, kind, r, h);
+            var e = Root(name, pos, hp * (ch != null ? ch.EnemyHpScale : 1f), kind, r, h);   // 체력 보정 (Chapter.csv EnemyHpScale)
             if (!AttachModelFor(e, model, elite, out bool plus)) Proto2(e, ch, new Color(0.38f, 0.26f, 0.55f), h * 0.85f, r * 1.1f);
             e.chapter = ch;
             e.speed = speed;
@@ -482,7 +482,7 @@ namespace CatTang
         // 2장 중간 보스: 태엽 역장 · 체력 2520 · 이속 3.5 (2장 값은 이미 높여 잡아 챕터 배율 안 곱함)
         static Enemy MidBoss2(Vector3 pos, ChapterDef ch)
         {
-            var e = Root("MidBoss_StationMaster", pos, 2520, Enemy.Kind.Boss, 1.3f, 4f);
+            var e = Root("MidBoss_StationMaster", pos, 2520 * ch.MidHpScale, Enemy.Kind.Boss, 1.3f, 4f);
             if (!AttachModel(e, "Ch2_MidBoss")) Proto2(e, ch, new Color(0.3f, 0.3f, 0.45f), 3.6f, 1.1f);
             e.speed = 3.5f;
             e.chapter = ch;
@@ -509,7 +509,7 @@ namespace CatTang
         // 3장 중간 보스: 신기루 마술사 · 체력 3960 · 이속 3.5 (블렌더 + Codex 4m 태엽 꼭두각시)
         static Enemy MidBoss3(Vector3 pos, ChapterDef ch)
         {
-            var e = Root("MidBoss_MirageMagician", pos, 3960, Enemy.Kind.Boss, 1.2f, 4f);
+            var e = Root("MidBoss_MirageMagician", pos, 3960 * ch.MidHpScale, Enemy.Kind.Boss, 1.2f, 4f);
             if (!AttachModel(e, "Ch3_MidBoss") && !AttachKit3<PuppetAnim>(e, "Ch3_Magician")) Proto2(e, ch, new Color(0.45f, 0.4f, 0.65f), 3.8f, 1.1f);   // 2026-11-22: Hyper3D 일루시오 (없으면 예전 키트)
             e.speed = 3.5f;
             e.chapter = ch;
@@ -523,7 +523,7 @@ namespace CatTang
         // 4장 중간 보스: 진자 집행관 · 체력 5400 (기획서) · Hyper3D 모델 Ch4_Executioner (없으면 강화 기사 모델) · 행동 Ch4MidBoss (전광석화 점멸)
         static Enemy MidBoss4(Vector3 pos, ChapterDef ch)
         {
-            var e = Root("MidBoss_PendulumExecutioner", pos, 5400, Enemy.Kind.Boss, 1.3f, 4.2f);
+            var e = Root("MidBoss_PendulumExecutioner", pos, 5400 * ch.MidHpScale, Enemy.Kind.Boss, 1.3f, 4.2f);
             if (!AttachModel(e, "Ch4_Executioner") && !AttachModel(e, "Ch4_Knight_Plus")) Proto2(e, ch, new Color(0.35f, 0.35f, 0.38f), 3.8f, 1.2f);
             e.speed = 3.5f;
             e.chapter = ch;
@@ -538,7 +538,7 @@ namespace CatTang
         // 5장 중간 보스: 거울 속의 고양이 · 체력 10260 · 이속 4.5 (모델 Ch5_MidBoss = 주인공 고양이 + 거울 셰이더) · 행동 Ch5MidBoss
         static Enemy MidBoss5(Vector3 pos, ChapterDef ch)
         {
-            var e = Root("MidBoss_MirrorCat", pos, 10260, Enemy.Kind.Boss, 0.6f, 2.4f);
+            var e = Root("MidBoss_MirrorCat", pos, 10260 * ch.MidHpScale, Enemy.Kind.Boss, 0.6f, 2.4f);
             if (!AttachModel(e, "Ch5_MidBoss")) Proto2(e, ch, new Color(0.8f, 0.86f, 0.95f), 2.2f, 0.6f);
             e.speed = 4.5f;
             e.chapter = ch;

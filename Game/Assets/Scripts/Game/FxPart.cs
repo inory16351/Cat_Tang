@@ -22,6 +22,7 @@ namespace CatTang
         [Tooltip("플립북: 전체 불투명도 (1 = 그대로, 0.7 = 반투명하게 비쳐 보임 — 추억 시계)")] [Range(0, 1)] public float opacity = 1f;
         [Tooltip("붙어 버팀: 톡 나타난 뒤 수명 끝(마지막 15%)까지 크기 · 열을 그대로 유지하다 확 오그라듦 (지연 충전 폭탄 · 미련 불씨)")] public bool hold;
         [Tooltip("붙어 버틸 때 열 (0 = 짙은 탄 색 · 1 = 하얀 심지)")] [Range(0, 1)] public float holdHeat = 0.5f;
+        [Tooltip("가로(x · z)가 수명 동안 이 배율까지 넓어짐 (1 = 그대로) — 붙어 버티는 부품: 천천히 번지는 고리 · 불꽃 왕관 / 아닌 부품: 번지며 제 종류대로 식고 녹음 (초신성 바닥 별)")] public float growXZ = 1f;
         [Tooltip("깜빡임(초당 횟수, 0 = 없음): 크기가 툭툭 튀고 하얗게 달아오름. 끝으로 갈수록 빨라짐")] public float blink;
         [Tooltip("플립북을 카메라 대신 바닥에 눕힘 (위에서 내려다보고 구운 그림: 발 디딤 흙먼지 고리 · 돌진 자국). 발 · 몸이 판을 제대로 가림. 그림 위쪽 = 루트 앞(+Z)")] public bool flat;
         [Tooltip("카메라 보는 플립북: 그림의 어느 높이(아래 0 ~ 위 1)가 이 조각 자리에 오는지. 0.3 = 땅에 닿는 점이 그림 아래 30%인 그림 (솟는 먼지)")] [Range(0, 1)] public float pivotY = 0.5f;
@@ -155,8 +156,15 @@ namespace CatTang
             {
                 float pop = t < 0.12f ? Mathf.Lerp(0.3f, 1.15f, Mathf.Sin(t / 0.12f * Mathf.PI * 0.5f)) : Mathf.Lerp(1.15f, 1f, Mathf.Clamp01((t - 0.12f) / 0.1f));
                 float end = t > 0.85f ? 1 - (t - 0.85f) / 0.15f : 1;
-                sc = baseScale * pop * end;
+                // 번지는 부품(growXZ)은 끝에 가운데로 오그라들지 않고 땅으로 가라앉음 (높이만 줄어듦)
+                sc = growXZ != 1f ? Vector3.Scale(baseScale * pop, new Vector3(1f, end, 1f)) : baseScale * pop * end;
+                if (growXZ != 1f) { float g = Mathf.Lerp(1f, growXZ, 1f - (1f - t) * (1f - t)); sc.x *= g; sc.z *= g; }
                 heat = holdHeat; dis = 0;
+            }
+            else if (growXZ != 1f)
+            {
+                // 2026-12-07 (초신성 바닥 별): 붙어 버티지 않는 부품도 가로로 번지며 제 종류대로 식고 녹음 → 펑 떴다 툭 꺼지지 않고 퍼지며 자연스럽게 사라짐
+                float g = Mathf.Lerp(1f, growXZ, 1f - (1f - t) * (1f - t)); sc.x *= g; sc.z *= g;
             }
             if (blink > 0)
             {

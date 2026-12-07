@@ -1,6 +1,6 @@
 // 인벤토리 (Tab) — 세 칸 배치
 //  왼쪽: 탄환 시계(12칸, 활성화되면 금빛 · 연산 수는 작은 점) + 양손 총
-//  가운데: 보관함 4×3 + 팔기 칸 + 골드
+//  가운데: 보관함 4×3 + 골드 (+ 팔기 칸: 상점에서 '가진 것 팔기'로 열었을 때만)
 //  오른쪽: 설명 / 능력치 (탭)
 // 탄을 클릭하면 '연산 강화' 창: 위 · 아래 연산 칸, 보관 중인 연산 목록, 활성화되는 시각 미리보기. 전투 중에는 보기만.
 using System.Collections.Generic;
@@ -14,7 +14,8 @@ namespace CatTang
     {
         PlayerController p;
         readonly List<SlotWidget> widgets = new();
-        readonly Dictionary<int, Image> slotFrames = new(), slotGlow = new();
+        readonly Dictionary<int, Image> slotFrames = new(), slotGlow = new(), handRing = new();
+        int handHover;                                                           // 1 = 오른손 총 칸 위 · 2 = 왼손 총 칸 위 (그 손이 쏘는 칸이 빛남)
         readonly Dictionary<int, Transform> pipRoots = new();
         Text infoTitle, infoBody, lockText, goldText, tabDesc, tabStats;
         Image infoIcon;
@@ -86,7 +87,7 @@ namespace CatTang
                 if (prefer != null && prefer(s, b)) score += 10;                 // 직접 해 보기로 활성화시킬 수 있는 탄을 먼저
                 if (score > best) { best = score; place = SlotPlace.Cylinder; idx = s; }
             }
-            for (int i = 0; i < Inventory.StorageSize; i++)
+            for (int i = 0; i < Inventory.Size; i++)
             {
                 var it = p.inv.storage[i];
                 if (it == null || it.kind != ItemKind.Bullet || it.bullet.OpSlots <= 0 || best >= 2) continue;
@@ -112,11 +113,15 @@ namespace CatTang
 
         public bool CanEdit => p && (RunManager.Instance == null || !RunManager.Instance.inCombat);
 
-        public static InventoryScreen Open(Transform canvas, PlayerController p)
+        bool sellMode;
+
+        /// <param name="sell">상점에서 열었으면 true — 팔기 칸이 나옴 (2026-12-02 사용자: 판매는 상점에서만)</param>
+        public static InventoryScreen Open(Transform canvas, PlayerController p, bool sell = false)
         {
             var rt = UIKit.Stretch("Inventory", canvas);
             var s = rt.gameObject.AddComponent<InventoryScreen>();
             s.p = p;
+            s.sellMode = sell;
             s.root = rt;
             s.Build();
             return s;
@@ -126,9 +131,10 @@ namespace CatTang
         {
             UIKit.Dim(root, 0.8f);
             var panel = UIKit.Panel("Panel", root, new Vector2(0.5f, 0.5f), new Vector2(0, -10), new Vector2(1760, 940), true);
+            panelRt = panel.rectTransform;
             var P = panel.transform;
             UIKit.Banner("인벤토리", P, new Vector2(0.5f, 1), new Vector2(0, 10), 520);
-            UIKit.CloseButton(P, () => { if (TutLocked) { DenyTut(null); return; } FindFirstObjectByType<GameUI>()?.CloseAll(); });
+            UIKit.CloseButton(P, () => { if (TutLocked) { DenyTut(null); return; } FindFirstObjectByType<GameUI>()?.CloseInventory(); });
 
             // ---- 왼쪽: 탄환 시계 + 총 ----
             Section(P, "탄환 시계", new Vector2(-560, 340));
@@ -140,6 +146,9 @@ namespace CatTang
             {
                 float ang = s * 30 * Mathf.Deg2Rad;
                 var pos = new Vector2(Mathf.Sin(ang), Mathf.Cos(ang)) * R;
+                var ring = UIKit.Img("HandRing" + s, clock, "slot_round", new Vector2(0.5f, 0.5f), pos, new Vector2(128, 128));   // 총 칸에 마우스를 올리면 그 손이 쏘는 칸 (2026-12-07)
+                ring.color = Color.clear; ring.raycastTarget = false;
+                handRing[s] = ring;
                 var glow = UIKit.Img("Glow" + s, clock, "slot_round", new Vector2(0.5f, 0.5f), pos, new Vector2(118, 118));
                 glow.color = new Color(1f, 0.82f, 0.3f, 0f);
                 slotGlow[s] = glow;
@@ -151,24 +160,33 @@ namespace CatTang
                 hour.text = s.ToString();
                 pipRoots[s] = UIKit.MakeRect("Pips", frame.transform, new Vector2(0.5f, 0), new Vector2(0, 2), new Vector2(60, 14));
             }
-            GunSlot(P, SlotPlace.GunLeft, new Vector2(-700, -260), "왼손 · 짝수");
-            GunSlot(P, SlotPlace.GunRight, new Vector2(-420, -260), "오른손 · 홀수");
+            GunSlot(P, SlotPlace.GunLeft, new Vector2(-700, -260), "왼손 · 2 4 6 8 10 12시");
+            GunSlot(P, SlotPlace.GunRight, new Vector2(-420, -260), "오른손 · 1 3 5 7 9 11시");
 
             // ---- 가운데: 보관함 ----
             Section(P, "보관함", new Vector2(0, 340));
-            for (int i = 0; i < Inventory.StorageSize; i++)
+            // 칸 수는 기억의 방 '넓은 주머니'로 10 → 20: 12칸까지 4열 3줄, 16칸까지 4열 4줄(칸 조금 작게), 그 위로 5열 4줄 (팔기 칸 · 골드와 안 겹치게)
+            int nStore = Inventory.Size;
+            int cols = nStore > 16 ? 5 : 4;
+            bool four = nStore > 12;
+            float step = cols == 5 ? 112 : 130, rowStep = four ? 118 : 130, top = four ? 236 : 220;
+            var cell = cols == 5 ? new Vector2(100, 100) : four ? new Vector2(106, 106) : new Vector2(116, 116);
+            for (int i = 0; i < nStore; i++)
             {
-                var pos = new Vector2(-195 + (i % 4) * 130, 220 - (i / 4) * 130);
-                var fr = UIKit.Img("Store" + i, P, "slot", new Vector2(0.5f, 0.5f), pos, new Vector2(116, 116));
+                var pos = new Vector2(-(cols - 1) * step / 2f + (i % cols) * step, top - (i / cols) * rowStep);
+                var fr = UIKit.Img("Store" + i, P, "slot", new Vector2(0.5f, 0.5f), pos, cell);
                 fr.raycastTarget = true;
                 AddWidget(fr.gameObject, SlotPlace.Storage, i, 84);
             }
-            var sell = UIKit.Img("Sell", P, "slot", new Vector2(0.5f, 0.5f), new Vector2(-130, -235), new Vector2(116, 116));
-            sell.raycastTarget = true;
-            sell.color = new Color(1f, 0.78f, 0.62f);
-            var sw = AddWidget(sell.gameObject, SlotPlace.Sell, 0, 64);
-            sw.icon.sprite = UIKit.Spr("coin");
-            UIKit.Label("SellLabel", P, new Vector2(0.5f, 0.5f), new Vector2(-130, -315), new Vector2(200, 30), 20, TextAnchor.MiddleCenter, true, UIKit.Gold).text = "끌어서 팔기";
+            if (sellMode)
+            {
+                var sell = UIKit.Img("Sell", P, "slot", new Vector2(0.5f, 0.5f), new Vector2(-130, -235), new Vector2(116, 116));
+                sell.raycastTarget = true;
+                sell.color = new Color(1f, 0.78f, 0.62f);
+                var sw = AddWidget(sell.gameObject, SlotPlace.Sell, 0, 64);
+                sw.icon.sprite = UIKit.Spr("coin");
+                UIKit.Label("SellLabel", P, new Vector2(0.5f, 0.5f), new Vector2(-130, -315), new Vector2(200, 30), 20, TextAnchor.MiddleCenter, true, UIKit.Gold).text = "끌어서 팔기";
+            }
             var coin = UIKit.Img("Coin", P, "coin", new Vector2(0.5f, 0.5f), new Vector2(60, -235), new Vector2(58, 58));
             goldText = UIKit.Label("Gold", P, new Vector2(0.5f, 0.5f), new Vector2(170, -235), new Vector2(180, 50), 34, TextAnchor.MiddleLeft, true, UIKit.Gold);
             lockText = UIKit.Label("Lock", P, new Vector2(0.5f, 0), new Vector2(0, 60), new Vector2(1500, 30), 20, TextAnchor.MiddleCenter, false, UIKit.Muted);
@@ -202,7 +220,11 @@ namespace CatTang
             var fr = UIKit.Img(place.ToString(), P, "slot", new Vector2(0.5f, 0.5f), pos, new Vector2(150, 150));
             fr.raycastTarget = true;
             AddWidget(fr.gameObject, place, 0, 120);
-            UIKit.Label("Label", fr.transform, new Vector2(0.5f, 0), new Vector2(0, -20), new Vector2(220, 30), 20, TextAnchor.MiddleCenter, true, place == SlotPlace.GunRight ? UIKit.Gold : UIKit.Blue).text = label;
+            UIKit.Label("Label", fr.transform, new Vector2(0.5f, 0), new Vector2(0, -20), new Vector2(260, 30), 18, TextAnchor.MiddleCenter, true, place == SlotPlace.GunRight ? UIKit.Gold : UIKit.Blue).text = label;
+            var paw = UIKit.Img("Paw", fr.transform, "gun_hand_paw", new Vector2(place == SlotPlace.GunRight ? 1f : 0f, 1f), new Vector2(place == SlotPlace.GunRight ? -6f : 6f, -6f), new Vector2(54, 54));
+            paw.preserveAspect = true; paw.raycastTarget = false;
+            if (!paw.sprite) paw.enabled = false;
+            else if (place == SlotPlace.GunLeft) paw.rectTransform.localScale = new Vector3(-1f, 1f, 1f);   // 왼손 = 좌우 반전
         }
 
         SlotWidget AddWidget(GameObject go, SlotPlace place, int index, float iconSize)
@@ -288,7 +310,7 @@ namespace CatTang
         }
 
         Coroutine warnCo;
-        const string HelpText = "끌어놓기로 교체 · 탄을 클릭하면 연산 강화 창 · 활성화된 칸은 금빛";
+        const string HelpText = "";   // 평소엔 비움 — 전투 중 교체 경고 같은 알림만 (2026-12-02 사용자: 조작 안내 같은 글 없앰)
         System.Collections.IEnumerator Warn(string msg)
         {
             var rt = lockText.rectTransform;
@@ -402,6 +424,59 @@ namespace CatTang
             Refresh();
         }
 
+        // ---------- 버리기 (2026-12-02 사용자: 드래그나 키로 아이템 버리기) ----------
+        // 칸을 인벤토리 창 밖으로 끌어 놓거나, 마우스를 올리고 버리기 키(기본 X) → 바닥에 떨어짐 (ItemPickup, 다시 주울 수 있음)
+        // 손에 든 총은 못 버림 (손을 비울 수 없음), 기본 '탄환'은 바닥에 안 남기고 그냥 없앰, 전투 중엔 못 버림
+        /// <summary>마우스가 올라가 있는 칸 (버리기 키)</summary>
+        [System.NonSerialized] public SlotWidget hovered;
+        RectTransform panelRt;
+
+        /// <summary>끌기가 칸에 놓이지 않고 끝남: 인벤토리 창(연산 강화 창이 열려 있으면 그 창) 밖이면 버림</summary>
+        public void DropOutside(SlotWidget w, Vector2 screenPos, Camera cam)
+        {
+            var area = enhance ? enhance.transform.Find("Panel") as RectTransform : panelRt;
+            if (area && RectTransformUtility.RectangleContainsScreenPoint(area, screenPos, cam)) return;
+            Discard(w);
+        }
+
+        public void Discard(SlotWidget w)
+        {
+            if (!w) return;
+            var a = ItemAt(w);
+            if (a == null) return;
+            if (!CanEdit) { DenyEdit(w); return; }
+            if (TutLocked) { DenyTut(w); return; }
+            if (w.place == SlotPlace.GunLeft || w.place == SlotPlace.GunRight) { Gui?.Toast("손에 든 총은 버릴 수 없음"); return; }
+            if (w.place == SlotPlace.Sell) return;
+            if (w.place == SlotPlace.EnhanceOp)
+            {
+                var ops = EnhOps;
+                if (ops == null || w.index >= ops.Count) return;
+                ops.RemoveAt(w.index);
+            }
+            else Put(w, null);
+            bool basic = a.kind == ItemKind.Bullet && a.bullet.Id == 1000;
+            if (!basic) ItemPickup.Drop(a, p.transform.position);
+            Sfx.Play("ui_click_1", 0.6f);
+            Gui?.Toast(basic ? $"{a.Name} 버림" : $"{a.Name} 버림 — 바닥에");
+            if (hovered == w) ShowTip(w);
+            Refresh();
+        }
+
+        void Update()
+        {
+            if (hovered && KeyBinds.Down(Act.Discard)) Discard(hovered);
+            // 총 칸 위: 그 손이 쏘는 칸 둘레가 손 색으로 두근거림
+            float pulse = 0.5f + 0.25f * Mathf.Sin(Time.unscaledTime * 7f);
+            foreach (var kv in handRing)
+            {
+                if (!kv.Value) continue;
+                bool on = handHover == 1 ? kv.Key % 2 == 1 : handHover == 2 && kv.Key % 2 == 0;
+                var c = handHover == 1 ? UIKit.Gold : UIKit.Blue;
+                kv.Value.color = on ? new Color(c.r, c.g, c.b, pulse) : Color.clear;
+            }
+        }
+
         public void Click(SlotWidget w)
         {
             if (TutLocked) { if (ItemAt(w) != null && w.place != SlotPlace.EnhanceOp && w.place != SlotPlace.EnhanceStore) DenyTut(w); return; }   // 직접 해 보기 중엔 다른 창을 열지 않음
@@ -456,14 +531,13 @@ namespace CatTang
             enhHours = UIKit.MakeRect("Hours", P, new Vector2(0.5f, 0.5f), new Vector2(-270, -270), new Vector2(560, 50));
             // 오른쪽: 보관 중인 연산
             UIKit.Label("OpsTitle", P, new Vector2(0.5f, 0.5f), new Vector2(330, 250), new Vector2(460, 36), 26, TextAnchor.MiddleCenter, true, UIKit.Gold).text = "보관함의 연산";
-            for (int i = 0; i < Inventory.StorageSize; i++)
+            for (int i = 0; i < Inventory.Size; i++)
             {
-                var fr = UIKit.Img("St" + i, P, "slot", new Vector2(0.5f, 0.5f), new Vector2(160 + (i % 4) * 112, 160 - (i / 4) * 112), new Vector2(102, 102));
+                float es = Inventory.Size > 16 ? 104 : 112;                // 5줄이면 조금 촘촘히 (판정 미리보기와 안 겹치게)
+                var fr = UIKit.Img("St" + i, P, "slot", new Vector2(0.5f, 0.5f), new Vector2(160 + (i % 4) * es, 160 - (i / 4) * es), new Vector2(es - 10, es - 10));
                 fr.raycastTarget = true;
                 enhWidgets.Add(AddWidget(fr.gameObject, SlotPlace.EnhanceStore, i, 72));
             }
-            UIKit.Label("Help", P, new Vector2(0.5f, 0), new Vector2(0, 70), new Vector2(1100, 30), 19, TextAnchor.MiddleCenter, false, UIKit.Muted).text =
-                "연산을 칸으로 끌어 끼우기 · 칸끼리 끌면 순서 바꾸기 · 칸의 연산을 빈 보관함으로 끌면 떼기";
             Refresh();
         }
 
@@ -489,7 +563,12 @@ namespace CatTang
                 bool show = it != null && !(w.place == SlotPlace.EnhanceStore && it.kind != ItemKind.Op);
                 w.icon.enabled = show;
                 if (w.place == SlotPlace.EnhanceStore) w.GetComponent<Image>().color = it == null || it.kind == ItemKind.Op ? Color.white : new Color(1, 1, 1, 0.3f);
-                if (!show) continue;
+                if (!show)
+                {
+                    // 칸이 비면 아이콘 위 글자(연산 이름 · +n)도 지움 — Image를 끄면 자식 글자는 남아 끼운 연산이 보관함에 그대로 있는 것처럼 보였음 (2026-12-02 사용자)
+                    for (int c = w.icon.transform.childCount - 1; c >= 0; c--) Destroy(w.icon.transform.GetChild(c).gameObject);
+                    continue;
+                }
                 w.icon.sprite = it.kind switch { ItemKind.Bullet => UIKit.BulletIcon(it.bullet), ItemKind.Gun => UIKit.GunIcon(it.gun), _ => UIKit.Spr("op_token") };
                 w.icon.color = Color.white;
                 var label = w.icon.transform.Find("OpName");
@@ -741,6 +820,7 @@ namespace CatTang
 
         public void ShowTip(SlotWidget w)
         {
+            handHover = w && w.place == SlotPlace.GunRight ? 1 : w && w.place == SlotPlace.GunLeft ? 2 : 0;
             if (statsTab && w == null) { ShowStats(); return; }
             if (w) statsTab = false;
             var it = w ? ItemAt(w) : null;
@@ -755,7 +835,7 @@ namespace CatTang
                     string up = it.level > 0 ? $"<color=#C8902A><b>{BulletLevel.UpgradeLine(b, it.level)}</b></color>\n" : "";   // 맨 위 줄 (아래 원문 틀은 그대로 두어 사전에서 찾게)
                     string judge = w.place == SlotPlace.Cylinder ? $"\n판정 <b>{p.rev.JudgeTime(w.index)}시</b> · {(p.rev.Awakened(w.index) ? "<b>활성화</b>" : "비활성화")}" : "";
                     string ops = it.ops.Count > 0 ? $"\n연산: {string.Join(" → ", it.ops.Select(o => o.Name))}" : "";
-                    string body = $"{UIKit.GradeKo(b.Grade)} · 공격 {BulletLevel.Damage(b, it.level)} · 연산 칸 {b.OpSlots}\n조건: <b>{UIKit.CondKo(b)}</b>{judge}{ops}\n특성: {traits}\n\n{(eff == "" ? "효과 없음" : eff)}\n\n<i>{b.Desc}</i>\n\n<size=16>클릭: 연산 강화</size>";
+                    string body = $"{UIKit.GradeKo(b.Grade)} · 공격 {BulletLevel.Damage(b, it.level)} · 연산 칸 {b.OpSlots}\n조건: <b>{UIKit.CondKo(b)}</b>{judge}{ops}\n특성: {traits}\n\n{(eff == "" ? "효과 없음" : eff)}\n\n<i>{b.Desc}</i>";
                     SetTip(UIKit.BulletIcon(b), BulletLevel.Name(b, it.level), up + body);
                     break;
                 case ItemKind.Gun:

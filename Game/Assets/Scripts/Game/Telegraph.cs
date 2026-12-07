@@ -52,8 +52,44 @@ namespace CatTang
             follow = null; grow = false; glint = true; glinted = false; laser = true; steady = false;
             born = life = radius = len = width = half = 0f; col = Color.white;
             outer.loop = fill.loop = back.loop = false;
+            Live.Add(this);
         }
-        public void OnDespawned() { Enemy.ForgetPooledTelegraph(this); follow = null; vertices.Clear(); triangles.Clear(); colors.Clear(); }
+        public void OnDespawned() { Live.Remove(this); Enemy.ForgetPooledTelegraph(this); follow = null; vertices.Clear(); triangles.Clear(); colors.Clear(); }
+
+        // ---------- 밸런스 봇 (2026-11-30): 지금 떠 있는 예고 범위를 읽어 피함 ----------
+        /// <summary>지금 화면에 떠 있는 예고들</summary>
+        public static readonly System.Collections.Generic.List<Telegraph> Live = new();
+        /// <summary>안전 지대 표시(초록) — 피하는 곳이 아니라 들어가는 곳</summary>
+        public bool IsSafeZone => col.g > 0.8f && col.r < 0.6f;
+        /// <summary>조준선(보라) — 맞는 범위가 아니라 사격 방향 표시</summary>
+        public bool IsAimLine => Mathf.Abs(col.r - Aim.r) < 0.05f && Mathf.Abs(col.b - Aim.b) < 0.05f;
+        /// <summary>남은 시간 (초)</summary>
+        public float TimeLeft => life - (Time.time - born);
+        /// <summary>p(바닥 평면)가 이 예고 범위 안인지 (margin = 몸 반지름 여유)</summary>
+        public bool Covers(Vector3 p, float margin = 0.4f)
+        {
+            var d = p - transform.position; d.y = 0;
+            switch (shape)
+            {
+                case Shape.Ring: return d.magnitude <= radius + margin;
+                case Shape.Sector:
+                    if (d.magnitude > radius + margin) return false;
+                    return d.sqrMagnitude < 0.01f || Vector3.Angle(transform.forward, d) <= half + Mathf.Rad2Deg * margin / Mathf.Max(0.5f, d.magnitude);
+                default:
+                    return InLane(p, transform.position, transform.forward, len, width + margin * 2f);
+            }
+        }
+        /// <summary>범위에서 빠져나가는 쪽 (바닥 평면 방향)</summary>
+        public Vector3 EscapeDir(Vector3 p)
+        {
+            var d = p - transform.position; d.y = 0;
+            if (shape == Shape.Lane)
+            {
+                var side = Vector3.Cross(Vector3.up, transform.forward);
+                return Vector3.Dot(d, side) >= 0 ? side : -side;
+            }
+            return d.sqrMagnitude > 0.01f ? d.normalized : Vector3.right;
+        }
         void OnDestroy() { if (backMesh) Destroy(backMesh); if (fillMesh) Destroy(fillMesh); }
 
         static Material DarkMat()

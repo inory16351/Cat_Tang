@@ -15,6 +15,8 @@ Shader "CatTang/GhostAura"
         _Heat ("Heat", Range(0, 1)) = 1
         _Dissolve ("Dissolve", Range(0, 1)) = 0
         _Seed ("Seed", Float) = 0
+        _Flicker ("Flame Flicker (0 = off, ToonFire와 같은 식)", Range(0, 1)) = 0
+        _FlickerHeight ("Flicker Full Height (object Y)", Float) = 0.7
     }
     SubShader
     {
@@ -35,7 +37,35 @@ Shader "CatTang/GhostAura"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color, _CoreColor;
                 half _Intensity, _Inflate, _RimPower, _Wobble, _Heat, _Dissolve, _Seed;
+                float _Flicker, _FlickerHeight;
             CBUFFER_END
+
+            // 2026-12-07 불꽃 빛 껍질: CatTangToonFire의 FlickerOS와 똑같은 식 (같은 메시 · 같은 자리면 불꽃과 함께 일렁임)
+            float FHash(float3 p) { p = frac(p * 0.3183099 + 0.1); p *= 17.0; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+            float FNoise(float3 x)
+            {
+                float3 i = floor(x), f = frac(x);
+                f = f * f * (3.0 - 2.0 * f);
+                return lerp(lerp(lerp(FHash(i + float3(0, 0, 0)), FHash(i + float3(1, 0, 0)), f.x),
+                                 lerp(FHash(i + float3(0, 1, 0)), FHash(i + float3(1, 1, 0)), f.x), f.y),
+                            lerp(lerp(FHash(i + float3(0, 0, 1)), FHash(i + float3(1, 0, 1)), f.x),
+                                 lerp(FHash(i + float3(0, 1, 1)), FHash(i + float3(1, 1, 1)), f.x), f.y), f.z);
+            }
+            float3 FlickerOS(float3 p)
+            {
+                if (_Flicker <= 0) return p;
+                float h = saturate(p.y / max(0.01, _FlickerHeight));
+                h = h * h;
+                float t = _Time.y;
+                float3 q = float3(p.x * 2.3, p.z * 2.3, 0.37);
+                float a = FNoise(q + float3(0, 0, t * 3.1)) - 0.5;
+                float b = FNoise(q * 1.7 + float3(5.2, 1.3, t * 4.3)) - 0.5;
+                float c = FNoise(q * 0.9 + float3(2.1, 8.4, t * 2.2)) - 0.5;
+                p.y *= 1 + _Flicker * h * (a * 1.3 + 0.15 * sin(t * 9 + p.x * 4 + p.z * 3));
+                p.x += _Flicker * h * b * 0.35 * max(0.3, _FlickerHeight);
+                p.z += _Flicker * h * c * 0.35 * max(0.3, _FlickerHeight);
+                return p;
+            }
 
             struct A { float4 pos : POSITION; float3 n : NORMAL; };
             struct V { float4 pos : SV_POSITION; float3 nW : TEXCOORD0; float3 vW : TEXCOORD1; float h : TEXCOORD2; };
@@ -45,7 +75,7 @@ Shader "CatTang/GhostAura"
                 V o;
                 float t = _Time.y * 2.6 + _Seed;
                 float w = sin(i.pos.y * 9.0 + t) * 0.5 + sin(i.pos.x * 13.0 - t * 1.3) * 0.5;
-                float3 p = i.pos.xyz + i.n * (_Inflate + w * _Wobble);
+                float3 p = FlickerOS(i.pos.xyz) + i.n * (_Inflate + w * _Wobble);
                 float3 pw = TransformObjectToWorld(p);
                 o.pos = TransformWorldToHClip(pw);
                 o.nW = TransformObjectToWorldNormal(i.n);

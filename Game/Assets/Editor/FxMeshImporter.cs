@@ -28,12 +28,29 @@ namespace CatTang.EditorTools
                 var dst = AssetDatabase.LoadAssetAtPath<Mesh>(outPath);
                 var copy = Object.Instantiate(src);
                 copy.name = Path.GetFileNameWithoutExtension(p);
-                if (dst) { EditorUtility.CopySerialized(copy, dst); Object.DestroyImmediate(copy); }
+                // 2026-12-07: CopySerialized는 GPU 쪽 메시가 안 바뀌어 에디터 · 캡처가 옛 모양을 그림 → 데이터를 직접 다시 씀
+                if (dst) { Rewrite(dst, src); Object.DestroyImmediate(copy); }
                 else AssetDatabase.CreateAsset(copy, outPath);
                 n++;
             }
             AssetDatabase.SaveAssets();
             Debug.Log($"[FxMeshImporter] 메시 {n}개 → {Dst}");
+        }
+
+        static void Rewrite(Mesh dst, Mesh src)
+        {
+            dst.Clear();
+            dst.indexFormat = src.indexFormat;
+            dst.SetVertices(src.vertices);
+            dst.SetNormals(src.normals);
+            if (src.uv != null && src.uv.Length == src.vertexCount) dst.SetUVs(0, src.uv);
+            if (src.colors != null && src.colors.Length == src.vertexCount) dst.SetColors(src.colors);
+            if (src.tangents != null && src.tangents.Length == src.vertexCount) dst.SetTangents(src.tangents);
+            dst.subMeshCount = src.subMeshCount;
+            for (int i = 0; i < src.subMeshCount; i++) dst.SetTriangles(src.GetTriangles(i), i);
+            dst.RecalculateBounds();
+            dst.UploadMeshData(false);
+            EditorUtility.SetDirty(dst);
         }
     }
 }

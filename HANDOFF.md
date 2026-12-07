@@ -1,4 +1,51 @@
 # 핸드오프 — 1장 적 · 보스 · Tripo 모델 · 리깅 · 적 탄 이펙트
+## 2026-12-07 (밤 2) — 유성 묶음(G2) 확정 · G3 녹화까지 · 여기서 이어서 (커밋함 · Unity 컴파일 OK)
+
+- **G2 유성 사용자 확정.** 녹화: `Art/compare/fx_newitems_game13/meteor10.gif`(폭풍) · `fx_newitems_game15/stormnova.gif`(폭풍 + 초신성). 시연 = `NewItemsDemo.All(폴더, 2, "meteor2"|"meteor8"|"meteor10"|"stormnova"|"nova"|"pulsar")`.
+  - 비행 (`PlayerNewItems.MissileBolt`): 메카닉 호밍 미사일 · 팬텀 카드 느낌. 튀어나가며 감속 · 휘어짐 → 멈칫 · 조준 → 급가속해 꽂힘, 지나간 자리 별가루(FX_MeteorDust).
+  - **10단계 = 유성 폭풍** (`NewSynergies.MeteorVolleys`, Effect 9700 = CondValue 5 주기 · Value2 4 보통 발 수 · Duration 50 폭풍 발 수): 보통 발동은 4발. 5번째 발동마다 고양이 발밑에 실제 별자리 마법진(`FX_StarGate_0~5` = 북두칠성 · 오리온 · 카시오페이아 · 백조 · 사자 · 전갈, 좌표 `Art/tools/specs/met_constellations.json`)이 등장 이펙트(`FX_MeteorStorm`)와 함께 깔려 고양이를 따라다니고 발동 동안 한 바퀴 돎. 0.55초 충전 뒤 3초 동안 고양이에게서 유성 50발이 황금각으로 사방에 튀어나가 적 추적. 같은 적 유성 피해는 폭풍 한 번에 평균 탄 200%까지. 폭풍 중 보통 발동 없음, **다 쏜 뒤 15초 쿨타임**(`MeteorStormGap`).
+  - **초신성 + 폭풍**: 폭풍 유성은 한 발씩 세서 3발 맞을 때마다 그 자리에서 초신성(흔들림 약하게). 폭풍 중 초신성은 같은 적에게 폭풍 한 번에 이 탄 피해 400%(초신성 2번 몫)까지 — 사용자 확정. 보통 발동은 그대로 발동 3번마다 첫 명중 자리 1번(상한 없음).
+  - 초신성 이펙트 = 빛기둥 · 바닥 빛 번짐 · 8갈래 별 2겹 회전 번짐 · 별 자국 · 별가루. 펄서 = 고양이 따라가는 등대 빛살.
+  - 메시 `Art/tools/blender_fx_newitems_g2.py`(skyring = 고리 + 점선 + 눈금만, 별빛 살 · 결정 마디는 "별은 별자리 자리에만"이라 뺌 · 별자리 선 굵기 0.02). 안 쓰는 메시: fx_n_met_gate · veil · constel.
+  - 기획 수정안 문서(`docs/Cat_Tang_전체시너지_완성효과_수정안_20261207.md` 유성 절)와 Effect.csv 9526 · 9700 설명 고침.
+- **G3 단독 — 녹화만 함, 사용자 확인 전.** `Art/compare/fx_newitems_g3_1/*.gif`(eye · orbit · equinox · mark · delay). 데모를 정리해 다시 찍은 프레임은 `fx_newitems_g3_2/`(GIF 아직 안 묶음 → `python Art/tools/fx_newitems_gif.py Art/compare/fx_newitems_g3_2`).
+  - 다음에 할 것: **종착역 지연 전이(FX_DelayTransfer)가 작고 짧아 적 사망 연기에 가림** → `PlayerNewItems.DelayedOnDeath`에서 크기 1.5배 · 받는 적 Follow · Tracer 굵기 0.08→0.16 하려던 참(아직 안 고침). 주시자의 눈이 고양이 앞쪽을 돌 때 몸을 가림(높이 2.3 · 반지름 0.9) — 사용자에게 물어볼 것.
+- 이번에 고친 것: 적 체력 바 위 추억 표식 숫자가 분홍(마젠타) 사각형으로 나오던 것(플레이 진입 때 도메인 리로드가 꺼져 있어 static 재질 캐시가 지난 플레이의 파괴된 재질을 들고 있었음 → `MemoryClock` 캐시 다시 만듦). 녹화 데모: `RunManager.DevNoWaves`(데모 중 웨이브 안 부름, 끝나면 끔) · 녹화 중 방 적 지우기(`Purge`) · 적 무리 위치 앞으로(`Cl` z 3.8).
+- 녹화 화면의 검은 사각형 조준선 = 마우스 커서(AimCursor 반전 셰이더)가 캡처에 찍힌 것, 게임 문제 아님.
+- 커밋에서 뺀 것(추적 안 함): `Art/compare/`(녹화 8GB) · `Game/Assets/_Recovery/` · `.chart-data-*` · `.codex-marketing-*` · `docs/tools/.marketing-build/` · `Game/Assets/Scripts/` 바로 아래 0바이트 `PlayerController.cs` · `PlayerNewItems.cs` · `PlayerSkills.cs`.
+- **다음 (순서대로)**: ① G3 GIF 사용자 확인 → 지연 전이 키우기 ② G4 총 스킬 녹화 · 확인 ③ G5 기존 9종 10단계(FX_TraitComplete 너무 큼 → 줄이기) ④ 아이콘(Codex CLI로 이미 뽑음: bullet_1053~1084 · gun_2011~2018 · trait_3010/3011 — 총탄 아이콘 alphaIsTransparency 설정 확인) → en/zh 사전 → 튜토리얼 문구(총 스킬 1/2 키) 컨펌 → 플레이 확인.
+
+## 2026-12-07 (밤) — 추가 해금 이펙트: 환각 묶음 확정 (→ 위 (밤 2)가 최신)
+
+- **환각 묶음(G1) 사용자 확정.** 녹화: `Art/compare/fx_newitems_game3/halluc10.gif` · `halluc10_impact.gif`. 시연 = `CatTang.Dev.NewItemsDemo.All(폴더, 1, "halluc6"|"halluc10"|"reflect")` (플레이 중 샌드박스 → Run 씬, 방법은 아래).
+- 환각 연출 (`Game/NewSynergies.cs` Hallucinate · `Editor/NewItemsFxBuilder.cs` Group1 · 메시 `Art/tools/blender_fx_newitems.py`):
+  - 환영 n명이 사방으로 대시 → 각자 레이저 (6단계 3명 · 10단계 8명).
+  - 10단계 마무리: 환영들에서 에너지가 하늘의 조디악 시계 마법진(로마 숫자 I~XII · 시곗바늘)으로 모여 응축 → 사선에서 일직선 레이저.
+  - 닿은 바닥 `FX_HallucImpact`: 섬광 + 굵은 빛 고리(fx_n_torus) → 짙은 불꽃 왕관(fx_n_flamecrown + 밝은 밑동 fx_n_crownbase + 가산 빛 껍질)이 천천히 돌며 반지름 0.8 → 3까지 번짐 → 바닥 충격파 2겹(fx_n_shockring)이 뒤따름 · 가장자리에서 작은 불꽃(fx_n_flametrail + 빛 껍질)이 솟았다 꺼짐. 참고 = 사용자 인스타 릴스(goodgood3d, 바닥 이펙트 모음) 맨 위 불꽃 왕관 + 왼쪽 연주황 고리, 색은 라임 유지. 줄무늬 돔은 빼기로 함.
+- 이번에 새로 생긴 공용 기능:
+  - `FxPart.growXZ`(붙어 버틸 때 가로만 천천히 넓어짐 · 끝에 가운데로 오그라들지 않고 땅으로 가라앉음). 편집 모드 촬영 `Ch2UnlockFxBuilder.Pose`에도 같은 식.
+  - `CatTangToonFire` · `CatTangGhostAura` 셰이더 `_Flicker` · `_FlickerHeight`(불꽃 일렁임, 기본 0 = 기존 이펙트 영향 없음, 씨앗 무관이라 같은 메시의 불꽃과 빛 껍질이 함께 흔들림). 편집 모드 촬영에서는 시간이 안 흘러 안 보임 → 게임 녹화로 확인.
+  - **`FxMeshImporter` 버그 수정**: 기존 메시 자산을 `CopySerialized`로 덮으면 GPU 쪽이 옛 모양으로 남아 에디터 · 촬영이 예전 메시를 그렸음(가시처럼 보이던 원인) → 데이터를 직접 다시 씀(`Rewrite`).
+- 안 쓰게 된 메시(지워도 됨): fx_n_flameswirl · fx_n_glyph (fx_n_spiralorb은 지움, `m_spiralorb` 함수만 남음).
+- `Game/Assets/Scripts/` 바로 아래 `PlayerController.cs` · `PlayerNewItems.cs` · `PlayerSkills.cs`는 **0바이트 빈 파일**(추적 안 됨) — 출처 모름, 확인 후 정리.
+- **다음 (순서대로, 묶음마다 블렌더 메시 + 프리팹 + 게임 녹화 GIF → AskUserQuestion으로 컨펌)**:
+  1. G2 유성: MeteorBolt/Hit/StarGate/Supernova/PulsarBuff
+  2. G3 단독: WatcherEye/EyeBolt · OrbitStar/OrbitBolt · EquinoxSun/Moon/Blast · MarkSplash/Spread · DelayTransfer
+  3. G4 총 스킬: MirrorTarget · NebulaShot/Blast · FreezeFrame · EarlyArrival · MemoryEngrave · DoubleExposure · Requiem
+  4. G5 기존 9종 10단계: ReaperWave · ClockCollapse · StopRupture · GiantWraith · RewindBolt · ProphecyReady · DodgeLock · TraitComplete
+  5. 아이콘(크롬 ChatGPT): bullet_1053~1084 · gun_2011~2018 · trait_3010/3011 → en/zh 사전 → 튜토리얼 문구(총 스킬 1/2 키) 사용자 컨펌 → 플레이 확인. 거울 파편(1053) 시연은 아직 사용자 확인 전.
+- 작업 요령: 컴파일 뒤 MCP 브리지(포트 6400)가 안 열리면 Unity 창을 앞으로(ALT keybd_event + SetForegroundWindow). 시연 = 플레이 → `Meta.Sandbox = Meta.BotSandbox; Tables.Load(); SandboxSet("used",1); SandboxSet("chapters", Meta.ChapterCount); LoadScene("Run")` → `NewItemsDemo.All(...)` → `python Art/tools/fx_newitems_gif.py <폴더> <장면>`. 메시 = `blender -b --factory-startup -P Art/tools/blender_fx_newitems.py -- <이름…>` → `FxMeshImporter.ImportAll` → `NewItemsFxBuilder.Build(new[]{"FX_…"})`.
+
+## 2026-12-07 / 추가 총탄 및 총 / 전체 시너지 기획 (기획 인계 — 위 (밤) 절이 최신)
+
+- 최신 작업 순서: [밸런스 및 신규 기획 인계 §0](docs/handoff_20261207_밸런스.md).
+- 확정 아이템: [추가 총탄 32종 및 총 8종 기획](docs/Cat_Tang_추가해금_시너지_기획초안_20261207.md).
+- 전체 시너지 수정안: [낮은 단계 및 10단계 완성 효과](docs/Cat_Tang_전체시너지_완성효과_수정안_20261207.md).
+- 현재 상태: 아이템 개별 사양 및 환각 단계별 공격 패턴 확정 / 유성 패턴 및 시너지 상세 수치 / 기존 9종의 8단계 및 10단계 / 해금 묶음은 확인 대기. 게임 코드 / CSV / Excel 반영 없음.
+- 다음 세션 첫 작업: 유성의 성문 유성우 패턴을 사용자에게 확인한 뒤 나머지 시너지 효과와 수치를 하나씩 확정. 기존 9종의 6단계 효과 유지 / 결정은 사용자 질문으로 확인.
+- 사용자 최신 요청은 Markdown 정리 및 이어서 할 일 인계. 여기서 새 승인 질문이나 구현을 진행하지 않은 상태.
+- 아래 2026-11-28 이하 기록은 이전 작업 인계. 최신 기획의 확정 여부와 다음 순서는 위 링크 우선.
+
 
 마지막 갱신: 2026-11-28 (총탄 강화 · 영상 스킵 · 소환 횟수 · 스토리 맵 목표 — 맨 위 "2026-11-28" 절). 그 전: 2026-11-24 (코스튬 — 위 "2026-11-24 (1)~(4)" 절). 그 전: 2026-11-22 (쌍둥이 연출 · 눈빛 꼬리 · 시침 걷기 — "2026-11-22 (5)" 절; 그 앞 연출 효과음 "(4)" 절, 위에서부터 2026-11-22 (1)~(4)). 그 전: 2026-11-21 (보스 등장 연출 · 보스 이름/칭호 — "2026-11-21" 절). 그 전: 2026-11-20 오후 (남은 보스 전부 — 4장 시침 · 분침 · 5장 거울 고양이 · 집행관 기믹 · 5장 천문대 소품 · 고래 효과음, "2026-11-20 (오후) — 남은 보스 전부" 절, 다음 = 그 절 "▶ 다음 작업"). 그 전: 2026-11-20 (5장 보스 시간의 주인 · 스타일 VFX(블렌더 영상 기법) · 바닥 가시성 · 보스 강화 부품 — "2026-11-20 — 5장 보스" 절). 그 전: 2026-11-19 밤 끝 (5장 구현: 적 6종 행동 · 전용 모션 · 방 기믹 허공의 균열 · 깨진 바닥 v2 · Codex + 블렌더 이펙트 · 효과음 16종 · Gemini 곡 3 — "2026-11-19 (밤 끝) — 5장" 절). 그 전: 2026-11-19 밤 늦게 (4장 적 행동 · 모든 적 스킬별 전용 모션 · 앞뒤 근육 방향 바로잡기 · 무기 자세 IK · 적 스킬 효과음 — "2026-11-19 (밤 늦게)" 절, 다음 = 그 절 끝 "▶ 다음 작업"). 그 전: 2026-11-19 밤 (4장 적 6종 모델 · 무기 따로 — "4장 적 모델" 절). 그 전: 2026-11-19 저녁 (4장 기획서 PPT · 4장 키트 · 느와르 · 레이저 이펙트 — "2026-11-19 (저녁)" 절). 그 전: 2026-11-19 오후 (4장 기획 확정 · 방 크기 장/스테이지별 · 스테이지별 문 · 복도 완료 — "2026-11-19 (오후)" 절). 그 전: 2026-11-19 (시설 화면 스크롤바 그림 연결 · 빌드 표 복사 — "2026-11-19 — 윈도우 빌드" 절). 그 전: 2026-11-18 밤 (마을 오브젝트 정리 뒤 씬 다시 지음 · 확인 — "(마지막, 다른 세션에서 이어서)" 항목). 그 전: 2026-11-18 밤 (새 마을: 다리로 이어진 섬 5개 · 장 해금 · NPC 5 — "2026-11-18 (밤 2) 새 마을" 절). 그 전: 2026-11-18 밤 늦게 (아웃게임 개편 · 메인 로비 · 마을 — "2026-11-18 (밤 늦게)" 절). 그 전: 2026-11-18 저녁 (3장 맵 키트 · 거울 반사 바닥 — "2026-11-18 (저녁)" 절). 그 전: 2026-11-18 오후 (상인 · 추억 · 3장 구현 시작). 그 전: 2026-11-18 (3장 레벨 디자인 확정 · 3장 기획서 Ver01 — 구현 전, 아래 "3장 구현 할 일" 참고). 이전 핸드오프(연출 · HUD · 판 구조)는 git 기록 `459df5c`의 HANDOFF.md 참고.
 

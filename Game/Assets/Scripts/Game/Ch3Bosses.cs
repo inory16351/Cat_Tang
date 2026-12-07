@@ -221,32 +221,61 @@ namespace CatTang
         }
     }
 
-    /// <summary>모자 속 비둘기: 유도 탄을 따라다니며 날갯짓하는 빛 비둘기 모델 (탄 그림은 숨김)</summary>
+    /// <summary>모자 속 비둘기: 유도 탄을 따라다니며 날갯짓하는 빛 비둘기 모델 (탄 그림은 숨김)
+    /// 2026-12-02 수정: 탄은 풀링(GameObjectPool)이라 터져도 사라지지 않고 재사용됨 →
+    ///   예전엔 비둘기가 풀로 돌아간 탄을 계속 따라다니다 장이 바뀐 뒤 정리된 탄 위치를 읽어 에디터가 통째로 죽었고(봇 측정 3 · 4장 크래시),
+    ///   숨긴 탄 그림을 되돌리지 않아 재사용된 탄이 안 보이는 일이 있었음 → 탄이 터지는(enabled=false) 순간 그림을 되돌리고 비둘기도 사라짐</summary>
     public class DoveFollow : MonoBehaviour
     {
         public Transform target;
+        EnemyProjectile proj;
+        Renderer[] hidden;
         Vector3 last;
+        float dieAt;
 
         public static void Attach(EnemyProjectile p)
         {
             var dove = Ch3Fx.Model("Dove", null);
             if (!dove) return;
-            foreach (var r in p.GetComponentsInChildren<Renderer>()) if (!(r is TrailRenderer)) r.enabled = false;
+            var hide = new System.Collections.Generic.List<Renderer>();
+            foreach (var r in p.GetComponentsInChildren<Renderer>()) if (!(r is TrailRenderer) && r.enabled) { r.enabled = false; hide.Add(r); }
             dove.transform.position = p.transform.position;
             dove.transform.localScale *= 1.3f;
             var f = dove.AddComponent<DoveFollow>();
             f.target = p.transform;
+            f.proj = p;
+            f.hidden = hide.ToArray();
             f.last = p.transform.position;
+            f.dieAt = Time.time + 15f;                                          // 혹시 모를 경우의 안전 수명
         }
 
         void LateUpdate()
         {
-            if (!target) { Enemy.Fx3("Stardust", transform.position, 0.4f); Destroy(gameObject); return; }
+            bool gone = !proj || !target || !proj.enabled || !proj.gameObject.activeInHierarchy || Time.time >= dieAt;
+            if (gone) { End(); return; }
             var d = Effects.Flat(target.position - last);
             last = target.position;
             transform.position = target.position;
             if (d.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.LookRotation(d) * Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 18f) * 12f);
         }
+
+        void End()
+        {
+            Restore();
+            Enemy.Fx3("Stardust", transform.position, 0.4f);
+            target = null; proj = null;
+            Destroy(gameObject);
+        }
+
+        /// <summary>숨겼던 탄 그림을 되돌림 (재사용될 탄이 안 보이지 않게)</summary>
+        void Restore()
+        {
+            if (hidden == null) return;
+            foreach (var r in hidden) if (r) r.enabled = true;
+            hidden = null;
+        }
+
+        void OnDestroy() => Restore();
     }
 
     /// <summary>거울 바닥 속에 비친 시계 (진짜 찾기): 숫자 고리(1~12, 아라비아 숫자)를 좌우 반전 · 거울빛 · 일렁임으로 바닥에 띄움.

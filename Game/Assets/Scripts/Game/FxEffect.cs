@@ -85,6 +85,11 @@ namespace CatTang
             if (follow) transform.position = follow.position + followOffset;
         }
 
+        /// <summary>날아가는 이펙트(유성 · 궤도탄 등): 최소 sec초는 살아 있게</summary>
+        public void Hold(float sec) => releaseAt = Mathf.Max(releaseAt, Time.time + sec);
+        /// <summary>지금 바로 거둠 (맞아서 사라짐)</summary>
+        public void ReleaseNow() { if (gameObject.activeSelf) GameObjectPool.Release(gameObject); }
+
         public static bool Has(string name)
         {
             if (!cache.TryGetValue(name, out var pf) || !pf) { pf = Resources.Load<GameObject>("FX/Prefabs/" + name); cache[name] = pf; }

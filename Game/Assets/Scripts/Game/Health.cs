@@ -55,7 +55,11 @@ namespace CatTang
         bool wasLocked;
         Vector3 knock;
         CharacterController cc;
-        readonly List<(float at, float dmg)> delayed = new();
+        /// <summary>지연 피해 예약 (2026-12-07 지연 10단계 · 종착역): radius &gt; 0이면 그 반경으로 퍼짐, bigDmg &gt; 0이면 큰 시계 붕괴가 같이 터짐</summary>
+        public struct DelayedHit { public float at, dmg, radius, bigDmg; }
+        readonly List<DelayedHit> delayed = new();
+        /// <summary>지금 시간 가둠이 망각 특성에서 왔는지 · 망각 10단계 전이로 온 것인지 (전이는 다시 전이하지 않음)</summary>
+        [System.NonSerialized] public bool lockFromOblivion, lockChained;
         Renderer[] rends;
         MaterialPropertyBlock mpb;
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -65,6 +69,36 @@ namespace CatTang
         bool matTinted;                               // 재질별 블록을 씌워 둔 상태 (효과가 끝나면 지움)
         static MaterialPropertyBlock matMpb, emptyMpb;
         static readonly int BrawlActorId = Shader.PropertyToID("_BrawlActor");
+        // 화상 테두리 · 림 (2026-11-30 사용자: 일렁임이 티가 안 남 → 바깥 테두리 선이 불빛으로 굵어졌다 가늘어지고 몸 가장자리가 깜빡임)
+        static readonly int OuterColorId = Shader.PropertyToID("_OuterOutlineColor"), OuterWidthId = Shader.PropertyToID("_OuterOutlineWidth"),
+            RimColorId = Shader.PropertyToID("_RimColor"), RimStrengthId = Shader.PropertyToID("_RimStrength"),
+            RimThresholdId = Shader.PropertyToID("_RimThreshold"), RimPowerId = Shader.PropertyToID("_RimPower");
+        bool burnApplied;
+
+        /// <summary>화상 일렁임을 재질 블록에 덮음 (f = 0~1 일렁임)</summary>
+        static void BurnProps(MaterialPropertyBlock b, Material m, float f)
+        {
+            float w0 = m && m.HasProperty(OuterWidthId) ? m.GetFloat(OuterWidthId) : 0f;
+            b.SetColor(OuterColorId, Color.Lerp(new Color(1f, 0.38f, 0.06f), new Color(1f, 0.86f, 0.3f), f));
+            b.SetFloat(OuterWidthId, Mathf.Max(w0, 2.5f) + 1.5f + 3f * f);
+            b.SetColor(RimColorId, Color.Lerp(new Color(1f, 0.45f, 0.1f), new Color(1f, 0.85f, 0.4f), f));
+            b.SetFloat(RimStrengthId, 1.3f + 0.7f * f);
+            // 표면 일렁임 (2026-11-30 사용자: 가시성이 안 좋음): 림이 몸 안쪽까지 넓게 번졌다 줄었다 → 불빛이 표면을 핥고 지나가는 느낌
+            b.SetFloat(RimThresholdId, Mathf.Lerp(0.38f, 0.06f, f));
+            b.SetFloat(RimPowerId, Mathf.Lerp(2.2f, 1.0f, f));
+        }
+
+        /// <summary>화상이 끝나면 재질 값으로 되돌림 (렌더러 단위 블록)</summary>
+        static void BurnRestore(MaterialPropertyBlock b, Material m)
+        {
+            if (!m) return;
+            if (m.HasProperty(OuterColorId)) b.SetColor(OuterColorId, m.GetColor(OuterColorId));
+            if (m.HasProperty(OuterWidthId)) b.SetFloat(OuterWidthId, m.GetFloat(OuterWidthId));
+            if (m.HasProperty(RimColorId)) b.SetColor(RimColorId, m.GetColor(RimColorId));
+            if (m.HasProperty(RimStrengthId)) b.SetFloat(RimStrengthId, m.GetFloat(RimStrengthId));
+            if (m.HasProperty(RimThresholdId)) b.SetFloat(RimThresholdId, m.GetFloat(RimThresholdId));
+            if (m.HasProperty(RimPowerId)) b.SetFloat(RimPowerId, m.GetFloat(RimPowerId));
+        }
 
         void Awake()
         {
@@ -106,11 +140,13 @@ namespace CatTang
                 var p = PlayerController.Instance;
                 if (UnityEngine.Random.value < p.DodgeChance) { OnChanceDodge?.Invoke(); return; }
                 dmg *= p.DamageTakenMul;
+                dmg *= BossBrain.DamageScale;                                   // 보스전 피해 배율 (Chapter.csv BossDmgMul, 보스가 살아 있을 때만)
                 if (p.Defense > 0.5f) FxBurst.Spawn(transform.position + Vector3.up * 0.9f, 1.4f + p.Defense * 0.01f, FxBurst.Kind.Shield, Color.white);
             }
             if (Time.time < defDownUntil) dmg *= 1f + defDown;
             if (MarkStacks > 0) dmg *= 1f + markAmp * MarkStacks;
             hp -= dmg;
+            if (isPlayer && DamageTag.Listening) DamageTag.Report(transform.position, dmg);   // 밸런스 봇: 패턴별 피해
             if (minHp > 0 && hp < minHp) hp = minHp;
             if (fromDelayed) lastDamageWasDelayed = Time.time;
             if (dmg > 0f)
@@ -164,7 +200,20 @@ namespace CatTang
             return marks >= markMax;
         }
         public void ClearMarks() { marks = 0; markFullHits = 0; }
-        public void AddDelayed(float dmg, float after) => delayed.Add((Time.time + after, dmg));
+        public void AddDelayed(float dmg, float after, float radius = 0f, float bigDmg = 0f) => delayed.Add(new DelayedHit { at = Time.time + after, dmg = dmg, radius = radius, bigDmg = bigDmg });
+        /// <summary>남은 지연 피해 합 (종착역)</summary>
+        public float PendingDelayed { get { float s = 0; foreach (var d in delayed) s += d.dmg + d.bigDmg; return s; } }
+        public bool HasDelayed => delayed.Count > 0;
+        /// <summary>남은 예약을 모두 꺼냄 (조기 정산 · 처치 전이 — 꺼낸 예약은 다시 터지지 않음)</summary>
+        public List<DelayedHit> TakeDelayed() { var l = new List<DelayedHit>(delayed); delayed.Clear(); return l; }
+        /// <summary>예약 하나를 지금 정산: 범위면 그 자리 범위 피해, 아니면 이 적에게, 큰 시계면 추가 폭발 (mul = 조기 도착 증폭)</summary>
+        public void Settle(DelayedHit d, float mul = 1f)
+        {
+            var pc = PlayerController.Instance;
+            if (d.radius > 0 && pc) pc.DelayedAreaBlast(transform.position, d.radius, d.dmg * mul);
+            else TakeDamage(d.dmg * mul, true);
+            if (d.bigDmg > 0 && pc) pc.ClockCollapse(transform.position, d.bigDmg * mul);
+        }
         /// <summary>넉백. 보스는 거의 밀리지 않음 (방 밖으로 밀려 나가지 않게)</summary>
         public void Knockback(Vector3 v) => knock += IsBoss ? v * 0.1f : v;
 
@@ -180,8 +229,8 @@ namespace CatTang
                 if (hp <= 0) { hp = 0; OnDeath?.Invoke(this); }
             }
             for (int i = delayed.Count - 1; i >= 0; i--)
-                if (Time.time >= delayed[i].at) { var d = delayed[i].dmg; delayed.RemoveAt(i); TakeDamage(d, true); if (!Alive) return; }
-            if (wasLocked && !TimeLocked) { wasLocked = false; OnTimeLockEnd?.Invoke(); }
+                if (i < delayed.Count && Time.time >= delayed[i].at) { var d = delayed[i]; delayed.RemoveAt(i); Settle(d); if (!Alive) return; }
+            if (wasLocked && !TimeLocked) { wasLocked = false; OnTimeLockEnd?.Invoke(); lockFromOblivion = lockChained = false; }
             if (knock.sqrMagnitude > 0.0001f)
             {
                 // 고양이는 CharacterController로 밀어 벽을 뚫고 방 밖으로 나가지 않게 (적은 Enemy.LateUpdate가 방 안으로 붙잡음)
@@ -214,11 +263,16 @@ namespace CatTang
             if (mpb == null || rends == null || matColors == null) RefreshRenderers();       // Awake 전에 불린 경우 (비활성으로 만들어진 오브젝트 등)
             bool locked = TimeLocked || GlobalStop, stunned = Time.time < stunUntil;
             float white = Mathf.Max(flashK, hurtK);
-            bool active = white > 0 || locked || stunned || tintK > 0;
+            // 화상 (2026-11-30 사용자: 머리 위 불꽃 스티커가 이상함 → 몸 자체가 타는 표현): 몸이 주황빛으로 일렁임 + 몸에서 불씨(StatusFx)
+            bool burning = Alive && !isPlayer && Time.time < burnUntil;
+            float burnF = burning ? Mathf.Clamp01((0.5f + 0.5f * Mathf.Sin(Time.time * 17f + GetInstanceID())) * (0.55f + 0.45f * Mathf.Sin(Time.time * 6.3f + 1.3f)) + 0.25f * Mathf.PerlinNoise(Time.time * 9f, GetInstanceID() * 0.01f)) : 0f;
+            float burnK = burning ? 0.36f + 0.3f * burnF : 0f;
+            bool active = white > 0 || locked || stunned || tintK > 0 || burning;
             Color Fx(Color c)
             {
                 if (locked) c = Color.Lerp(c, new Color(0.55f, 0.75f, 1f), 0.65f);
                 else if (stunned) c = Color.Lerp(c, new Color(1f, 0.95f, 0.5f), 0.5f);
+                if (burnK > 0) c = Color.Lerp(c, new Color(1f, 0.42f, 0.12f), burnK);
                 if (tintK > 0) c = Color.Lerp(c, hitTint, tintK);
                 return Color.Lerp(c, Color.white, white * 0.7f);
             }
@@ -241,6 +295,7 @@ namespace CatTang
                         matMpb.SetColor(BaseColorId, Fx(matColors[i][k]));
                         matMpb.SetFloat(HitWhiteId, white);
                         if (actor > 0.5f) matMpb.SetFloat(BrawlActorId, actor);
+                        if (burning) BurnProps(matMpb, rends[i].sharedMaterials[k], burnF);
                         rends[i].SetPropertyBlock(matMpb, k);
                     }
                     continue;
@@ -248,9 +303,12 @@ namespace CatTang
                 rends[i].GetPropertyBlock(mpb);
                 mpb.SetColor(BaseColorId, Fx(baseColors[i]));
                 mpb.SetFloat(HitWhiteId, white);
+                if (burning) BurnProps(mpb, rends[i].sharedMaterial, burnF);
+                else if (burnApplied) BurnRestore(mpb, rends[i].sharedMaterial);
                 rends[i].SetPropertyBlock(mpb);
             }
             matTinted = active;
+            burnApplied = burning;
         }
     }
 }

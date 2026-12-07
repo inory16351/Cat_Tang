@@ -46,6 +46,15 @@ namespace CatTang
         /// <summary>보스가 손을 짚고 있는 동안 true (빛 물결)</summary>
         public bool flow;
 
+        // 밸런스 봇이 읽음 (지금 깔린 시계판 · 안전 칸)
+        public static FloorClock Active { get; private set; }
+        public int SafeHour => safeHour;
+        public Vector3 Center => center;
+        public float Radius => radius;
+        public bool Detonated => detonated;
+        void OnEnable() => Active = this;
+        void OnDisable() { if (Active == this) Active = null; }
+
         static readonly int OriginId = Shader.PropertyToID("_Origin"), RevealId = Shader.PropertyToID("_Reveal"), FlowId = Shader.PropertyToID("_Flow"),
             FadeId = Shader.PropertyToID("_Fade"), GlowId = Shader.PropertyToID("_Glow"), TintId = Shader.PropertyToID("_Tint"),
             TintAmtId = Shader.PropertyToID("_TintAmt"), GrowId = Shader.PropertyToID("_Grow");

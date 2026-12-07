@@ -1,5 +1,5 @@
 // 단축키 (2026-11-26 사용자: 환경설정에서 키를 바꿀 수 있게)
-// - 바꿀 수 있는 동작: 이동 4 · 대시 · 상호작용 · 인벤토리 · 지도 · 불릿 파티 · 총 스킬. 마우스 버튼(오른쪽 · 휠 · 옆 버튼)도 지정 가능
+// - 바꿀 수 있는 동작: 이동 4 · 대시 · 상호작용 · 인벤토리 · 지도 · 불릿 파티 · 총 스킬 오른손(기본 1) · 왼손(기본 2, 2026-12-07). 마우스 버튼(오른쪽 · 휠 · 옆 버튼)도 지정 가능
 // - 고정: Esc(일시정지 · 닫기 · 지정 취소) · 좌클릭(사격 · UI 클릭) · 대화 넘기기(아무 키)
 // - 저장: PlayerPrefs "cattang.key.<동작>" = "k:<Key 이름>" 또는 "m:<버튼>"
 // - 같은 키를 다른 동작에 지정하면 두 동작의 키를 서로 맞바꿈
@@ -12,7 +12,7 @@ using UnityEngine.InputSystem.Controls;
 namespace CatTang
 {
     /// <summary>바꿀 수 있는 동작 (순서 = 설정 창 줄 순서)</summary>
-    public enum Act { Up, Down, Left, Right, Dash, Interact, Inventory, Map, BulletParty, Skill }
+    public enum Act { Up, Down, Left, Right, Dash, Interact, Inventory, Map, BulletParty, Skill, Skill2, LevelUp, Discard }
 
     /// <summary>지정할 수 있는 마우스 버튼 (좌클릭은 사격 · UI 클릭이라 고정)</summary>
     public enum MouseBtn { Right, Middle, Back, Forward }
@@ -66,7 +66,7 @@ namespace CatTang
         {
             Act.Up => Bind.Of(Key.W), Act.Down => Bind.Of(Key.S), Act.Left => Bind.Of(Key.A), Act.Right => Bind.Of(Key.D),
             Act.Dash => Bind.Of(Key.Space), Act.Interact => Bind.Of(Key.E), Act.Inventory => Bind.Of(Key.Tab),
-            Act.Map => Bind.Of(Key.M), Act.BulletParty => Bind.Of(Key.Q), Act.Skill => Bind.Of(MouseBtn.Right),
+            Act.Map => Bind.Of(Key.M), Act.BulletParty => Bind.Of(Key.Q), Act.Skill => Bind.Of(Key.Digit1), Act.Skill2 => Bind.Of(Key.Digit2), Act.LevelUp => Bind.Of(Key.T), Act.Discard => Bind.Of(Key.X),
             _ => Bind.Of(Key.None)
         };
 
@@ -75,7 +75,7 @@ namespace CatTang
         {
             Act.Up => "위로 이동", Act.Down => "아래로 이동", Act.Left => "왼쪽으로 이동", Act.Right => "오른쪽으로 이동",
             Act.Dash => "대시", Act.Interact => "상호작용", Act.Inventory => "인벤토리", Act.Map => "지도",
-            Act.BulletParty => "불릿 파티", Act.Skill => "총 스킬", _ => a.ToString()
+            Act.BulletParty => "불릿 파티", Act.Skill => "총 스킬 (오른손)", Act.Skill2 => "총 스킬 (왼손)", Act.LevelUp => "레벨 업 고르기", Act.Discard => "아이템 버리기", _ => a.ToString()
         };
 
         /// <summary>지정 불가 키: Esc(고정) · 없음</summary>

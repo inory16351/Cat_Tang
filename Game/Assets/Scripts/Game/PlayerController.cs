@@ -48,7 +48,7 @@ namespace CatTang
         public float AimDist => aimDist;
         /// <summary>다음에 쏠 칸을 쏘는 총의 사거리 (조준 커서가 사거리 밖을 표시할 때 씀)</summary>
         public float NextRange { get { var g = rev != null ? rev.GunFor(rev.next) : null; return g != null ? g.Range : 12f; } }
-        float nextFireTime, nextSkill, reloadStart, reloadDur, dashCharges = 3, dashTimer;
+        float nextFireTime, reloadStart, reloadDur, dashCharges = 3, dashTimer;
         bool dashing, ultimateActive;
         AudioSource ultSpin;                                   // 건카타 회전음 (판이 도중에 끝나도 OnDestroy에서 끔)
         Vector3 dashFrom;
@@ -56,7 +56,7 @@ namespace CatTang
         float nextShotDamageAdd, nextShotSpeedAdd, tempDodge, tempDodgeUntil, silhouetteFollowUntil, globalStopReady, lastJustDodge;
         int critShots;
         public bool InputLocked { get; set; }
-        public float SkillCooldownLeft => Mathf.Max(0, nextSkill - Time.time);
+        public float SkillCooldownLeft => Mathf.Max(SkillCooldownLeftR, SkillCooldownLeftL);   // 어느 손이든 재사용 대기 중이면 > 0 (튜토리얼 확인용)
         public float DashCharges => dashCharges;
         public float DashRechargeProgress => dashCharges >= dashMax ? 1 : dashTimer / DashRechargeTime;
         /// <summary>이 시각까지 대시 충전이 멈춤 (2장 차장+ 검표 펀치)</summary>
@@ -118,17 +118,30 @@ namespace CatTang
         public float MaxHp => (baseMaxHp + Meta.Stat("MaxHp") + armorLevel * ArmorHpPerLevel) * (1 + CostumeStat("MaxHpAdd"));
         public float Defense => Mathf.Max(0, armorLevel * ArmorDefPerLevel + Meta.Stat("Defense") + Effects.GlobalPassive(this, "DefenseAdd"));
         /// <summary>치명타 확률 = 기본 5% + 양손 총 합 + 효과 + 기억</summary>
-        public float CritChance => 0.05f + (rev.rightGun != null ? rev.rightGun.CritChance : 0) + (rev.leftGun != null ? rev.leftGun.CritChance : 0)
-                                   + Effects.GlobalPassive(this, "CritChanceAdd") + Meta.Stat("CritChance");
+        // 치명 (2026-12-02 사용자): 총의 치명 확률 · 피해는 그 손 사격에만 (오른손 = 홀수 칸, 왼손 = 짝수 칸 — 예전엔 양손 합이 양손에 다 붙었음),
+        //   굴림은 PSD (CritPrd: 안 터질수록 확률이 오르고 터지면 처음으로, 평균은 그대로)
+        float BaseCritChance => 0.05f + Effects.GlobalPassive(this, "CritChanceAdd") + Meta.Stat("CritChance");
+        /// <summary>양손 평균 치명 확률 (기록 · 능력치 표시용)</summary>
+        public float CritChance => BaseCritChance + ((rev.rightGun != null ? rev.rightGun.CritChance : 0) + (rev.leftGun != null ? rev.leftGun.CritChance : 0)) * 0.5f;
+        int critMisses;                                                         // PSD: 연속으로 안 터진 횟수
+        /// <summary>s칸 사격의 치명 굴림 (PSD)</summary>
+        public bool RollCritPrd(int s) => CritPrd.Roll(ref critMisses, CritChanceFor(s));
         /// <summary>칸 s를 쏠 때 실제 치명타 확률: (기본 + 그 탄 효과) × 닷지 배율, 최대 100%</summary>
-        public float CritChanceFor(int s) => Mathf.Clamp01((CritChance + Effects.Passive(this, s, "CritChance")) * (Time.time < dodgeCritUntil ? DodgeCritMul : 1f));
+        public float CritChanceFor(int s)
+        {
+            var g = rev.GunFor(s);
+            return Mathf.Clamp01((BaseCritChance + (g != null ? g.CritChance : 0) + Effects.Passive(this, s, "CritChance")) * (Time.time < dodgeCritUntil ? DodgeCritMul : 1f));
+        }
         /// <summary>치명타 피해 배율 = 기본 150% + 양손 총 합 + 효과 + 기억</summary>
-        public float CritDamage => 1.5f + (rev.rightGun != null ? rev.rightGun.CritDamage : 0) + (rev.leftGun != null ? rev.leftGun.CritDamage : 0)
-                                   + Effects.GlobalPassive(this, "CritDamageAdd") + Meta.Stat("CritDamage");
+        float BaseCritDamage => 1.5f + Effects.GlobalPassive(this, "CritDamageAdd") + Meta.Stat("CritDamage");
+        /// <summary>양손 평균 치명 피해 (표시용)</summary>
+        public float CritDamage => BaseCritDamage + ((rev.rightGun != null ? rev.rightGun.CritDamage : 0) + (rev.leftGun != null ? rev.leftGun.CritDamage : 0)) * 0.5f;
+        /// <summary>s칸 사격의 치명 피해 배율 (그 손 총만)</summary>
+        public float CritDamageFor(int s) { var g = rev.GunFor(s); return BaseCritDamage + (g != null ? g.CritDamage : 0) + ExtraCritDamage(s); }
         /// <summary>확률형 효과 발동률 배율</summary>
         public float ProcMul => 1 + Effects.GlobalPassive(this, "ProcChanceAdd") + Meta.Stat("ProcChance");
         public float MoveSpeedMul => Mathf.Max(0.3f, 1 + Effects.GlobalPassive(this, "MoveSpeedAdd") + Meta.Stat("MoveSpeed"));
-        public float DamageMul => (1 + Meta.Stat("DamageMul")) * (1 + LowHpDamageBonus);
+        public float DamageMul => (1 + Meta.Stat("DamageMul")) * (1 + LowHpDamageBonus) * (1 + MeteorBuff);   // 펄서: 유성 발동 뒤 3초 +20%
         /// <summary>코스튬 노인의 잠옷: 체력이 CondValue% 미만이면 공격력 +Value (2026-11-24 확정: 40% · +30%)</summary>
         public float LowHpDamageBonus
         {
@@ -208,6 +221,34 @@ namespace CatTang
             cc.enabled = true;
         }
 
+        bool passDashing;
+        float stuckCheckAt, stuckFor;
+
+        /// <summary>대시 관통이 중간에 끊겨도(코루틴 정지 · 비활성) 캐릭터 컨트롤러가 꺼진 채 남지 않게</summary>
+        void LateUpdate()
+        {
+            if (!passDashing && cc && !cc.enabled && gameObject.activeInHierarchy) { cc.enabled = true; DashPass.Unstick(this, cc); }
+            // 적이 밀어붙여 소품 안으로 파고드는 일 (2026-12-02 봇 측정: 진자 기사 + 시계 제단 사이에 끼어 총알이 막힘)
+            if (dashing || passDashing || !cc || !cc.enabled || Time.time < stuckCheckAt) return;
+            stuckCheckAt = Time.time + 0.25f;
+            var rmS = RunManager.Instance;
+            if (!rmS || rmS.CurrentRoom == null) { stuckFor = 0; return; }
+            if (DashPass.Free(transform.position, cc, this)) { stuckFor = 0; return; }
+            stuckFor += 0.25f;
+            if (stuckFor >= 0.5f) { stuckFor = 0; DashPass.Unstick(this, cc); }
+        }
+
+        /// <summary>연출용 걷기 (조작이 잠긴 동안 매 프레임): dir 쪽으로 걷고 그쪽을 봄. Vector3.zero = 멈춤 (DoorTransit)</summary>
+        public void ScriptStep(Vector3 dir, float speedMul = 1f)
+        {
+            dir.y = 0;
+            if (dir.sqrMagnitude < 1e-4f) { if (anim) anim.SetFloat("Speed", 0f); return; }
+            dir.Normalize();
+            if (model) model.rotation = Quaternion.Slerp(model.rotation, Quaternion.LookRotation(dir), 12f * Time.deltaTime);
+            if (anim) anim.SetFloat("Speed", speedMul);
+            if (cc && cc.enabled) cc.Move((dir * moveSpeed * speedMul + Vector3.down * 9f) * Time.deltaTime);
+        }
+
         void Update()
         {
             if (dashCharges < dashMax && Time.time >= dashLockUntil)   // 차장+ 검표 펀치에 맞으면 잠깐 충전 멈춤
@@ -221,6 +262,7 @@ namespace CatTang
                 Teleport(FallBack ?? (RunManager.Instance ? RunManager.Instance.RoomCenter + Vector3.up * 0.3f : new Vector3(0, 0.3f, 0)));
 
             UpdateFocus();
+            NewItemsTick();                                                     // 주시자의 눈 · 에퀴녹스 위성 (NewSynergies.cs)
             if (model)
             {
                 // 불릿 파티: 타마다 몸 중심을 축으로 홱 틀어 새 방향에 딱 멈춤 (계속 빙글빙글 돌지 않음)
@@ -229,13 +271,19 @@ namespace CatTang
                 else if (model.localPosition.sqrMagnitude > 1e-6f)
                     model.localPosition = Vector3.MoveTowards(model.localPosition, Vector3.zero, 2f * Time.deltaTime);
             }
-            if (!health.Alive || InputLocked || !Application.isFocused) return;
+            bool bot = BotInput.Active;                                       // 밸런스 봇이 조종 (Dev/BalanceBot)
+            if (!health.Alive || InputLocked || (!Application.isFocused && !bot)) return;
             var kb = Keyboard.current;
             var mouse = Mouse.current;
-            if (kb == null || mouse == null) return;
+            if (!bot && (kb == null || mouse == null)) return;
 
             var cam = Camera.main;
-            if (cam)
+            if (bot)
+            {
+                var a = BotInput.Aim; a.y = 0;
+                if (a.sqrMagnitude > 0.01f) { aimDir = a.normalized; aimDist = Mathf.Max(2.5f, a.magnitude); }
+            }
+            else if (cam)
             {
                 // 화면이 확 움직이면(보스 등장 · 방 이동 · 줌) 잠깐 명중 보정을 키움 — 고양이 기준 카메라 자리가 한 프레임에 크게 바뀐 순간
                 var camOff = cam.transform.position - transform.position;
@@ -251,7 +299,7 @@ namespace CatTang
                 }
             }
 
-            var mv2 = KeyBinds.Move();                                        // 단축키 설정 (KeyBinds) — 기본 WASD
+            var mv2 = bot ? BotInput.Move : KeyBinds.Move();                  // 단축키 설정 (KeyBinds) — 기본 WASD
             var mv = new Vector3(mv2.x, 0, mv2.y);
             if (mv.sqrMagnitude > 1) mv.Normalize();
             var faceDir = combatEnabled ? aimDir : (mv.sqrMagnitude > 0.01f ? mv : (model ? model.forward : aimDir));
@@ -261,24 +309,29 @@ namespace CatTang
             if (poser && !ultimateActive) poser.SetAimWeight(combatEnabled ? 1f : 0f);
             if (!dashing)
             {
-                cc.Move((mv * moveSpeed * MoveSpeedMul * (ultimateActive ? UltMoveMul : 1f) + Vector3.down * 9f) * Time.deltaTime);
-                if (KeyBinds.Down(Act.Dash) && dashCharges >= 1)
+                if (cc.enabled) cc.Move((mv * moveSpeed * MoveSpeedMul * (ultimateActive ? UltMoveMul : 1f) + Vector3.down * 9f) * Time.deltaTime);
+                if ((bot ? BotInput.TakeDash() : KeyBinds.Down(Act.Dash)) && dashCharges >= 1)
                     StartCoroutine(Dash(mv.sqrMagnitude > 0.01f ? mv.normalized : faceDir));
             }
             if (ultimateActive) return;          // 불릿 파티 중엔 이동 · 대시만 (사격은 궁이 알아서)
 
-            if (KeyBinds.Down(Act.Interact) && Focus) Focus.Interact(this);
+            if (!bot && KeyBinds.Down(Act.Interact) && Focus) Focus.Interact(this);
             if (!combatEnabled) return;
 
             if (rev.reloading)
             {
                 if (Time.time >= reloadStart + reloadDur) FinishReload();   // 완벽 장전(R)은 2026-11-17 사용자 지시로 없앰
             }
-            else if (mouse.leftButton.isPressed && Time.time >= nextFireTime && !FireLocked) FireNext();
+            else if ((bot ? BotInput.Fire : mouse.leftButton.isPressed) && Time.time >= nextFireTime && !FireLocked) FireNext();
 
             // 튜토리얼 동안 아직 안 배운 기능은 입력 무시 (TutorialGate — 안내하는 순간 풀림)
-            if (KeyBinds.Down(Act.Skill) && Time.time >= nextSkill && TutorialGate.Open(TutFeature.Skill)) StartCoroutine(UseSkill());   // 새 총(랜턴 · 기관차)이면 그 총 스킬, 아니면 백스텝 샷 (PlayerSkills.cs)
-            if (KeyBinds.Down(Act.BulletParty) && rev.heat >= Revolver.HeatMax && TutorialGate.Open(TutFeature.Ultimate)) StartCoroutine(BulletParty());
+            // 총 스킬 (2026-12-07 사용자): 키 1 = 오른손 총, 키 2 = 왼손 총 — 손마다 재사용 대기 따로, 새 스킬이 없는 총은 백스텝 샷 (PlayerNewItems.cs)
+            bool botSkill = bot && BotInput.TakeSkill();                         // 밸런스 봇: 준비된 손부터 (오른손 → 왼손)
+            bool skR = bot ? botSkill && Time.time >= nextSkillR : KeyBinds.Down(Act.Skill);
+            bool skL = bot ? botSkill && Time.time < nextSkillR : KeyBinds.Down(Act.Skill2);
+            if (skR && Time.time >= nextSkillR && TutorialGate.Open(TutFeature.Skill)) StartCoroutine(UseHandSkill(true));
+            else if (skL && Time.time >= nextSkillL && TutorialGate.Open(TutFeature.Skill)) StartCoroutine(UseHandSkill(false));
+            if ((bot ? BotInput.TakeParty() : KeyBinds.Down(Act.BulletParty)) && rev.heat >= Revolver.HeatMax && TutorialGate.Open(TutFeature.Ultimate)) StartCoroutine(BulletParty());
         }
 
         void UpdateFocus()
@@ -308,9 +361,33 @@ namespace CatTang
             health.dashing = true;
             float t = 0, ghostT = 0;
             Afterimage.Spawn(model, SilDash);
+            // 전투 방 안: 적 · 소품 · 엄폐물을 뚫고 지나감 (벽 · 문 · 방 밖은 막힘, 도착 자리는 늘 빈 곳 — DashPass, 2026-12-02 사용자)
+            var pass = DashPass.Target(this, cc, dir, dashDistance);
+            if (pass.HasValue)
+            {
+                var from = transform.position;
+                var to = pass.Value; to.y = from.y;
+                passDashing = true;
+                cc.enabled = false;
+                try
+                {
+                    while (t < dashTime)
+                    {
+                        t += Time.deltaTime;
+                        float u = Mathf.Clamp01(t / dashTime);
+                        transform.position = Vector3.Lerp(from, to, 1f - (1f - u) * (1f - u));
+                        ghostT += Time.deltaTime;
+                        if (ghostT >= 0.035f) { ghostT = 0; Afterimage.Spawn(model, SilDash * new Color(1, 1, 1, 0.8f)); }
+                        yield return null;
+                    }
+                }
+                finally { cc.enabled = true; passDashing = false; }
+                DashPass.Unstick(this, cc);                               // 혹시 끼었으면 가장 가까운 빈 곳으로
+            }
+            else
             while (t < dashTime)
             {
-                cc.Move(dir * (dashDistance / dashTime) * Time.deltaTime);
+                if (cc.enabled) cc.Move(dir * (dashDistance / dashTime) * Time.deltaTime);
                 t += Time.deltaTime;
                 ghostT += Time.deltaTime;
                 if (ghostT >= 0.035f) { ghostT = 0; Afterimage.Spawn(model, SilDash * new Color(1, 1, 1, 0.8f)); }
@@ -345,6 +422,7 @@ namespace CatTang
                 if (e.Type == "InstantReload" && rev.reloading) FinishReload();
                 if (e.Type == "CritNextShots") critShots += Mathf.RoundToInt(e.Value);
                 if (e.Type == "ShadowStrike") ShadowStrike.Launch(this, ShotDamage(rev.next, out _) * e.Value);   // 코스튬 거울 망토: 그림자 잔상이 무작위 적을 벰
+                NewJustDodgeEffects(e);                                                // 예지 10단계 예견탄 · 타임슬립 (PlayerNewItems.cs)
             }
         }
 
@@ -399,7 +477,10 @@ namespace CatTang
         {
             ExtraFx.ChanceDodge(model, transform.position, new Color(0.35f, 0.95f, 0.85f));   // 2026-11-17 사용자: 옆으로 빗겨나는 잔상
             foreach (var e in Effects.Global(this, "OnChanceDodge"))
+            {
                 if (e.Type == "BulletRefund" && Effects.Roll(e)) Refund();
+                if (e.Type == "RewindCounter") RewindCounter(e);                       // 되감기 10단계
+            }
         }
 
         /// <summary>탄 회수: 방금 쏜 칸을 되돌림</summary>
@@ -448,6 +529,7 @@ namespace CatTang
                 switch (e.Type)
                 {
                     case "SilhouetteShot": StartCoroutine(SilhouetteShot(s, dir, e.Value)); break;
+                    case "SilhouetteVolley": StartCoroutine(SilhouetteVolley(s, dir, Mathf.Max(1, Mathf.RoundToInt(e.Value)), e.Value2 > 0 ? e.Value2 : 0.6f)); break;   // 도플갱어
                     case "ExtraShot":
                         for (int k = 0; k < Mathf.Max(1, Mathf.RoundToInt(e.Value)); k++)
                             Shoot(s, Quaternion.Euler(0, (k % 2 == 0 ? 7 : -7) * (k / 2 + 1), 0) * dir, muzzle, e.Value2 > 0 ? e.Value2 : 0.5f, targetDist, true);
@@ -537,6 +619,8 @@ namespace CatTang
                 dmg *= 1 + nextShotDamageAdd;
                 nextShotDamageAdd = 0;
             }
+            BeginShot(ghost, out var prevGhost, out var prevHits, out var prevProphecy);   // 원본 · 파생 구분 (PlayerNewItems.cs)
+            float dmg0 = dmg;
             // 치명타는 맞는 적마다 따로 굴림 (2026-11-19 사용자: 관통탄 첫 적이 치명타면 뒤 적도 전부 치명타였음).
             // dmg = 치명타 전 피해. 확정 치명타(critShots)는 첫 적에게만
             bool firstCrit = !ghost && critShots > 0;
@@ -546,7 +630,7 @@ namespace CatTang
             bool RollCrit()
             {
                 bool first = critRolls++ == 0;
-                bool c = (first && firstCrit) || CritChanceFor(s) > UnityEngine.Random.value;
+                bool c = (first && firstCrit) || prophecyShot || RollCritPrd(s);   // 예견탄: 맞는 적 전부 치명타
                 if (first) shotCrit = c;
                 return c;
             }
@@ -559,7 +643,9 @@ namespace CatTang
 
             // 발사 효과
             if (!ghost) refund = FireEffects(s, dir, muzzle, targetDist);
-            if (!ghost && Time.time < silhouetteFollowUntil) StartCoroutine(SilhouetteShot(s, dir, 0.3f));
+            if (!ghost && Time.time < silhouetteFollowUntil) FollowSilhouettes(s, dir);   // 회상 6 · 8 · 10단계 (10단계 = 좌우 2명)
+            if (!ghost && Time.time < doubleExposureUntil) StartCoroutine(SilhouetteShot(s, dir, doubleExposureMul));   // 레버넌트 '이중 노출'
+            if (!ghost) MeteorRoll(s);                                              // 유성 시너지 (NewSynergies.cs)
             int specialMark = specialCount;   // 이 뒤로 특수 효과가 터지면 공명 범위 피해 연출을 뺌
 
             // 관통 · 튕김 · 유도
@@ -568,7 +654,7 @@ namespace CatTang
             foreach (var e in Effects.For(this, s, "OnHit")) { if (e.Type == "Pierce") pierce += Mathf.RoundToInt(e.Value); if (e.Type == "Ricochet") ricochet += Mathf.RoundToInt(e.Value); if (e.Type == "RicochetByJudgeTime" && Mathf.Abs(judge) >= e.Value) ricochet += 1; }
             foreach (var e in Effects.For(this, s, "Passive")) if (e.Type == "Ricochet" && (!e.Borrowed || Effects.Roll(e))) ricochet += Mathf.RoundToInt(e.Value);
             var train = ghost ? null : TrainOf(s);                                  // 마지막 기차: 모든 적 관통 · 관통마다 피해 성장 · 끝 공명 폭발 (PlayerSkills.cs)
-            if (train != null) pierce = 999;
+            if (train != null || prophecyShot) pierce = 999;                       // 예견탄: 모든 적 관통
             bool homing = Effects.Passive(this, s, "Homing") > 0;
             float range = gun != null ? gun.Range : 12f;
 
@@ -617,15 +703,18 @@ namespace CatTang
                 {
                     if (h.collider.transform.IsChildOf(transform)) continue;
                     var hp = h.collider.GetComponentInParent<Health>();
-                    if (hp == null) { end = h.distance > 0 ? h.point : segFrom + segDir * 0.5f; stopped = true; break; }
+                    // 시작부터 겹친 것(거리 0): 점이 (0,0,0)으로 오므로 가장 가까운 점으로. 몸이 파고든 소품 · 벽은 그냥 지나감 (2026-12-02)
+                    var hpt = h.distance > 0 ? h.point : h.collider.ClosestPoint(segFrom);
+                    if (hp == null && h.distance <= 0f) continue;
+                    if (hp == null) { end = h.distance > 0 ? hpt : segFrom + segDir * 0.5f; stopped = true; break; }
                     if (!hp.Alive || hp.isPlayer || hitSet.Contains(hp)) continue;
                     if (hp.ReflectFrom != null && hp.ReflectFrom(segDir))
                     {
                         // 거울 방패 (3장 유리 기사): 피해 없이 고양이 쪽으로 되튕김
-                        end = h.point;
-                        Enemy.Fx3("MirrorFlash", h.point, 0.9f);
-                        var back = Effects.Flat(transform.position - h.point);
-                        EnemyProjectile.Spawn(new Vector3(h.point.x, transform.position.y + 0.9f, h.point.z), back.sqrMagnitude > 1e-4f ? back.normalized : -segDir,
+                        end = hpt;
+                        Enemy.Fx3("MirrorFlash", hpt, 0.9f);
+                        var back = Effects.Flat(transform.position - hpt);
+                        EnemyProjectile.Spawn(new Vector3(hpt.x, transform.position.y + 0.9f, hpt.z), back.sqrMagnitude > 1e-4f ? back.normalized : -segDir,
                             Enemy.KnightReflectSpeed, Enemy.KnightReflectDamage, 0, EnemyProjectile.Style.Needle);
                         stopped = true;
                         break;
@@ -634,31 +723,31 @@ namespace CatTang
                     {
                         // 방패에 걸림 (짐꾼 트렁크): 피해 33%만 들어가고 탄이 멈춤 + 쇳빛 불꽃, 관통 · 튕김 없음
                         // (2026-11-18 사용자: 완전 차단은 불쾌 → 33%)
-                        end = h.point;
-                        GunkataFx.HitImpact(h.point, -segDir, new Color(1f, 0.85f, 0.55f), false, 0.8f, true);
-                        FxBurst.Spawn(h.point, 0.9f, FxBurst.Kind.Spark, new Color(1f, 0.9f, 0.6f));
+                        end = hpt;
+                        GunkataFx.HitImpact(hpt, -segDir, new Color(1f, 0.85f, 0.55f), false, 0.8f, true);
+                        FxBurst.Spawn(hpt, 0.9f, FxBurst.Kind.Spark, new Color(1f, 0.9f, 0.6f));
                         hitSet.Add(hp);
                         bool sc = RollCrit();
-                        ApplyHit(s, hp, dmg * ShieldDamageFrac * (sc ? CritDamage : 1f), h.point, h.distance, segDir, col, sc);
+                        ApplyHit(s, hp, dmg * ShieldDamageFrac * (sc ? CritDamageFor(s) : 1f), hpt, h.distance, segDir, col, sc);
                         stopped = true;
                         break;
                     }
                     hitSet.Add(hp);
                     hp.HitFrom(segDir);                                                // 공중 짐 등이 맞은 방향으로 날아감
                     bool hc = RollCrit();
-                    ApplyHit(s, hp, dmg * (hc ? CritDamage : 1f), h.point, range - segRange + h.distance, segDir, col, hc);
-                    end = h.point;
+                    ApplyHit(s, hp, dmg * (hc ? CritDamageFor(s) : 1f), hpt, range - segRange + h.distance, segDir, col, hc);
+                    end = hpt;
                     if (pierced >= pierce) { stopped = true; break; }
                     pierced++;
-                    ExtraFx.Pierce(h.point, segDir, col);                              // 관통: 탄도 방향으로 뚫고 나가는 불꽃 꼬리 (2026-11-17)
+                    ExtraFx.Pierce(hpt, segDir, col);                              // 관통: 탄도 방향으로 뚫고 나가는 불꽃 꼬리 (2026-11-17)
                     float grow = train != null ? 1 + train.Value : 1f;
                     foreach (var e in Effects.For(this, s, "OnPierce"))
                     {
                         if (e.Type == "PierceDamageGrowth") grow *= 1 + e.Value;
                         // 은빛 메아리: 꿰뚫은 자리에서 은빛 메아리 폭발 (2026-11-18 사용자)
-                        if (e.Type == "Explosion" && Effects.Roll(e)) PierceEcho(h.point, segDir, e.Value2 > 0 ? e.Value2 : 1.5f, dmg * e.Value * (shotCrit ? CritDamage : 1f));
+                        if (e.Type == "Explosion" && Effects.Roll(e)) PierceEcho(hpt, segDir, e.Value2 > 0 ? e.Value2 : 1.5f, dmg * e.Value * (shotCrit ? CritDamageFor(s) : 1f));
                     }
-                    if (grow > 1.001f) { dmg *= grow; growth *= grow; growMarks.Add((seg, h.point, growth)); }
+                    if (grow > 1.001f) { dmg *= grow; growth *= grow; growMarks.Add((seg, hpt, growth)); }
                 }
                 if (stopped || !mirror) break;
                 // 거울에서 꺾임: 판이 15° 돌아가고 남은 사거리로 다시 날아감
@@ -678,6 +767,7 @@ namespace CatTang
                 var la = li == 0 ? castFrom : legStart[li];
                 EnemyProjectile.ShootDown(la, li + 1 < legStart.Count ? legStart[li + 1] : end);   // 부서지는 적 탄 (2장 중간 보스 빨간불 표 탄)
             }
+            if (!ghost) AfterDirectShot(s, awake, hitSet.Count, dmg0);              // 환각 1중첩 · 되감기 반격 기록
             bool resonance = !ghost && awake && b != null && b.Id != 1000;
             // 특성 탄도 (2026-11-17 사용자): 날아가는 탄(궤적 색 · 덩어리)은 플레이어가 가장 많이 모은 특성(동률이면 랜덤),
             // 모은 특성이 없으면 이 탄의 특성. 궤적 번짐은 이 탄 자신의 특성 색 (대표와 다를 때)
@@ -730,10 +820,10 @@ namespace CatTang
                     StartCoroutine(TrainRun(origin, end));
                     if (!FxEffect.Spawn("FX_TrainEnd", end, Quaternion.LookRotation(Effects.Flat(dir).sqrMagnitude > 1e-4f ? Effects.Flat(dir).normalized : Vector3.forward), train.Value2 > 0 ? train.Value2 / 4f : 1f, col))
                         GunkataFx.Explosion(end, train.Value2 > 0 ? train.Value2 : 4f, true, col);
-                    Resonance(s, end, dmg * (shotCrit ? CritDamage : 1f), col, false, train.Value2 > 0 ? train.Value2 : 4f);
+                    Resonance(s, end, dmg * (shotCrit ? CritDamageFor(s) : 1f), col, false, train.Value2 > 0 ? train.Value2 : 4f);
                     CameraFollow.Shake(0.3f);
                 }
-                else if (hitSet.Count > 0) Resonance(s, end, dmg * (shotCrit ? CritDamage : 1f), col, !special);
+                else if (hitSet.Count > 0) Resonance(s, end, dmg * (shotCrit ? CritDamageFor(s) : 1f), col, !special);
                 if (!special && train == null) CameraFollow.Shake(b.Grade == "Legendary" ? 0.22f : b.Grade == "Epic" ? 0.16f : 0.1f);
             }
 
@@ -747,13 +837,13 @@ namespace CatTang
                 var next = Effects.Nearest(from, 9f, hitSet);
                 if (!next) break;
                 foreach (var e in Effects.For(this, s, "OnRicochet")) if (e.Type == "DamageAddStack") stack += e.Value;
-                bool rcrit = CritChanceFor(s) > UnityEngine.Random.value;
+                bool rcrit = RollCritPrd(s);
                 var to = next.transform.position + Vector3.up * 0.9f;
                 Tracer.Spawn(from, to, col, BulletLook.Width(b, awake) * 0.8f, false);
                 ExtraFx.Ricochet(from, (to - from).normalized, col);              // 튕김: 지그재그 불똥 + 흰 번쩍 (2026-11-17)
                 hitSet.Add(next.health);
                 next.health.HitFrom(to - from);
-                ApplyHit(s, next.health, bounceDmg * (1 + stack) * (rcrit ? CritDamage : 1f), to, Vector3.Distance(transform.position, to), (to - from).normalized, col, rcrit);
+                ApplyHit(s, next.health, bounceDmg * (1 + stack) * (rcrit ? CritDamageFor(s) : 1f), to, Vector3.Distance(transform.position, to), (to - from).normalized, col, rcrit);
                 from = to;
             }
 
@@ -763,6 +853,7 @@ namespace CatTang
                 GunkataFx.MuzzleFlash(origin, Effects.Flat(dir).normalized, ghost ? 0.6f : 0.85f, muzzle && !fromPos.HasValue ? muzzle.parent : null);
             }
             if (!ghost) OnFired?.Invoke(s, awake);
+            EndShot(prevGhost, prevHits, prevProphecy);
             return refund;
         }
 
@@ -809,6 +900,7 @@ namespace CatTang
             float stoppedFrac = 0;
             if (target.Stunned)
             {
+                StoppedHit(target);                                                     // 영원 10단계: 정지된 적 5번째 명중마다 파열
                 float vs = Effects.Passive(this, s, "DamageVsStoppedAdd");
                 dmg *= 1 + vs;
                 if (vs > 0) stoppedFrac = vs / (1 + vs);
@@ -852,6 +944,7 @@ namespace CatTang
                 {
                     case "TimeLock":
                         target.ApplyTimeLock(Mathf.Max(0.3f, e.Duration) * ctl);
+                        if (IsOblivionTierEffect(e.Id)) { target.lockFromOblivion = true; target.lockChained = false; }   // 망각 10단계 전이 대상
                         if (en) en.WatchTimeLock(this);
                         OblivionFx.Lock(target.transform);   // 얼음 감옥 (6단계면 얼음 꽃) — 갇힌 동안 유지, 풀리면 깨짐 (2026-11-18 사용자)
                         if (e.Value > 0) target.ApplyDefenseDown(e.Value, Mathf.Max(0.3f, e.Duration) * ctl);
@@ -866,20 +959,25 @@ namespace CatTang
                         if (target.AddMark(e.Value, e.Value2 > 0 ? (int)e.Value2 : 5)) { MemoryClock.Ring(target.transform, point); specialCount++; }   // 표식이 다 찼을 때만 시계가 울림
                         break;
                     case "MarkBurst":
-                        // 터뜨림: 회중시계가 깨지는 연출 (2026-11-18 사용자) + 범위 피해
-                        MemoryClock.Shatter(target.transform, point);
-                        Effects.AreaDamage(target.transform.position, 2f, dmg * e.Value);
-                        target.ClearMarks();
+                        // 터뜨림: 회중시계가 깨지는 연출 (2026-11-18 사용자) + 범위 피해 (+ 8 · 10단계 · 플래시백 · 메멘토, PlayerNewItems.cs)
+                        MarkBurst(s, target, point, dmg, e);
                         break;
+                    case "ExtraMark":                                                   // 메멘토 오른손: 표식 1개 더
+                        if (target.Alive && target.AddMark(bestMark != null ? bestMark.Value : 0.03f, bestMark != null && bestMark.Value2 > 0 ? (int)bestMark.Value2 : 5)) MemoryClock.Ring(target.transform, point);
+                        break;
+                    case "ReflectShot": if (FirstDirectHit) ReflectShot(s, target, point, Mathf.Max(1, Mathf.RoundToInt(e.Value)), e.Value2 > 0 ? e.Value2 : 0.4f, dmg); break;   // 거울 파편
+                    case "RefrainShot": if (FirstDirectHit && target.Alive) StartCoroutine(RefrainShot(s, target, e.Value, Mathf.Max(0.05f, e.Duration))); break;            // 리프레인
+                    case "ShardShot": if (FirstDirectHit) ShardShot(target, point, dmg * e.Value); break;                                                                   // 부서진 천구 오른손
                     case "SandVortex": SandVortex.Spawn(point, dmg * e.Value, e.Value2, Mathf.Max(0.5f, e.Duration)); break;   // 코스튬 모래 순례자 로브
                     case "Execute":
                         if (!target.Alive) break;
                         // 보스는 처형 대신 그 확률로 피해 +100% (기획서 9141/9142, 2026-11-18 전엔 보스도 즉사였음)
                         // 연출 (2026-11-18 사용자): 다키스트 던전 '상처 찢기'처럼 빨간 X자 상처 + 검은 블랙아웃 (보스 추가 피해는 옅고 짧게)
                         ExecutionFx.Rend(target.transform, target.IsBoss);
-                        if (target.IsBoss) { target.TakeDamage(dmg * Mathf.Max(1f, e.Value)); break; }
+                        if (target.IsBoss) { target.TakeDamage(dmg * Mathf.Max(1f, e.Value)); ReaperWave(target.transform.position, dmg); break; }
                         Meta.AddCount(Meta.CountExecute);              // 코스튬 장의사 정장 해금 조건
                         target.TakeDamage(target.hp + 1);
+                        ReaperWave(target.transform.position, dmg);    // 종말 10단계: 사신 충격파 (2초마다)
                         foreach (var x in Effects.Global(this, "OnExecute"))
                         {
                             if (x.Type == "HeatGain") rev.AddHeat(x.Value);
@@ -887,9 +985,7 @@ namespace CatTang
                         }
                         break;
                     case "DelayedDamage":
-                        FxBurst.Spawn(target.transform.position + Vector3.up * 0.9f, e.Value2 > 0 ? e.Value2 * 1.4f : 1.6f, FxBurst.Kind.Converge, Color.white, Mathf.Max(0.2f, e.Duration));
-                        if (e.Value2 > 0) StartCoroutine(DelayedBlast(target.transform.position, e.Value2, dmg * e.Value, Mathf.Max(0.2f, e.Duration)));
-                        else target.AddDelayed(dmg * e.Value, Mathf.Max(0.2f, e.Duration));
+                        ApplyDelayed(s, target, dmg, e);               // 지연 예약 (범위형은 적을 따라다니다 터짐 · 오버타임 · 종착역 · 10단계 큰 시계)
                         break;
                     case "Explosion": Effects.Explosion(point, e.Value2 > 0 ? e.Value2 : 2.5f, dmg * e.Value, col); break;
                     case "HeatGain": rev.AddHeat(e.Value); break;
@@ -914,6 +1010,7 @@ namespace CatTang
                     if (!ok || !Effects.Roll(e)) continue;
                     if (e.Type == "Explosion") Effects.Explosion(target.transform.position, e.Value2 > 0 ? e.Value2 : 2f, dmg * e.Value, col);
                     if (e.Type == "SmokeRing") SmokeRing(target.transform.position, e.Value2 > 0 ? e.Value2 : 3f, dmg * e.Value);   // 연기 고리 (2026-11-25)
+                    if (e.Type == "KillBurst" && DirectShot) Effects.Explosion(target.transform.position, e.Value2 > 0 ? e.Value2 : 2f, dmg * e.Value, col);   // 앙코르: 이 탄 원본으로 처치
                     if (e.Type == "DamageAdd" && e.Target == "NextBullet") nextShotDamageAdd += e.Value;
                     if (e.Type == "HeatGain") rev.AddHeat(e.Value);
                     if (e.Type == "PermanentDamageGrowth")
@@ -925,6 +1022,7 @@ namespace CatTang
                         if (after > before) OnSlotPowerUp?.Invoke(s, Mathf.RoundToInt(after - before));   // 레테의 물결: HUD 그 칸이 번쩍 + '공격력 +1' (2026-11-18 사용자)
                     }
                 }
+            curHits++;                                                                  // 첫 직접 명중 판정 (PlayerNewItems.cs)
         }
 
         /// <summary>시간에 갇힌 적이 풀릴 때 (Enemy가 알려 줌)</summary>
@@ -959,9 +1057,9 @@ namespace CatTang
             var side = Vector3.Cross(Vector3.up, dir).normalized * (UnityEngine.Random.value < 0.5f ? 1.4f : -1.4f);   // 커진 만큼 고양이와 덜 겹치게
             var pos = transform.position + side - dir * 0.4f;
             Afterimage.SpawnAt(model, pos, SilRecall, 0.6f, RecallScale);
-            Shoot(s, dir, null, mul, -1, true, pos);
+            Shoot(s, dir, null, mul * SilMul, -1, true, pos);                          // 실루엣 피해 보정 (오래된 필름 · 루시드 드림 · 레버넌트)
             foreach (var e in Effects.Global(this, "OnSilhouette"))
-                if (e.Type == "SilhouetteFollow") silhouetteFollowUntil = Time.time + Mathf.Max(1f, e.Duration);
+                if (e.Type == "SilhouetteFollow") SetFollow(e);                        // 6단계 30% · 8단계 30% · 10단계 좌우 2명 40%
         }
 
         IEnumerator TrailSilhouette(int s, Vector3 at, float mul, float after)
@@ -972,7 +1070,7 @@ namespace CatTang
             var tgt = Effects.Nearest(pos, 12f);
             if (!tgt) yield break;
             var d = Effects.Flat(tgt.transform.position - pos).normalized;
-            Shoot(s, d, null, mul, Vector3.Distance(pos, tgt.transform.position), true, pos);
+            Shoot(s, d, null, mul * SilMul, Vector3.Distance(pos, tgt.transform.position), true, pos);
         }
 
         // ---------- 장전 ----------
@@ -1015,7 +1113,10 @@ namespace CatTang
             rev.next = rev.FirstSlot;
             // 장전이 끝날 때 효과 (예: 총 2008 '마지막 종소리' 9310 — 예전 완벽 장전 효과를 2026-11-17 이 트리거로 옮김)
             foreach (var e in Effects.Global(this, "OnReloadEnd"))
+            {
                 if (e.Type == "Stun") Effects.AreaStun(transform.position, e.Value2 > 0 ? e.Value2 : 5f, Mathf.Max(0.3f, e.Duration) * ControlDurationMul);
+                if (e.Type == "OrbitShots") StartCoroutine(OrbitShots(Mathf.Max(1, Mathf.RoundToInt(e.Value)), e.Value2 > 0 ? e.Value2 : 0.4f));   // 공전
+            }
             OnReloadEnd?.Invoke();
         }
 
@@ -1028,13 +1129,12 @@ namespace CatTang
         // ---------- 총 스킬 (프로토타입: 백스텝 샷) ----------
         IEnumerator BackstepShot()
         {
-            nextSkill = Time.time + 6f;
             foreach (var e in Effects.Global(this, "OnSkill")) if (e.Type == "HeatGain") rev.AddHeat(e.Value);
             var back = -aimDir;
             float t = 0;
             health.invulnerable = true;
             Afterimage.Spawn(model, SilHot * new Color(1, 1, 1, 0.65f));
-            while (t < 0.15f) { cc.Move(back * (4f / 0.15f) * Time.deltaTime); t += Time.deltaTime; yield return null; }
+            while (t < 0.15f) { if (cc.enabled) cc.Move(back * (4f / 0.15f) * Time.deltaTime); t += Time.deltaTime; yield return null; }   // 대시 관통 중엔 컨트롤러가 꺼져 있음
             health.invulnerable = false;
             for (int i = 0; i < 2; i++)
             {
@@ -1197,8 +1297,8 @@ namespace CatTang
                 var to = h.transform.position + Vector3.up * 0.9f;
                 var dir = Effects.Flat(to - c);
                 dir = dir.sqrMagnitude > 0.001f ? dir.normalized : transform.forward;
-                bool crit = CritChanceFor(s) > UnityEngine.Random.value;
-                ApplyHit(s, h, crit ? baseDmg * CritDamage : baseDmg, to, Vector3.Distance(c, to), dir, col, crit);
+                bool crit = RollCritPrd(s);
+                ApplyHit(s, h, crit ? baseDmg * CritDamageFor(s) : baseDmg, to, Vector3.Distance(c, to), dir, col, crit);
                 // 한 적에게 여러 발이 쏟아지는 느낌: 몸 주변 탄착 두 개 + 금빛 X
                 for (int k = 0; k < 2; k++)
                     FxBurst.Spawn(to + UnityEngine.Random.insideUnitSphere * 0.5f, 0.8f, FxBurst.Kind.Spark, col);

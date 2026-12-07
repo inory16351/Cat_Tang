@@ -50,7 +50,7 @@ namespace CatTang
 
         public static string Desc(string term) { Ensure(); return map != null && map.TryGetValue(term, out var d) ? d : null; }
 
-        static readonly int[] Tiers = { 2, 4, 6 };
+        static int[] Tiers => Revolver.Tiers;   // 2 · 4 · 6 · 8 · 10 (2026-12-07)
         const string On = "#FFD54A", Off = "#8C8696";
 
         /// <summary>

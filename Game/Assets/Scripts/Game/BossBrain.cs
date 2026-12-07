@@ -66,9 +66,20 @@ namespace CatTang
 
         protected PlayerController P => PlayerController.Instance;
 
+        /// <summary>지금 진행 중인 보스 패턴 '보스/패턴' (밸런스 봇 패턴별 피해, DamageTag). 패턴 사이엔 '보스/상시'</summary>
+        public static string ActivePattern;
+        static BossBrain activeOwner;
+        /// <summary>지금 싸우는 보스 장의 보스전 피해 배율 (Chapter.csv BossDmgMul) — 보스가 살아 있는 동안 고양이가 받는 피해에 곱함 (Health)</summary>
+        public static float DamageScale => activeOwner ? activeOwner.dmgScale : 1f;
+        float dmgScale = 1f;
+        protected virtual void OnDestroy() { if (activeOwner == this) { ActivePattern = null; activeOwner = null; } }
+
         protected virtual void Awake()
         {
             self = GetComponent<Enemy>();
+            var rmS = RunManager.Instance;
+            dmgScale = rmS && rmS.Chapter != null ? rmS.Chapter.BossDmgMul : 1f;
+            activeOwner = this;                                                 // 첫 패턴 전에도 보스전 배율이 걸리게
             hp = GetComponent<Health>();
             Setup();
             nextPatternAt = Time.time + 1.5f;
@@ -105,6 +116,7 @@ namespace CatTang
         void Begin(IEnumerator routine, string id)
         {
             if (id != null) lastPattern = id;
+            activeOwner = this; ActivePattern = DisplayName + "/" + (id ?? "확정 패턴");
             busy = true;
             moveWhileBusy = false;
             running = StartCoroutine(Wrap(routine));
@@ -113,6 +125,7 @@ namespace CatTang
         IEnumerator Wrap(IEnumerator routine)
         {
             yield return routine;
+            if (activeOwner == this) ActivePattern = DisplayName + "/상시";
             busy = false;
             nextPatternAt = Time.time + T(PatternGap);
         }

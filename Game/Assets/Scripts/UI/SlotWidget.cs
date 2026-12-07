@@ -16,12 +16,14 @@ namespace CatTang
 
         static GameObject ghost;
         static SlotWidget dragging;
+        static bool droppedOnSlot;
 
         public void OnBeginDrag(PointerEventData e)
         {
             if (owner.ItemAt(this) == null) return;
             if (!owner.CanEdit) { owner.DenyEdit(this); return; }   // 전투 중: 옮기려는 순간에만 경고
             dragging = this;
+            droppedOnSlot = false;
             ghost = new GameObject("Ghost", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
             ghost.transform.SetParent(owner.transform.root, false);
             ghost.transform.SetAsLastSibling();
@@ -39,15 +41,17 @@ namespace CatTang
 
         public void OnEndDrag(PointerEventData e)
         {
+            bool wasDragging = dragging == this;
             if (ghost) Destroy(ghost);
             if (icon) icon.color = Color.white;
             dragging = null;
+            if (wasDragging && !droppedOnSlot) owner.DropOutside(this, e.position, e.pressEventCamera);   // 창 밖에 놓으면 버림
             owner.Refresh();
         }
 
-        public void OnDrop(PointerEventData e) { if (dragging && dragging != this) owner.Move(dragging, this); }
-        public void OnPointerEnter(PointerEventData e) => owner.ShowTip(this);
-        public void OnPointerExit(PointerEventData e) => owner.ShowTip(null);
+        public void OnDrop(PointerEventData e) { if (dragging) droppedOnSlot = true; if (dragging && dragging != this) owner.Move(dragging, this); }
+        public void OnPointerEnter(PointerEventData e) { owner.hovered = this; owner.ShowTip(this); }
+        public void OnPointerExit(PointerEventData e) { if (owner.hovered == this) owner.hovered = null; owner.ShowTip(null); }
 
         public void OnPointerClick(PointerEventData e)
         {

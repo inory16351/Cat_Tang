@@ -266,6 +266,8 @@ namespace CatTang
             OnHitPlayer = null; OnBounced = null;
             trail.emitting = false; trail.Clear();
         }
+        /// <summary>밸런스 봇: 이 탄을 쏜 보스 패턴 · 탄 종류 (DamageTag)</summary>
+        [System.NonSerialized] public string srcTag;
         public static EnemyProjectile Spawn(Vector3 pos, Vector3 dir, float speed, float damage, float range = 0, Style style = Style.Orb, int hour = 0)
         {
             dir.y = 0;
@@ -274,6 +276,7 @@ namespace CatTang
             root.transform.position = pos;
             var p = root.GetComponent<EnemyProjectile>();
             p.dir = dir; p.speed = speed; p.damage = damage;
+            p.srcTag = DamageTag.Listening ? DamageTag.ForProjectile(style) : null;   // 밸런스 봇: 어느 패턴의 탄인지
             p.born = p.releaseAt = Time.time; p.dieAt = Time.time + 6f;
             p.rangeLeft = range > 0 ? range : float.MaxValue;
             if (p.number) p.number.text = hours[Mathf.Clamp(hour, 1, 12)];
@@ -475,6 +478,7 @@ namespace CatTang
                 if (d.sqrMagnitude < hitR * hitR)
                 {
                     float before = pl.health.hp;
+                    DamageTag.Next = srcTag;
                     pl.health.TakeDamage(damage);
                     if (OnHitPlayer != null && pl.health.hp < before) OnHitPlayer(pl);   // 실제로 맞았을 때만 (회피 · 저스트 회피 제외)
                     Pop(transform.position);

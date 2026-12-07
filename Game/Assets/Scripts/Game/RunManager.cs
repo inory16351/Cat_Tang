@@ -25,6 +25,8 @@ namespace CatTang
         public static RunManager Instance;
         /// <summary>스토리 연출 중엔 방에 들어가도 웨이브를 부르지 않음 (StoryRun1)</summary>
         public static bool StoryHold;
+        /// <summary>개발 녹화(NewItemsDemo) 중엔 웨이브를 부르지 않음 — 예고 원 · 새 적이 화면에 끼지 않게 (녹화 끝나면 끔)</summary>
+        public static bool DevNoWaves;
         /// <summary>방을 비웠을 때 (스토리 · 튜토리얼이 들음)</summary>
         public event System.Action RoomClearedEvent;
         public const int Stages = 4;
@@ -47,6 +49,8 @@ namespace CatTang
         RewardKind afterMidBoss;
         public Vector2 RoomSize => current != null ? current.size : RoomBuilder.RoomSize;
         public int RoomCount => layout != null ? layout.rooms.Count : 1;
+        /// <summary>지금 스테이지 첫 방 (스테이지 전환 연출이 걸어 들어올 방향)</summary>
+        public RoomBuilder.RoomInfo FirstRoom => layout != null && layout.rooms.Count > 0 ? layout.rooms[0] : null;
         public Vector3 RoomCenter => current != null ? current.center : Vector3.zero;
         public Transform StageRoot => layout != null ? layout.root : null;
 
@@ -127,7 +131,7 @@ namespace CatTang
             pendingReward = reward;
             stageDone = false;
             inCombat = false; spawning = false;   // 새 스테이지: 이전 방 전투 상태가 남아 방에 못 들어가는 일 없게
-            int rooms = IsBossRoom ? 1 : Random.Range(4, 6);
+            int rooms = IsBossRoom ? 1 : Random.Range(3, 5);                 // 2026-12-07 사용자: 플레이 타임 고려 → 스테이지당 방 4~5 → 3~4 (한 판 약 50분 · 1장 약 10분 목표)
             // 스테이지 2 마지막 방 뒤에 술집 홀(중간 보스)을 붙여 지음 (2026-11-17 사용자: 건물로 걸어 들어가 이어지게)
             bool saloon = index == 1 && HasMidBoss && !midBossDone;
             layout = RoomBuilder.BuildStage(Chapter, rooms, chapter * 1000 + index * 37 + Random.Range(0, 999), IsBossRoom, null,
@@ -188,7 +192,7 @@ namespace CatTang
 
         void Update()
         {
-            TryLevelUp();                                                   // 쌓인 레벨 업이 있고 다른 창이 없으면 3택 창 (RunManagerXp)
+            if (BotInput.Active) TryLevelUp();                              // 밸런스 봇만 예전처럼 바로 3택 창 — 사람은 T로 엶 (RunManagerXp)
             if (runOver || layout == null || inCombat || stageDone || StoryHold) return;
             for (int i = 0; i < layout.rooms.Count; i++)
             {
@@ -215,7 +219,8 @@ namespace CatTang
                 ui?.Toast("중간 보스 — " + MidBossName);
             }
             // 방마다 웨이브: 2번 75% · 3번 25% (2026-11-28 사용자: 소환이 너무 잦아 플레이 시간만 길어짐 → 횟수는 줄이고 한 번에 더 많이)
-            wavesLeft = IsBossRoom || IsMidBossRoom ? 1 : Random.value < 0.75f ? 2 : 3;
+            // 2026-12-07: 판 길이 목표에 맞춰 2(75%) · 3(25%) → 1(50%) · 2(50%), 대신 웨이브당 적을 늘려(WaveSizeMul) 전투 밀도는 유지 — 최대 3회 규칙 안
+            wavesLeft = IsBossRoom || IsMidBossRoom ? 1 : Random.value < 0.5f ? 1 : 2;
             StartCoroutine(SpawnSoon());
         }
 
@@ -231,13 +236,13 @@ namespace CatTang
 
         bool spawning;
         public const float WavePreview = 1f;              // 다음 웨이브 예고 (1장 기획서: 1초)
-        public const float WaveSizeMul = 1.4f;            // 웨이브당 적 배수 (2026-11-28)
-        public const int MaxPerWave = 16;
+        public const float WaveSizeMul = 1.7f;            // 웨이브당 적 배수 (2026-11-28 1.4 → 2026-12-07 1.7, 1.5도 재 봤으나 사용자 "1.7이 적당" — 해금 없는 첫 판 1장 약 16분)
+        public const int MaxPerWave = 20;                 // 2026-12-07: 16 → 20 (웨이브당 적 배수를 올려 뒤 장이 상한에 걸리지 않게)
 
         IEnumerator SpawnWave()
         {
             // 웨이브가 예약된 사이 스테이지가 새로 지어지면(current = null) 사라진 방을 건드리지 않고 멈춤
-            if (current == null || runOver) yield break;
+            if (current == null || runOver || DevNoWaves) yield break;
             wavesLeft--;
             var c = current.center;
             if (IsMidBossRoom)
@@ -335,6 +340,8 @@ namespace CatTang
                 WoodGate.Break(g);                                       // 덜컹 → 조각 날림
             }
             player.ResetCylinder();
+            player.ResetSynergyStacks();                                 // 환각 중첩 · 초신성 누적 등은 전투가 끝나면 비움 (기획: 전투 종료 시 초기화)
+            BulletSynthesis.TryAll(player, s => ui?.Toast(s));           // 솔라 + 루나 → 에퀴녹스 (전투 뒤 자동 합성)
             if (current.midBoss)
             {
                 // 술집에서 이김: 뒷문이 열리고 그 앞에 다음 보상 문 → 고르면 뒷문 너머에 스테이지 3이 이어 지어짐
@@ -452,9 +459,9 @@ namespace CatTang
         List<RewardOption> BossOptions()
         {
             var list = new List<RewardOption>();
-            var strong = Tables.Bullets.Values.Where(b => (b.Grade == "Epic" || b.Grade == "Legendary") && Meta.BulletUnlocked(b.Id)).ToList();
+            var strong = Tables.Bullets.Values.Where(b => (b.Grade == "Epic" || b.Grade == "Legendary") && Meta.BulletUnlocked(b.Id) && !SynthOnly(b)).ToList();
             strong.RemoveAll(b => BulletLevel.Maxed(player, b));                              // 풀강한 총탄은 빠짐
-            if (strong.Count == 0) strong = Tables.Bullets.Values.Where(b => b.Grade == "Rare" && Meta.BulletUnlocked(b.Id) && !BulletLevel.Maxed(player, b)).ToList();
+            if (strong.Count == 0) strong = Tables.Bullets.Values.Where(b => b.Grade == "Rare" && Meta.BulletUnlocked(b.Id) && !SynthOnly(b) && !BulletLevel.Maxed(player, b)).ToList();
             if (strong.Count == 0 && RandomBullet() is BulletDef rb) strong = new List<BulletDef> { rb };
             if (strong.Count > 0) list.Add(ItemOption(Item.Of(strong[Random.Range(0, strong.Count)])));
             var guns = Tables.Guns.Values.Where(g => g.Grade != "Common" && Meta.GunUnlocked(g.Id)).ToList();   // 해금한 총만 (총포상 묶음)
@@ -494,8 +501,8 @@ namespace CatTang
                 if (owned >= 0) o.label = Loc.T(it.bullet.Name) + $" +{owned} → +{owned + 1}";
             }
             // 총은 보관함에 안 들어가고 교체 창을 거침 → 그 창에서 손을 고른 뒤에 다음 단계(문 · 다음 장)로
-            if (it.kind == ItemKind.Gun) o.applyThen = done => { if (ui) ui.ShowGunPick(it.gun, done); else done?.Invoke(); };
-            else o.apply = () => Give(it);
+            // 탄 · 연산도 보관함이 가득 차 있으면 교환 창을 거침 (2026-12-02 사용자: 줍기 막고 총처럼 교환) → GameUI.GiveItem
+            o.applyThen = done => { if (ui) ui.GiveItem(it, done); else done?.Invoke(); };
             return o;
         }
 
@@ -508,14 +515,6 @@ namespace CatTang
                 if (x != null && !list.Contains(x)) list.Add(x);
             }
             return list;
-        }
-
-        void Give(Item it)
-        {
-            if (it.kind == ItemKind.Gun) { ui?.ShowGunPick(it.gun, null); return; }   // 총은 보관함에 안 들어감: 교체 창
-            bool up = BulletLevel.Acquire(player, it, out bool added, out int lv);      // 가진 총탄이면 +1 강화 (BulletLevel)
-            ui?.Toast(BulletLevel.ToastFor(it, up, added, lv));
-            if (up) FxBurst.Spawn(player.transform.position + Vector3.up, 2.2f, FxBurst.Kind.Gold, new Color(1f, 0.82f, 0.35f));
         }
 
         /// <summary>보상 카드 맨 위: 가진 총탄이면 강화 뒤 공격 · 효과 수치</summary>
@@ -686,7 +685,7 @@ namespace CatTang
 
         public void EnterDoor(RoomDoor d)
         {
-            if (inCombat || runOver) return;
+            if (inCombat || runOver || DoorTransit.Busy) return;
             ClearDoorGuide();
             Sfx.Play("door", 0.8f);
             ui?.CloseAll();
@@ -694,7 +693,7 @@ namespace CatTang
             if (stageIndex == 1 && !midBossDone && HasMidBoss)
             {
                 afterMidBoss = d.reward;
-                BuildMidBoss();
+                DoorTransit.Play(this, d, player, BuildMidBoss);                 // 문이 열리고 걸어 들어가며 페이드 (2026-12-02)
                 return;
             }
             var hall = layout?.rooms.Find(r => r.midBoss && r.cleared);
@@ -751,7 +750,8 @@ namespace CatTang
                 StoryPractice.Play(this, chapter, () => BuildStage(stageIndex + 1, RewardKind.Gold));
                 return;
             }
-            BuildStage(stageIndex + 1, d.reward == RewardKind.Boss ? RewardKind.Gold : d.reward);
+            var next = d.reward == RewardKind.Boss ? RewardKind.Gold : d.reward;
+            DoorTransit.Play(this, d, player, () => BuildStage(stageIndex + 1, next));   // 문이 열리고 걸어 들어가며 페이드 → 새 스테이지 입구에서 걸어 나옴 (2026-12-02)
         }
 
         /// <summary>스토리 맵에 들어감: 판 방 판정 · 방 가두기를 멈춤 (보스 방을 지으면 다시 평소대로)</summary>
@@ -776,6 +776,7 @@ namespace CatTang
             chapter++;
             Chapter = Tables.Chapter(chapter);
             merchantSeen = false;                        // 상인 보장은 챕터마다
+            midBossDone = false;                         // 중간 보스도 장마다 (2026-11-30 밸런스 봇 측정: 1장에서 켜진 채 남아 2장부터 이어 가는 판엔 중간 보스가 안 나왔음)
             player.health.Heal(player.health.maxHp * 0.3f);
             ui?.Toast((string.IsNullOrEmpty(bossPick) ? "" : $"{bossPick} 획득 · ") + $"{chapter - 1}장 돌파 — {chapter}장 · {Chapter?.Name}");
             bossPick = null;
@@ -859,11 +860,14 @@ namespace CatTang
         }
 
         // ---------- 무작위 (기본 탄 '탄환'은 나오지 않음) ----------
+        /// <summary>합성으로만 얻는 총탄 (에퀴녹스 1082 = 솔라 + 루나): 보상 · 상점 · 레벨 업에 안 나옴</summary>
+        public static bool SynthOnly(BulletDef b) => b != null && b.CondType == "Always";
+
         public static BulletDef RandomBullet()
         {
             var weights = new Dictionary<string, float> { { "Common", 60 }, { "Rare", 28 }, { "Epic", 9 }, { "Legendary", 3 } };
             var pl = PlayerController.Instance;
-            var pool = Tables.Bullets.Values.Where(b => b.Id != 1000 && Meta.BulletUnlocked(b.Id) && !BulletLevel.Maxed(pl, b)).ToList();   // 탄약 공방에서 해금한 묶음만 · 풀강(+5)한 총탄은 빠짐
+            var pool = Tables.Bullets.Values.Where(b => b.Id != 1000 && Meta.BulletUnlocked(b.Id) && !SynthOnly(b) && !BulletLevel.Maxed(pl, b)).ToList();   // 탄약 공방에서 해금한 묶음만 · 풀강(+5)한 총탄은 빠짐
             if (pool.Count == 0) return null;                                                                 // 전부 풀강
             float total = pool.Sum(b => weights[b.Grade]), r = Random.value * total;
             foreach (var b in pool) { r -= weights[b.Grade]; if (r <= 0) return b; }

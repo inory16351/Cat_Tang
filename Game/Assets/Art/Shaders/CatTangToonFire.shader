@@ -19,6 +19,8 @@ Shader "CatTang/ToonFire"
         _Intensity ("HDR Intensity", Range(1, 4)) = 1.6
         _OutlineColor ("Outline Color", Color) = (0.16, 0.04, 0.05, 1)
         _OutlineWidth ("Outline Width (px)", Range(0, 10)) = 2.5
+        _Flicker ("Flame Flicker (0 = off)", Range(0, 1)) = 0
+        _FlickerHeight ("Flicker Full Height (object Y)", Float) = 0.7
     }
 
     SubShader
@@ -31,6 +33,7 @@ Shader "CatTang/ToonFire"
         CBUFFER_START(UnityPerMaterial)
             half4 _ColCore, _ColHot, _ColMid, _ColEdge, _ColAsh;
             half _Heat, _Dissolve, _NoiseScale, _Seed, _Intensity;
+            float _Flicker, _FlickerHeight;
             half4 _OutlineColor;
             half _OutlineWidth;
         CBUFFER_END
@@ -58,6 +61,24 @@ Shader "CatTang/ToonFire"
             p = p * _NoiseScale + _Seed * 7.13;
             return Noise(p) * 0.65 + Noise(p * 2.1 + 3.7) * 0.35;
         }
+
+        // 2026-12-07 불꽃 일렁임 (사용자: 자연스러운 플레임 효과): 물체 기준 높이(y)에 비례해 위로 늘었다 줄고 옆으로 흔들림 — 밑동은 고정
+        // _Flicker 0이면 아무것도 안 함 (다른 불 이펙트는 그대로)
+        float3 FlickerOS(float3 p)
+        {
+            if (_Flicker <= 0) return p;
+            float h = saturate(p.y / max(0.01, _FlickerHeight));
+            h = h * h;
+            float t = _Time.y;
+            float3 q = float3(p.x * 2.3, p.z * 2.3, 0.37);   // 씨앗 무관 → 같은 메시의 빛 껍질(GhostAura)과 똑같이 흔들림
+            float a = Noise(q + float3(0, 0, t * 3.1)) - 0.5;
+            float b = Noise(q * 1.7 + float3(5.2, 1.3, t * 4.3)) - 0.5;
+            float c = Noise(q * 0.9 + float3(2.1, 8.4, t * 2.2)) - 0.5;
+            p.y *= 1 + _Flicker * h * (a * 1.3 + 0.15 * sin(t * 9 + p.x * 4 + p.z * 3));
+            p.x += _Flicker * h * b * 0.35 * max(0.3, _FlickerHeight);
+            p.z += _Flicker * h * c * 0.35 * max(0.3, _FlickerHeight);
+            return p;
+        }
         ENDHLSL
 
         Pass
@@ -77,8 +98,9 @@ Shader "CatTang/ToonFire"
             Varyings vert(Attributes v)
             {
                 Varyings o;
+                float3 pOS = FlickerOS(v.positionOS.xyz);
                 o.positionOS = v.positionOS.xyz;
-                o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
+                o.positionWS = TransformObjectToWorld(pOS);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 return o;
@@ -125,7 +147,7 @@ Shader "CatTang/ToonFire"
             {
                 Varyings o;
                 o.positionOS = v.positionOS.xyz;
-                float4 posCS = TransformObjectToHClip(v.positionOS.xyz);
+                float4 posCS = TransformObjectToHClip(FlickerOS(v.positionOS.xyz));
                 float3 nWS = TransformObjectToWorldNormal(v.normalOS);
                 float2 nCS = mul((float3x3)UNITY_MATRIX_VP, nWS).xy;
                 float len = length(nCS);

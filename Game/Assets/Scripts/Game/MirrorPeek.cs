@@ -16,7 +16,7 @@ namespace CatTang
         static bool Quit()
         {
             var kb = Keyboard.current; var m = Mouse.current;
-            return KeyBinds.Down(Act.Interact) || KeyBinds.AnyMoveDown() || KeyBinds.Down(Act.Skill)     // 단축키 설정 (기본 E · WASD · 우클릭)
+            return KeyBinds.Down(Act.Interact) || KeyBinds.AnyMoveDown() || KeyBinds.Down(Act.Skill) || KeyBinds.Down(Act.Skill2)     // 단축키 설정 (기본 E · WASD · 1 · 2)
                 || (kb != null && kb.escapeKey.wasPressedThisFrame) || (m != null && (m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame));
         }
 

@@ -380,8 +380,42 @@ namespace CatTang
             if (health.Alive && kind != Kind.Boss) Separate();
             var rm = RunManager.Instance;
             if (!rm || !health.Alive) return;
+            if (kind != Kind.Boss && Time.time >= nextObstacleCheck) { nextObstacleCheck = Time.time + 0.15f; PushOutOfObstacles(); }
             var p = rm.ClampToRoom(transform.position, kind == Kind.Boss ? 3f : 1.2f);
             if ((p - transform.position).sqrMagnitude > 0.000001f) transform.position = p;
+        }
+
+        // 소품 · 엄폐물 · 벽 안에 들어간 적 밀어내기 (2026-12-02 봇 측정: 초침 자객이 점멸로 소품 안에 들어가 총알이 소품에 막혀 수십 분 못 잡음).
+        // 적은 transform으로 움직이고(걷기 · 점멸 · 돌진) 방 경계로만 잘려 물체를 통과함 → 0.15초마다 겹친 만큼 바깥으로. 바닥 · 다른 적 · 고양이 · 트리거는 뺌
+        float nextObstacleCheck;
+        static readonly Collider[] obstacleBuf = new Collider[16];
+        CapsuleCollider bodyCol;
+        void PushOutOfObstacles()
+        {
+            if (Dashing || act == Act.Charge || act == Act.Leap) return;
+            if (!bodyCol) bodyCol = GetComponent<CapsuleCollider>();
+            if (!bodyCol || !bodyCol.enabled) return;
+            var tr = bodyCol.transform;
+            var s = tr.lossyScale;
+            float r = bodyCol.radius * Mathf.Max(s.x, s.z), h = Mathf.Max(bodyCol.height * s.y, r * 2f);
+            var c = tr.TransformPoint(bodyCol.center);
+            var a = c + Vector3.up * (h / 2f - r); var b = c - Vector3.up * (h / 2f - r);
+            int n = Physics.OverlapCapsuleNonAlloc(a, b, r, obstacleBuf, ~0, QueryTriggerInteraction.Ignore);
+            var push = Vector3.zero;
+            float feet = transform.position.y;
+            for (int i = 0; i < n; i++)
+            {
+                var o = obstacleBuf[i];
+                if (!o || o == bodyCol || o.transform.IsChildOf(transform)) continue;
+                if (o.GetComponentInParent<Enemy>() || o.GetComponentInParent<PlayerController>()) continue;
+                if (o.bounds.max.y <= feet + 0.25f) continue;                       // 바닥 · 납작한 판
+                if (Physics.ComputePenetration(bodyCol, tr.position, tr.rotation, o, o.transform.position, o.transform.rotation, out var dir, out float dist))
+                {
+                    dir.y = 0;
+                    if (dir.sqrMagnitude > 1e-6f) push += dir.normalized * (dist + 0.02f);
+                }
+            }
+            if (push.sqrMagnitude > 1e-6f) transform.position += Vector3.ClampMagnitude(push, 3f);
         }
 
         // 서로 겹치지 않게 (2026-11-17 사용자: 세피리아처럼 — 한 덩어리로 뭉쳐 오지 않음). 몸 반지름 합보다 가까우면 서로 조금씩 밀어냄,
@@ -467,7 +501,7 @@ namespace CatTang
         {
             if (watching) return;
             watching = true;
-            health.OnTimeLockEnd += () => { if (p) p.TimeLockEnded(transform.position); };
+            health.OnTimeLockEnd += () => { if (p) p.TimeLockEnded(transform.position, health); };
         }
 
         void Die(Health h)
@@ -481,6 +515,7 @@ namespace CatTang
             bool blew = kind == Kind.Bomber && selfDestruct;
             if (blew) GunkataFx.Explosion(transform.position, BomberRadius, true);   // 3D 자폭 폭발 (모래 먼지 · 파편)
             if (Mathf.Approximately(health.lastDamageWasDelayed, Time.time)) PlayerController.Instance?.DelayedKill(transform.position);
+            if (pc && health.HasDelayed) pc.DelayedOnDeath(health);   // 남은 지연 피해: 범위 예약은 그 자리에서 터지고, 종착역이면 일부가 옆 적에게 옮겨 감
             // 사망: 이미지 폭발 대신 몸이 검게 굳어 검은 안개로 흩어지며 사라짐 (DeathMist)
             Sfx.Play("enemy_die", kind == Kind.Boss ? 1f : 0.65f, kind == Kind.Boss ? 0f : 0.1f, 3);
             if (!blew)

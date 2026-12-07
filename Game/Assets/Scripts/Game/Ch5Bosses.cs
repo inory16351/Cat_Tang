@@ -28,7 +28,7 @@ namespace CatTang
         public const float DoomSpeed = 5f, DoomHoming = 60f, DoomLife = 5f, DoomDmg = 34f;
         public const float SpearAim = 1f, SpearSpeed = 20f, SpearDmg = 36f;
         public const float SandR = 4f, SandDur = 3f, SandDps = 10f;
-        public const float BeamEvery = 3f, BeamAim = 0.8f, BeamDmg = 28f, RewindDmg = 25f;
+        public const float BeamEvery = 3f, BeamAim = 0.8f, BeamDmg = 28f, RewindDmg = 25f, WatchDist = 10f;
         public const float GhostHp = 1500f, GhostLife = 20f;
         public const float SurviveTime = 60f, ShrinkEvery = 15f, ShrinkStep = 2f, ArenaMin = 9f, FlipEvery = 15f, BellEvery = 20f, BellDmg = 30f;
 
@@ -138,8 +138,16 @@ namespace CatTang
         {
             if (phase == 2)
             {
-                // 가장자리에서 감시: 고양이 반대쪽 가장자리로 미끄러지듯
-                var want = C - Effects.Flat(p.transform.position - C).normalized * (arenaR - 4f);
+                // 감시: 고양이와 9~11m를 두고 옆으로 미끄러지듯 (가장자리 안쪽까지만)
+                //   2026-12-07 사용자: 예전엔 고양이 반대편 가장자리(중심에서 17m)로 가서 늘 사거리(12m 안팎) 밖 → 2페이즈만 10분. 쫓으면 피하되 쏠 수는 있게
+                var pp = Effects.Flat(p.transform.position); var bb = Effects.Flat(transform.position); var cc = Effects.Flat(C);
+                var away = bb - pp;
+                if (away.sqrMagnitude < 0.01f) away = pp - cc;
+                if (away.sqrMagnitude < 0.01f) away = Vector3.forward;
+                away = Quaternion.Euler(0, Mathf.Sin(Time.time * 0.6f) * 35f, 0) * away.normalized;   // 좌우로 천천히 미끄러짐
+                var want = pp + away * WatchDist;
+                var rel = want - cc;
+                if (rel.magnitude > arenaR - 4f) want = cc + rel.normalized * (arenaR - 4f);
                 transform.position = Vector3.MoveTowards(transform.position, new Vector3(want.x, transform.position.y, want.z), 5f * Time.deltaTime);
                 return;
             }

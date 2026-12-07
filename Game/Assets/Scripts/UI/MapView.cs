@@ -58,7 +58,6 @@ namespace CatTang
             content.anchoredPosition = new Vector2(0, -20);
             title = UIKit.Label("Title", panel, new Vector2(0.5f, 1f), new Vector2(0, -95), new Vector2(900, 60), 40, TextAnchor.MiddleCenter, true, new Color(0.35f, 0.2f, 0.12f));
             hint = UIKit.Label("Hint", panel, new Vector2(0.5f, 0f), new Vector2(0, 70), new Vector2(900, 40), 24, TextAnchor.MiddleCenter, false, new Color(0.45f, 0.3f, 0.2f));
-            hint.text = KeyBinds.Name(Act.Map) + " · 닫기";
             canvas.gameObject.SetActive(false);
         }
 
@@ -103,7 +102,6 @@ namespace CatTang
         {
             if (open && !on) closedFrame = Time.frameCount;
             open = on;
-            if (on && hint) hint.text = KeyBinds.Name(Act.Map) + " · 닫기";     // 키를 바꿨을 수 있음
             canvas.gameObject.SetActive(on);
             builtFor = null;                 // 열 때마다 새로 (문 · 방 상태 반영)
         }
