@@ -1,4 +1,9 @@
 # 핸드오프 — 1장 적 · 보스 · Tripo 모델 · 리깅 · 적 탄 이펙트
+## 2026-12-08 (14) — 번역 7개 언어 반영
+
+- 사용자가 Gemini로 번역한 `StringTable_localized_final.xlsx`(구글 드라이브) → `loc_table.py fromxlsx` + 아래 보정 → `Resources/Lang/StringTable.csv` · `docs/data/StringTable.xlsx`. en · zh 2125줄 전부, ja · fr · de · ru · ar 2075줄(남은 50줄 = '기타' unused). `check` 문제 0, Unity에서 7개 언어 `Loc.T` 확인.
+- Gemini가 한국어 원문(ko)도 305줄 다듬음('저스트 회피' → '극한 회피', '런' → '판', '고르기' → '선택' 등). 게임은 ko로 번역을 찾으므로 **ko는 그대로 두고 번역만 id로 가져옴**, 수정안은 그 줄 note에 `ko 제안: …`. 코드 · 표의 한국어를 수정안대로 바꿀지는 사용자 결정 대기.
+
 ## 2026-12-08 (13) — 사신의 낫 참격 리본 강화 (Claude, 미커밋)
 
 - 사용자 요청: 낫 궤적에 붙는 리본꼬리 참격을 훨씬 길고 화려하게, 참격 느낌으로. 비교 = `Art/compare/fx_grandslash_final/index.html` (이전 / 새로 GIF, 실제 플레이 78프레임). 사용자 시각 확인 전.
