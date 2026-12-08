@@ -352,7 +352,7 @@ namespace CatTang
             }
             needTarget = null; needHour = 0;
             bool ok = done >= seqTargets.Count;
-            if (!ok) ui?.Toast("순서가 틀렸어요 — 처음부터");
+            if (!ok) ui?.Toast("순서가 틀렸습니다 — 처음부터");
             foreach (var l in labels) if (l) Destroy(l);
             foreach (var t in seqTargets) if (t) Destroy(t.gameObject);
             seqTargets.Clear();
@@ -396,7 +396,7 @@ namespace CatTang
                 if (lb) labels.Add(lb.gameObject);
                 Telegraph.Ring(go.transform.position + Vector3.up * 0.05f, 1.3f, 0.6f, Telegraph.Aim);
             }
-            ui?.Toast("톱니 숫자와 같은 시각 탄으로 쏘면 돌아가요");
+            ui?.Toast("톱니 숫자와 같은 시각 탄으로 쏘면 돌아갑니다");
             float end = Time.time + GearTime;
             StoryObjective.Set("오르골 톱니 — 톱니 숫자와 같은 시각 탄으로 톱니를 모두 맞히기",
                                () => $"{gearDone.Count}/{gearHour.Count} · {TimeLeft(end)}");
@@ -404,7 +404,7 @@ namespace CatTang
             bool ok = gearHour.Count > 0 && gearDone.Count >= gearHour.Count;
             foreach (var l in labels) if (l) Destroy(l);
             foreach (var kv in gearHour) if (kv.Key) Destroy(kv.Key.gameObject);
-            if (!ok) { gearDone.Clear(); ui?.Toast("톱니가 다시 멈췄어요 — 다시"); }
+            if (!ok) { gearDone.Clear(); ui?.Toast("톱니가 다시 멈췄습니다 — 다시"); }
             gearHour.Clear();
             result(ok || gearSpin.Count == 0);
         }
@@ -495,8 +495,8 @@ namespace CatTang
         /// <summary>문자판 12칸이 2초 동안 자리를 바꿈 → 6초 뒤 내 발사 시각 숫자 칸 위면 안전 (느슨: 실패는 작은 피해)</summary>
         IEnumerator Shuffled()
         {
-            ui?.Toast("문자판이 뒤섞여요 — 내 발사 시각 숫자 칸에 서세요");
-            StoryObjective.Set("문자판이 뒤섞여요 — 멈추면 내 발사 시각 숫자 칸 위에 서기", () => p ? $"지금 발사 시각 {p.rev.next}시" : null);
+            ui?.Toast("문자판이 뒤섞입니다 — 내 발사 시각 숫자 칸에 서세요");
+            StoryObjective.Set("문자판이 뒤섞입니다 — 멈추면 내 발사 시각 숫자 칸 위에 서기", () => p ? $"지금 발사 시각 {p.rev.next}시" : null);
             var home = new Vector3[12];
             for (int k = 0; k < 12; k++) home[k] = tiles[k] ? tiles[k].position : SectorPos(k);
             float t0 = Time.time;

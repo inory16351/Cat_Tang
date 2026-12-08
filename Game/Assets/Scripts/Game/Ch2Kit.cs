@@ -465,7 +465,7 @@ namespace CatTang
             var from = room.center + new Vector3(-dir.x * (hw + 1f), 0, railZ);
             float len = hw * 2 + 2f;
             var ui = Object.FindFirstObjectByType<GameUI>();
-            if (ui) ui.Toast("열차의 기적이 들린다...");
+            if (ui) ui.Toast("열차의 기적 소리가 들린다...");
             Telegraph.Lane(from, dir, len, Width, Warn, Telegraph.Danger);
             // 선로 빛: 노랑 줄이 빠르게 깜빡임
             var glow = Telegraph.Lane(from, dir, len, 0.5f, Warn, Ch2Fx.Yellow);

@@ -77,9 +77,9 @@ namespace CatTang
             Music.Duck(0f, 0.8f);
             Music.Play(StoryBgm.For(1, "stage"));                      // 2026-11-25 사용자: 스토리 맵 전용 곡 (Gemini) — 맵 내내, 전투에서도
 
-            if (!practice) yield return Say("고양이#의문::......여긴 어디지.",
+            if (!practice) yield return Say("고양이#의문::...여긴 어디지.",
                              "고양이#의문::분명... 난 문을 열고 들어왔는데...",
-                             "고양이#의문::노을...... 이렇게 따뜻한 색은 처음 보는군.");
+                             "고양이#의문::노을... 이렇게 따뜻한 색은 처음 보는군.");
             p.InputLocked = false;
             p.health.invulnerable = false;
 
@@ -148,7 +148,7 @@ namespace CatTang
             if (child) child.transform.rotation = Quaternion.LookRotation(Flat((G("Tower") ? G("Tower").position : M("Dial2").position) - child.transform.position));
             yield return new WaitForSecondsRealtime(1.2f);
             yield return Say(Child + "::고쳤다!! 움직이기 시작했어!",
-                             "고양이#놀람::......!! 멈췄던 시계바늘이......");
+                             "고양이#놀람::...!! 멈췄던 시곗바늘이...");
             Meta.MarkStory(Key);
             yield return Finish(true);
         }

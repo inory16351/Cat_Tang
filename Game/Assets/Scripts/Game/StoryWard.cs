@@ -265,7 +265,7 @@ namespace CatTang
                 Snd("e4_tick_2", 0.8f);
                 CameraFollow.Shake(0.1f);
             }
-            else ui?.Toast("시각이 지나갔어요 — 다시");
+            else ui?.Toast("시각이 지나갔습니다 — 다시");
             yield return HandsTo(11, 59, 0.8f);
             result(hourHit);
         }
@@ -279,8 +279,8 @@ namespace CatTang
             var drip = At("DripAt", Origin);
             var ivAnchor = new GameObject("IVLabel"); ivAnchor.transform.position = drip + Vector3.up * 1.2f; ivAnchor.transform.SetParent(map, true); temp.Add(ivAnchor);
             var ivLb = BigLabel.Show(ivAnchor.transform, Vector3.zero, "", Pale, 0.8f, BigLabel.Frame.Plain);
-            ui?.Toast("링거가 떨어질 때마다 시간이 새요 — 모래시계를 주워 버티세요");
-            StoryObjective.Set("링거가 떨어질 때마다 시간이 새요 — 바닥의 모래시계를 주우며 버티기",
+            ui?.Toast("링거가 떨어질 때마다 시간이 샙니다 — 모래시계를 주워 버티세요");
+            StoryObjective.Set("링거가 떨어질 때마다 시간이 샙니다 — 바닥의 모래시계를 주우며 버티기",
                                () => $"버틸 시간 {Mathf.Max(0, Mathf.CeilToInt(survive))}초");
             var spots = new List<Vector3>();
             for (int i = 1; i <= 9; i++) { var t = F("HourglassSpot_" + i); if (t) spots.Add(t.position); }
@@ -329,7 +329,7 @@ namespace CatTang
             foreach (var (go, _) in glasses) if (go) Destroy(go);
             if (gaugeLb) Destroy(gaugeLb.gameObject);
             if (ivLb) Destroy(ivLb.gameObject);
-            if (!ok) { ui?.Toast("시간이 다 샜어요 — 다시"); CameraFollow.Shake(0.15f); }
+            if (!ok) { ui?.Toast("시간이 다 샜습니다 — 다시"); CameraFollow.Shake(0.15f); }
             result(ok);
         }
 

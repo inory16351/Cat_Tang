@@ -339,7 +339,7 @@ namespace CatTang
         /// <summary>켜져 있으면 이 조건을 만족하는 끌어놓기만 받음 · 창 닫기 · 연산 강화 창 열고 닫기 막음</summary>
         public System.Func<SlotWidget, SlotWidget, bool> TutAllow;
         public bool TutLocked => TutAllow != null;
-        public const string TutDenyText = "노란 테두리로 표시된 곳에서 해 주세요";
+        public const string TutDenyText = "노란 테두리 안에서 조작해 주세요";
         /// <summary>유도한 조작이 아닐 때: 경고 문구 + 거절음 + 잡은 칸이 도리질</summary>
         public void DenyTut(SlotWidget w)
         {
@@ -402,21 +402,21 @@ namespace CatTang
                 if (src.place == SlotPlace.GunLeft || src.place == SlotPlace.GunRight) { Gui?.Toast("손에 든 총은 팔 수 없음"); return; }
                 p.inv.gold += a.SellPrice;
                 Put(src, null);
-                Gui?.Toast($"{a.Name} 판매 +{a.SellPrice} 골드");
+                Gui?.Toast($"{a.Name} 판매 (+{a.SellPrice} 골드)");
                 Refresh();
                 return;
             }
             if (a.kind == ItemKind.Op && dst.place == SlotPlace.Cylinder)
             {
                 var sl = p.rev.slots[dst.index];
-                if (sl.bullet == null || sl.ops.Count >= sl.bullet.OpSlots) { Gui?.Toast(sl.bullet == null ? "빈 칸" : $"연산 칸이 가득 참 — 탄을 클릭해 연산 강화 창에서 바꾸기"); return; }
+                if (sl.bullet == null || sl.ops.Count >= sl.bullet.OpSlots) { Gui?.Toast(sl.bullet == null ? "빈 칸" : $"연산 칸이 가득 참 — 탄을 클릭해 연산 강화 창에서 교체"); return; }
                 Put(src, null);
                 sl.ops.Add(a.op);
                 Refresh();
                 return;
             }
             var bItem = ItemAt(dst);
-            if (a.kind == ItemKind.Gun && dst.place != SlotPlace.GunLeft && dst.place != SlotPlace.GunRight) { Gui?.Toast("총은 양손에만 든다 — 왼손 · 오른손 칸끼리 끌어 바꾸기"); return; }
+            if (a.kind == ItemKind.Gun && dst.place != SlotPlace.GunLeft && dst.place != SlotPlace.GunRight) { Gui?.Toast("총은 양손에만 장착 — 왼손 · 오른손 칸끼리 끌어 교체"); return; }
             if (!Accepts(dst.place, a) || !Accepts(src.place, bItem)) { Gui?.Toast("거기에는 놓을 수 없음"); return; }
             if (a.kind == ItemKind.Gun && bItem == null && (src.place == SlotPlace.GunLeft || src.place == SlotPlace.GunRight)) { Gui?.Toast("손을 비울 수는 없음"); return; }
             Put(dst, a);
@@ -526,7 +526,7 @@ namespace CatTang
             // 판정 미리보기
             enhJudge = UIKit.Label("Judge", P, new Vector2(0.5f, 0.5f), new Vector2(-270, -170), new Vector2(560, 60), 24, TextAnchor.MiddleCenter, true, UIKit.Cream);
             var ht = UIKit.Label("HoursTitle", P, new Vector2(0.5f, 0.5f), new Vector2(-270, -225), new Vector2(560, 28), 18, TextAnchor.MiddleCenter, false, UIKit.Muted);
-            ht.text = "이 탄이 활성화되는 칸 (지금 연산 기준)";
+            ht.text = "이 탄이 활성화되는 칸 (현재 연산 기준)";
             enhHoursTitle = ht.rectTransform;
             enhHours = UIKit.MakeRect("Hours", P, new Vector2(0.5f, 0.5f), new Vector2(-270, -270), new Vector2(560, 50));
             // 오른쪽: 보관 중인 연산
@@ -777,7 +777,7 @@ namespace CatTang
                 string chain = ops.Count == 0 ? $"{enhIndex}" : $"{enhIndex} " + string.Join(" ", ops.Select(o => o.Name));
                 enhJudge.text = $"{enhIndex}시 칸 · {chain} = 판정 <b>{j}시</b>  {(aw ? "<color=#FFD54A>활성화</color>" : "<color=#9AA0A6>비활성화</color>")}";
             }
-            else enhJudge.text = "보관함의 탄 — 실린더에 놓으면 판정";
+            else enhJudge.text = "보관함의 탄 — 실린더에 넣으면 판정";
             for (int c = enhHours.childCount - 1; c >= 0; c--) Destroy(enhHours.GetChild(c).gameObject);
             for (int h = 1; h <= 12; h++)
             {
@@ -807,7 +807,7 @@ namespace CatTang
                 "<b>특성</b>"
             };
             var tc = rev.TraitCounts();
-            if (tc.Count == 0) lines.Add("  활성화 없음 (기본 '탄환'은 늘 비활성화)");
+            if (tc.Count == 0) lines.Add("  활성화 없음 (기본 '탄환'은 항상 비활성화)");
             foreach (var kv in tc.OrderByDescending(k => k.Value))
             {
                 var name = Tables.Traits.TryGetValue(kv.Key, out var t) ? t.Name : kv.Key.ToString();
@@ -824,8 +824,8 @@ namespace CatTang
             if (statsTab && w == null) { ShowStats(); return; }
             if (w) statsTab = false;
             var it = w ? ItemAt(w) : null;
-            if (w && w.place == SlotPlace.Sell) { SetTip(UIKit.Spr("coin"), "팔기", "탄 · 연산을 여기로 끌어 오면 절반 값에 판다. 총은 팔 수 없다 (주울 때 바꾸거나 버린다)."); return; }
-            if (it == null) { SetTip(UIKit.Spr("slot_round"), "탄환 시계", "오른손 총이 홀수 칸, 왼손 총이 짝수 칸을 쏜다. 발사 순서는 1 → 12.\n\n탄은 판정 시각이 자리 조건에 맞으면 활성화되어 특성 · 고유 효과가 켜진다 (금빛 칸).\n탄을 클릭하면 연산 강화 창에서 연산을 끼워 판정 시각을 바꿀 수 있다.\n\n처음 든 '탄환'은 효과가 없는 기본 탄."); return; }
+            if (w && w.place == SlotPlace.Sell) { SetTip(UIKit.Spr("coin"), "팔기", "탄과 연산을 여기로 끌어오면 절반 값에 판다. 총은 팔 수 없다 (주울 때 바꾸거나 버린다)."); return; }
+            if (it == null) { SetTip(UIKit.Spr("slot_round"), "탄환 시계", "오른손 총이 홀수 칸, 왼손 총이 짝수 칸을 쏜다. 발사 순서는 1 → 12.\n\n탄은 판정 시각이 자리 조건에 맞으면 활성화되어 특성과 고유 효과가 켜진다 (금빛 칸).\n탄을 클릭하면 연산 강화 창에서 연산을 끼워 판정 시각을 바꿀 수 있다.\n\n처음 든 '탄환'은 효과가 없는 기본 탄이다."); return; }
             switch (it.kind)
             {
                 case ItemKind.Bullet:

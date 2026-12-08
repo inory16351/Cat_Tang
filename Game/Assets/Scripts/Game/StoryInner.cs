@@ -169,9 +169,9 @@ namespace CatTang
                     if (mirror) CameraFollow.FocusOn(mirror.position, 0.9f);
                     yield return Talk(MC + "::또 되감았네.", Cat + "#의문::...끝나지 않으면, 지지도 않아.", MC + "::이기지도 못하고.");
                     CameraFollow.FocusOn(null, 0f);
-                    ui?.Toast("쏘면 처음으로 되감겨요 — 쏘지 말고 걸어가세요");
+                    ui?.Toast("쏘면 처음으로 되감깁니다 — 쏘지 말고 걸어가세요");
                 }
-                else ui?.Toast("되감겼어요 — 쏘지 말고 걸어가세요");
+                else ui?.Toast("되감겼습니다 — 쏘지 말고 걸어가세요");
                 StoryObjective.Set("쏘지 말고 길 끝까지 걸어가기 (쏘면 처음으로 되감김)");
                 p.InputLocked = false;
             }
@@ -260,7 +260,7 @@ namespace CatTang
             var bark = BigLabel.Show(shadow, new Vector3(0, 4.2f, 0), ShadowBarks[2], new Color(0.86f, 0.8f, 0.98f), 0.8f, BigLabel.Frame.Plain);   // 옅은 보라 글자 + 검은 테 (하얀 바닥에서 읽힘)
             yield return new WaitForSeconds(1.6f);
             CameraFollow.FocusOn(null, 0f);
-            ui?.Toast("쏘지 말고 피하며 버티세요 — 쏠수록 그림자가 커져요");
+            ui?.Toast("쏘지 말고 피하며 버티세요 — 쏠수록 그림자가 커집니다");
             p.InputLocked = false;
 
             var holdLb = BigLabel.Show(p.transform, new Vector3(0, 3.1f, 0), "", Gold, 0.9f, BigLabel.Frame.Timer);

@@ -88,7 +88,7 @@ namespace CatTang
             Music.Play(StoryBgm.For(3, "stage"));                                // 전용 곡 (Gemini) — 맵 내내, 전투에서도
             if (Sfx.Has("st_lake")) amb = Sfx.Loop("st_lake", 0.5f);
 
-            if (!practice) yield return Say("고양이#의문::....눈부시군.", "고양이#의문::물이... 하늘을 그대로 비추고 있어.");
+            if (!practice) yield return Say("고양이#의문::...눈부시군.", "고양이#의문::물이... 하늘을 그대로 비추고 있어.");
             p.InputLocked = false;
             p.health.invulnerable = false;
 

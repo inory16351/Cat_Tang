@@ -267,7 +267,7 @@ namespace CatTang
 
         protected override void Setup()
         {
-            Add("시계 바늘 휘두르기", Reach.Near, Sweep, null, "Special");
+            Add("시곗바늘 휘두르기", Reach.Near, Sweep, null, "Special");
             Add("녹은 웅덩이", Reach.Near, Puddles, null, "Puddles");
             Add("12방향 숫자 탄", Reach.Far, Numbers, null, "Numbers");
             Add("되감기 폭발", Reach.Far, Rewind, null, "Rewind");

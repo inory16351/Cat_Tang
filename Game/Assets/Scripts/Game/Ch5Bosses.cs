@@ -71,7 +71,7 @@ namespace CatTang
             Add("유령 돌진 베기", Reach.Any, GhostReap, () => phase != 2, "ReapWind");
             Add("시간 정지장", Reach.Near, TimeStop, () => phase != 2, "Cast");
             Add("종말의 탄", Reach.Far, DoomOrbs, () => phase != 2, "Cast");
-            Add("시계 바늘 창", Reach.Far, HandSpear, () => phase != 2, "Spear");
+            Add("시곗바늘 창", Reach.Far, HandSpear, () => phase != 2, "Spear");
             Add("모래폭풍", Reach.Any, Sandstorm, () => phase != 2, "Cast");
             Add("최후의 째깍", Reach.Any, FinalTick, () => phase == 3, "Reap");
             Add("감시 빔", Reach.Any, WatchBeam, () => phase == 2, "Spear");
@@ -171,7 +171,7 @@ namespace CatTang
             if (phase < 3)
             {
                 if (!hp.Stunned) gauge -= Time.deltaTime;
-                if (gauge <= 0f && p.health.Alive) { BossFx.Toast("시간이 다 됐다…"); p.health.invulnerable = false; p.health.TakeDamage(p.health.maxHp * 10f); }
+                if (gauge <= 0f && p.health.Alive) { BossFx.Toast("시간이 다 됐다..."); p.health.invulnerable = false; p.health.TakeDamage(p.health.maxHp * 10f); }
                 if (Time.time >= nextHourglass) { nextHourglass = Time.time + HourglassEvery; for (int i = 0; i < 2; i++) HourglassPickup.Spawn(RandomSpot(5f), this); }
             }
             if (Time.time >= nextEcho && !hp.Stunned) { nextEcho = Time.time + EchoEvery; StartCoroutine(Echo()); }   // 잔상 맵 패턴 (보스 패턴과 따로 돎)
@@ -939,7 +939,7 @@ namespace CatTang
             g.hp = go.AddComponent<Health>();
             g.hp.maxHp = Ch5Boss.GhostHp; g.hp.ResetHp(Ch5Boss.GhostHp);
             g.hp.OnDeath += _ => { if (!g) return; Sfx.Play("e5_phantom_break", 0.8f); StylizedFx.Burst(g.transform.position + Vector3.up * 2f, 4f, StylizedFx.Void); Destroy(g.gameObject); };
-            BossFx.Toast(name + "이 나타났다");
+            BossFx.Toast(name + " 등장");
             return g;
         }
 

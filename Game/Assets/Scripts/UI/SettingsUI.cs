@@ -117,10 +117,10 @@ namespace CatTang
                     break;
                 case 1:
                 {
-                    Choice(content, "창 모드", y, new[] { "전체 화면", "창", "테두리 없는 창" }, GameSettings.WindowMode, i => GameSettings.WindowMode = i); Next();
+                    Choice(content, "창 모드", y, new[] { "전체 화면", "창 모드", "테두리 없는 창" }, GameSettings.WindowMode, i => GameSettings.WindowMode = i); Next();
                     var res = Resolutions(out int cur);
                     var names = new string[res.Count];
-                    for (int i = 0; i < res.Count; i++) names[i] = res[i].x <= 0 ? "모니터 그대로" : $"{res[i].x} × {res[i].y}";
+                    for (int i = 0; i < res.Count; i++) names[i] = res[i].x <= 0 ? "모니터 기본값" : $"{res[i].x} × {res[i].y}";
                     Choice(content, "해상도", y, names, cur, i => GameSettings.Resolution = res[i]); Next();
                     Toggle(content, "수직 동기화", y, GameSettings.VSync, v => GameSettings.VSync = v); Next();
                     Slider(content, "화면 흔들림", y, GameSettings.ShakeScale, v => GameSettings.ShakeScale = v); Next();
@@ -136,7 +136,7 @@ namespace CatTang
                     for (int i = 0; i < langs.Length; i++) { langs[i] = Loc.Languages[i].name; if (Loc.Languages[i].code == Loc.Lang) li = i; }
                     Choice(content, "언어", y, langs, li, i => Loc.Lang = Loc.Languages[i].code); Next();   // 언어 이름은 그 언어로 (번역 안 함)
                     Toggle(content, "대사 자동 넘김", y, GameSettings.DialogueAuto, v => GameSettings.DialogueAuto = v); Next();
-                    Choice(content, "글자 속도", y, new[] { "느림", "보통", "빠름", "바로" }, GameSettings.TextSpeed, i => GameSettings.TextSpeed = i); Next();
+                    Choice(content, "글자 속도", y, new[] { "느림", "보통", "빠름", "즉시" }, GameSettings.TextSpeed, i => GameSettings.TextSpeed = i); Next();
                     Choice(content, "조준선 모양", y, new[] { "기본형", "십자", "점" }, GameSettings.CursorStyle, i => GameSettings.CursorStyle = i); Next();
                     Slider(content, "조준선 크기", y, Mathf.InverseLerp(0.6f, 1.6f, GameSettings.CursorSize), v => GameSettings.CursorSize = Mathf.Lerp(0.6f, 1.6f, v)); Next();
                     BossPractice(content, y);

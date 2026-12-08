@@ -211,9 +211,9 @@ namespace CatTang
                     if (it.level > 0) lines.Add($"<color=#FFD54A>{BulletLevel.UpgradeLine(b, it.level)}</color>");
                     else if (BulletLevel.Owned(PlayerController.Instance, b) is int own && own >= 0)
                         lines.Add(own >= BulletLevel.Max ? "<color=#FFD54A>최대 강화 (+5)</color>"
-                                                         : $"<color=#FFD54A>가진 탄 +{own} — 얻으면 {BulletLevel.UpgradeLine(b, own + 1)}</color>");
+                                                         : $"<color=#FFD54A>보유 탄 +{own} — 획득 시 {BulletLevel.UpgradeLine(b, own + 1)}</color>");
                     lines.Add($"<color={Sub}>활성화 조건</color>  {(string.IsNullOrEmpty(b.CondType) || b.CondType == "None" ? "없음 (항상 활성)" : CondKo(b))}");
-                    lines.Add($"<color={Sub}>연산 슬롯</color>  {b.OpSlots}개" + (it.ops.Count > 0 ? $"  (끼움: {string.Join(", ", it.ops.ConvertAll(o => o.Name))})" : ""));
+                    lines.Add($"<color={Sub}>연산 슬롯</color>  {b.OpSlots}개" + (it.ops.Count > 0 ? $"  (장착: {string.Join(", ", it.ops.ConvertAll(o => o.Name))})" : ""));
                     var traits = new List<string>();
                     foreach (var id in new[] { b.Trait1, b.Trait2 })
                         if (id != 0 && Tables.Traits.TryGetValue(id, out var tr)) traits.Add($"<b>{tr.Name}</b>  <color={Sub}>{tr.Desc}</color>");
@@ -245,7 +245,7 @@ namespace CatTang
                     if (p && p.rev != null)
                     {
                         lines.Add("");
-                        lines.Add($"<size=16><color={Dim}>지금  오른손 {p.rev.rightGun?.Name ?? "-"}  ·  왼손 {p.rev.leftGun?.Name ?? "-"}</color></size>");
+                        lines.Add($"<size=16><color={Dim}>현재  오른손 {p.rev.rightGun?.Name ?? "-"}  ·  왼손 {p.rev.leftGun?.Name ?? "-"}</color></size>");
                     }
                     if (!string.IsNullOrEmpty(g.Desc)) { lines.Add(""); lines.Add($"<i><color={Dim}>{g.Desc}</color></i>"); }
                     return new TipContent { icon = GunIcon(g), title = g.Name, titleColor = GradeColor(g.Grade), body = string.Join("\n", lines) };

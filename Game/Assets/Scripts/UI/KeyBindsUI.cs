@@ -44,7 +44,7 @@ namespace CatTang
 
             var hint = UIKit.Label("KeyHint", body, new Vector2(0, 0), new Vector2(20, 30), new Vector2(660, 44), 20, TextAnchor.MiddleLeft, false, UIKit.Muted);
             hint.rectTransform.pivot = new Vector2(0, 0.5f);
-            hint.text = "키 칸을 누르고 새 키를 눌러요. 이미 쓰는 키면 서로 바뀌어요. (Esc 취소)";
+            hint.text = "키 칸을 누른 뒤 새 키를 입력한다. 이미 쓰는 키면 서로 바뀐다. (Esc 취소)";
 
             var reset = UIKit.MakeButton("ResetKeys", body, new Vector2(1, 0), new Vector2(-20, 30), new Vector2(240, 60), "기본값으로", () => { Cancel(); KeyBinds.ResetAll(); }, 24);
             ((RectTransform)reset.transform).pivot = new Vector2(1, 0.5f);

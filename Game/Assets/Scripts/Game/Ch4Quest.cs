@@ -37,13 +37,13 @@ namespace CatTang
         public static readonly Def[] Defs =
         {
             new Def { id = "inn", isle = "Isle_Center", spot = "NpcSpot_MemoryRoom", speaker = Cuckoo, radius = 6.5f, hours = new[] { 4 },
-                      lines = new[] { "분명 누군가가 이 시계를 붙잡고 있었는데...." } },
+                      lines = new[] { "분명 누군가가 이 시계를 붙잡고 있었는데..." } },
             new Def { id = "ammo", isle = "Isle_Ammo", spot = "NpcSpot_AmmoWorkshop", speaker = Smith, hours = new[] { 2, 7 },
-                      lines = new[] { "모래가 다시 떨어지는군.", ".....이 모래엔 무슨 비밀이 있는거지..??" } },
+                      lines = new[] { "모래가 다시 떨어지는군.", "...이 모래엔 무슨 비밀이 있는 거지...?" } },
             new Def { id = "gun", isle = "Isle_Gun", spot = "NpcSpot_GunShop", speaker = Sheriff, hours = new[] { 10, 5 },
                       lines = new[] { "시간이 멈추면 영웅도 늙지 않지.", "그게 좋은 건지는 모르겠지만." } },
             new Def { id = "ward", isle = "Isle_Wardrobe", spot = "NpcSpot_Wardrobe", speaker = Tailor, hours = new[] { 3, 8, 12 },
-                      lines = new[] { "실타래 재봉사#쓸쓸::멈춘 바늘로는 아무것도 지을 수 없어.", "실타래 재봉사#엄숙::바느질을 할때는 시작만큼이나 끝맺음도 중요한 법이야." } },
+                      lines = new[] { "실타래 재봉사#쓸쓸::멈춘 바늘로는 아무것도 지을 수 없어.", "실타래 재봉사#엄숙::바느질을 할 때는 시작만큼이나 끝맺음도 중요한 법이야." } },
         };
 
         public static bool IsleDone(string id) => Meta.StorySeen("q4_i_" + id);

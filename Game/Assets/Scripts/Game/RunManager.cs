@@ -347,7 +347,7 @@ namespace CatTang
                 // 술집에서 이김: 뒷문이 열리고 그 앞에 다음 보상 문 → 고르면 뒷문 너머에 스테이지 3이 이어 지어짐
                 midBossDone = true;
                 stageDone = true;
-                ui?.Toast(MidBossName + "을(를) 쓰러뜨렸다 (+30 골드) — 다음 스테이지를 고르면 뒷문이 열림");
+                ui?.Toast(MidBossName + " 처치 (+30 골드) — 다음 스테이지를 고르면 뒷문이 열림");
                 player.inv.gold += 30;
                 SpawnDoors();
                 return;
@@ -364,7 +364,7 @@ namespace CatTang
             if (IsMidBossRoom)
             {
                 midBossDone = true;
-                ui?.Toast(MidBossName + "을(를) 쓰러뜨렸다 (+30 골드)");
+                ui?.Toast(MidBossName + " 처치 (+30 골드)");
                 player.inv.gold += 30;
                 BuildStage(2, afterMidBoss);
                 return;

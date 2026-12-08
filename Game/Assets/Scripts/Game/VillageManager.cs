@@ -39,7 +39,7 @@ namespace CatTang
                 string name = Meta.FacilityName[(int)fd.facility];
                 string sub = open ? Meta.FacilityNpc[(int)fd.facility]
                            : Meta.FacilityQuestLocked(fd.facility) ? Meta.FacilityNpc[(int)fd.facility] + "의 부탁"
-                           : $"챕터 {Meta.FacilityUnlockChapter[(int)fd.facility]} 보스를 넘으면";
+                           : $"{Meta.FacilityUnlockChapter[(int)fd.facility]}장 보스를 넘으면";
                 Interactable.WorldLabel(fd.transform, $"{name}\n<size=40>{sub}</size>", new Vector3(0, 6.2f, 0), 0.07f, open ? UIKit.Gold : UIKit.Muted);
             }
         }

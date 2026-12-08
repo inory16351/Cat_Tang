@@ -42,7 +42,7 @@ namespace CatTang
             Add("대시 베기", Reach.Near, DashSlash);
             Add("조준 사격", Reach.Far, AimShot);
             Add("반사 탄", Reach.Far, Bounce);
-            Add("건카타 궁", Reach.Any, Kata, () => phase <= 2);
+            Add("건카타 궁극기", Reach.Any, Kata, () => phase <= 2);
             Add("잔상 돌진", Reach.Any, GhostRush, () => phase >= 2);
             Add("시간 역행", Reach.Any, Rewind, () => phase >= 2);
             nextGimmick = Time.time + GimmickFirst;

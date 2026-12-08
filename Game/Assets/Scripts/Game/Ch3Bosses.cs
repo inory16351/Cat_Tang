@@ -1037,7 +1037,7 @@ namespace CatTang
             }
             needHour = 0; needHead = false;
             Destroy(glow);
-            if (gimmickHit) { BossFx.Toast($"{n}번 — 맞췄다! 고래 기절"); Stun(GimmickStun); yield return Wait(GimmickStun); }
+            if (gimmickHit) { BossFx.Toast($"{n}번 — 맞혔다! 고래 기절"); Stun(GimmickStun); yield return Wait(GimmickStun); }
             else
             {
                 BossFx.Toast($"{n}번이었다 — 노래 충격파!");

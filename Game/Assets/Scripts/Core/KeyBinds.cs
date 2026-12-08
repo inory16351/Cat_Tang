@@ -75,7 +75,7 @@ namespace CatTang
         {
             Act.Up => "위로 이동", Act.Down => "아래로 이동", Act.Left => "왼쪽으로 이동", Act.Right => "오른쪽으로 이동",
             Act.Dash => "대시", Act.Interact => "상호작용", Act.Inventory => "인벤토리", Act.Map => "지도",
-            Act.BulletParty => "불릿 파티", Act.Skill => "총 스킬 (오른손)", Act.Skill2 => "총 스킬 (왼손)", Act.LevelUp => "레벨 업 고르기", Act.Discard => "아이템 버리기", _ => a.ToString()
+            Act.BulletParty => "불릿 파티", Act.Skill => "총 스킬 (오른손)", Act.Skill2 => "총 스킬 (왼손)", Act.LevelUp => "레벨 업 선택", Act.Discard => "아이템 버리기", _ => a.ToString()
         };
 
         /// <summary>지정 불가 키: Esc(고정) · 없음</summary>

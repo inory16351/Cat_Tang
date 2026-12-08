@@ -126,7 +126,7 @@ namespace CatTang
             {
                 p.health.hp = p.health.maxHp;
                 FxBurst.Spawn(p.transform.position + Vector3.up, 1.4f, FxBurst.Kind.Gold, Color.white);
-                ui?.Toast("연습 — 체력을 다시 채웠어요");
+                ui?.Toast("연습 — 체력을 다시 채웠습니다");
             }
             // Enter 길게 = 끝내기 (일시정지 · 창이 열린 동안엔 세지 않음)
             var kb = Keyboard.current;

@@ -422,11 +422,11 @@ namespace CatTang
                 var tx = UIKit.Label("Info", card, new Vector2(0.5f, 0.5f), new Vector2(0, -8), new Vector2(190, 100), 17, TextAnchor.MiddleCenter, false, UIKit.Cream);
                 int ch = Meta.SlotChapters(s);
                 tx.text = used
-                    ? $"{(ch >= Meta.ChapterCount ? "11:59를 넘음" : ch == 0 ? "아직 1장 앞" : $"{ch}장까지 넘음")}\n시간의 조각 {Meta.SlotShards(s)} · 판 {Meta.SlotRuns(s)}번\n<size=15>{Meta.SlotLastPlayed(s)}</size>"
+                    ? $"{(ch >= Meta.ChapterCount ? "11:59를 넘음" : ch == 0 ? "아직 1장 앞" : $"{ch}장까지 넘음")}\n시간의 조각 {Meta.SlotShards(s)} · 판 {Meta.SlotRuns(s)}회\n<size=15>{Meta.SlotLastPlayed(s)}</size>"
                     : "<color=#9C8F9C>비어 있는 기억</color>";
                 if (!usable) continue;
 
-                string label = mode == Mode.Continue ? "이어하기" : !used ? "여기서 시작" : confirmSlot == s ? "정말 덮어쓸까?" : "덮어쓰기";
+                string label = mode == Mode.Continue ? "이어하기" : !used ? "여기서 시작" : confirmSlot == s ? "정말 덮어쓸까요?" : "덮어쓰기";
                 PlateButton("Go", card, new Vector2(0.5f, 0), new Vector2(0, 52), new Vector2(190, 36), label, () =>
                 {
                     if (mode == Mode.New && Meta.SlotUsed(slot))
@@ -447,7 +447,7 @@ namespace CatTang
                     if (confirmSlot == s)
                     {
                         var warn = UIKit.Label("Warn", card, new Vector2(1, 1), new Vector2(-48, -82), new Vector2(160, 30), 18, TextAnchor.MiddleCenter, true, new Color(1f, 0.5f, 0.4f));
-                        warn.text = "한 번 더 = 지움";
+                        warn.text = "한 번 더 눌러 삭제";
                     }
                 }
             }

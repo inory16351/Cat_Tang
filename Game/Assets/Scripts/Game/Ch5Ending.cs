@@ -100,7 +100,7 @@ namespace CatTang
                 if (!spot) continue;
                 GuideArrow.Clear();
                 GuideArrow.Show(spot, def.speaker, keep: true);
-                ui.Toast(i == 0 ? "모두에게 작별인사를 전하세요." : "다음 섬으로");   // 2026-11-26 사용자 문구
+                ui.Toast(i == 0 ? "모두에게 작별 인사를 전하세요." : "다음 섬으로");   // 2026-11-26 사용자 문구
                 int met = i;
                 StoryObjective.Set($"{def.speaker}에게 작별 인사하기", () => $"작별 {met}/{Isles.Length}");   // 마을 퀘스트 목표 줄 (2026-11-28)
                 while (Effects.Flat(p.transform.position - spot.position).magnitude > TalkR) yield return null;
@@ -126,7 +126,7 @@ namespace CatTang
             CameraFollow.FocusOn(mirror.position + Vector3.back * 1.2f, 0.7f);
             const string MC = Ch3Quest.MirrorCat;
             // 2026-11-26 사용자 확정: 내면 맵에서 이미 받아들였으니 광장은 짧게
-            yield return Talk(ui, MC, MC + "::이제 후회는 없는거지?", Cat + "#의문::...응.", MC + "::그럼, 이제 내려놔.");
+            yield return Talk(ui, MC, MC + "::이제 후회는 없는 거지?", Cat + "#의문::...응.", MC + "::그럼, 이제 내려놔.");
 
             // [E 총 내려놓기]
             var label = Interactable.WorldLabel(p.transform, "E  총 내려놓기", new Vector3(0, 3.2f, 0), 0.06f, UIKit.Gold);

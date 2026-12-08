@@ -205,7 +205,7 @@ namespace CatTang
             "KillBoss" => $"{c.UnlockValue}장 보스 처치",
             "ExecuteCount" => $"누적 처형 {c.UnlockValue}회",
             "JustDodgeCount" => $"누적 극한 회피 {c.UnlockValue}회",
-            "TraitTier6" => "특성 6단계 1번 달성",
+            "TraitTier6" => "특성 6단계 1회 달성",
             "LowJudgeKill" => $"판정 시각 0 이하 탄으로 처치 {c.UnlockValue}회",
             "Tier6BossKill" => $"특성 6단계 2개 이상으로 보스 처치 {c.UnlockValue}회",
             _ => "처음부터"

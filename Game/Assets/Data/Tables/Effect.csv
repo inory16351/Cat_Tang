@@ -1,48 +1,48 @@
 Id:int,Trigger:enum,Cond:enum,CondValue:int,Chance:float,Target:enum,Type:enum,Value:float,Value2:float,Duration:float,Desc:string
-9101,OnFire,None,0,0.1,Self,SilhouetteShot,0.5,0.0,0.0,탄을 쏠 때 10% 확률로 고양이 실루엣이 같은 방향으로 1발 (피해 50%)
-9102,OnFire,None,0,0.2,Self,SilhouetteShot,0.5,0.0,0.0,실루엣 확률 20%
-9103,OnSilhouette,None,0,1.0,Self,SilhouetteFollow,0.0,0.0,3.0,실루엣이 3초 동안 남아 내 사격을 따라 함
-9111,OnHit,None,0,1.0,HitTarget,MemoryMark,0.03,5,0.0,"맞힐 때마다 추억 표식, 표식당 그 적에게 피해 +3% (최대 5개)"
-9112,OnHit,None,0,1.0,HitTarget,MemoryMark,0.05,5,0.0,표식당 +5%
-9114,OnHit,None,0,1.0,HitTarget,MemoryMark,0.07,5,0.0,표식당 +7%
-9113,OnHit,MarkFullHitsAtLeast,5,1.0,HitTarget,MarkBurst,3.0,0.0,0.0,표식 5개가 다 쌓인 적을 5번 더 맞히면 표식을 터뜨려 피해 300%
+9101,OnFire,None,0,0.1,Self,SilhouetteShot,0.5,0.0,0.0,탄을 쏠 때 10% 확률로 고양이 실루엣이 같은 방향으로 1발 추가 사격 (피해 50%)
+9102,OnFire,None,0,0.2,Self,SilhouetteShot,0.5,0.0,0.0,실루엣 발동 확률 20%
+9103,OnSilhouette,None,0,1.0,Self,SilhouetteFollow,0.0,0.0,3.0,실루엣이 3초 동안 남아 내 사격을 따라 쏨
+9111,OnHit,None,0,1.0,HitTarget,MemoryMark,0.03,5,0.0,"맞힐 때마다 추억 표식 부여, 표식당 해당 적에게 피해 +3% (최대 5개)"
+9112,OnHit,None,0,1.0,HitTarget,MemoryMark,0.05,5,0.0,표식당 피해 +5%
+9114,OnHit,None,0,1.0,HitTarget,MemoryMark,0.07,5,0.0,표식당 피해 +7%
+9113,OnHit,MarkFullHitsAtLeast,5,1.0,HitTarget,MarkBurst,3.0,0.0,0.0,표식이 5개 쌓인 적을 5번 더 맞히면 표식을 터뜨려 피해 300%
 9121,OnHit,None,0,0.08,HitTarget,TimeLock,0.3,0.0,1.0,"8% 확률로 시간 속에 가둠: 1초 정지, 받는 피해 +30%"
-9122,OnHit,None,0,0.15,HitTarget,TimeLock,0.3,0.0,1.0,확률 15%
+9122,OnHit,None,0,0.15,HitTarget,TimeLock,0.3,0.0,1.0,발동 확률 15%
 9123,OnTimeLockEnd,None,0,1.0,Area,Explosion,1.0,3.0,0.0,"갇힌 적이 풀릴 때 시간 파편 폭발 (피해 100%, 반경 3)"
-9131,Passive,None,0,1.0,Self,DodgeChance,0.08,0.0,0.0,피해를 8% 확률로 회피 (잠깐 되감기는 연출)
-9132,Passive,None,0,1.0,Self,DodgeChance,0.15,0.0,0.0,회피 15%
+9131,Passive,None,0,1.0,Self,DodgeChance,0.08,0.0,0.0,8% 확률로 피해 회피 (잠깐 되감기는 연출)
+9132,Passive,None,0,1.0,Self,DodgeChance,0.15,0.0,0.0,회피 확률 15%
 9133,OnChanceDodge,None,0,1.0,Self,BulletRefund,1,0.0,0.0,확률 회피에 성공하면 현재 칸 탄을 다시 장전
-9141,OnHit,TargetHpBelow,20,0.05,HitTarget,Execute,1.0,0.0,0.0,"체력 20% 이하 일반 적을 5% 확률로 처형, 보스에게는 그 확률로 피해 +100%"
-9142,OnHit,TargetHpBelow,20,0.1,HitTarget,Execute,1.0,0.0,0.0,확률 10%
-9143,OnExecute,None,0,1.0,Self,HeatGain,1,0.0,0.0,처형하면 열기 1칸
-9151,OnHit,None,0,1.0,HitTarget,DelayedDamage,0.3,0.0,1.0,1초 뒤 피해 30% 한 번 더
-9152,OnHit,None,0,1.0,HitTarget,DelayedDamage,0.6,0.0,1.0,1초 뒤 피해 60%
+9141,OnHit,TargetHpBelow,20,0.05,HitTarget,Execute,1.0,0.0,0.0,"체력 20% 이하 일반 적을 5% 확률로 처형, 보스에게는 같은 확률로 피해 +100%"
+9142,OnHit,TargetHpBelow,20,0.1,HitTarget,Execute,1.0,0.0,0.0,발동 확률 10%
+9143,OnExecute,None,0,1.0,Self,HeatGain,1,0.0,0.0,처형하면 열기 +1칸
+9151,OnHit,None,0,1.0,HitTarget,DelayedDamage,0.3,0.0,1.0,1초 뒤 피해 30% 추가
+9152,OnHit,None,0,1.0,HitTarget,DelayedDamage,0.6,0.0,1.0,1초 뒤 피해 60% 추가
 9153,OnHit,None,0,1.0,HitTarget,DelayedDamage,0.6,2.5,1.0,1초 뒤 피해 60%가 반경 2.5로 퍼짐
 9161,Passive,None,0,1.0,Self,JustDodgeWindowAdd,0.2,0.0,0.0,대시 회피 판정 +20%
-9162,Passive,None,0,1.0,Self,JustDodgeWindowAdd,0.4,0.0,0.0,판정 +40%
-9163,OnJustDodge,None,0,1.0,Self,CritNextShots,3,0.0,0.0,대시로 공격을 피하면 다음 3발 치명타
+9162,Passive,None,0,1.0,Self,JustDodgeWindowAdd,0.4,0.0,0.0,회피 판정 +40%
+9163,OnJustDodge,None,0,1.0,Self,CritNextShots,3,0.0,0.0,대시로 공격을 피하면 다음 3발 치명타 확정
 9171,Passive,None,0,1.0,Self,ControlDurationAdd,0.2,0.0,0.0,정지 · 둔화 지속 +20%
-9172,Passive,None,0,1.0,Self,ControlDurationAdd,0.4,0.0,0.0,지속 +40%
+9172,Passive,None,0,1.0,Self,ControlDurationAdd,0.4,0.0,0.0,지속 시간 +40%
 9173,Passive,None,0,1.0,Self,DamageVsStoppedAdd,1.0,0.0,0.0,정지된 적에게 주는 피해 2배
 9181,Passive,None,0,1.0,Self,ResonanceDamageAdd,0.15,0.0,0.0,공명 범위 피해 30% → 45%
 9182,Passive,None,0,1.0,Self,ResonanceDamageAdd,0.3,0.0,0.0,공명 범위 피해 60%
 9183,Passive,None,0,1.0,Self,ResonanceWraith,1.0,3.0,0.6,공명 0.6초 뒤 그 자리에 푸른 원혼이 피어나 울림 (반경 3 · 공명 피해 100%)
 9201,OnHit,None,0,1.0,HitTarget,Knockback,0.5,0.0,0.0,맞은 적을 살짝 밀쳐냄
-9202,OnFire,None,0,1.0,Self,ExtraShot,1,0.3,0.0,옆으로 1발 더 (피해 30%)
+9202,OnFire,None,0,1.0,Self,ExtraShot,1,0.3,0.0,옆으로 1발 추가 발사 (피해 30%)
 9203,OnHit,None,0,1.0,Self,Ricochet,1,0.0,0.0,1번 튕김
 9204,OnHit,None,0,1.0,HitTarget,Slow,0.2,0.0,1.5,"둔화 20%, 1.5초"
 9205,OnHit,None,0,1.0,HitTarget,DefenseDown,0.1,0.0,3.0,"맞은 적 방어력 -10%, 3초"
 9206,OnHit,None,0,1.0,Self,Split,2,0.4,0.0,맞으면 조각 2개로 갈라짐 (피해 40%)
 9207,OnHit,None,0,1.0,HitTarget,Burn,0.05,0.0,3.0,3초 동안 초당 피해 5%
 9208,OnFire,None,0,1.0,NextBullet,DamageAdd,0.2,0.0,0.0,다음 탄 피해 +20%
-9209,OnHit,None,0,1.0,Self,Pierce,1,0.0,0.0,1명 관통
+9209,OnHit,None,0,1.0,Self,Pierce,1,0.0,0.0,적 1명 관통
 9210,OnReload,None,0,1.0,Self,HeatGain,0.1,0.0,0.0,장전할 때 활성화되어 있으면 열기 +0.1칸
 9211,OnKill,None,0,1.0,Area,Explosion,0.5,2.0,0.0,"처치하면 꽃잎 폭발 (피해 50%, 반경 2)"
 9212,OnHit,None,0,1.0,HitTarget,EnemyAttackSpeedDown,0.2,0.0,2.0,"적 공격 속도 -20%, 2초"
 9213,OnFire,None,0,1.0,NextBullet,NextBulletAttackSpeedAdd,0.3,0.0,0.0,다음 탄 연사 속도 +30%
 9214,OnHit,None,0,0.25,HitTarget,TimeLock,0.0,0.0,0.5,25% 확률로 0.5초 시간에 가둠
-9215,Passive,None,0,1.0,Self,Homing,1,0.0,0.0,탄이 가장 가까운 적을 따라감
-9216,OnFire,None,0,1.0,Area,Stun,0,3.0,0.5,"쏠 때 종소리, 반경 3 적 0.5초 경직"
+9215,Passive,None,0,1.0,Self,Homing,1,0.0,0.0,탄이 가장 가까운 적을 추적
+9216,OnFire,None,0,1.0,Area,Stun,0,3.0,0.5,"쏠 때 종소리, 반경 3 안 적 0.5초 경직"
 9218,OnHit,None,0,1.0,Area,Explosion,1.5,3.0,0.0,"큰 폭발 (피해 150%, 반경 3)"
 9219,OnHit,TargetMarked,0,1.0,HitTarget,DamageAdd,0.25,0.0,0.0,추억 표식이 있는 적에게 피해 +25%
 9220,OnHit,TargetSlowed,0,0.3,HitTarget,TimeLock,0.0,0.0,1.0,둔화된 적을 30% 확률로 1초 시간에 가둠
@@ -50,29 +50,29 @@ Id:int,Trigger:enum,Cond:enum,CondValue:int,Chance:float,Target:enum,Type:enum,V
 9222,OnKill,None,0,1.0,Self,HeatGain,0.25,0.0,0.0,처치하면 열기 +0.25칸
 9223,Passive,Slot12,0,1.0,Self,CritChance,1.0,0.0,0.0,12시 칸에 있으면 치명타 확정
 9224,OnHit,TargetBoss,0,1.0,HitTarget,DamageAdd,0.3,0.0,0.0,보스에게 피해 +30%
-9225,OnHit,None,0,1.0,Self,TrailSilhouetteShot,1.0,0.0,1.5,"맞은 자리에 탄 궤적이 남고, 1.5초 뒤 실루엣이 그 궤적으로 1발 더 (피해 100%)"
+9225,OnHit,None,0,1.0,Self,TrailSilhouetteShot,1.0,0.0,1.5,"맞은 자리에 탄 궤적이 남고, 1.5초 뒤 실루엣이 그 궤적으로 1발 추가 사격 (피해 100%)"
 9227,OnFire,None,0,0.35,Self,SilhouetteShot,1.0,0.0,0.0,35% 확률로 실루엣이 이 탄을 그대로 한 번 더 쏨
 9228,Passive,None,0,1.0,Self,TraitCountBonus,1,3001,0.0,회상 특성을 1개 더 셈
-9229,OnHit,None,0,1.0,Self,Pierce,2,0.0,0.0,2명 관통
+9229,OnHit,None,0,1.0,Self,Pierce,2,0.0,0.0,적 2명 관통
 9230,OnPierce,None,0,1.0,Self,PierceDamageGrowth,0.25,0.0,0.0,관통할 때마다 피해 +25%
 9231,Passive,None,0,1.0,Neighbors,JudgeTimeAdd,1,0.0,0.0,양옆 칸 탄의 판정 시각 +1
 9232,OnFire,None,0,0.25,Self,BulletRefund,1,0.0,0.0,25% 확률로 이 탄을 소모하지 않음
-9233,OnJustDodge,None,0,1.0,Self,InstantReload,1,0.0,0.0,저스트 회피하면 즉시 장전
-9234,OnHit,None,0,1.0,HitTarget,DelayedDamage,1.0,0.0,2.0,2초 뒤 피해 100% 한 번 더
+9233,OnJustDodge,None,0,1.0,Self,InstantReload,1,0.0,0.0,극한 회피에 성공하면 즉시 장전
+9234,OnHit,None,0,1.0,HitTarget,DelayedDamage,1.0,0.0,2.0,2초 뒤 피해 100% 추가
 9235,OnKill,KilledByDelayed,0,1.0,Area,Explosion,0.8,3.0,0.0,"지연 피해로 처치하면 기적 소리와 함께 폭발 (피해 80%, 반경 3)"
 9236,Passive,None,0,1.0,AllBullets,ControlDurationAdd,0.5,0.0,0.0,실린더의 모든 탄 정지 · 둔화 지속 +50%
 9237,OnReload,None,0,1.0,Area,TimeSlowField,0.5,4.0,2.0,"장전할 때 반경 4 시간 감속 50%, 2초"
 9238,OnFire,None,0,1.0,Self,GlobalTimeStop,0,20,1.0,쏘면 1초 동안 모든 적의 시간이 멈춤 (재사용 대기 20초)
 9239,Passive,None,0,1.0,Self,DamageVsStoppedAdd,0.5,0.0,0.0,정지된 적에게 피해 +50%
-9240,OnReload,None,0,1.0,Self,ClockBurst,0.5,0.0,0.0,"장전할 때 시계의 12방향으로 1발씩 사방 발사, 각 방향은 그 시각 칸의 탄으로 (피해 50%)"
+9240,OnReload,None,0,1.0,Self,ClockBurst,0.5,0.0,0.0,"장전할 때 시계의 12방향으로 1발씩 사방 발사, 각 방향은 해당 시각 칸의 탄으로 적용 (피해 50%)"
 9241,Passive,None,0,1.0,Self,TraitCountBonus,1,3001,0.0,회상 특성을 1개 더 셈
 9242,Passive,None,0,1.0,Self,DamageByNegativeJudge,0.1,0.0,0.0,판정 시각이 0보다 1 낮을 때마다 피해 +10%
 9243,OnHit,None,0,1.0,HitTarget,Slow,0.4,0.0,2.0,"둔화 40%, 2초"
-9244,OnHit,None,0,1.0,Self,HeatGain,1,0.0,0.0,맞히면 열기 1칸
-9245,Passive,Slot12,0,1.0,Self,DamagePerUnawakened,0.15,0.0,0.0,12시 칸에 있으면 비활성화 1개당 피해 +15%
+9244,OnHit,None,0,1.0,Self,HeatGain,1,0.0,0.0,맞히면 열기 +1칸
+9245,Passive,Slot12,0,1.0,Self,DamagePerUnawakened,0.15,0.0,0.0,12시 칸에 있으면 비활성화 탄 1개당 피해 +15%
 9246,OnReload,None,0,1.0,Self,ReverseCylinder,1,0.0,0.0,활성화되어 있으면 다음 장전은 12 → 1 역순으로 발사
 9247,OnChanceDodge,None,0,0.5,Self,BulletRefund,1,0.0,0.0,확률 회피 성공 시 50% 확률로 현재 칸 탄 재장전
-9248,OnKill,TargetTimeLocked,0,1.0,Self,PermanentDamageGrowth,0.1,10,0.0,시간에 갇힌 적을 10명 처치할 때마다 런 동안 이 탄 공격력 +1 (최대 10)
+9248,OnKill,TargetTimeLocked,0,1.0,Self,PermanentDamageGrowth,0.1,10,0.0,시간에 갇힌 적을 10명 처치할 때마다 이번 판 동안 이 탄 공격력 +1 (최대 10)
 9249,OnHit,None,0,0.12,HitTarget,TimeLock,0.0,0.0,1.0,12% 확률로 1초 시간에 가둠
 9250,Passive,None,0,1.0,Self,CritChanceAdd,0.06,0.0,0.0,치명타 확률 +6%
 9251,Passive,None,0,1.0,Self,DefenseAdd,6,0.0,0.0,방어력 +6
@@ -86,34 +86,34 @@ Id:int,Trigger:enum,Cond:enum,CondValue:int,Chance:float,Target:enum,Type:enum,V
 9259,Passive,None,0,1.0,Self,CritChanceAdd,0.12,0.0,0.0,치명타 확률 +12%
 9260,Passive,None,0,1.0,Self,CritDamageAdd,0.5,0.0,0.0,치명타 피해 +50%
 9261,Passive,None,0,1.0,Self,DefenseAdd,15,0.0,0.0,방어력 +15
-9262,OnJustDodge,None,0,1.0,Self,HeatGain,0.5,0.0,0.0,저스트 회피하면 열기 +0.5칸
+9262,OnJustDodge,None,0,1.0,Self,HeatGain,0.5,0.0,0.0,극한 회피하면 열기 +0.5칸
 9301,Passive,JudgeEven,0,1.0,OwnBullets,DamageAdd,0.2,0.0,0.0,판정 시각이 짝수인 탄 피해 +20%
-9302,Passive,JudgeAtMost,6,1.0,OwnBullets,AttackSpeedAdd,0.15,0.0,0.0,판정 시각 6 이하 탄 연사 +15%
+9302,Passive,JudgeAtMost,6,1.0,OwnBullets,AttackSpeedAdd,0.15,0.0,0.0,판정 시각 6 이하 탄 연사 속도 +15%
 9303,OnPierce,None,0,1.0,OwnBullets,Explosion,0.4,1.5,0.0,"이 총의 탄이 적을 꿰뚫을 때마다 그 자리에 은빛 메아리 폭발 (피해 40%, 반경 1.5)"
 9304,Passive,JudgeNegative,0,1.0,OwnBullets,DamageAdd,0.3,0.0,0.0,판정 시각이 음수인 탄 피해 +30%
 9305,Passive,JudgeOver,12,1.0,OwnBullets,DamageAdd,0.35,0.0,0.0,판정 시각 12 초과 탄 피해 +35%
 9306,OnHit,None,0,1.0,OwnBullets,DamageByDistance,0.02,0.4,0.0,"이 총의 탄은 멀리 있는 적일수록 피해 증가 (1m당 +2%, 최대 +40%)"
-9307,OnFire,None,0,0.1,OwnBullets,SilhouetteShot,0.5,0.0,0.0,이 총의 탄을 쏠 때 10% 확률로 실루엣이 1발 더 (피해 50%)
+9307,OnFire,None,0,0.1,OwnBullets,SilhouetteShot,0.5,0.0,0.0,이 총의 탄을 쏠 때 10% 확률로 실루엣이 1발 추가 사격 (피해 50%)
 9308,OnSkill,None,0,1.0,Self,HeatGain,0.5,0.0,0.0,[전역] 스킬을 쓰면 열기 +0.5칸
-9310,OnReloadEnd,None,0,1.0,Area,Stun,0,6.0,0.5,[전역] 장전이 끝날 때 반경 6 적 0.5초 정지
+9310,OnReloadEnd,None,0,1.0,Area,Stun,0,6.0,0.5,[전역] 장전이 끝날 때 반경 6 안 적 0.5초 정지
 9311,OnHit,None,0,1.0,OwnBullets,Knockback,1.2,0.0,0.0,이 총의 탄에 맞은 적을 크게 밀쳐냄
 9312,Passive,None,0,1.0,Self,DodgeCooldown,-0.2,0.0,0.0,[전역] 대시 충전 시간 -20%
 9313,OnHit,None,0,1.0,OwnBullets,Pierce,1,0.0,0.0,이 총의 탄이 적 1명 관통
 9314,OnReload,None,0,1.0,Self,ReverseCylinder,0,0.0,0.0,[전역] 장전할 때마다 사격 순서를 뒤집음 (1→12 ↔ 12→1)
 9315,OnHit,None,0,1.0,OwnBullets,Pierce,1,0.0,0.0,이 총의 탄이 적 1명 관통
 9316,OnHit,None,0,0.1,OwnBullets,TimeLock,0.3,0.0,1.0,이 총의 탄이 10% 확률로 적을 1초 시간에 가둠
-9317,Passive,None,0,1.0,OwnBullets,Homing,1,0.0,0.0,이 총의 탄이 가장 가까운 적을 따라감
+9317,Passive,None,0,1.0,OwnBullets,Homing,1,0.0,0.0,이 총의 탄이 가장 가까운 적을 추적
 9401,Passive,None,0,1.0,Self,AttackSpeedAdd,0.15,0.0,0.0,연사 속도 +15%
 9402,Passive,None,0,1.0,Self,DamageTakenAdd,0.15,0.0,0.0,받는 피해 +15%
 9403,OnExecute,None,0,1.0,Self,Heal,2,0.0,0.0,처형할 때마다 체력 2 회복
 9404,Passive,None,0,1.0,Self,ExecuteRangeAdd,0.2,0.0,0.0,처형 범위 +20%
-9405,RunStart,None,0,1.0,Self,GrantRandomOp,1,0.0,0.0,런 시작 때 무작위 연산 1개
-9406,Passive,None,0,1.0,Self,OpDropRateAdd,0.3,0.0,0.0,연산 드랍 +30%
-9407,OnJustDodge,None,0,1.0,Self,ShadowStrike,3,0.0,0.0,극한 회피하면 범위 안 무작위 적 최대 3명에게 자객 잔상이 하나씩 나타나 벰
+9405,RunStart,None,0,1.0,Self,GrantRandomOp,1,0.0,0.0,판 시작 시 무작위 연산 1개 획득
+9406,Passive,None,0,1.0,Self,OpDropRateAdd,0.3,0.0,0.0,연산 드롭률 +30%
+9407,OnJustDodge,None,0,1.0,Self,ShadowStrike,3,0.0,0.0,극한 회피 시 범위 안 무작위 적 최대 3명에게 자객 잔상이 나타나 벰
 9408,Passive,None,0,1.0,Self,MaxHpAdd,-0.2,0.0,0.0,최대 체력 -20%
-9409,OnHit,JudgeAtMost,0,1.0,HitTarget,SandVortex,0.6,0.3,2.0,판정 시각 0 이하 탄이 맞힌 자리에 모래 소용돌이 (둔화 + 지속 피해)
-9410,RunStart,None,0,1.0,Self,GrantBullet,1018,0.0,0.0,런 시작 때 '개기일식' 지급
-9411,Passive,None,0,1.0,Self,TraitThresholdReduce,1,0.0,0.0,특성 6단계가 5개로 켜짐
+9409,OnHit,JudgeAtMost,0,1.0,HitTarget,SandVortex,0.6,0.3,2.0,판정 시각 0 이하 탄이 맞힌 자리에 모래 소용돌이 생성 (둔화 + 지속 피해)
+9410,RunStart,None,0,1.0,Self,GrantBullet,1018,0.0,0.0,판 시작 시 '개기일식' 지급
+9411,Passive,None,0,1.0,Self,TraitThresholdReduce,1,0.0,0.0,특성 6단계가 5개로 활성화
 9412,Passive,None,0,1.0,Self,MaxHpAdd,-0.15,0.0,0.0,최대 체력 -15%
 9413,Passive,None,40,1.0,Self,LowHpDamageAdd,0.3,0.0,0.0,체력 40% 미만이면 공격력 +30%
 9414,Passive,None,0,1.0,Self,MaxHpAdd,-0.3,0.0,0.0,최대 체력 -30%
@@ -124,93 +124,93 @@ Id:int,Trigger:enum,Cond:enum,CondValue:int,Chance:float,Target:enum,Type:enum,V
 9184,Passive,None,0,1.0,Self,ResonanceRadiusAdd,0.6,0.0,0.0,공명 반경 2 → 2.6
 9263,OnHit,None,0,1.0,HitTarget,Slow,0.3,0.0,2.0,"둔화 30%, 2초"
 9264,Passive,None,0,1.0,Self,ResonanceVsSlowedAdd,0.3,0.0,0.0,둔화된 적에게 공명 피해 +30%
-9265,OnHit,TargetTimeLocked,0,1.0,HitTarget,LockTransfer,4.0,0.0,1.0,시간에 갇힌 적을 맞히면 가둠이 반경 4 안 다른 적에게 1초 옮겨 붙음
-9266,Passive,None,0,1.0,AllBullets,ResonanceSlow,0.4,0.0,1.5,"활성화된 모든 탄의 공명에 둔화 40%, 1.5초"
+9265,OnHit,TargetTimeLocked,0,1.0,HitTarget,LockTransfer,4.0,0.0,1.0,시간에 갇힌 적을 맞히면 가둠이 반경 4 안 다른 적에게 1초간 옮겨 붙음
+9266,Passive,None,0,1.0,AllBullets,ResonanceSlow,0.4,0.0,1.5,"활성화된 모든 탄의 공명에 둔화 40% (1.5초) 적용"
 9267,Passive,None,0,1.0,AllBullets,ResonanceRadiusAdd,1.0,0.0,0.0,공명 반경 +1
-9268,OnCrit,None,0,1.0,Area,Explosion,0.5,2.0,0.0,"치명타가 터지면 그 자리 폭발 (피해 50%, 반경 2)"
+9268,OnCrit,None,0,1.0,Area,Explosion,0.5,2.0,0.0,"치명타가 터지면 그 자리에서 폭발 (피해 50%, 반경 2)"
 9269,OnKill,None,0,1.0,Area,SmokeRing,0.8,3.0,0.0,"처치하면 연기 고리 폭발 (피해 80%, 반경 3)"
 9270,OnKill,None,0,1.0,NextBullet,DamageAdd,0.3,0.0,0.0,다음 탄 피해 +30%
 9271,Passive,None,0,1.0,Self,TrainShot,0.2,4.0,0.0,"기차처럼 직선으로 돌진하는 굵은 탄: 모든 적 관통, 관통할 때마다 피해 +20%, 끝에서 반경 4 공명 폭발"
-9501,OnHit,None,0,1.0,Self,ReflectShot,1,0.4,0,처음 맞힐 때 반경 4 안 다른 적 1명에게 반사탄 (피해 40%)
+9501,OnHit,None,0,1.0,Self,ReflectShot,1,0.4,0,처음 맞힐 때 반경 4 안 다른 적 1명에게 반사탄 발사 (피해 40%)
 9502,OnHit,TargetSlowed,0,1.0,HitTarget,DamageAdd,0.25,0,0,둔화된 적에게 피해 +25%
 9503,Passive,None,0,1.0,Self,OwnCritDamageAdd,0.35,0,0,이 탄의 치명타 피해 +35%
 9504,OnHit,None,0,1.0,HitTarget,Slow,0.25,0,1.5,"둔화 25%, 1.5초"
-9505,OnHit,None,0,1.0,Self,RefrainShot,0.6,0,0.3,처음 맞히고 0.3초 뒤 실루엣이 같은 적에게 1발 (피해 60%)
-9506,OnHit,None,0,1.0,Self,Pierce,1,0,0,1명 관통
-9507,OnPierce,None,0,1.0,Self,PierceDamageGrowth,0.2,0,0,관통할 때마다 그 뒤 피해 ×1.2
+9505,OnHit,None,0,1.0,Self,RefrainShot,0.6,0,0.3,처음 맞히고 0.3초 뒤 실루엣이 같은 적에게 1발 추가 사격 (피해 60%)
+9506,OnHit,None,0,1.0,Self,Pierce,1,0,0,적 1명 관통
+9507,OnPierce,None,0,1.0,Self,PierceDamageGrowth,0.2,0,0,관통할 때마다 이후 피해 ×1.2
 9508,OnHit,TargetHpAtLeast,50,1.0,HitTarget,DamageAdd,0.15,0,0,체력 50% 이상인 적에게 피해 +15%
-9509,OnKill,None,0,1.0,Area,KillBurst,0.4,2.0,0,"이 탄으로 처치하면 그 자리 폭발 (피해 40%, 반경 2)"
+9509,OnKill,None,0,1.0,Area,KillBurst,0.4,2.0,0,"이 탄으로 처치하면 그 자리에서 폭발 (피해 40%, 반경 2)"
 9510,OnHit,TargetTimeLocked,0,1.0,HitTarget,DamageAdd,0.4,0,0,시간에 갇힌 적에게 피해 +40%
-9511,OnFire,None,0,0.3,Self,SilhouetteVolley,2,0.6,0,실루엣이 같은 방향으로 2발 더 (각 피해 60%)
+9511,OnFire,None,0,0.3,Self,SilhouetteVolley,2,0.6,0,실루엣이 같은 방향으로 2발 추가 사격 (각 피해 60%)
 9512,Passive,None,0,1.0,Self,HallucDamageAdd,0.25,0,0,[전역] 환각 레이저 피해 +25%
 9513,Passive,None,0,1.0,Self,HallucCooldownReduce,0.2,0,0,[전역] 환각 재발동 대기 -20%
 9514,Passive,None,0,1.0,Self,HallucLockOnHit,0.3,0,0.5,[전역] 환각 레이저에 맞은 적을 0.5초 시간에 가둠 (받는 피해 +30%)
-9515,Passive,None,0,1.0,Self,HallucKeepStacks,2,0,0,환각이 발동해도 명중 2회분이 남음
-9516,OnFire,None,0,0.25,Self,ExtraShot,1,0.4,0,조준 방향으로 1발 더 (피해 40%)
+9515,Passive,None,0,1.0,Self,HallucKeepStacks,2,0,0,환각이 발동해도 명중 2회분이 유지됨
+9516,OnFire,None,0,0.25,Self,ExtraShot,1,0.4,0,조준 방향으로 1발 추가 발사 (피해 40%)
 9517,Passive,None,0,1.0,Self,MoveSpeedAdd,0.12,0,0,[전역] 이동 속도 +12%
-9518,OnHit,None,0,1.0,HitTarget,DelayedDamage,0.3,0,1.0,1초 뒤 피해 30% 한 번 더
+9518,OnHit,None,0,1.0,HitTarget,DelayedDamage,0.3,0,1.0,1초 뒤 피해 30% 추가
 9519,OnHit,TargetAnyStatus,0,1.0,HitTarget,DamageAdd,0.2,0,0,정지 · 둔화 · 가둠 · 화상 · 표식이 있는 적에게 피해 +20%
 9520,OnHit,None,0,1.0,Self,Ricochet,2,0,0,2번 튕김
-9521,OnReloadEnd,None,0,1.0,Self,OrbitShots,3,0.4,0,장전이 끝나면 궤도탄 3개가 0.5초 돈 뒤 12m 안 적에게 날아감 (각 피해 40%)
+9521,OnReloadEnd,None,0,1.0,Self,OrbitShots,3,0.4,0,장전이 끝나면 궤도탄 3개가 0.5초 회전한 뒤 12m 안 적에게 날아감 (각 피해 40%)
 9522,OnHit,None,0,1.0,Area,Explosion,0.4,2.0,0,맞힌 자리 반경 2 폭발 (피해 40%)
 9523,Passive,None,0,1.0,Self,MeteorRadiusAdd,2,0,0,[전역] 유성 탐색 반경 +2m
-9524,Passive,None,0,1.0,Self,MeteorPierce,1,0,0,유성이 발동할 때마다 1발이 적 1명을 더 관통
+9524,Passive,None,0,1.0,Self,MeteorPierce,1,0,0,유성이 발동할 때마다 1발이 적 1명을 추가 관통
 9525,Passive,None,0,1.0,Self,MeteorAtkBuff,0.2,0,3.0,유성이 발동하면 3초 동안 공격력 +20%
-9526,Passive,None,3,1.0,Self,MeteorNova,2.0,4.0,0,"유성 3번 발동마다 첫 명중 자리 반경 4 폭발 (이 탄 피해 200%), 유성 폭풍은 3발 맞을 때마다 폭발 (같은 적은 폭풍 한 번에 400%까지)"
-9527,Passive,None,0,1.0,Self,MeteorChanceAdd,0.1,0,0,"[전역] 유성 발동 확률 +10%p, 추억 표식이 있는 적을 먼저 노림"
+9526,Passive,None,3,1.0,Self,MeteorNova,2.0,4.0,0,"유성 3회 발동마다 첫 명중 자리 반경 4 폭발 (이 탄 피해 200%), 유성 폭풍은 3발 맞을 때마다 폭발 (같은 적은 폭풍 한 번에 최대 400%)"
+9527,Passive,None,0,1.0,Self,MeteorChanceAdd,0.1,0,0,"[전역] 유성 발동 확률 +10%p, 추억 표식이 있는 적을 우선 조준"
 9528,Passive,None,0,1.0,Self,SilhouetteDamageAdd,0.3,0,0,[전역] 실루엣 추가 사격 피해 +30%
-9529,Passive,None,0,1.0,Self,WatcherEye,2,0.6,3.0,등 뒤의 눈이 3초마다 12m 안 가장 가까운 적에게 유도탄 2개 (각 피해 60%)
-9530,Passive,None,0,1.0,Self,MarkBurstSplash,0.5,2.5,0,추억 표식이 터지면 반경 2.5 다른 적에게 그 폭발의 50% 피해
+9529,Passive,None,0,1.0,Self,WatcherEye,2,0.6,3.0,등 뒤의 눈이 3초마다 12m 안 가장 가까운 적에게 유도탄 2발 발사 (각 피해 60%)
+9530,Passive,None,0,1.0,Self,MarkBurstSplash,0.5,2.5,0,추억 표식이 터지면 반경 2.5 안 다른 적에게 그 폭발의 50% 피해
 9531,Passive,None,0,1.0,Self,DelayedDamageAdd,0.3,0,0,[전역] 지연 피해 +30%
-9532,Passive,None,0,1.0,Self,DelayedTimeReduce,0.25,0,0,[전역] 지연 피해 대기 -25%
-9533,OnJustDodge,None,0,1.0,Area,DodgeTimeLock,0.3,4.0,1.0,극한 회피하면 반경 4 적을 1초 시간에 가둠 (받는 피해 +30%)
-9534,Passive,None,0,1.0,Self,EquinoxSat,3.5,5.5,4.0,태양 · 달 위성이 4초마다 14m 안 가장 가까운 적 자리로 쌍탄 — 합쳐지며 반경 5.5 폭발 (피해 350%)
+9532,Passive,None,0,1.0,Self,DelayedTimeReduce,0.25,0,0,[전역] 지연 피해 대기 시간 -25%
+9533,OnJustDodge,None,0,1.0,Area,DodgeTimeLock,0.3,4.0,1.0,극한 회피 시 반경 4 안 적을 1초 시간에 가둠 (받는 피해 +30%)
+9534,Passive,None,0,1.0,Self,EquinoxSat,3.5,5.5,4.0,태양 · 달 위성이 4초마다 14m 안 가장 가까운 적 자리로 쌍탄 발사 — 합쳐지며 반경 5.5 폭발 (피해 350%)
 9535,Passive,None,0,1.0,Self,EquinoxLock,0.3,0,1.0,결합 폭발에 맞은 적을 1초 시간에 가둠 (받는 피해 +30%)
 9536,Passive,None,0,1.0,Self,SilhouetteDamageAdd,0.15,0,0,[전역] 실루엣 추가 사격 피해 +15%
 9537,OnHit,None,0,1.0,HitTarget,Slow,0.3,0,2.0,"둔화 30%, 2초"
 9351,OnHit,TargetSlowed,0,1.0,OwnBullets,DamageAdd,0.25,0,0,이 총의 탄이 둔화된 적에게 피해 +25%
 9352,Passive,None,0,1.0,Self,HallucWidthAdd,0.2,0,0,[전역] 환각 레이저 폭 +20%
-9353,OnHit,None,0,0.2,OwnBullets,ShardShot,0.4,0,0,이 총의 탄이 처음 맞힐 때 20% 확률로 다른 적에게 파편 (피해 40%)
+9353,OnHit,None,0,0.2,OwnBullets,ShardShot,0.4,0,0,이 총의 탄이 처음 맞힐 때 20% 확률로 다른 적에게 파편 발사 (피해 40%)
 9354,Passive,None,0,1.0,Self,MeteorRadiusAdd,3,0,0,[전역] 유성 탐색 반경 +3m
 9355,OnHit,TargetMarked,0,1.0,OwnBullets,DamageAdd,0.3,0,0,이 총의 탄이 추억 표식이 있는 적에게 피해 +30%
 9356,Passive,None,0,1.0,Self,HallucDamageAdd,0.2,0,0,[전역] 환각 레이저 피해 +20%
 9357,OnHit,None,0,1.0,OwnBullets,Pierce,1,0,0,이 총의 탄이 적 1명 관통
 9358,Passive,None,0,1.0,Self,MeteorDamageAdd,0.2,0,0,[전역] 유성 유도탄 피해 +20%
 9359,Passive,None,0,1.0,OwnBullets,DelayedDamageAdd,0.35,0,0,이 총의 탄이 거는 지연 피해 +35%
-9360,Passive,None,0,1.0,Self,DelayTransferOnKill,0.5,4.0,1.0,[전역] 적을 처치하면 남은 지연 피해의 50%가 반경 4 다른 적 1명에게 옮겨 1초 뒤 터짐
-9361,OnHit,TargetMarked,0,0.25,OwnBullets,ExtraMark,1,0,0,이 총의 탄이 표식이 있는 적을 맞히면 25% 확률로 표식 1개 더
+9360,Passive,None,0,1.0,Self,DelayTransferOnKill,0.5,4.0,1.0,[전역] 적을 처치하면 남은 지연 피해의 50%가 반경 4 안 다른 적 1명에게 옮겨가 1초 뒤 터짐
+9361,OnHit,TargetMarked,0,0.25,OwnBullets,ExtraMark,1,0,0,이 총의 탄이 표식이 있는 적을 맞히면 25% 확률로 표식 1개 추가
 9362,Passive,None,0,1.0,Self,MarkBurstDamageAdd,0.3,0,0,[전역] 추억 표식 폭발 피해 +30%
-9363,OnFire,None,0,0.2,OwnBullets,SilhouetteShot,0.5,0,0,이 총의 탄을 쏠 때 20% 확률로 실루엣이 1발 더 (피해 50%)
+9363,OnFire,None,0,0.2,OwnBullets,SilhouetteShot,0.5,0,0,이 총의 탄을 쏠 때 20% 확률로 실루엣이 1발 추가 사격 (피해 50%)
 9364,Passive,None,0,1.0,Self,SilhouetteDamageAdd,0.2,0,0,[전역] 실루엣 추가 사격 피해 +20%
 9365,Passive,None,0,1.0,OwnBullets,ResonanceFinalAdd,0.35,0,0,이 총의 탄 공명 최종 피해 +35%
 9366,Passive,None,0,1.0,Self,ResonanceRadiusAdd,1.0,0,0,[전역] 공명 반경 +1
-9601,OnFire,None,0,0.25,Self,SilhouetteShot,0.5,0,0,실루엣 확률 25%
-9602,OnSilhouette,None,0,1.0,Self,SilhouetteFollow,0.3,1,4.0,실루엣이 4초 동안 남아 내 사격을 따라 함 (피해 30%)
-9603,OnFire,None,0,0.3,Self,SilhouetteShot,0.5,0,0,실루엣 확률 30%
+9601,OnFire,None,0,0.25,Self,SilhouetteShot,0.5,0,0,실루엣 발동 확률 25%
+9602,OnSilhouette,None,0,1.0,Self,SilhouetteFollow,0.3,1,4.0,실루엣이 4초 동안 남아 내 사격을 따라 쏨 (피해 30%)
+9603,OnFire,None,0,0.3,Self,SilhouetteShot,0.5,0,0,실루엣 발동 확률 30%
 9604,OnSilhouette,None,0,1.0,Self,SilhouetteFollow,0.4,2,4.0,좌우 실루엣 2명이 4초 동안 남아 각각 피해 40%로 함께 쏨
-9611,OnHit,None,0,1.0,HitTarget,MemoryMark,0.08,5,0,표식당 +8%
-9612,OnHit,MarkFullHitsAtLeast,3,1.0,HitTarget,MarkBurst,3.5,0,0,표식 5개가 다 쌓인 적을 3번 더 맞히면 터뜨림 (피해 350%)
-9613,OnHit,None,0,1.0,HitTarget,MemoryMark,0.1,5,0,표식당 +10%
-9614,OnHit,MarkFullHitsAtLeast,2,1.0,HitTarget,MarkBurst,4.0,2,0,2번 더 맞히면 터뜨림 (피해 400%) — 주변 5m 적 2명에게 표식 3개가 옮겨 감
-9621,OnHit,None,0,0.2,HitTarget,TimeLock,0.3,0,1.0,확률 20%
+9611,OnHit,None,0,1.0,HitTarget,MemoryMark,0.08,5,0,표식당 피해 +8%
+9612,OnHit,MarkFullHitsAtLeast,3,1.0,HitTarget,MarkBurst,3.5,0,0,표식이 5개 쌓인 적을 3번 더 맞히면 터뜨림 (피해 350%)
+9613,OnHit,None,0,1.0,HitTarget,MemoryMark,0.1,5,0,표식당 피해 +10%
+9614,OnHit,MarkFullHitsAtLeast,2,1.0,HitTarget,MarkBurst,4.0,2,0,2번 더 맞히면 터뜨림 (피해 400%) — 주변 5m 안 적 2명에게 표식 3개 전이
+9621,OnHit,None,0,0.2,HitTarget,TimeLock,0.3,0,1.0,발동 확률 20%
 9622,OnTimeLockEnd,None,0,1.0,Area,Explosion,1.5,3.5,0,"풀릴 때 시간 파편 폭발 (피해 150%, 반경 3.5)"
-9623,OnHit,None,0,0.25,HitTarget,TimeLock,0.3,0,1.0,확률 25%
+9623,OnHit,None,0,0.25,HitTarget,TimeLock,0.3,0,1.0,발동 확률 25%
 9624,OnTimeLockEnd,None,0,1.0,Area,Explosion,1.5,4.0,0,"풀릴 때 시간 파편 폭발 (피해 150%, 반경 4)"
-9625,OnTimeLockEnd,None,0,1.0,Self,LockChain,0.6,5.0,0,망각으로 갇힌 적이 풀릴 때 5m 안 다른 적 1명에게 0.6초 가둠이 옮겨 감
-9631,Passive,None,0,1.0,Self,DodgeChance,0.2,0,0,회피 20%
-9632,Passive,None,0,1.0,Self,DodgeChance,0.25,0,0,회피 25%
+9625,OnTimeLockEnd,None,0,1.0,Self,LockChain,0.6,5.0,0,망각으로 갇힌 적이 풀릴 때 5m 안 다른 적 1명에게 0.6초 가둠 전이
+9631,Passive,None,0,1.0,Self,DodgeChance,0.2,0,0,회피 확률 20%
+9632,Passive,None,0,1.0,Self,DodgeChance,0.25,0,0,회피 확률 25%
 9633,OnChanceDodge,None,0,1.0,Self,RewindCounter,0.6,3,3.0,"회피하면 최근 쏜 탄 3발이 거꾸로 되감겨 12m 안 적에게 반격 (각 피해 60%, 3초마다)"
 9641,OnHit,TargetHpBelow,25,0.15,HitTarget,Execute,1.0,0,0,체력 25% 이하 일반 적을 15% 확률로 처형
 9642,OnHit,TargetHpBelow,30,0.2,HitTarget,Execute,1.0,0,0,체력 30% 이하 일반 적을 20% 확률로 처형
-9643,Passive,None,0,1.0,Self,ReaperWave,1.5,4.0,2.0,"처형하면 반경 4 사신 충격파 (피해 150%, 2초마다)"
+9643,Passive,None,0,1.0,Self,ReaperWave,1.5,4.0,2.0,"처형하면 반경 4 사신 충격파 발생 (피해 150%, 2초마다)"
 9651,OnHit,None,0,1.0,HitTarget,DelayedDamage,0.75,3.0,0.8,0.8초 뒤 피해 75%가 반경 3으로 퍼짐
 9652,OnHit,None,0,1.0,HitTarget,DelayedDamage,0.9,3.5,0.6,0.6초 뒤 피해 90%가 반경 3.5로 퍼짐
 9653,Passive,None,6,1.0,Self,DelayCollapse,1.0,4.0,0,지연 피해를 6번 걸 때마다 큰 시계가 무너지며 반경 4 폭발 (피해 100%)
-9661,Passive,None,0,1.0,Self,JustDodgeWindowAdd,0.5,0,0,판정 +50%
-9662,OnJustDodge,None,0,1.0,Self,CritNextShots,4,0,0,대시로 공격을 피하면 다음 4발 치명타
-9663,Passive,None,0,1.0,Self,JustDodgeWindowAdd,0.6,0,0,판정 +60%
-9664,OnJustDodge,None,0,1.0,Self,CritNextShots,5,0,0,대시로 공격을 피하면 다음 5발 치명타
-9665,OnJustDodge,None,0,1.0,Self,ProphecyShot,0.5,0,0,첫 사격은 예견탄: 모든 적 관통 · 전부 치명타 (치명 피해 +50%p)
+9661,Passive,None,0,1.0,Self,JustDodgeWindowAdd,0.5,0,0,회피 판정 +50%
+9662,OnJustDodge,None,0,1.0,Self,CritNextShots,4,0,0,대시로 공격을 피하면 다음 4발 치명타 확정
+9663,Passive,None,0,1.0,Self,JustDodgeWindowAdd,0.6,0,0,회피 판정 +60%
+9664,OnJustDodge,None,0,1.0,Self,CritNextShots,5,0,0,대시로 공격을 피하면 다음 5발 치명타 확정
+9665,OnJustDodge,None,0,1.0,Self,ProphecyShot,0.5,0,0,첫 사격은 예견탄: 모든 적 관통 · 전부 치명타 (치명타 피해 +50%p)
 9671,Passive,None,0,1.0,Self,ControlDurationAdd,0.5,0,0,정지 · 둔화 지속 +50%
 9672,Passive,None,0,1.0,Self,DamageVsStoppedAdd,1.25,0,0,정지된 적에게 주는 피해 2.25배
 9673,Passive,None,0,1.0,Self,ControlDurationAdd,0.6,0,0,정지 · 둔화 지속 +60%
@@ -222,14 +222,14 @@ Id:int,Trigger:enum,Cond:enum,CondValue:int,Chance:float,Target:enum,Type:enum,V
 9684,Passive,None,0,1.0,Self,ResonanceDamageAdd,0.6,0,0,공명 범위 피해 90%
 9685,Passive,None,0,1.0,Self,ResonanceRadiusAdd,1.5,0,0,공명 반경 2 → 3.5
 9686,Passive,None,0,1.0,Self,ResonanceWraith,1.0,4.0,0.6,공명 0.6초 뒤 원혼이 울림 (반경 4 · 공명 피해 100%)
-9687,Passive,None,3,1.0,Self,GiantWraith,1.0,5.0,0.3,공명 3번마다 거대 원혼 — 반경 5 파동 2번 (각 공명 피해 100%)
-9691,Passive,None,1,1.0,Self,Hallucination,0.3,16,12,"직접 명중 16번마다 작은 환영 1명이 레이저 (12m, 평균 탄 피해 30%)"
-9692,Passive,None,2,1.0,Self,Hallucination,0.35,14,18,"명중 14번마다 환영 2명이 차례로 레이저 (18m, 각 35%)"
-9693,Passive,None,3,1.0,Self,Hallucination,0.4,12,0,명중 12번마다 방 바깥 환영 3명이 방을 꿰뚫는 레이저 (각 40%)
-9694,Passive,None,4,1.0,Self,Hallucination,0.5,10,0,명중 10번마다 환영 4명이 방을 꿰뚫는 레이저 (각 50%)
-9695,Passive,None,8,1.0,Self,Hallucination,0.6,8,0,명중 8번마다 환영 8명 릴레이 뒤 거대 환영의 마무리 레이저 (각 60% + 마무리 200%)
+9687,Passive,None,3,1.0,Self,GiantWraith,1.0,5.0,0.3,공명 3번마다 거대 원혼 등장 — 반경 5 파동 2회 (각 공명 피해 100%)
+9691,Passive,None,1,1.0,Self,Hallucination,0.3,16,12,"직접 명중 16번마다 작은 환영 1명이 레이저 발사 (12m, 평균 탄 피해 30%)"
+9692,Passive,None,2,1.0,Self,Hallucination,0.35,14,18,"명중 14번마다 환영 2명이 차례로 레이저 발사 (18m, 각 35%)"
+9693,Passive,None,3,1.0,Self,Hallucination,0.4,12,0,명중 12번마다 방 바깥 환영 3명이 방을 꿰뚫는 레이저 발사 (각 40%)
+9694,Passive,None,4,1.0,Self,Hallucination,0.5,10,0,명중 10번마다 환영 4명이 방을 꿰뚫는 레이저 발사 (각 50%)
+9695,Passive,None,8,1.0,Self,Hallucination,0.6,8,0,명중 8번마다 환영 8명 릴레이 뒤 거대 환영의 마무리 레이저 발사 (각 60% + 마무리 200%)
 9696,Passive,None,1,0.1,Self,Meteor,0.3,1,0,쏠 때 10% 확률로 유성 1발 — 흩어졌다 주변 적에게 유도 (평균 탄 피해 30%)
 9697,Passive,None,1,0.15,Self,Meteor,0.3,2,0,15% 확률로 유성 2발 (각 30%)
 9698,Passive,None,1,0.2,Self,Meteor,0.35,3,0,20% 확률로 유성 3발 (각 35%)
-9699,Passive,None,1,0.25,Self,Meteor,0.4,4,0,25% 확률로 유성 4발 넓게 (각 40%)
-9700,Passive,None,5,0.3,Self,Meteor,0.4,4,50,"30% 확률로 유성 4발, 5번째 발동마다 유성 폭풍 — 발밑에 별자리 마법진이 펼쳐져 따라다니고 3초 동안 고양이에게서 유성 50발이 사방의 적을 추적 (각 40%, 같은 적은 폭풍 한 번에 200%까지, 다 쏜 뒤 15초 쿨타임)"
+9699,Passive,None,1,0.25,Self,Meteor,0.4,4,0,25% 확률로 유성 4발 넓게 발사 (각 40%)
+9700,Passive,None,5,0.3,Self,Meteor,0.4,4,50,"30% 확률로 유성 4발, 5번째 발동마다 유성 폭풍 — 발밑에 별자리 마법진이 펼쳐져 따라다니며 3초 동안 유성 50발이 사방의 적을 추적 (각 40%, 같은 적은 폭풍 한 번에 최대 200%, 종료 후 재사용 대기 15초)"

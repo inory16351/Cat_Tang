@@ -15,7 +15,7 @@ namespace CatTang
     {
         public const string KeyOpening = "opening", KeyTut1 = "tut1", KeyTut2 = "tut2", KeySynergy = "tut_synergy";
         // 시너지 설명 (2026-11-23 사용자 컨펌)
-        public const string SynergyText = "같은 특성의 탄을 함께 장전하면 시너지가 생겨요.\n2 · 4 · 6발을 모을 때마다 효과가 한 단계씩 강해져요.\n지금 켜진 시너지는 이곳에서 확인할 수 있어요.";
+        public const string SynergyText = "같은 특성의 탄을 함께 장전하면 시너지가 생깁니다.\n2 · 4 · 6발을 모을 때마다 효과가 한 단계씩 강해집니다.\n지금 켜진 시너지는 이곳에서 확인할 수 있습니다.";
         public static bool Run1 => Meta.FirstRunPending && !Meta.StorySeen(KeyTut1);          // 새 슬롯의 첫 판만 (이미 판을 돈 예전 저장은 건너뜀)
         public static bool Run2 => Meta.StorySeen(KeyTut1) && !Meta.StorySeen(KeyTut2);
         // 꿈 배치 (2026-11-24 사용자): 꿈1 '멈춘 손' = 오프닝(현실 몽타주 대신) · 1장 클리어 = 꿈2 '불 꺼진 시계탑' · 2 · 3장 클리어 = 꿈 없이 블랙아웃 (2026-11-25)
@@ -93,10 +93,10 @@ namespace CatTang
             return pick;
         }
         // 장마다 다른 기절 · 깨어남 대사 (2026-11-24 사용자: 1장은 지금 대사, 2~5장은 사용자가 만들 때 적어 줌 → 그때까지 비워 둠 = 대사 없이 연출만)
-        public static readonly string[] FaintLines = { "......또, 이 소리......", "", "", "......멈춰야... 해......", "" };   // 4장 (2026-11-26 사용자 확정)
+        public static readonly string[] FaintLines = { "...또, 이 소리...", "", "", "...멈춰야... 해...", "" };   // 4장 (2026-11-26 사용자 확정)
         // 2장 (2026-11-25 사용자): 기절 대사 없음 · 깨어남 첫 줄 — 이어지는 대화는 VillageStory "ch2"
         // 3장 (2026-11-25 사용자): 깨어남 첫 줄 = "...뭔가 이상해." — 이어지는 대화는 VillageStory "ch3" → Ch3Quest.Intro
-        public static readonly string[] WakeLines = { "고양이#두통::젠장... 또 이상한 꿈을 꿨군...", "고양이#두통::윽...머리가...! 어떤 일이 일어난거지...", "고양이#의문::...뭔가 이상해.", "고양이#의문::젠장... 이번엔 너무 조용하군.\n고양이#의문::...시계 소리가... 안 들려.", "" };   // 4장 = 두 줄 (2026-11-26 사용자 확정)
+        public static readonly string[] WakeLines = { "고양이#두통::젠장... 또 이상한 꿈을 꿨군...", "고양이#두통::윽... 머리가...! 무슨 일이 일어난 거지...", "고양이#의문::...뭔가 이상해.", "고양이#의문::젠장... 이번엔 너무 조용하군.\n고양이#의문::...시계 소리가... 안 들려.", "" };   // 4장 = 두 줄 (2026-11-26 사용자 확정)
         static string Of(string[] a, int chapter) => chapter >= 1 && chapter <= a.Length ? a[chapter - 1] : "";
 
         public static void OnRunStart(RunManager rm)
@@ -455,7 +455,7 @@ namespace CatTang
             }
             else yield return ov.FadeBlack(1, 0, 1f);
             StartCoroutine(ov.Headache(0.7f, 1.4f));
-            yield return Talk("고양이#두통::윽...... 꿈인가.......", "고양이#두통::머리가 아프군.......");
+            yield return Talk("고양이#두통::윽... 꿈인가...", "고양이#두통::머리가 아프군...");
             // 3. 소환: 웨이브를 풀어 줌 → 적이 솟으면 대사
             Music.Duck(1f, 1f);
             RunManager.StoryHold = false;
@@ -463,7 +463,7 @@ namespace CatTang
             while (Enemy.All.Count == 0 && wait < 6f) { wait += Time.unscaledDeltaTime; yield return null; }
             yield return new WaitForSecondsRealtime(0.5f);
             Time.timeScale = 0f;
-            yield return Talk("고양이#결의::......지금은 잠자리 같은 걸 신경 쓸 때가 아니다.", "고양이#결의::우선 급한 불부터 해결하자고.");
+            yield return Talk("고양이#결의::...지금은 잠자리 같은 걸 신경 쓸 때가 아니다.", "고양이#결의::우선 급한 불부터 끄자고.");
             Time.timeScale = 1f;
             if (p) yield return DrawTwirl(p);                // 총을 돌려 뽑는 1초 (스토리 기획서 03 깨어남 → 첫 전투)
             if (p) p.InputLocked = false;
@@ -616,8 +616,8 @@ namespace CatTang
         // 총 스킬 안내 (2026-11-25 사용자 확정)
         public const string SkillTitle = "백스텝 샷";
         // 2026-12-07: 총 스킬 키가 우클릭 → 1(오른손) · 2(왼손)로 바뀜 (문구 컨펌 대기)
-        public const string SkillText = "1을 누르면 오른손 총으로, 2를 누르면 왼손 총으로 스킬을 써요.\n지금 총은 뒤로 물러나며 두 발을 쏘고, 물러나는 순간에는 공격을 받지 않아요.\n손마다 따로 6초 뒤에 다시 쓸 수 있어요.";
-        public const string SkillPrompt = "<color=#FFD54A>1</color>로 백스텝 샷을 써 보세요.";
+        public const string SkillText = "1을 누르면 오른손 총으로, 2를 누르면 왼손 총으로 스킬을 씁니다.\n지금 총은 뒤로 물러나며 두 발을 쏘고, 물러나는 순간에는 공격을 받지 않습니다.\n양손마다 따로 6초 뒤에 다시 쓸 수 있습니다.";
+        public const string SkillPrompt = "<color=#FFD54A>1</color> 키로 백스텝 샷을 써 보세요.";
 
         IEnumerator Basics(PlayerController p)
         {
@@ -628,7 +628,7 @@ namespace CatTang
                 while (p.rev.shotsThisCycle == 0 || p.InputLocked || busy) yield return null;
                 yield return new WaitForSeconds(0.25f);
                 busy = true;
-                yield return ov.Hint("총알 시계", "각 실린더의 칸은 시계를 의미합니다.\n총을 쏠 때마다 시간은 흘러가고,\n흘러가는 시간에 따라 특별한 효과를\n받을 수 있을지도 몰라요!", new Rect(690, 750, 540, 280));   // 실린더 두 개 + 시계판
+                yield return ov.Hint("탄환 시계", "실린더의 각 칸은 시계의 한 시각을 뜻합니다.\n총을 쏠 때마다 시간은 흐르고,\n흐르는 시각에 따라 특별한 효과를\n얻을 수 있습니다!", new Rect(690, 750, 540, 280));   // 실린더 두 개 + 시계판
                 busy = false;
                 Meta.MarkStory(KeyClock);
             }
@@ -681,12 +681,12 @@ namespace CatTang
         }
 
         // 판정 시각 안내 (2026-11-26 사용자 확정: 섹션을 나눠 한 쪽에 하나씩 · 실제 탄으로 예 · 직접 해 보기)
-        public const string CondT1 = "탄환 시계 · 1/4", CondP1 = "탄환 시계의 12칸은 각각 하나의 시각이에요.\n탄은 1시 칸부터 12시 칸까지 차례로 발사돼요.";
-        public const string CondT2 = "판정 시각 · 2/4", CondP2 = "탄이 놓인 칸의 시각이 그 탄의 '판정 시각'이에요.\n판정 시각이 탄의 시각 조건에 맞으면 탄이 활성화돼요.";
-        public const string CondLive = "지금 '{0}'은 {1}시 칸에 있어요 → 판정 시각 {2}시 · 조건 '{3}' → {4}";
-        public const string CondLiveStore = "지금 '{0}'은 보관함에 있어요 → 탄환 시계 칸에 넣어야 판정 시각이 생겨요. (조건 '{1}')";
-        public const string CondT3 = "직접 해 보기 · 3/4", CondTry = "'{0}'을 조건에 맞는 칸으로 끌어 옮겨 보세요.", CondDone = "활성화됐어요! 금빛 칸의 탄은 특성과 고유 효과가 켜져요.";
-        public const string CondT4 = "확인하는 곳 · 4/4", CondP4 = "탄에 마우스를 올리면 시각 조건과 지금 판정 시각을 볼 수 있어요.";
+        public const string CondT1 = "탄환 시계 · 1/4", CondP1 = "탄환 시계의 12칸은 각각 하나의 시각입니다.\n탄은 1시 칸부터 12시 칸까지 차례로 발사됩니다.";
+        public const string CondT2 = "판정 시각 · 2/4", CondP2 = "탄이 놓인 칸의 시각이 그 탄의 '판정 시각'입니다.\n판정 시각이 탄의 시각 조건에 맞으면 탄이 활성화됩니다.";
+        public const string CondLive = "지금 '{0}'은 {1}시 칸에 있습니다 → 판정 시각 {2}시 · 조건 '{3}' → {4}";
+        public const string CondLiveStore = "지금 '{0}'은 보관함에 있습니다 → 탄환 시계 칸에 넣어야 판정 시각이 생깁니다. (조건 '{1}')";
+        public const string CondT3 = "직접 해 보기 · 3/4", CondTry = "'{0}'을 조건에 맞는 칸으로 끌어 옮겨 보세요.", CondDone = "활성화됐습니다! 금빛 칸의 탄은 특성과 고유 효과가 켜집니다.";
+        public const string CondT4 = "확인하는 곳 · 4/4", CondP4 = "탄에 마우스를 올리면 시각 조건과 현재 판정 시각을 볼 수 있습니다.";
 
         static IEnumerator CondPages(StoryOverlay ov, InventoryScreen inv)
         {
@@ -702,7 +702,7 @@ namespace CatTang
             {
                 int h = inv.FeaturedHour;
                 live = h > 0
-                    ? string.Format(CondLive, fb.Name, h, p.rev.JudgeTime(h), UIKit.CondKo(fb), p.rev.Awakened(h) ? "<color=#FFD54A>맞아요</color>" : "아직 안 맞아요")
+                    ? string.Format(CondLive, fb.Name, h, p.rev.JudgeTime(h), UIKit.CondKo(fb), p.rev.Awakened(h) ? "<color=#FFD54A>맞아요</color>" : "아직 안 맞습니다")
                     : string.Format(CondLiveStore, fb.Name, UIKit.CondKo(fb));
             }
             yield return ov.HintAt(CondT2, CondP2 + (live != "" ? "\n\n<size=24>" + live + "</size>" : ""), inv.FeaturedRect ? new[] { inv.FeaturedRect, inv.InfoRect } : new[] { inv.InfoRect });
@@ -752,7 +752,7 @@ namespace CatTang
 
         // 판정 +N 탄을 처음 얻을 때 한 줄 (2026-11-26: 연산 안내에서 빼고 따로)
         public const string KeyJudgeAdd = "tut_judge_add";
-        public const string JudgeAddText = "'{0}'이 활성화되면 양옆 칸 탄의 판정 시각이 +{1} 돼요. 연산을 다 계산한 다음에 더해져요.";
+        public const string JudgeAddText = "'{0}'이 활성화되면 양옆 칸 탄의 판정 시각이 +{1} 됩니다. 모든 연산이 끝난 뒤에 더해집니다.";
 
         IEnumerator JudgeAddWatch(PlayerController p)
         {
@@ -787,7 +787,7 @@ namespace CatTang
             busy = true;
             ov.SetCaption("");
             var ui = FindFirstObjectByType<GameUI>();
-            if (ui) { bool done = false; ui.Talk("고양이", new[] { "고양이#씩::흠, 지금이다.......", "고양이#씩::본때를 보여주지!" }, () => done = true); while (!done) yield return null; }
+            if (ui) { bool done = false; ui.Talk("고양이", new[] { "고양이#씩::흠, 지금이다...", "고양이#씩::본때를 보여 주지!" }, () => done = true); while (!done) yield return null; }
             TutorialGate.Unlock(TutFeature.Ultimate);        // 숨겨 둔 열기 칸 · 'Q 불릿 파티!' · 가장자리 불길이 이때 등장, Q가 풀림
             float ts = Time.timeScale; Time.timeScale = 0.3f;
             ov.SetCaption("<color=#FFD54A>Q</color> 키를 누르세요.");
@@ -864,21 +864,21 @@ namespace CatTang
         public const string Key = "tut_op", KeyDoor = "tut_op_door";
 
         // 문구 (2026-11-26 사용자 확정: 섹션을 나눠 한 쪽에 하나씩 · 계산은 한 줄씩 · 직접 해 보기). 규칙은 Revolver.cs (ApplyOps · JudgeTime · Awakened) 기준
-        public const string DoorText = "<color=#FFD54A>연산</color> 문: 탄의 판정 시각을 바꾸는 연산을 얻을 수 있어요.";
+        public const string DoorText = "<color=#FFD54A>연산</color> 문: 탄의 판정 시각을 바꾸는 연산을 얻을 수 있습니다.";
         public const string Page1Title = "연산 · 1/6";
-        public const string Page1 = "연산은 탄에 끼워 판정 시각을 바꾸는 계산이에요.\n탄을 다른 칸으로 옮기지 않아도 조건을 맞출 수 있어요.";
+        public const string Page1 = "연산은 탄에 끼워 판정 시각을 바꾸는 계산입니다.\n탄을 다른 칸으로 옮기지 않아도 조건을 맞출 수 있습니다.";
         public const string Page2Title = "끼우는 곳 · 2/6";
-        public const string Page2 = "탄을 클릭하면 '연산 강화' 창이 열려요.\n보관함의 연산을 이 칸으로 끌어 끼우면 돼요.";
-        public const string Page2NoSlot = "\n<size=22>기본 '탄환'에는 연산 칸이 없어요.</size>";
+        public const string Page2 = "탄을 클릭하면 '연산 강화' 창이 열립니다.\n보관함의 연산을 이 칸으로 끌어 끼우면 됩니다.";
+        public const string Page2NoSlot = "\n<size=22>기본 '탄환'에는 연산 칸이 없습니다.</size>";
         public const string Page3Title = "계산 순서 · 3/6";
-        public const string Page3 = "판정 시각은 칸의 시각에서 시작해서, 위 칸의 연산부터 차례로 계산해요.\n예) 3시 칸 → ×2 → 6 → +1 → 7시\n순서를 바꾸면 3 → +1 → 4 → ×2 → 8시가 돼요.";
+        public const string Page3 = "판정 시각은 칸의 시각에서 시작해 위 칸의 연산부터 차례로 계산합니다.\n예) 3시 칸 → ×2 → 6 → +1 → 7시\n순서를 바꾸면 3 → +1 → 4 → ×2 → 8시가 됩니다.";
         public const string Page4Title = "계산 규칙 · 4/6";
-        public const string Page4 = "나누어떨어지지 않으면 반올림해요. 예) 5시 칸 ÷2 → 2.5 → 3시\n12를 넘거나 0 이하가 되어도 그대로 둬요. 예) 9시 칸 ×2 → 18시 · 1시 칸 −2 → −1시\n그래서 '음수 시각' 같은 조건도 맞출 수 있어요.";
+        public const string Page4 = "나누어떨어지지 않으면 반올림합니다. 예) 5시 칸 ÷2 → 2.5 → 3시\n12를 넘거나 0 이하가 되어도 그대로 둡니다. 예) 9시 칸 ×2 → 18시 · 1시 칸 −2 → −1시\n그래서 '음수 시각' 같은 조건도 맞출 수 있습니다.";
         public const string Page5Title = "미리 보기 · 5/6";
-        public const string Page5 = "이 줄은 지금 끼운 연산으로 이 탄이 활성화되는 칸을 보여 줘요.\n금빛 칸에 놓으면 활성화돼요.\n연산은 판정 시각만 바꿔요. 쏘는 순서는 그대로 1시부터 12시예요.";
+        public const string Page5 = "이 줄은 지금 끼운 연산 기준으로 이 탄이 활성화되는 칸을 보여 줍니다.\n금빛 칸에 놓으면 활성화됩니다.\n연산은 판정 시각만 바꿉니다. 발사 순서는 그대로 1시부터 12시입니다.";
         public const string Page6Title = "직접 해 보기 · 6/6";
         public const string Page6Try = "연산을 끼워 이 탄을 활성화해 보세요.";
-        public const string Page6Done = "활성화됐어요!";
+        public const string Page6Done = "활성화됐습니다!";
 
         IEnumerator Start()
         {
@@ -1002,7 +1002,7 @@ namespace CatTang
         public const string Key = "tut_justdodge";
         // 문구 (2026-11-27 사용자 확정)
         public const string Title = "극한 회피";
-        public const string Body = "공격 직전에 주황 십자가 번쩍여요.\n그 순간 대시로 피하면 극한 회피가 발동해요.\n잠깐 시간이 느려지고, 그동안 쏘는 탄은 치명타가 잘 터져요.";
+        public const string Body = "공격 직전에 주황 십자가 번쩍입니다.\n그 순간 대시로 피하면 극한 회피가 발동합니다.\n잠깐 시간이 느려지고, 그동안 쏘는 탄은 치명타가 잘 터집니다.";
         public static string Prompt => $"주황 십자가 번쩍이는 지금 {KeyBinds.Gold(Act.Dash)}!";
         public const string Success = "극한 회피!";
 

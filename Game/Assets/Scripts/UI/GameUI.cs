@@ -1249,7 +1249,7 @@ namespace CatTang
                 string hours = right ? "1 · 3 · 5 · 7 · 9 · 11시" : "2 · 4 · 6 · 8 · 10 · 12시";
                 var txt = UIKit.Label("Text", T, mid, new Vector2(120, -10), new Vector2(360, 250), 19, TextAnchor.UpperLeft, false, body);
                 txt.supportRichText = true;
-                txt.text = $"<color={hex}><b>{hours}를 쏨</b></color>\n\n<b>이 손에 들면</b>\n{HandEffectLines(g, right, hex)}\n\n" +
+                txt.text = $"<color={hex}><b>{hours} 발사</b></color>\n\n<b>이 손에 들면</b>\n{HandEffectLines(g, right, hex)}\n\n" +
                            $"<size=16>지금 이 손: {(cur != null ? $"{cur.Name} (바닥에 내려놓음)" : "비어 있음")}\n{(cur != null ? UIKit.HandEffectLine(cur, right) : "")}</size>";
                 foreach (var t in new[] { head, txt }) foreach (var sh in t.GetComponents<Shadow>()) Destroy(sh);
                 UIKit.MakeButton(right ? "TakeRight" : "TakeLeft", T, new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(340, 72), right ? "오른손에 들기" : "왼손에 들기", () =>
@@ -1288,7 +1288,7 @@ namespace CatTang
                 if (id == 0 || !Tables.Effects.TryGetValue(id, out var e)) continue;
                 bool own = e.Target == "OwnBullets";
                 string desc = e.Desc.Replace("[전역] ", "").Replace("[전역]", "");
-                lines.Add(own ? $"<color={hex}>[{(right ? "홀수 시간" : "짝수 시간")}]</color> {desc}" : $"<color=#7A6A55>[항상]</color> {desc}");   // 2026-12-07 사용자: '이 손 칸'은 헷갈림 → 홀수 · 짝수 시간
+                lines.Add(own ? $"<color={hex}>[{(right ? "홀수 시각" : "짝수 시각")}]</color> {desc}" : $"<color=#7A6A55>[항상]</color> {desc}");   // 2026-12-07 사용자: '이 손 칸'은 헷갈림 → 홀수 · 짝수 시간
             }
             return lines.Count == 0 ? "효과 없음" : string.Join("\n", lines);
         }
@@ -1397,7 +1397,7 @@ namespace CatTang
             UIKit.Banner("잠시 멈춤", panel.transform, new Vector2(0.5f, 1), new Vector2(0, 10), 440);
             UIKit.CloseButton(panel.transform, CloseAll);
             var q = UIKit.Label("Question", panel.transform, new Vector2(0.5f, 0.5f), new Vector2(0, 50), new Vector2(700, 50), 30, TextAnchor.MiddleCenter, true, UIKit.Cream);
-            q.text = "전투를 포기하고 마을로 이동하시겠습니까?";
+            q.text = "전투를 포기하고 마을로 돌아가시겠습니까?";
             var rm = RunManager.Instance;
             var info = UIKit.Label("Info", panel.transform, new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(700, 36), 22, TextAnchor.MiddleCenter, false, UIKit.Muted);
             info.text = rm ? $"이번 판에서 얻은 시간의 조각 {rm.ShardGainPreview}개만 가져갑니다" : "";
@@ -1522,7 +1522,7 @@ namespace CatTang
                     break;
                 case Meta.Facility.Wardrobe:
                     var row = wardrobeCards.FindAll(c => c).GetRange(0, Mathf.Min(4, wardrobeCards.FindAll(c => c).Count)).ToArray();
-                    yield return ov.HintAt("의상실", "코스튬은 캐릭터에게 특별한 능력을 더해줍니다.\n새로운 의상을 통해 당신의 매력을 뽐내세요.", row.Length > 0 ? row : new[] { content });
+                    yield return ov.HintAt("의상실", "코스튬마다 특별한 능력이 붙는다.\n새 의상으로 분위기를 바꿔 보자.", row.Length > 0 ? row : new[] { content });
                     break;
                 default: yield break;
             }
@@ -1757,7 +1757,7 @@ namespace CatTang
             if (groups.Count == 0)                                          // 지금 있는 총탄 · 총은 기본 해금 (2026-11-18), 새 묶음은 앞으로 추가
             {
                 var none = UIKit.Label("None", content, new Vector2(0.5f, 0.5f), new Vector2(0, top - 60), new Vector2(900, 60), 22, TextAnchor.MiddleCenter, false, UIKit.Cream);
-                none.text = facility == "Gun" ? "지금 있는 총은 모두 손에 익었다 · 새 총은 아직 만드는 중" : "지금 있는 탄은 모두 손에 익었다 · 새 탄은 아직 빚는 중";
+                none.text = facility == "Gun" ? "현재 총을 모두 해금했다 · 새 총은 준비 중" : "현재 탄을 모두 해금했다 · 새 탄은 준비 중";
                 return;
             }
             // 2026-11-25 사용자 "ui 레이아웃도 만들고": 묶음 = 큰 카드 2열 (앞으로 묶음이 늘면 아래로 줄이 늘고 스크롤)
@@ -1924,9 +1924,9 @@ namespace CatTang
                     CardText(card.transform, $"<color={(met ? "#3F7A2E" : "#8A3A22")}>조건: {Meta.CostumeCondText(c)}{(goal > 1 ? $"  ({now}/{goal})" : met ? " ✓" : "")}</color>",
                         new Vector2(0, -334), new Vector2(280, 30), 16, false);
                 Button b;
-                if (!un) b = UIKit.MakeButton("Unlock", card.transform, new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(250, 60), met ? $"구매 {c.Cost} 조각" : "조건 미달성",
+                if (!un) b = UIKit.MakeButton("Unlock", card.transform, new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(250, 60), met ? $"구매 ({c.Cost} 조각)" : "조건 미달성",
                     () => { if (Meta.TryUnlockCostume(cos)) { Sfx.Play("ui_buy", 0.85f, 0f); redraw(); } else Sfx.Play("ui_deny", 0.7f, 0f); }, 20);
-                else b = UIKit.MakeButton("Wear", card.transform, new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(250, 60), Meta.SelectedCostume == c.Id ? "입는 중" : "입기", () => { Meta.SelectedCostume = cos.Id; redraw(); }, 20);
+                else b = UIKit.MakeButton("Wear", card.transform, new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(250, 60), Meta.SelectedCostume == c.Id ? "착용 중" : "입기", () => { Meta.SelectedCostume = cos.Id; redraw(); }, 20);
                 UIKit.SetInteractable(b, un ? Meta.SelectedCostume != c.Id : met && Meta.Shards >= c.Cost);
                 i++;
             }

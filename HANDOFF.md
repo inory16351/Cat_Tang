@@ -2,7 +2,7 @@
 ## 2026-12-08 (14) — 번역 7개 언어 반영
 
 - 사용자가 Gemini로 번역한 `StringTable_localized_final.xlsx`(구글 드라이브) → `loc_table.py fromxlsx` + 아래 보정 → `Resources/Lang/StringTable.csv` · `docs/data/StringTable.xlsx`. en · zh 2125줄 전부, ja · fr · de · ru · ar 2075줄(남은 50줄 = '기타' unused). `check` 문제 0, Unity에서 7개 언어 `Loc.T` 확인.
-- Gemini가 한국어 원문(ko)도 305줄 다듬음('저스트 회피' → '극한 회피', '런' → '판', '고르기' → '선택' 등). 게임은 ko로 번역을 찾으므로 **ko는 그대로 두고 번역만 id로 가져옴**, 수정안은 그 줄 note에 `ko 제안: …`. 코드 · 표의 한국어를 수정안대로 바꿀지는 사용자 결정 대기.
+- Gemini가 한국어 원문(ko)도 305줄 다듬음('저스트 회피' → '극한 회피', '런' → '판', '고르기' → '선택' 등) → **사용자 승인으로 게임 한국어에도 반영**: `loc_sources.json` 출처 줄마다 원문 → 수정안 (스크립트 26 + 표 CSV 8 = 39파일 269줄, 자리 표시 틀은 그 줄에서 조각별로, CSV 칸 수 검사). 표 ko도 바꾸고 `sync` → 새 id 0 · todo 0 · unused 50(전과 같음) · `check` 0. 수정으로 기존 줄과 같아진 4줄(UI_0305 · UI_0370 · UI_0371 · STY_0687)은 지움(기존 줄 남김). 코드에 옛 문구 0건, Unity 컴파일 · 표 로드 · en/ja/de 조회 확인.
 
 ## 2026-12-08 (13) — 사신의 낫 참격 리본 강화 (Claude, 미커밋)
 

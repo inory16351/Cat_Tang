@@ -85,7 +85,7 @@ namespace CatTang
                         "시간의 문 너머, 처음 길을 막아서는 큰 놈이다.");
                 Meta.MarkStory(KeyAsk);
                 CameraFollow.FocusOn(null, 0f);
-                ui.Toast($"<color=#FFD54A>다음 판 첫 중간 보스에게서 {SandName}를 얻어 오자</color>");
+                ui.Toast($"<color=#FFD54A>다음 판 첫 중간 보스에게서 {SandName} 얻어 오기</color>");
                 if (p) p.InputLocked = false;
                 yield break;
             }
@@ -146,7 +146,7 @@ namespace CatTang
             CameraFollow.FocusOn(spot.position + Vector3.back * 1.5f, 0.8f);
             yield return Say(ui, Sheriff,
                 "대장장이가 보냈나.",
-                "내 얼굴은 필름과 함께 바랬어. 하지만 총은 아직 기억하지.",
+                "내 얼굴은 필름과 함께 바랬어. 그래도 총 쓰는 법은 아직 기억해.",
                 "바늘을 움직이고 싶다면, 한 번 겨뤄 보세.",
                 "종이 울리면 뽑게. 먼저 뽑으면 처음부터야.");
 
@@ -235,9 +235,9 @@ namespace CatTang
             Music.Duck(0f, 0.6f);
             p.poser?.SetAimWeight(0f);
             yield return Say(ui, Sheriff,
-                "......좋은 손이야.",
+                "...좋은 손이야.",
                 "떠나는 기차를 붙잡으려던 그 손이군.",
-                "고양이#의문::......어떻게 그걸.",
+                "고양이#의문::...어떻게 그걸.",
                 "총포상을 다시 열지. 바늘도 이제 돌 거야.");
 
             // 원래 자리로 · 마지막 조각 → 바늘이 다시 돎 → 총포상 해금

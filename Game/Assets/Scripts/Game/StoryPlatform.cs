@@ -82,7 +82,7 @@ namespace CatTang
             Music.Play(StoryBgm.For(2, "stage"));                      // 2026-11-25 사용자: 스토리 맵 전용 곡 (Gemini) — 맵 내내, 전투에서도
             if (Sfx.Has("st_rain")) rain = Sfx.Loop("st_rain", 0.55f);
 
-            if (!practice) yield return Say("고양이#의문::....비?");                      // 2026-11-25 사용자: 1장 도착 대사를 되풀이하지 않고 이 한 줄만
+            if (!practice) yield return Say("고양이#의문::...비?");                      // 2026-11-25 사용자: 1장 도착 대사를 되풀이하지 않고 이 한 줄만
             p.InputLocked = false;
             p.health.invulnerable = false;
 
@@ -171,7 +171,7 @@ namespace CatTang
             yield return Say(Woman + "::곧 올게.");
             if (young) { var yt = M("YoungEnd"); StartCoroutine(Walk(young.transform, yt, 2.6f)); CameraFollow.FocusOn(yt.position, 0.9f); }
             yield return new WaitForSeconds(1.4f);
-            yield return Say(Young + "::......기다릴게. 몇 시가 되든.",
+            yield return Say(Young + "::...기다릴게. 몇 시가 되든.",
                              "고양이#놀람::...잠깐...!");
             Meta.MarkStory(Key);
             yield return Finish(true);
