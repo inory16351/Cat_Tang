@@ -110,7 +110,8 @@ namespace CatTang.EditorTools
         public static string Build(string[] names)
         {
             if (EditorApplication.isPlaying) return "플레이 중에는 만들지 않음";
-            Mats();
+            // The dedicated Early Arrival build creates its own materials in FeedbackRevision.
+            if (names.Length != 1 || names[0] != "FX_EarlyArrival") Mats();
             var scene = EditorSceneManager.NewPreviewScene();
             var log = new List<string>();
             try

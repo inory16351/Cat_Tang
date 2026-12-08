@@ -2,6 +2,7 @@
 // - FBX 안 하위 메시는 경로로 참조하기 어려워서(프리팹 · MCP) 메시만 따로 뽑아 둠
 // - 이미 있으면 내용만 덮어써서 GUID 유지 (프리팹 참조가 안 끊김)
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -13,13 +14,17 @@ namespace CatTang.EditorTools
         const string Dst = "Assets/Resources/FX/Meshes";
 
         [MenuItem("CatTang/FX 메시 가져오기 (블렌더)")]
-        public static void ImportAll()
+        public static void ImportAll() => Import(Directory.GetFiles(Src, "*.fbx"));
+
+        public static void ImportSelected(params string[] names) => Import(names.Select(name => Src + "/" + name + ".fbx"));
+
+        static void Import(System.Collections.Generic.IEnumerable<string> paths)
         {
             // 2026-11-18: 플레이 중에 돌리면 쓰이고 있는 메시를 제자리에서 덮어써 렌더러가 빈 메시를 그리다 Unity가 꺼짐(D3D12 DrawNullGeometry) → 플레이 중엔 막음
             if (EditorApplication.isPlaying) { Debug.LogWarning("[FxMeshImporter] 플레이 중에는 메시를 가져오지 않음 — 플레이를 멈춘 뒤 다시 실행"); return; }
             Directory.CreateDirectory(Dst);
             int n = 0;
-            foreach (var path in Directory.GetFiles(Src, "*.fbx"))
+            foreach (var path in paths)
             {
                 var p = path.Replace("\\", "/");
                 var src = AssetDatabase.LoadAssetAtPath<Mesh>(p);

@@ -7,7 +7,7 @@
 //   FX_NebulaShot     총구 높이 · +Z = 날아가는 쪽 · 코드가 옮김 (Hold 1초, 닿으면 ReleaseNow)
 //   FX_NebulaBlast    닿은 자리 바닥 · 크기 r/3 (반경 3)
 //   FX_FreezeFrame    조준점 바닥 · 크기 r/4 (반경 4, 정지 1초)
-//   FX_EarlyArrival   적 발밑 · 회전 없음 · 크기 1 (지연 피해를 지금 터뜨림)
+//   FX_EarlyArrival   시전자 원점 · 대상별 시간의 실 (FeedbackRevision에서 조립)
 //   FX_MemoryEngrave  조준점 바닥 · 크기 r/3 (반경 3, 추억 표식 2)
 //   FX_DoubleExposure 고양이 발밑 · 크기 1 (4초 실루엣 버프 시작)
 //   FX_Requiem        고양이 발밑 · 크기 r/6 (반경 6, 0.4초 간격 3번 따로 부름)
@@ -24,7 +24,7 @@ namespace CatTang.EditorTools
         [MenuItem("CatTang/FX 추가 해금 프리팹 만들기 (4 총 스킬)")]
         public static string BuildGroup4() => Build(Group4);
 
-        static Material kMirror, kMirrorGlass, kNebula, kNebulaPink, kNebulaAura, kFilm, kFilmAura, kStation, kStationAura, kSteam,
+        static Material kMirror, kMirrorGlass, kNebula, kNebulaPink, kNebulaAura, kFilm, kFilmAura,
             kMemory, kMemoryAura, kRevenant, kRevenantAura, kRequiem, kRequiemSoul, kRequiemGlow;
 
         static partial void MatsG4()
@@ -40,9 +40,6 @@ namespace CatTang.EditorTools
             kFilm = ToonMat("FxNKFilm", "#FFFFFF", "#FFFDF4", "#F2EAD6", "#BBAE8E", "#5A5140", "#1C1810", 1.6f, 1.4f);
             kFilmAura = AuraMat("FxNKFilmAura", "#FFF4D8", "#FFFFFF", 1.5f, 0.03f, 1.2f, 0f);
             // 종착역: 기관차 전조등 주황 + 증기
-            kStation = ToonMat("FxNKStation", "#FFFFFF", "#FFF0D8", "#FFB060", "#E06A22", "#6A2A10", "#200A04", 1.9f, 1.3f);
-            kStationAura = AuraMat("FxNKStationAura", "#FF9A3C", "#FFE8C8", 1.4f, 0.05f, 1.5f, 0f);
-            kSteam = ToonMat("FxNKSteam", "#FFFFFF", "#F4F2EE", "#D8D2C8", "#9C968C", "#4A4640", "#141210", 1.2f, 1.2f);
             // 메멘토: 추억 분홍
             kMemory = ToonMat("FxNKMemory", "#FFFFFF", "#FFE8F4", "#FF9BD0", "#D8569A", "#6A2448", "#220A16", 1.8f, 1.3f);
             kMemoryAura = AuraMat("FxNKMemoryAura", "#FF7FC4", "#FFE6F4", 1.3f, 0.04f, 1.6f, 0f);
@@ -66,7 +63,7 @@ namespace CatTang.EditorTools
                 case "FX_NebulaShot": SoftNebulaShot(); break;
                 case "FX_NebulaBlast": SoftNebulaBlast(); break;
                 case "FX_FreezeFrame": SoftFreezeFrame(); break;
-                case "FX_EarlyArrival": SoftEarlyArrival(); break;
+                case "FX_EarlyArrival": break; // FeedbackRevision assembles the target-driven effect.
                 case "FX_MemoryEngrave": SoftMemoryEngrave(); break;
                 case "FX_DoubleExposure": SoftDoubleExposure(); break;
                 case "FX_Requiem": SoftRequiem(); break;
@@ -207,40 +204,6 @@ namespace CatTang.EditorTools
         }
 
         // ================= 종착역 '조기 도착' (적 하나, 지연 피해를 지금) =================
-        // 선로가 적 발밑을 가로질러 쭉 깔리고 → 전조등 빛줄기가 선로를 따라 적을 관통해 지나감 (기차가 도착) →
-        // 적 자리 주황 충격 별 · 바닥 고리 2번 (지연 피해가 몰려 터짐) · 양옆으로 증기가 확 뿜어짐 · 불티
-        static void EarlyArrival()
-        {
-            var rails = M("fx_n_k_rails"); var ray = M("fx_n_ray"); var star = M("fx_star"); var ring = M("fx_ring");
-            var rl = P("Rails", rails, kStation, K.Tracer, 0.5f, 0f, new Vector3(0, 0.02f, 0), Quaternion.identity, new Vector3(2f, 2f, 11f), Vector3.zero);
-            rl.jitter = 0;
-            var beam = P("Headlight", ray, kStation, K.Tracer, 0.24f, 0.05f, new Vector3(0, 0.9f, -6f), Quaternion.identity, new Vector3(3.2f, 3.2f, 1.2f), Vector3.zero);
-            beam.jitter = 0;
-            var beamA = P("HeadlightAura", ray, kStationAura, K.Tracer, 0.3f, 0.05f, new Vector3(0, 0.9f, -6f), Quaternion.identity, new Vector3(6f, 6f, 1.2f), Vector3.zero);
-            beamA.jitter = 0;
-            var st = P("Star", star, kStation, K.Core, 0.24f, 0.1f, new Vector3(0, 0.9f, 0), Quaternion.identity, S(2.4f), Vector3.zero);
-            st.billboard = true;
-            var fl = P("Flash", M("fx_ball_0"), kStation, K.Core, 0.2f, 0.1f, new Vector3(0, 0.9f, 0), Quaternion.identity, S(1.4f), Vector3.zero);
-            fl.jitter = 0;
-            for (int i = 0; i < 2; i++)
-            {
-                var rg = P("Ring" + i, ring, kStation, K.Ring, 0.4f, 0.1f + i * 0.12f, new Vector3(0, 0.05f, 0), Flat, new Vector3(3.2f + i, 3.2f + i, 2f), Vector3.zero);
-                rg.jitter = 0;
-            }
-            for (int i = 0; i < 8; i++)                                   // 증기: 선로 양옆으로
-            {
-                float sgn = i % 2 == 0 ? 1f : -1f;
-                var d = new Vector3(sgn, R(0.1f, 0.5f), R(-0.4f, 0.4f)).normalized;
-                P("Steam" + i, M("fx_ball_" + (i % 3)), kSteam, K.Ball, R(0.6f, 0.85f), 0.1f + R(0, 0.08f), new Vector3(sgn * 0.4f, 0.4f, R(-0.8f, 0.8f)), RQ(), S(R(0.7f, 1f)),
-                    d * R(4f, 6f));
-            }
-            for (int i = 0; i < 8; i++)                                   // 불티
-            {
-                var d = Random3(); d.y = Mathf.Abs(d.y) * 0.6f + 0.2f; d.Normalize();
-                P("Spark" + i, M("fx_spike_" + (i % 3)), kStation, K.Spike, R(0.18f, 0.26f), 0.1f, new Vector3(0, 0.9f, 0) + d * 0.2f, Look(d), new Vector3(0.25f, 0.25f, R(0.7f, 1f)), d * 3f);
-            }
-        }
-
         // ================= 메멘토 '기억 각인' (반경 3 추억 표식 2) =================
         // 하늘에서 분홍 끌이 내리꽂힘 → 꽂힌 자리 섬광 · 돌조각이 튐 → 바닥에 새긴 글씨 띠가 반경 3에 환하게 파이며 천천히 돎 → 가라앉음
         static void MemoryEngrave()

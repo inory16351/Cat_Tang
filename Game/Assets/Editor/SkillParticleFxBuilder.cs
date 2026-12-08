@@ -12,7 +12,7 @@ namespace CatTang.EditorTools
         public static readonly string[] Supported = {
             "FX_NebulaShot", "FX_NebulaBlast", "FX_Requiem", "FX_GiantWraith", "FX_MemoryEngrave",
             "FX_EquinoxBlast", "FX_DelayTransfer", "FX_ClockCollapse", "FX_StopRupture", "FX_ReaperWave",
-            "FX_MeteorHit", "FX_Supernova", "FX_EarlyArrival"
+            "FX_MeteorHit", "FX_Supernova"
         };
         const string Tex = "Assets/Resources/FX/Tex/";
         const string Mats = "Assets/Resources/FX/Mats/";
@@ -217,9 +217,6 @@ namespace CatTang.EditorTools
                     foreach (var p in root.GetComponentsInChildren<FxPart>()) if (p.name == "Imprint") { p.spin = 0; p.life = 0.55f; }
                     break;
                 }
-                case "FX_EarlyArrival":
-                    Remove("Compress", "Pressure");
-                    Impact("ArrivalSteam", 0.16f, 1.25f, "#CF9B69", false); break;
             }
             fx.layers = layers.ToArray(); VividLayer.SetAll(root);
         }

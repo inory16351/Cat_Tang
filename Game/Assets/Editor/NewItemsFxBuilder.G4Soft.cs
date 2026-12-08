@@ -104,21 +104,6 @@ namespace CatTang.EditorTools
             for(int i=0;i<9;i++) Spark4("Mote"+i,kFilm,G4Ring(i*137.5f,R(0.5f,3.2f),R(0.4f,2.3f)),R(0.08f,0.16f),R(0.08f,0.9f),0.17f);
         }
 
-        static void SoftEarlyArrival()
-        {
-            var flow=Flow4("FxG4ArrivalFlow","#FF8D32");
-            for(int s=-1;s<=1;s+=2)
-                Wisp4("Compress"+s,flow,new Vector3(s*1.4f,0.5f,-0.5f),new Vector3(-s,0.1f,0.3f),new Vector3(0.7f,2.2f,0.7f),0.22f,0,new Vector3(-s*7,0,0));
-            Spark4("ArrivalSnap",kStation,Vector3.up*0.9f,2.3f,0.14f,0.13f);
-            SoftWave4("Pressure",flow,2.2f,0.42f,0.14f);
-            for(int i=0;i<11;i++)
-            {
-                var d=new Vector3(R(-0.5f,0.5f),R(0.05f,0.7f),1).normalized;
-                P("ForwardSpark"+i,M("fx_spike_"+(i%3)),kStation,K.Tracer,R(0.18f,0.3f),0.14f+R(0,0.06f),Vector3.up*0.9f,
-                    Look(d),new Vector3(0.06f,0.06f,R(0.9f,1.6f)),d*R(7,13));
-            }
-        }
-
         static void SoftMemoryEngrave()
         {
             var flow=Flow4("FxG4MemoryFlow","#F86EB4");

@@ -657,7 +657,7 @@ namespace CatTang
                 case "NebulaShot": yield return NebulaShot(sk, right); break;
                 case "FreezeFrame": FreezeFrame(sk); break;
                 case "MeteorScatter": MeteorScatter(sk); break;
-                case "EarlyArrival": EarlyArrival(sk); break;
+                case "EarlyArrival": EarlyArrival(sk, right); break;
                 case "MemoryEngrave": MemoryEngrave(sk); break;
                 case "DoubleExposure": DoubleExposure(sk); break;
                 case "Requiem": yield return Requiem(sk); break;
@@ -750,28 +750,30 @@ namespace CatTang
             Sfx.Play("shot", 0.8f, 0.1f);
         }
 
-        /// <summary>종착역 '조기 도착': 14m 안 조준한 적의 남은 지연 피해를 20% 키워 지금 터뜨림</summary>
-        void EarlyArrival(SkillDef sk)
+        /// <summary>종착역 '조기 도착': 고양이 반경 안의 지연 피해를 모두 끌어당겨 증폭 정산</summary>
+        void EarlyArrival(SkillDef sk, bool right)
         {
-            var at = AimPoint(sk.Value2 > 0 ? sk.Value2 : 14f);
-            Enemy best = null; float bd = 3.5f;
+            float radius = sk.Value2 > 0f ? sk.Value2 : 14f;
+            var origin = transform.position;
+            var targets = new List<Health>();
             foreach (var en in Enemy.All)
             {
                 if (!en || !en.health.Alive || !en.health.HasDelayed) continue;
-                float d = Effects.Flat(en.transform.position - at).magnitude;
-                if (d < bd && Effects.Flat(en.transform.position - transform.position).magnitude < (sk.Value2 > 0 ? sk.Value2 : 14f)) { bd = d; best = en; }
+                if (Effects.Flat(en.transform.position - origin).sqrMagnitude <= radius * radius) targets.Add(en.health);
             }
             var col = new Color(1f, 0.6f, 0.25f);
-            if (!best) { FxBurst.Spawn(at + Vector3.up * 0.5f, 1f, FxBurst.Kind.Dust, col); return; }
-            var target = best.transform.position;
-            var direction = Effects.Flat(target - transform.position);
-            var fx = FxEffect.Spawn("FX_EarlyArrival", target,
-                Quaternion.LookRotation(direction.sqrMagnitude > 1e-4f ? direction.normalized : Vector3.forward), 1f, col);
-            if (fx && fx.TryGetComponent<EarlyArrivalThreads>(out var threads))
-                threads.Begin(transform.position + Vector3.up * 0.85f);
+            if (targets.Count == 0)
+            {
+                FxBurst.Spawn(AimPoint(radius) + Vector3.up * 0.5f, 1f, FxBurst.Kind.Dust, col);
+                return;
+            }
+            var fx = FxEffect.Spawn("FX_EarlyArrival", origin, Quaternion.identity);
+            float multiplier = 1f + sk.Value;
+            if (fx && fx.TryGetComponent<EarlyArrivalThreads>(out var threads) && threads.Begin(this, right, targets, multiplier))
+                fx.Hold(EarlyArrivalThreads.Duration);
+            else
+                EarlyArrivalThreads.SettleTargets(targets, multiplier);
             Sfx.Play(Sfx.Has("e4_bell_1") ? "e4_bell_1" : "hit", 0.6f, 0.05f);
-            var h = best.health;
-            foreach (var d in h.TakeDelayed()) { if (!h || !h.Alive) break; h.Settle(d, 1 + sk.Value); }
         }
 
         /// <summary>메멘토 '기억 각인': 13m 안 조준한 곳 반경 3 적에게 추억 표식 2개</summary>

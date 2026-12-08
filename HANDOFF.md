@@ -1,4 +1,13 @@
 # 핸드오프 — 1장 적 · 보스 · Tripo 모델 · 리깅 · 적 탄 이펙트
+## 2026-12-08 (15) — 종착역 조기 도착 '시간의 실' · 사용자 확인 완료 (커밋함)
+
+- **판정 변경(사용자 승인)**: 조준 적 1명 → 시전 순간 고양이 수평 14m(`Value2`) 안 지연 피해 걸린 적 전부. 베는 순간(0.45초) 적마다 남은 지연 피해 × `1 + Value`(1.2) 정산. 대상 없으면 먼지, 연출이 없거나 풀에 일찍 반환되면 즉시 정산. 스킬 6015 · `SKL_0027` 8개 언어 문구 갱신.
+- **최종 연출(v6)**: 적마다 가는 금색 매끈한 실(꼬임 X) + 가슴 감는 매듭. 휘며 뻗음 → 처짐 → 모으기 → 탁 펴짐 → 당기는 동안 흰-금 발광 유지 · 빛 띠 흐름 가속 · 적이 가속하며 끌려옴(일반 0.9 · 보스 10%) → 초승달 베기 + 피해 + `CombatHitStop` 0.03초 + 약한 흔들림 → 잘린 실 되돌아옴. 카메라 `CameraFollow.ImpactZoom` 최대 5%, 당김 진행도 따라 들어가고 SmoothStep 0.25초 복귀(unscaled).
+- 사용자 피드백 순서: 1차 얇음 → 굵게(v2) → 꼬임 빼고 매끈 + 매듭 유지 + 붙는 순간 끊김 수정(v3, 원인 = 굵기 배율이 처짐에도 곱해져 실 가운데가 바닥 아래로) → 레이저 같다 → 가늘게(v4) → 당김 광효과 · 가감속(v5) → 당김 내내 발광 · 가속 · 줌(v6) OK.
+- 파일: `EarlyArrivalThreads.cs` · `PlayerNewItems.cs` · `CameraFollow.cs` · `CatTangEarlyArrival.shader` · `NewItemsFxBuilder.Feedback.cs`(메뉴 `CatTang/FX 조기 도착 프리팹 만들기` · `…게임 녹화`) · `Art/tools/blender_fx_early_threads.py`(FBX `fx_n_k_thread` · `threadaura` · `threadhook` · `slashcut`). 시안 `docs/images/fx_concept/g4_early_threads_v1.png`. Codex 지시서 `Art/tools/specs/fx_early_threads_spec.md` · `_fix1~6.md`(fix2는 취소).
+- 녹화 v1~v6 = `Art/compare/fx_early_threads_v{1..6}/` (git 제외). 최신 v6.
+- 작업 방식: Codex CLI(`codex exec -s workspace-write`)가 코드 · 셰이더 · 블렌더 스크립트, Claude가 블렌더 내보내기 · Unity 메뉴 빌드 · 녹화 · GIF. `codex exec`는 MCP 승인 요청을 자동 거절해서 Codex는 Unity MCP를 못 씀.
+
 ## 2026-12-08 (14) — 번역 7개 언어 반영
 
 - 사용자가 Gemini로 번역한 `StringTable_localized_final.xlsx`(구글 드라이브) → `loc_table.py fromxlsx` + 아래 보정 → `Resources/Lang/StringTable.csv` · `docs/data/StringTable.xlsx`. en · zh 2125줄 전부, ja · fr · de · ru · ar 2075줄(남은 50줄 = '기타' unused). `check` 문제 0, Unity에서 7개 언어 `Loc.T` 확인.

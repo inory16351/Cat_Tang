@@ -10,6 +10,22 @@ namespace CatTang.EditorTools
     public static partial class NewItemsFxBuilder
     {
         public static readonly string[] FeedbackNames = { "FX_EarlyArrival", "FX_MirrorTarget", "FX_ClockCollapse", "FX_StopRupture", "FX_ReaperWave", "FX_EquinoxSun", "FX_EquinoxMoon", "FX_EquinoxBlast" };
+
+        [MenuItem("CatTang/FX 조기 도착 프리팹 만들기")]
+        public static void BuildEarlyArrival()
+        {
+            if (EditorApplication.isPlaying) return;
+            FxMeshImporter.ImportSelected("fx_n_k_thread", "fx_n_k_threadaura", "fx_n_k_threadhook", "fx_n_k_slashcut");
+            Build(new[] { "FX_EarlyArrival" });
+        }
+
+        [MenuItem("CatTang/FX 조기 도착 게임 녹화")]
+        public static void RecordEarlyArrival()
+        {
+            string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "../../Art/compare/fx_early_threads_v6"));
+            Debug.Log(SkillParticleReviewRecorder.StartSelected(folder, new[] { "4:early" }));
+        }
+
         public static string BuildFeedback()
         {
             if (EditorApplication.isPlaying) return "Stop play first";
@@ -251,44 +267,117 @@ namespace CatTang.EditorTools
             sparkRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; sparkRenderer.receiveShadows = false;
         }
 
+        static Material EarlyArrivalMaterial(string name, string shaderName)
+        {
+            var shader = Shader.Find(shaderName);
+            if (!shader) throw new InvalidOperationException("Missing shader: " + shaderName);
+            string path = MatDir + "FxEarlyArrival" + name + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!material)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = shader;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static Material EarlyArrivalShape(string name, float shape, bool additive = false)
+        {
+            var material = EarlyArrivalMaterial(name, "CatTang/EarlyArrival");
+            material.SetFloat("_Shape", shape);
+            bool threadPalette = shape == 0f || shape == 1f || shape == 4f;
+            material.SetColor("_Rim", H(threadPalette ? "#682B1D" : "#A74B20"));
+            material.SetColor("_Amber", H(threadPalette ? "#C4662D" : "#FF7828"));
+            material.SetColor("_Gold", H(threadPalette ? "#DCA02E" : "#FFCC2C"));
+            material.SetColor("_Core", H(threadPalette ? "#F2C363" : "#FFFDF2"));
+            material.SetInt("_DstBlend", additive ? (int)UnityEngine.Rendering.BlendMode.One : (int)UnityEngine.Rendering.BlendMode.Zero);
+            material.SetInt("_DepthWrite", additive ? 0 : 1);
+            material.SetOverrideTag("RenderType", additive ? "Transparent" : "TransparentCutout");
+            material.renderQueue = additive ? (int)UnityEngine.Rendering.RenderQueue.Transparent + 16 : -1;
+            return material;
+        }
+
+        static ParticleSystem EarlyArrivalParticles(string name, Material material, Mesh mesh = null)
+        {
+            var node = NodeFeedback(name, root.transform, Vector3.zero);
+            VividLayer.Set(node.gameObject);
+            var ps = node.gameObject.AddComponent<ParticleSystem>();
+            ps.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.gravityModifier = mesh ? 0.65f : -0.05f;
+            main.startRotation = new ParticleSystem.MinMaxCurve(-0.6f, 0.6f);
+            var shape = ps.shape;
+            shape.enabled = false;
+            var emission = ps.emission;
+            emission.enabled = false;
+
+            var fade = ps.colorOverLifetime;
+            fade.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(H("#FFB443"), 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.4f), new GradientAlphaKey(0f, 1f) });
+            fade.color = gradient;
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.20f));
+
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            if (mesh)
+            {
+                renderer.renderMode = ParticleSystemRenderMode.Mesh;
+                renderer.mesh = mesh;
+                var spin = ps.rotationOverLifetime;
+                spin.enabled = true;
+                spin.z = new ParticleSystem.MinMaxCurve(-7f, 7f);
+            }
+            else
+            {
+                renderer.renderMode = ParticleSystemRenderMode.Billboard;
+                var sheet = ps.textureSheetAnimation;
+                sheet.enabled = true;
+                sheet.numTilesX = 4;
+                sheet.numTilesY = 2;
+                sheet.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 1f));
+            }
+            return ps;
+        }
+
         static void FeedbackRevision(string effect)
         {
             if (effect == "FX_EarlyArrival")
             {
-                RemoveFeedback("ArrivalSnap", "ForwardSpark", "Compress");
                 var threads = root.AddComponent<EarlyArrivalThreads>();
-                threads.threads = new LineRenderer[5];
-                var fiber = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Env/Village/HandSandCore.mat");
-                for (int i = 0; i < threads.threads.Length; i++)
-                {
-                    var line = NodeFeedback("TimeThread" + i, root.transform, Vector3.zero).gameObject.AddComponent<LineRenderer>();
-                    threads.threads[i] = line;
-                    line.useWorldSpace = false;
-                    line.positionCount = 19;
-                    line.numCapVertices = 3;
-                    line.widthCurve = new AnimationCurve(new Keyframe(0, 0.44f), new Keyframe(0.35f, 1), new Keyframe(1, 0.57f));
-                    line.startColor = H(i % 2 == 0 ? "#CA744D" : "#E39442");
-                    line.endColor = H(i % 2 == 0 ? "#FFF2AF" : "#FFCA6D");
-                    line.sharedMaterial = fiber;
-                    line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    line.receiveShadows = false;
-                    line.enabled = false;
-                }
-                var center = new Vector3(0, 0.95f, 0);
-                var deadline = ToonMat("FxRevDeadlineHit", "#FFF4CD", "#FFD284", "#EF8C35", "#A74B20", "#422211", "#1A0F0B", 1.18f, 0.8f);
-                var binding = Bb3(P("TimeKnot", M("fx_ring"), kStation, K.Core, 0.17f, 0, center,
-                    Quaternion.identity, S(1.10f), Vector3.zero));
-                binding.hold = true; binding.holdHeat = 0.54f;
-                Spark4("ThreadSnap", deadline, center, 3.3f, 0.15f, 0.15f);
-                Bb3(P("ThreadFlash", M("fx_sparkle"), deadline, K.Core, 0.24f, 0.16f, center,
-                    Quaternion.identity, new Vector3(2.9f, 1.8f, 0.36f), Vector3.zero));
-                for (int i = 0; i < 12; i++)
-                {
-                    var d = Quaternion.Euler(25, 0, i * 30) * Vector3.right;
-                    var p = P("SnappedFiber" + i, M("fx_spike_" + i % 3), i % 2 == 0 ? deadline : kStation, K.Tracer,
-                        0.21f, 0.16f, center + d * 0.16f, Look(d), new Vector3(0.055f, 0.055f, R(0.35f, 0.9f)), d * R(5, 8));
-                    p.jitter = 0;
-                }
+                threads.threadMesh = M("fx_n_k_thread");
+                threads.threadAuraMesh = M("fx_n_k_threadaura");
+                threads.hookMesh = M("fx_n_k_threadhook");
+                threads.cutMesh = M("fx_n_k_slashcut");
+                if (!threads.threadMesh || !threads.threadAuraMesh || !threads.hookMesh || !threads.cutMesh)
+                    throw new InvalidOperationException("Export the Early Arrival meshes with blender_fx_early_threads.py and import them before building the prefab");
+                threads.cordMaterial = EarlyArrivalShape("Cord", 0f);
+                threads.hookMaterial = EarlyArrivalShape("Hook", 1f);
+                threads.cutMaterial = EarlyArrivalShape("Cut", 2f);
+                threads.cordAuraMaterial = EarlyArrivalShape("CordAura", 4f, additive: true);
+                threads.cutAuraMaterial = EarlyArrivalShape("CutAura", 5f, additive: true);
+                var flame = EarlyArrivalMaterial("Flame", "CatTang/ParticleFlame");
+                flame.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/FX/particle_fire_flipbook_v1.png");
+                if (!flame.mainTexture) throw new InvalidOperationException("Missing flame flipbook");
+                flame.SetColor("_RootColor", H("#A74B20"));
+                flame.SetColor("_BodyColor", H("#F2751A"));
+                flame.SetColor("_HotColor", H("#FFC23A"));
+                flame.SetColor("_CoreColor", H("#FFF4CA"));
+                flame.SetColor("_EdgeColor", H("#A74B20"));
+                flame.SetFloat("_Intensity", 1.85f);
+                flame.SetFloat("_Additive", 0.42f);
+                threads.flames = EarlyArrivalParticles("CutFlames", flame);
+                threads.shards = EarlyArrivalParticles("ThreadSparks", EarlyArrivalShape("Shard", 3f), M("fx_glass_0"));
             }
             else if (effect == "FX_MirrorTarget")
             {

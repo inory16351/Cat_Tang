@@ -18,9 +18,8 @@ namespace CatTang.Dev
             // 에필로그 '정지화면': 반경 4 정지 1초 (필름 한 칸)
             yield return Scene(host, folder, "freeze", 54, () => { Load(1000); Guns(2013, 2001); Pack(Cl(P.transform.position)); },
                 c => Skill(Cl(c)));
-            // 종착역 '조기 도착': 지연 피해가 걸린 적 하나를 겨눠 지금 터뜨림
-            yield return Scene(host, folder, "early", 40, () => { Load(1000); Guns(2015, 2001); Pack(Cl(P.transform.position)); },
-                c => Early(Cl(c)));
+            // 종착역 '조기 도착': 30fps에서 준비 0.2초 + 연출 0.9초 + 여운 0.3초
+            yield return Scene(host, folder, "early", 42, SetUpEarly, c => Early(Cl(c)));
             // 메멘토 '기억 각인': 반경 3 추억 표식 2
             yield return Scene(host, folder, "engrave", 50, () => { Load(1000); Guns(2016, 2001); Pack(Cl(P.transform.position)); },
                 c => Skill(Cl(c)));
@@ -38,10 +37,29 @@ namespace CatTang.Dev
             P.DevSkill(at);
         }
 
+        static void SetUpEarly()
+        {
+            Load(1000);
+            Guns(2015, 2001);
+            var at = P.transform.position;
+            Foe(at + new Vector3(-3.8f, 0, 1.45f), 130f);
+            Foe(at + new Vector3(-3.4f, 0, 4.9f), 62f);
+            Foe(at + new Vector3(0.2f, 0, 6.5f), 130f);
+            Foe(at + new Vector3(3.5f, 0, 5.1f), 62f);
+            Foe(at + new Vector3(5.35f, 0, 1.75f), 130f);
+        }
+
         static IEnumerator Early(Vector3 at)
         {
-            // 무리에 지연 피해를 걸어 둠 (20초 뒤라 녹화 중 저절로 터지지 않음)
-            foreach (var f in foes) if (f) { f.health.AddDelayed(30f, 20f); f.health.AddDelayed(30f, 21f); }
+            foreach (var f in foes)
+            {
+                if (!f) continue;
+                f.health.AddDelayed(30f, 20f);
+                f.health.AddDelayed(30f, 21f);
+                var watch = FxEffect.Spawn("FX_DelayWatch", f.transform.position + Vector3.up * 1.5f, Quaternion.identity,
+                    0.55f, new Color(1f, 0.56f, 0.2f));
+                if (watch) watch.Follow(f.transform);
+            }
             yield return Wait(0.2f);
             P.DevSkill(at);
         }

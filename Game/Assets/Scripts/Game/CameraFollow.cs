@@ -3,12 +3,15 @@ using UnityEngine;
 
 namespace CatTang
 {
+    [DefaultExecutionOrder(10)] // Apply combat cues after default-order LateUpdate effects.
     public class CameraFollow : MonoBehaviour
     {
         public Vector3 offset = new Vector3(0, 17f, -11f);
         public float smooth = 8f;
         static float shake, shakeUntil, zoom = 1f, zoomTarget = 1f;
         static Vector3? focus;
+        float impactZoom, impactReleaseAt, impactReturnTime;
+        Vector3 impactOffset, impactPosition;
         /// <summary>보스 등장 연출 등이 카메라를 직접 잡는 동안 따라가기 멈춤</summary>
         public static bool Hold;
 
@@ -34,7 +37,43 @@ namespace CatTang
         public static void Zoom(float target) => zoomTarget = target;
         /// <summary>바로 그 거리로 (보간 없이)</summary>
         public static void SnapZoom(float z) { zoom = zoomTarget = z; foreach (var c in FindObjectsByType<CameraFollow>(FindObjectsSortMode.None)) c.Snap(); }
-        void Snap() { var p = PlayerController.Instance; if (p) transform.position = p.transform.position + offset * zoom; }
+        void Snap()
+        {
+            var p = PlayerController.Instance;
+            if (!p) return;
+            impactOffset = Vector3.zero;
+            transform.position = p.transform.position + offset * zoom;
+        }
+
+        public void ImpactZoom(float amount, float holdTime, float returnTime)
+        {
+            if (Hold || !isActiveAndEnabled || amount <= 0f || returnTime <= 0f) return;
+            float now = Time.unscaledTime;
+            if (amount < ImpactZoomAt(now)) return;
+            impactZoom = amount;
+            impactReleaseAt = now + holdTime;
+            impactReturnTime = returnTime;
+        }
+
+        float ImpactZoomAt(float now) => impactZoom > 0f
+            ? impactZoom * (1f - Mathf.SmoothStep(0f, 1f, (now - impactReleaseAt) / impactReturnTime))
+            : 0f;
+
+        Vector3 FollowPosition()
+        {
+            Vector3 current = transform.position;
+            // A cutscene may have replaced the position since the last follow update.
+            return current == impactPosition ? current - impactOffset : current;
+        }
+
+        void OnDisable() => ClearImpactZoom();
+
+        void ClearImpactZoom()
+        {
+            if (impactOffset != Vector3.zero) transform.position = FollowPosition();
+            impactOffset = Vector3.zero;
+            impactZoom = 0f;
+        }
 
         /// <summary>화면 흔들림 (세기, 0.15초)</summary>
         public static void Shake(float amount) { amount *= GameSettings.ShakeScale;   // 환경설정 흔들림 세기 (2026-11-26)
@@ -43,13 +82,20 @@ namespace CatTang
         void LateUpdate()
         {
             var p = PlayerController.Instance;
-            if (!p || Hold) return;
+            if (!p || Hold)
+            {
+                ClearImpactZoom();
+                return;
+            }
             zoom = Mathf.Lerp(zoom, zoomTarget, 1 - Mathf.Exp(-10f * Time.unscaledDeltaTime));
             var look = focus ?? p.transform.position;
             var target = look + offset * zoom;
-            transform.position = Vector3.Lerp(transform.position, target, 1 - Mathf.Exp(-(focus.HasValue ? 3f : smooth) * Time.unscaledDeltaTime));
+            var position = Vector3.Lerp(FollowPosition(), target, 1 - Mathf.Exp(-(focus.HasValue ? 3f : smooth) * Time.unscaledDeltaTime));
             transform.rotation = Quaternion.LookRotation(look + Vector3.up * 0.5f - target, Vector3.up);
-            if (Time.unscaledTime < shakeUntil) transform.position += Random.insideUnitSphere * shake;
+            if (Time.unscaledTime < shakeUntil) position += Random.insideUnitSphere * shake;
+            impactOffset = transform.forward * (offset.magnitude * zoom * ImpactZoomAt(Time.unscaledTime));
+            impactPosition = position + impactOffset;
+            transform.position = impactPosition;
         }
     }
 }
