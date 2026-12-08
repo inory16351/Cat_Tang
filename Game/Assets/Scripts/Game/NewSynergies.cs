@@ -463,37 +463,44 @@ namespace CatTang
         }
 
         // ---------- 늘 따라다니는 고유 공격 (탄이 활성화되어 있을 때만) ----------
-        float eyeNext, equinoxNext, eyePlayed, sunPlayed;
-        FxEffect eyeFx, sunFx, moonFx;
+        float eyeNext, equinoxNext, sunPlayed;
+        FxEffect eyeFx, riftFx, sunFx, moonFx;
+        Light riftLight;
+        static readonly int PortalPlaneId = Shader.PropertyToID("_CatTangPortalPlane");
+
+        /// <summary>균열 포털 면을 셰이더에 알림 (CatTang/ToonFirePortal) · 끝나면 0 = 포털 없음</summary>
+        static void SetPortal(Vector3 n, Vector3 at) => Shader.SetGlobalVector(PortalPlaneId, new Vector4(n.x, n.y, n.z, -Vector3.Dot(n, at)));
+        static void ClearPortal() => Shader.SetGlobalVector(PortalPlaneId, Vector4.zero);
+
+        /// <summary>균열 빛: 바닥 · 주변을 비추는 마젠타 점광 (하나를 다시 씀)</summary>
+        void RiftLight(Vector3 at, float k)
+        {
+            if (!riftLight)
+            {
+                var g = new GameObject("EyeRiftLight");
+                riftLight = g.AddComponent<Light>();
+                riftLight.type = LightType.Point; riftLight.color = new Color(1f, 0.3f, 0.85f); riftLight.range = 7f; riftLight.shadows = LightShadows.None;
+            }
+            riftLight.transform.position = at;
+            riftLight.intensity = 12f * k;
+            riftLight.enabled = k > 0.01f;
+        }
 
         void NewItemsTick()
         {
             if (!combatEnabled || !health || !health.Alive) { ClearCompanions(); return; }
             // 주시자의 눈: 3초마다 12m 안 가장 가까운 적에게 유도탄 2개
             var eye = Effects.FirstGlobal(this, "Passive", "WatcherEye");
+            // 2026-12-08 사용자: 늘 떠 있지 않고 발동할 때만 모델링한 눈이 번쩍 떠서 그 자리에서 쏨 (시안 g3_eye)
             if (eye != null)
             {
-                var ep = transform.position + Vector3.up * 2.3f + Quaternion.Euler(0, Time.time * 40f, 0) * Vector3.right * 0.9f;
-                if (!eyeFx || !eyeFx.gameObject.activeSelf) { eyeFx = FxEffect.Spawn("FX_WatcherEye", ep, Quaternion.identity, 1f, new Color(0.65f, 0.5f, 1f)); eyePlayed = Time.time; }
-                if (eyeFx) { eyeFx.Hold(1f); eyeFx.transform.position = ep; }
-                // 조각 수명(약 3.6초)이 끝나기 전에 다시 재생 — Hold만으로는 본체만 남고 조각이 안 보임
-                if (eyeFx && Time.time - eyePlayed > 3f) { eyeFx.Play(new Color(0.65f, 0.5f, 1f)); eyePlayed = Time.time; }
-                if (Time.time >= eyeNext)
+                if (Time.time >= eyeNext && !eyeBusy)
                 {
-                    eyeNext = Time.time + Mathf.Max(0.5f, eye.Duration);
                     var n = Effects.Nearest(transform.position, 12f);
-                    if (n)
-                    {
-                        if (eyeFx) { eyeFx.Play(new Color(0.65f, 0.5f, 1f)); eyePlayed = Time.time; }   // 쏠 때 눈이 번쩍
-                        float d = Effects.DAvg(this) * eye.Value2;
-                        var h = n.health;
-                        for (int k = 0; k < Mathf.Max(1, Mathf.RoundToInt(eye.Value)); k++)
-                            StartCoroutine(Bolt("FX_EyeBolt", ep, Quaternion.Euler(0, k == 0 ? 50 : -50, 0) * Effects.Flat(n.transform.position - ep).normalized, h, 22f, 0.08f * k,
-                                new Color(0.65f, 0.5f, 1f), (x, p) => { x.TakeDamage(d); FxEffect.Spawn("FX_EyeHit", p, Quaternion.identity, 1f); }));
-                    }
+                    if (n) { eyeNext = Time.time + Mathf.Max(0.5f, eye.Duration); StartCoroutine(EyeStrike(eye, n.health)); }
                 }
             }
-            else if (eyeFx) { eyeFx.ReleaseNow(); eyeFx = null; }
+            else if (eyeFx || riftFx) { if (eyeFx) eyeFx.ReleaseNow(); if (riftFx) riftFx.ReleaseNow(); eyeFx = riftFx = null; ClearPortal(); RiftLight(Vector3.zero, 0f); }
 
             // 에퀴녹스: 해 · 달 위성이 4초마다 14m 안 가장 가까운 적 자리로 돌진해 합쳐지며 폭발
             var eq = Effects.FirstGlobal(this, "Passive", "EquinoxSat");
@@ -508,7 +515,7 @@ namespace CatTang
                     if (!moonFx || !moonFx.gameObject.activeSelf) moonFx = FxEffect.Spawn("FX_EquinoxMoon", mp, Quaternion.identity, 1f, new Color(0.75f, 0.85f, 1f));
                     if (sunFx) { sunFx.Hold(1f); sunFx.transform.position = sp; }
                     if (moonFx) { moonFx.Hold(1f); moonFx.transform.position = mp; }
-                    if (sunFx && Time.time - sunPlayed > 3.6f) { sunFx.Play(new Color(1f, 0.75f, 0.35f)); if (moonFx) moonFx.Play(new Color(0.75f, 0.85f, 1f)); sunPlayed = Time.time; }
+                    if (sunFx && !sunFx.GetComponent<FxModelMotion>() && Time.time - sunPlayed > 3.6f) { sunFx.Play(new Color(1f, 0.75f, 0.35f)); if (moonFx) moonFx.Play(new Color(0.75f, 0.85f, 1f)); sunPlayed = Time.time; }
                 }
                 if (Time.time >= equinoxNext && !equinoxBusy)
                 {
@@ -523,20 +530,182 @@ namespace CatTang
             }
         }
 
-        bool equinoxBusy;
+        bool equinoxBusy, eyeBusy;
+        /// <summary>눈 자리 (2026-12-08 사용자): 대상 반대쪽(고양이 등 뒤)에서 옆으로 30° 비킨 방향으로 1.7m · 위로 1.7m = 등 뒤 45° 높이.
+        /// 한 번 뜨면 그 자리에 고정 (고양이가 움직여도 따라가지 않음)</summary>
+        const float EyeBack = 1.7f, EyeUp = 1.7f, EyeSide = 30f, EyeScale = 1.4f;
+
+        /// <summary>눈알 방향 (2026-12-08 사용자: 홍채가 보이게): 홍채는 카메라 쪽을 보되 대상 쪽으로 35%만 기울여 '쳐다보는' 느낌.
+        /// 눈꺼풀이 화면에서 수평이 되게 카메라 위쪽을 위로 둠</summary>
+        static Quaternion EyeLook(Vector3 ep, Health target, Vector3 fallback)
+        {
+            var cam = Camera.main;
+            var aim = target ? target.transform.position + Vector3.up * 0.8f - ep : fallback;
+            if (!cam) return Quaternion.LookRotation(aim.sqrMagnitude > 1e-4f ? aim.normalized : fallback);
+            var toCam = (cam.transform.position - ep).normalized;
+            var gaze = Vector3.Slerp(toCam, aim.sqrMagnitude > 1e-4f ? aim.normalized : fallback, 0.35f);
+            return Quaternion.LookRotation(gaze, cam.transform.up);
+        }
+
+        /// <summary>주시자의 눈 발동 (v5, 2026-12-08 사용자: 리깅해서 촉수로 균열을 비집고 나와서 쏘고 균열로 다시 들어가게):
+        ///   고양이 등 뒤 45° 위 허공이 찢어지며 균열(FX_EyeRift)이 열림 → 균열 안에서 촉수 끝이 먼저 비집고 나와 테를 쥠
+        ///   → 촉수가 테를 당겨 균열을 벌리며 눈을 끌어냄(덜컥덜컥) → 촉수를 놓고 꿈틀 → 균열 동공에서 공허 구슬탄(반동)
+        ///   → 촉수가 다시 테를 쥐고 눈을 균열 속으로 끌어들임 → 촉수 끝이 마지막으로 미끄러져 들어감 → 균열 닫힘 + 보라 섬광 (FX_EyeVanish)
+        ///   눈 · 촉수는 균열 면 앞으로 나온 부분만 보임 (CatTang/ToonFirePortal, 단면 마젠타 빛 테)</summary>
+        IEnumerator EyeStrike(EffectDef eye, Health target)
+        {
+            eyeBusy = true;
+            var col = new Color(0.65f, 0.5f, 1f);
+            var toT = Effects.Flat(target.transform.position - transform.position);
+            var aimDir = toT.sqrMagnitude > 1e-4f ? toT.normalized : transform.forward;
+            var ep = transform.position + Quaternion.Euler(0, 180f - EyeSide, 0) * aimDir * EyeBack + Vector3.up * EyeUp;
+            var look = EyeLook(ep, target, aimDir);
+            var riftRot = look;                                     // 균열 판은 처음 시선에 수직으로 고정
+            var out_ = riftRot * Vector3.forward;                   // 눈이 밀려 나오는 쪽
+            const float tOpen = 0.2f, tPoke = 0.06f, tPull0 = 0.3f, tPull1 = 0.66f, tLetGo = 0.68f, tFire = 0.8f,
+                tRegrip = 1.22f, tBack0 = 1.36f, tBack1 = 1.72f, tClose0 = 1.7f, tClose1 = 1.9f;
+            float riftS = EyeScale * 1.05f, depth = 0.9f * EyeScale;
+            riftFx = FxEffect.Spawn("FX_EyeRift", ep, riftRot, 0.01f, col);
+            if (riftFx) riftFx.Hold(3f);
+            eyeFx = FxEffect.Spawn("FX_WatcherEye", ep - out_ * depth, look, 0.01f, col);
+            if (eyeFx) eyeFx.Hold(3f);
+            var tent = eyeFx ? eyeFx.GetComponentInChildren<EyeTentacles>(true) : null;
+            var anchors = new Vector3[EyeTentacles.Count];
+            bool fired = false;
+            float sx = 0.02f, sy = 0f, recoil = 0f;
+            for (float t = 0; t < tClose1; t += Time.deltaTime)
+            {
+                if (target && target.Alive) look = Quaternion.Slerp(look, EyeLook(ep, target, aimDir), 10f * Time.deltaTime);
+                // 촉수가 테를 쥔 정도 (0~1): 찌르고 나와 쥠 → 당김 → 놓음 → 다시 쥠 → 끌려 들어감
+                float grip = t < tPoke ? 0f
+                    : t < tLetGo ? Mathf.Clamp01((t - tPoke) / 0.16f)
+                    : t < tRegrip ? 1f - Mathf.Clamp01((t - tLetGo) / 0.14f)
+                    : Mathf.Clamp01((t - tRegrip) / 0.13f);
+                float pullU = Mathf.Clamp01((t - tPull0) / (tPull1 - tPull0));
+                float backU = Mathf.Clamp01((t - tBack0) / (tBack1 - tBack0));
+                // 균열: 열림 → 촉수가 당기면 벌어지고 덜컥 흔들림 → 놓으면 눈 뒤에서 작게 오므라듦 → 다시 쥐면 벌어짐 → 닫힘
+                if (riftFx)
+                {
+                    if (t < tOpen) { float u = t / tOpen; sy = 1f - (1f - u) * (1f - u) * (1f - u); sx = Mathf.Max(0.02f, u * u * 1.1f); }
+                    else if (t < tClose0)
+                    {
+                        float shrink = 1f - 0.42f * Mathf.SmoothStep(0f, 1f, (t - tLetGo - 0.04f) / 0.2f) * (1f - Mathf.SmoothStep(0f, 1f, (t - tRegrip + 0.06f) / 0.16f));
+                        float pry = 1f + 0.2f * Mathf.Sin(pullU * Mathf.PI) * grip + 0.12f * Mathf.Sin(backU * Mathf.PI);
+                        float b = 1f + 0.03f * Mathf.Sin(t * 9f) + 0.025f * grip * Mathf.Sin(t * 47f);
+                        sx = (1.1f - 0.1f * Mathf.Clamp01((t - tOpen) / 0.12f)) * b * shrink * pry; sy = b * shrink * (1f + (pry - 1f) * 0.5f);
+                    }
+                    else { float u = Mathf.Clamp01((t - tClose0) / (tClose1 - tClose0)); sx = Mathf.Max(0.01f, (1f - u * u) * 0.95f); sy = 1f - 0.7f * u; }
+                    riftFx.transform.SetPositionAndRotation(ep, riftRot);
+                    riftFx.transform.localScale = new Vector3(sx, sy, 1f) * riftS;
+                    SetPortal(out_, ep);
+                    RiftLight(ep + out_ * 0.4f, Mathf.Clamp01(sx) * (t < tOpen + 0.15f ? 1.6f : 1f) * (1f + 0.4f * grip));
+                }
+                // 눈: 균열 안에서 기다림(촉수만 나옴) → 덜컥이며 끌려 나옴 → 버팀(쏘면 반동) → 끌려 들어감
+                if (eyeFx)
+                {
+                    float back, s; Vector3 squash = Vector3.one;
+                    if (t < tPoke) { back = 1f; s = 0.01f; }
+                    else if (t < tPull0) { float u = (t - tPoke) / (tPull0 - tPoke); back = 0.62f - 0.04f * u; s = Mathf.Lerp(0.75f, 0.88f, u); }   // 눈은 아직 균열 안 (촉수만 나옴)
+                    else if (t < tPull1)
+                    {
+                        // 당길 때마다 덜컥 (세 번 끌어당김)
+                        float e = pullU * pullU * (3f - 2f * pullU);
+                        e = Mathf.Clamp01(e + 0.05f * Mathf.Sin(pullU * Mathf.PI * 3f));
+                        back = Mathf.Lerp(0.58f, -0.5f, e); s = Mathf.Lerp(0.88f, 1f, e);
+                        float sq = Mathf.Sin(pullU * Mathf.PI) * 0.14f;                 // 틈을 비집고 나오며 눌렸다 펴짐
+                        squash = new Vector3(1f - sq, 1f - sq, 1f + sq * 1.5f);
+                    }
+                    else if (t < tBack0)
+                    {
+                        recoil = Mathf.MoveTowards(recoil, 0f, Time.deltaTime * 1.2f);
+                        back = -0.5f + recoil; s = 1f + 0.025f * Mathf.Sin((t - tPull1) * 7f);
+                    }
+                    else
+                    {
+                        back = -0.5f + backU * backU * 1.6f; s = Mathf.Lerp(1f, 0.6f, backU);
+                        squash = new Vector3(1f - 0.15f * backU, 1f - 0.15f * backU, 1f + 0.4f * backU);    // 빨려 들어가며 길쭉해짐
+                    }
+                    eyeFx.transform.SetPositionAndRotation(ep - out_ * depth * back, look);
+                    eyeFx.transform.localScale = squash * (s * EyeScale);
+                    if (tent)
+                    {
+                        // 쥘 자리: 균열 톱니 테를 넘어 바깥 (촉수 뿌리 각도를 테 둘레로 넓혀 아래 · 양옆을 고루 쥠 · 끝이 테 밖 바닥 쪽에 걸쳐 또렷하게), 끌려 들어갈 땐 테 안쪽 · 뒤로 미끄러짐
+                        float slip = Mathf.SmoothStep(0f, 1f, (backU - 0.5f) / 0.5f);
+                        for (int k = 0; k < EyeTentacles.Count; k++)
+                        {
+                            float a = (-90f + (TentAng[k] + 90f) * 1.55f) * Mathf.Deg2Rad;
+                            var rim = new Vector3(0.66f * 1.45f * Mathf.Cos(a) * sx, 0.97f * 1.35f * Mathf.Sin(a) * sy, 0.3f) * riftS;
+                            var w = ep + riftRot * rim;
+                            anchors[k] = Vector3.Lerp(w, ep - out_ * 0.9f + (w - ep) * 0.3f, slip);
+                        }
+                        float wig = t < tLetGo ? 0.6f : t < tLetGo + 0.3f ? 2.2f : t < tRegrip ? 1f + 1.5f * recoil : 0.7f;
+                        tent.Drive(grip, anchors, ep, out_, wig);
+                    }
+                    if (t >= tBack1 && eyeFx) { eyeFx.ReleaseNow(); eyeFx = null; tent = null; }
+                }
+                if (!fired && t >= tFire)
+                {
+                    fired = true;
+                    recoil = 0.22f;   // 쏘는 순간 눈이 균열 쪽으로 움찔 · 촉수가 크게 꿈틀
+                    if (target && target.Alive && health && health.Alive)
+                    {
+                        var fwd = look * Vector3.forward;
+                        var side = look * Vector3.right;
+                        var pupil = (eyeFx ? eyeFx.transform.position : ep) + fwd * 0.45f * EyeScale;
+                        float d = Effects.DAvg(this) * eye.Value2;
+                        int cnt = Mathf.Max(1, Mathf.RoundToInt(eye.Value));
+                        // 2026-12-08 사용자: 한 대상으로만 날리지 말고 퍼뜨림 — 12m 안 가까운 적부터 한 발씩 (적이 하나뿐이면 다 그 적에게)
+                        var foes = Enemy.All.Where(e => e && e.health && e.health.Alive && Effects.Flat(e.transform.position - transform.position).magnitude < 12f)
+                            .OrderBy(e => (e.transform.position - transform.position).sqrMagnitude).Take(cnt).Select(e => e.health).ToList();
+                        if (foes.Count == 0) foes.Add(target);
+                        for (int k = 0; k < cnt; k++)
+                        {
+                            // 균열 동공에서 불꽃 구슬이 하나씩 밀려 나와 젖혀졌다(예비 동작) 호를 그리며 꽂힘 (PlayerController.EyeOrbFly)
+                            float sp = cnt == 1 ? 0 : Mathf.Lerp(-0.6f, 0.6f, k / (float)(cnt - 1));
+                            StartCoroutine(Bolt("FX_EyeBolt", pupil, fwd + side * sp, foes[k % foes.Count], 22f, 0.11f * k, col,
+                                (x, p) => { x.TakeDamage(d); FxEffect.Spawn("FX_EyeHit", p, Quaternion.identity, 1f); }));
+                        }
+                    }
+                }
+                yield return null;
+            }
+            if (riftFx) { FxEffect.Spawn("FX_EyeVanish", ep, riftRot, EyeScale * 0.8f, col); riftFx.ReleaseNow(); }
+            if (eyeFx) eyeFx.ReleaseNow();
+            eyeFx = riftFx = null;
+            ClearPortal(); RiftLight(ep, 0f);
+            eyeBusy = false;
+        }
+
+        /// <summary>촉수 뿌리 각도 (블렌더 TENT_ANG과 같음 · 눈 정면에서 본 XY 각도)</summary>
+        static readonly float[] TentAng = { -160f, -138f, -116f, -90f, -64f, -42f, -20f };
 
         IEnumerator EquinoxStrike(EffectDef eq, Health target, Vector3 sp, Vector3 mp)
         {
             equinoxBusy = true;
+            // Let the orbit sand fade in place while the original flight tracers take over.
+            if (sunFx && sunFx.TryGetComponent<FxModelMotion>(out var sunMotion)) sunMotion.EndOrbit();
+            if (moonFx && moonFx.TryGetComponent<FxModelMotion>(out var moonMotion)) moonMotion.EndOrbit();
             var end = target.transform.position + Vector3.up * 0.9f;
-            const float dur = 0.32f;
+            // 해 · 달 불덩이가 한 줄기를 따라 서로 감아 돌며(1.5바퀴) 금 · 하늘빛 빛 리본을 땋고 날아가 목표에서 합쳐짐 (v3: 불덩이 · 빛 선)
+            const float dur = 0.45f;
+            var mid = (sp + mp) * 0.5f;
+            // Start from the real orbital positions; inventing a new side vector at u=0 teleports both bodies.
+            var startOffset = (sp - mp) * 0.5f;
+            var flightAxis = (end - mid).sqrMagnitude > 1e-4f ? (end - mid).normalized : Vector3.forward;
+            Vector3 prevS = sp, prevM = mp;
+            var sunCol = new Color(1f, 0.78f, 0.3f); var moonCol = new Color(0.7f, 0.85f, 1f);
             for (float t = 0; t < dur; t += Time.deltaTime)
             {
                 if (target) end = target.transform.position + Vector3.up * 0.9f;
-                float u = t / dur, arc = Mathf.Sin(u * Mathf.PI) * 1.2f;
-                var side = Vector3.Cross(Vector3.up, (end - transform.position).normalized);
-                if (sunFx) sunFx.transform.position = Vector3.Lerp(sp, end, u * u) + side * arc;
-                if (moonFx) moonFx.transform.position = Vector3.Lerp(mp, end, u * u) - side * arc;
+                float u = t / dur, e = u * u * (3 - 2 * u);
+                var c = Vector3.Lerp(mid, end, e) + Vector3.up * (0.55f * Mathf.Sin(u * Mathf.PI));
+                var off = Quaternion.AngleAxis(u * 540f, flightAxis) * startOffset * Mathf.Lerp(1f, 0.06f, e);
+                var ps = c + off; var pm = c - off;
+                if (sunFx) sunFx.transform.position = ps;
+                if (moonFx) moonFx.transform.position = pm;
+                Tracer.Spawn(prevS, ps, sunCol, 0.16f, true, true);   // 특성 겹 = 빨강으로 안 끌림 (금 · 하늘빛 그대로)
+                Tracer.Spawn(prevM, pm, moonCol, 0.16f, true, true);
+                prevS = ps; prevM = pm;
                 yield return null;
             }
             if (sunFx) { sunFx.ReleaseNow(); sunFx = null; }
@@ -544,13 +713,18 @@ namespace CatTang
             var g = end; g.y = transform.position.y;
             float r = eq.Value2 > 0 ? eq.Value2 : 4f;
             if (!FxEffect.Spawn("FX_EquinoxBlast", g, Quaternion.identity, r / 4f)) GunkataFx.Explosion(g, r, false, new Color(1f, 0.9f, 0.7f));
-            CameraFollow.Shake(0.25f);
+            // v4 (2026-12-08 사용자: 합쳐진 만큼 확실한 보상 피드백): 짧은 멈칫 + 큰 흔들림 + 맞은 적마다 파동이 닿는 순서로 섬광
+            CombatHitStop.Play(0.07f);
+            CameraFollow.Shake(0.5f);
+            StartCoroutine(FlashLight(g + Vector3.up * 1.2f, 18f, 4.5f * r / 4f + 2f, 0.35f, new Color(1f, 0.85f, 0.6f)));
+            StartCoroutine(FlashLight(g + Vector3.up * 1.2f, 12f, 5f * r / 4f + 2f, 0.25f, new Color(0.65f, 0.8f, 1f), 1.25f * r / 4f));
             var lockE = Effects.FirstGlobal(this, "Passive", "EquinoxLock");
             float dmg = Effects.DAvg(this) * eq.Value * (1 + Effects.GlobalPassive(this, "AreaDamageAdd"));
             foreach (var en in Enemy.All.ToArray())
             {
                 if (!en || !en.health.Alive || Effects.Flat(en.transform.position - g).magnitude >= r) continue;
                 en.health.TakeDamage(dmg);
+                StartCoroutine(EquinoxHitFx(en.transform, Effects.Flat(en.transform.position - g).magnitude / r * 0.18f));
                 if (lockE != null && en.health.Alive)
                 {
                     float d = Mathf.Max(0.3f, lockE.Duration) * ControlDurationMul;
@@ -564,9 +738,18 @@ namespace CatTang
             equinoxBusy = false;
         }
 
+        IEnumerator EquinoxHitFx(Transform t, float wait)
+        {
+            if (wait > 0) yield return new WaitForSeconds(wait);
+            if (t) FxEffect.Spawn("FX_EquinoxHit", t.position + Vector3.up * 1f, Quaternion.identity, 1f);
+        }
+
         void ClearCompanions()
         {
             if (eyeFx) { eyeFx.ReleaseNow(); eyeFx = null; }
+            if (riftFx) { riftFx.ReleaseNow(); riftFx = null; }
+            ClearPortal(); if (riftLight) riftLight.enabled = false;
+            eyeBusy = false;
             if (sunFx) { sunFx.ReleaseNow(); sunFx = null; }
             if (moonFx) { moonFx.ReleaseNow(); moonFx = null; }
         }

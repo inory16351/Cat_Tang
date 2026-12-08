@@ -103,6 +103,7 @@ namespace CatTang.EditorTools
             mr.receiveShadows = false;
             var p = go.AddComponent<FxPart>();
             p.kind = kind; p.life = life; p.delay = delay; p.drift = drift; p.useTint = tint; p.jitter = 0.12f;
+            FxSurfaceUpgrade.Configure(p);
             return p;
         }
         static FxPart P(string name, Mesh mesh, Material mat, K kind, float life, float delay, Vector3 pos, Vector3 euler, Vector3 scale, Vector3 drift, bool tint = false)
@@ -619,6 +620,7 @@ namespace CatTang.EditorTools
             if (p.billboard) tr.rotation = Quaternion.LookRotation(-cam.transform.forward, cam.transform.up) * Quaternion.Euler(0, 0, s.roll) * s.baseRot;
             else tr.localRotation = s.baseRot;
             s.mpb.SetFloat(FxMesh.HeatId, heat); s.mpb.SetFloat(FxMesh.DissolveId, dis); s.mpb.SetFloat(FxMesh.SeedId, s.seed);
+            FxSurfaceMotion.Apply(s.mpb, FxSurfaceMotion.Profile(s.mf ? s.mf.sharedMesh : null, p.kind), t, time - p.delay);
             s.mr.SetPropertyBlock(s.mpb);
         }
     }

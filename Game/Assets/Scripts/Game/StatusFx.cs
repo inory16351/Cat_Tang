@@ -56,7 +56,8 @@ namespace CatTang
             float hh = height;
             lockFx = Make("TimeLock", 3, hh * 1.25f, new Vector3(0, hh * 0.5f, 0), 0.6f, Color.white);
             stunFx = Make("Stun", 4, hh * 1.35f, new Vector3(0, hh + 0.35f, 0), 1.4f, Color.white);
-            slowFx = Make("Slow", 5, hh * 2.1f, new Vector3(0, 0.12f, 0), 0.7f, Color.white, true);
+            // User: remove the decorative rotation glued to the ground under each slowed enemy.
+            slowFx = null;
             // 화상 (2026-11-30 사용자: 머리 위에 큰 불꽃 판때기가 떠 있는 게 이상함) → 몸에서 피어오르는 불씨(Resources/FX/Prefabs/FX_BurnEmbers, MCP로 만든 파티클)
             //  + 몸이 주황빛으로 일렁임(Health). 예전 불꽃 판(CatTang/FX 6번)은 안 씀
             var pf = Resources.Load<GameObject>("FX/Prefabs/FX_BurnEmbers");

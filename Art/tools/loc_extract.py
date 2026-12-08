@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """11:59 번역 문구 추출기.
+※ 2026-12-08부터 번역은 스트링 테이블(Resources/Lang/StringTable.csv) — 뽑기는 그대로 쓰고, 표 합치기 · 검사는 loc_table.py sync | check (--check의 en.json은 지워짐).
 
 Game/Assets/Scripts/**/*.cs 와 Game/Assets/Data/Tables/*.csv 에서 화면에 나올 한국어 문구를 뽑는다.
   - .cs: 일반 "..." · 축자 @"..." · 보간 $"..." 문자열. 보간 구멍 {식[,정렬][:서식]} 은 나오는 순서대로 {0} {1} ...
@@ -453,7 +454,7 @@ def extract():
     files = sorted(glob.glob(os.path.join(SCRIPTS, "**", "*.cs"), recursive=True), key=lambda p: p.replace("\\", "/").lower())
     for p in files:
         rel = os.path.relpath(p, ASSETS).replace("\\", "/")
-        if "/Editor/" in "/" + rel or rel in EXCLUDE_FILES:
+        if "/Editor/" in "/" + rel or rel.startswith("Scripts/Dev/") or rel in EXCLUDE_FILES:   # Dev = 개발용 녹화 · 봇 · 측정 글 (유저에게 안 보임)
             continue
         extract_cs(p, rel, add)
     for p in sorted(glob.glob(os.path.join(TABLES, "*.csv")), key=lambda p: p.lower()):

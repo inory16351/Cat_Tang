@@ -1,4 +1,260 @@
 # 핸드오프 — 1장 적 · 보스 · Tripo 모델 · 리깅 · 적 탄 이펙트
+## 2026-12-08 (13) — 사신의 낫 참격 리본 강화 (Claude, 미커밋)
+
+- 사용자 요청: 낫 궤적에 붙는 리본꼬리 참격을 훨씬 길고 화려하게, 참격 느낌으로. 비교 = `Art/compare/fx_grandslash_final/index.html` (이전 / 새로 GIF, 실제 플레이 78프레임). 사용자 시각 확인 전.
+- `BladeStreak.BeginGrand` 추가 (사신 전용 — 4·5장 적 칼빛 `Begin`은 그대로). 셰이더 `CatTang/GrandSlash` + 재질 `Resources/FX/Mats/FxGrandSlash.mat`. 겹 5개: 번짐 · 메아리 붓선 3줄(끊김) · 몸통(흰 날 → 진홍 → 보라 붓결, 안쪽 · 꼬리부터 결대로 찢김, 바깥 날은 끝까지) · 흰 날 심지.
+- 모양: 길고 가는 리본 꼬리 → 굵은 초승달 배 → 뾰족한 머리. 오래된 점은 바깥 · 위로 흘러가며 물결침(drift). 폭 ×2.1, 칼끝 늘림 1.12.
+- **큰 베기 (추가 요청: 낫을 어깨 뒤까지 들어올린 뒤 더 큰 범위로)**: `Art/tools/blender_reaper_sweep.py`의 `poses()`를 REST · WIND · SWING · SETTLE 4키로 다시 짬 → 준비 = 오른 어깨 뒤 높이 들어올림(날 끝 높이 5.6 · 등 뒤), 베기 = 오른쪽 위 → 앞 → 왼쪽 뒤 아래 약 285° 비스듬히(무겁게 출발해 가운데서 빨라짐, 손 자리 앞으로 둥글게), 망토 휨 키움. 오른팔 최대 1.401(팔 1.4). `ReaperSweep.fbx` · `fx_rev_sweep_trail` 다시 굽고 `NewItemsFxBuilder.Build(FX_ReaperWave)`만 다시 만듦(cutPath 갱신). `SwingTime` 0.18 → 0.22초. 비교 = `Art/compare/fx_bigswing_final/index.html`.
+- **맞은 적 타격 (추가 요청)**: `FxModelMotion.FindCuts`가 시전 순간 범위(프리팹 배율 × 4 + 0.4) 안 적마다 그 방향과 맞는 cutPath 자리를 찾아 **낫날이 지나가는 순간**(SwingStart + SwingTime × 자리)에 `StrikeCuts` → 새 `ReaperCutFx`(GrandSlash 재질, 몸을 가로지르는 흰 → 진홍 베인 선이 베는 방향으로 그어진 뒤 위아래로 갈라지며 찢겨 사라짐 0.46초) + 베는 방향 진홍 · 흰 불꽃 11 + 반대쪽 보라 조각 3 + `Health.FlashLater(0)` 흰 번쩍 + `TraitTint` 진홍 0.38초 + 흔들림 0.05. **피해도 낫이 지나가는 순간으로 옮김**(사용자 승인): `ReaperWave`가 시전 순간 범위 r 안 적을 `FxModelMotion.ArmCuts(r, 피해 × (1 + AreaDamageAdd))`로 맡기고, 각 적은 자기 차례에 `TakeDamage`(자리는 피해 전에 읽음). 연출이 없거나 거둬지면 `AreaDamage` 즉시 / `OnDespawned`에서 남은 피해 지급. 대상은 시전 순간 기준(그사이 들어온 적은 안 맞음). 녹화 = `Art/compare/fx_reaperhit_final/reaper_hit.gif`.
+- `FxModelMotion`: 리본을 준비 동작 0.16초 전부터(`RibbonLead`) 휘두름 뒤 0.1초(`RibbonFollow`)까지 그음, 참격 유지 1.05초(`RibbonLinger`, 이전 약 0.35초). 날 불꽃 밀도 2배 + 흰 섬광 가시. 참격이 찢겨 사라질 때 `BandPoint`로 띠 위 자리에서 진홍 · 보라 · 흰 불티가 꼬리 → 머리 순으로 부서짐(디졸브 → 파티클). 피해 · 발동 타이밍 변경 없음.
+
+## 2026-12-08 (12) — 시간의 실 · 사신의 낫 리본 · 시계와 거울 · 공전 비행
+
+- 최신 리뷰는 `Art/compare/fx_threads_final/index.html`에 실제 플레이 5종. 이전 에퀴녹스 시연은 `fx_sweep_final`에 유지.
+- 조기 도착은 `EarlyArrivalThreads`가 공격자와 지연 피해 정산 지점을 실 5가닥으로 잇고 급히 당겨 섬광과 섬유 파편을 낸다. 조준·피해 정산 로직 유지.
+- 사신 가로 참격은 삭제. `Art/tools/bake_reaper_particle.py`의 32프레임 참격 파티클은 낫날 호에만 출력. `BladeStreak`가 Generic 리그의 실제 Relic 본에 묶인 낫날 끝·밑동을 추적해 폭이 좁아지는 잔상을 만들고, 불티는 궤적 바깥으로 흩어진다.
+- 시계 붕괴는 사선 판, 원형 파편, 여섯 지점의 2박자 폭발. 거울 표적은 반사광과 범위 테두리, 거울 세 장이 솟았다 깨진다. 거울 스킬은 시전 순간 반경 3m에 있던 적에게 기본 3초 둔화를 주는 기존 동작.
+- 공전 행성 8종 모두 `PlanetCometTrail`로 맞는 색의 비행 꼬리 2겹을 붙였다. 명중 시 꼬리는 최대 0.37초간 지나간 자리에 남는다. 행성 추첨과 전투 판정 유지.
+- 최신 GIF 각 40/78/54/60/108프레임, 전체 디코딩 확인. 사신·조기 도착 각 3회, 혜성 8종 각 3회 풀 재사용 통과. Unity 정지 및 콘솔 오류 0건. 기존 작업 보존, 미커밋.
+
+## 2026-12-08 (11) — 사신·에퀴녹스·시계·조기 도착·공전 후속 작업 (미커밋)
+
+- (10)의 미착수 4건과 추가 피드백을 구현했다. 최신 실제 게임 GIF 5개와 소속·효과 설명은 `Art/compare/fx_sweep_final/index.html`, 프레임 수·해시 등은 같은 폴더 `verified.json`. 이전 `fx_feedback_final`은 비교용. 사용자 최종 시각 확인 전.
+- 사신은 `Art/tools/blender_reaper_sweep.py`로 생성한 `Game/Assets/Art/FX/ReaperSweep.fbx` (Generic 11본, 스킨, 1.1초 클립)와 `Meshes/fx_rev_sweep_trail.fbx`를 사용. 후드·마스크·손가락·소매·망토·장식 보강. 본체는 정적 복사에서 제외하며, 애니메이션 궤적의 UV 시간과 참격 중심선을 따로 구웠다. FxModelMotion에서 0.48초 가감속 등장, 0.52~0.76초 베기, 1.26초까지 소멸, 발동 자리에 참격은 최대 1.78초까지. 피해는 기존 발동 시점 그대로. 셰이더 ReaperVeil / ReaperSweep. 리그 67시점 양손 중심·간격 최대 오차 0.0066m.
+- 에퀴녹스 결합은 (9)의 폭발 덮어쓰기를 제거해 G3의 Eclipse·Corona·RimSun/Moon과 기존 바닥 코로나로 복원. startOffset 유지. 태양은 공전과 같은 PlMat으로 둥글게 축소(본체 배율 0.68), 달은 크레이터를 덜어낸 초승달(0.59). 플레어는 PlasmaLoops 메시 대신 로컬 3개 분출 + 불티 1개, 기존 8프레임 불꽃 아틀라스 재사용. 마을 VillageKitBuilder.OrbitHand의 HandSandCore·HandSandGrains 재질을 공유한 금빛/은청색 이중 궤적과 모래알 추가. 결합 비행 직전 EndOrbit으로 새 방출만 멈추고 기존 비행 Tracer를 유지한다.
+- 시계 붕괴는 시계판이 0.24초 보인 뒤 같은 평면의 36개 파편이 10도 간격으로 방사, 테두리는 4분할. 조기 도착은 몸 앞 바늘·시계 + 12방향 순간광·파편·4개 후속 반짝임, 단일 대상 유지.
+- 공전은 FinishReload에서 발동을 모아 PlayerNewItems.PickPlanets로 한 번에 중복 없이 뽑는다. 직전 장전에 나오지 않은 종류 우선. 총 8종이므로 연속 3/4개는 중복 0, 5개는 최소 2개 재사용. 비정상 중복 장착으로 8발을 넘으면 추가 발은 행성 중복 없이 혜성으로 발사. 각 발수·배율·표적 순서·딜레이 유지. 예전 시연은 Load(1070,4)와 DevAllAwake로 4묶음이 겹쳤음. 최신은 1칸 장착, 연속 장전 2회. 추첨 3,500회 통과.
+- 재촬영 시 SkillParticleReviewRecorder.StartSelected(절대폴더, new[]{"5:reaper","5:clock","4:early","3:orbit","3:equinox"}) 사용. 사신 78 / 시계 54 / 조기 도착 40 / 공전 108 / 에퀴녹스 190프레임. 빌더는 NewItemsFxBuilder.Feedback.cs, 원본 리그 재생성 후에는 BuildFeedback()으로 정적 잔상 메시도 갱신. 기존 사용자 변경 다수 유지, git 일괄 정리 금지.
+- 최종 검증 완료. Unity 실제 플레이에서 에퀴녹스 v7, 공전 v4, 사신·시계·조기 도착 v2 녹화. 최종 5개 GIF 960×540 총 470프레임, ffmpeg -xerror 인코딩·전체 디코딩 및 프레임 수 확인. 프리팹 14개×3회 풀 재사용, 태양 로컬 파티클 4종×5회 방출·이동·초기화, 태양/달 궤적 6회 공전·비행 전환·반환 통과. Unity 정지 후 콘솔 오류 0건. 이번 촬영 임시 PNG·검수용 이미지 1,778개 정리. 원본 레퍼런스와 최종 GIF 보존.
+
+## 2026-12-08 (10) — 사용자 요청으로 작업 중지 / 최신 정정사항 인계
+
+**중지 이유:** 사용자 "토큰 없어서 일단 핸드오프로 남겨". 아래 4개 최신 수정은 **아직 구현에 착수하지 않았음**. 이 절을 아래 (9)보다 우선 적용하고, 사용자가 재개할 때 이어갈 것. 이번 중지 턴에서는 레퍼런스 보관과 핸드오프만 작성했으며, 효과 코드·프리팹을 추가 변경하지 않음.
+
+### 최신 사용자 요구 (원문 의미 보존)
+1. **에퀴녹스 복원:** "이전에서 몸 주변에 떠다니는거만 좀 더 명확하게 수정하라는 거였으니 다시 되돌리고". 결합 폭발/플레어/바닥 표현을 새로 바꾼 (9)의 해석이 과했음. **이전 결합 공격 연출로 되돌리고, 몸 주변 태양·달의 명확한 모델만 개선하는 범위**로 재정리할 것.
+   - 이전 비교 근거: `Art/compare/fx_roles_final_v4/G3/equinox.gif` (22개 모음 시점). 현재 변경본: `Art/compare/fx_feedback_final/G3/equinox.gif`.
+   - 복원 주요 지점: `Game/Assets/Editor/NewItemsFxBuilder.Feedback.cs`의 `effect == "FX_EquinoxBlast"` 분기. 이 분기가 기존 Eclipse/Corona/RimSun/RimMoon을 지우고 Prominence를 넣으며 파티클 코로나를 공중 billboard로 옮김. 이를 기존 `NewItemsFxBuilder.G3.cs` + `SkillParticleFxBuilder`의 이전 폭발 구성으로 돌리는 것이 기본 방향. **새 태양·초승달 위성 모델 분기(FX_EquinoxSun/Moon)는 유지**해 몸 주변 구분을 살릴 것.
+   - `NewSynergies.cs`의 실제 출발 위치 보존(startOffset) 버그 수정은 별도 정상 수정이며 회귀 검사도 통과했음. 시각 복원과 무관한 버그 수정까지 무턱대고 되돌리지 말 것. 범위/피해/주기 변경 금지.
+2. **시계 붕괴:** "균일하게 원형으로 깨지는걸로 하고, 떨어지는 거 말고 흩뿌려 지는 느낌". 시계판이 먼저 읽힌 뒤, **시계 중심에서 360° 균일한 각도로 바깥으로 퍼져 깨지는 연출**로 바꿀 것. 낙하/바닥 꽂힘 방향은 거절됨.
+   - 현재 `Feedback.cs`의 ClockQuarter / ClockMirrorShard가 -Y 낙하와 바닥 목적지를 사용함. 이 강제 하강을 제거하고 시계판 평면 기준 균등 각도·고른 반경의 방사형 분산으로 교체. 각도는 균일하게, 크기/스핀/소멸만 적당히 흔들 것. 피해/발동 시점은 그대로.
+3. **사신:** "디테일 살리고 리깅해서 좀더 명확한 이펙트로 만들어줘 레퍼런스 이미지 참고". 현재 단순한 정적 부위+상체 Transform 회전 수준으로 끝내지 말고, **상체·양팔·손·무기·망토가 연동되는 실제 리깅과 베기 동작**으로 보강할 것. 모델의 후드/얼굴/골격 손/옷 주름/낫 디테일을 살리고 캐릭터 동작과 낫날 궤적이 함께 읽히게 해야 함.
+   - 사용자 첨부 레퍼런스 보관: **`docs/images/fx_concept/reaper_sweep_reference_20261208.png`** (원본 복사, 2,334,290 bytes). 가로로 크게 휘두르는 낫, 넓게 이어지는 붉은·밝은 심지의 수평 호, 어두운 후행 잔상/흩날림, 몸통·팔·손으로 휘두르는 동작을 참고. 이미지 전체 화면 효과를 무조건 덮어 복제하지 말고 Cat Tang 카메라/가시성에 맞출 것.
+   - 현재 원본: `Art/tools/blender_fx_revision_20261208.py`; 모델 17종 중 사신은 `fx_rev_reaper_*`. 현재 런타임: `FxModelMotion.cs` Reaper 스타일(upper/lower 피벗 회전), 연결: `NewItemsFxBuilder.Feedback.cs` ReaperWave 분기.
+   - **리깅 파이프라인 주의:** 기존 `BuildFeedback()`의 FBX→독립 Mesh 복사는 정적 vertices/normals/uv/triangles만 복사하며 skin weights/bindposes를 보존하지 않음. 새 Armature/SkinnedMeshRenderer 리그는 이 정적 복사에 태우지 말고, Generic rig FBX 모델 프리팹/뼈와 스킨을 보존하는 경로로 가져와야 함. 양손의 낫 그립, 어깨/팔꿈치/손목, 몸통 비틀림, 망토 후행을 검수.
+   - 사신/태양달 기존 시안은 이미 사용자 승인됨. 같은 승인 방향으로 디테일·리깅·첨부 베기 동작을 개선하는 데 불필요한 재승인을 반복하지 말 것. **현재 실제 게임 결과는 최종 승인되지 않았고 다시 수정 요청된 상태**임.
+4. **조기 도착:** "더 화려하게 ㄱㄱ". 현재 시계 테·바늘 집중·따뜻한 섬광을 바탕으로 타격 순간/후속 파편·빛의 층과 액션감을 더 키울 것. 이것은 종착역 총 스킬의 단일 대상 지연 정산이며, 넓은 지속 장판처럼 바꾸거나 피해 판정을 늘리지 말 것.
+
+### 재개 지점과 유지할 상태
+- 현재 가장 최근 구현/검수 산출물은 아래 (9)의 **`Art/compare/fx_feedback_final/index.html` / 9개 GIF**. 이는 위 4개 피드백 **반영 전** 자료이며, 에퀴녹스/시계/사신/조기 도착 완료본으로 제시하지 말 것. 그 이전 22개는 `fx_roles_final_v4/index.html`, 각 효과의 소속/발동 조건은 카드와 `effects_explained.json`에 있음.
+- Unity는 마지막 확인에서 정지. 최종 검증은 아래 (9)에 상세 기록(셰이더0 / 최신 일반 플레이 콘솔0 / 풀 재사용24회 / 출발점 연속성0m / 얼음 재진입 재질 검사). 새 요청은 아직 구현하지 않았으므로 새 검증 결과는 없음.
+- 승인된 초록 환각 불꽃과 이미 고친 얼음 재질 재진입 버그/몸통 피팅, 공전 정상 동작을 이번 수정과 함께 불필요하게 되돌리지 말 것.
+- 실제 게임 GIF로 다시 보여주고, 각 GIF에 소속 총·총탄·특성/효과 설명을 유지할 것. `SkillParticleReviewRecorder.StartSelected(절대폴더,new[]{"4:early","5:clock","5:reaper","3:equinox"})`로 네 장면만 재촬영 가능. 에퀴녹스는 현재190프레임. 기존 raw PNG는 삭제돼 있으므로 재녹화 필요.
+- 새 GIF는 strict 디코딩/프레임 수 검증 후 임시 PNG만 정리. 원본 참조·시안·리그·최종 GIF는 보존. 사용자의 기존 변경이 매우 많으므로 git reset/clean/전체 스테이징 금지, 커밋하지 않았음.
+- 표시용 로컬 서버는 `127.0.0.1:8765`, exec session30823. 브라우저의 최신 9개 모음은 이전 결과 확인용으로 열려 있음.
+
+## 2026-12-08 (9) — 새 피드백 구현·검수 완료 / 수정·점검 GIF 9장면 (미커밋)
+- **현재 인계 지점:** 최신 모음 `Art/compare/fx_feedback_final/index.html`, GIF는 같은 폴더 G3/G4/G5/G6에 9개, `verified.json`에 해상도/프레임 수 검증. 새 사신·태양·달은 사용자 승인 시안 기준으로 구현했으며 **실제 모델·연출의 사용자 최종 시각 확인은 아직 전**. 아래 "진행 중/미완료"는 중간 기록이며 이 최종 갱신이 우선.
+- 8요청 항목 처리: 조기 도착의 몸 앞 시계+바늘+따뜻한 섬광 / 시계판 균열과 파편 낙하 타격 / 결정 파열 파편·후속 섬광 / 사신이 직접 낫 베기 / 태양·초승달 모델+플라스마와 위치 불연속 수정·검은 Eclipse판 제거 / 3개 거울 면과 깨짐 / 기본 얼음·얼음꽃 재질/피팅 점검·수정 / 공전은 정상 흐름 확인 후 현행 유지.
+- 최종 영상 원본 출처: v3 early/equinox(190프레임)/icelock/orbit, v2 clock/rupture/reaper/mirror/icebloom. **raw PNG는 검증 후 삭제**. 새로 찍으려면 `SkillParticleReviewRecorder.StartRevision(절대폴더)`(9장면) 또는 `StartSelected(폴더,new[]{"3:equinox"})`. 큰 GPU 캡처 묶음은 장면마다 자동 Play 종료.
+- 검사: 실제 EquinoxStrike 코루틴 첫 MoveNext에서 출발점 보존(태양/달 각각 위치 오차0m), Play 재진입 뒤 얼음 재질6개 유효성 통과, 8프리팹×3회=24회 풀 재사용/모델 재질 확인. 신규 PlasmaRibbon/RoleParticle/Water/Toon shader Error0, 마지막 일반 플레이 콘솔 오류0, Unity 정지. 피해/범위/발동 조건 변경 없음.
+- 촬영 검증 중 v2 orbit f_042.png IDAT CRC 손상 발견→v3 공전 재촬영 후 strict(-xerror) 인코딩/디코딩 및 54프레임 확인. 나머지636개 원본 PNG CRC/압축 검증도 통과. 최종 GIF9개는 모두960×540/예정 프레임 수/전체 strict decode 통과. 임시 촬영·QA PNG1,689장 약3,114.1MiB 삭제, GIF/시안/최종프롬프트/모델 에셋은 보존.
+- 참고 검사 기록: reflection 기반 출발점 probe의 Play 종료 때 스택 없는 Unity native Assert `t.GetParent() == nullptr`가 1회 발생. 이후 일반 공전의 새 Play/정상 종료에서는 콘솔0, 재현 안 됨. 게임 실행 오류로 확정하지 말고 재발하면 구분 점검.
+- 사용자 요청 8항목: 조기 도착 명확화, 시계 붕괴를 거울처럼 깨지며 타격, 시간 결정 파열 강화, 사신 모델이 직접 낫으로 베기(배틀메이지처럼), 에퀴녹스 태양/달 모델+플레어 개선 및 갑작스러운 위치 이동 점검, 거울 표적 명확화, 기존 얼음 가둠 점검, 공전 점검.
+- 새 사신/태양·달 모델은 아래 사용자 작업 방식(시안 이미지 → 방향 확인 → Blender)을 따름. `prompts/{reaper_summon_v1,equinox_models_v1}.txt` 작성, imagegen 시안 생성 예정. 기존 메시로 가능한 동작/명확성 수정과 버그 점검은 독립 진행.
+- 에퀴녹스 위치 불연속 후보를 코드에서 확인: `EquinoxStrike` 시작 시 실제 공전 위치 sp/mp 대신 새 수직 평면의 side*1.4 위치로 첫 프레임에 덮어씀. actual startOffset을 보존하는 궤적으로 고칠 예정. 피해/발동 조건은 유지.
+- 얼음 가둠은 지연이 아니라 기본적으로 **망각의 TimeLock / 영원의 정지 시간 강화** 및 일부 총/총탄의 TimeLock에도 쓰이는 `OblivionFx`. 사용자 표현만으로 지연 예약을 얼음으로 바꾸지 말 것. 공전은 총탄1070 고유 장전 완료 효과(3개, 0.5초 공전 후 유도).
+- 아직 이 절에 해당하는 구현/재촬영 완료는 없음. 진행 중 상태를 아래에 갱신할 것.
+- **시안 승인 도착:** 사신 `reaper_summon_v1.png`, 태양·달 `equinox_models_v1.png` 모두 사용자 "이 시안대로 제작". 같은 폴더 prompts에 최종 프롬프트 있음. 이제 승인된 두 모델의 Blender 제작 진행 가능하며 재확인 불필요.
+- 구현 진행: `Art/tools/blender_fx_revision_20261208.py`로 사신 분리 부위·태양·초승달·플라스마 루프 17종 FBX 생성, `NewItemsFxBuilder.Feedback.cs`가 대상만 독립 mesh asset으로 가져와 8프리팹 재조립. `FxModelMotion.cs`는 사신 상체/망토 동작, 태양/달의 안정된 카메라 방향을 제어하며 FxEffect가 수명/재생을 보장.
+- 에퀴녹스 실제 공전 startOffset에서 이어지는 돌진 궤적으로 변경, 구형 불덩이 재시작 Play를 모델에는 반복하지 않음. 큰 바닥 Eclipse는 작은 공중 결합점으로 옮기고 코로나/새 플라스마도 같은 공중 중심으로 변경. 사신은 기존 회전 낫을 제거하고 모델+단발 참격으로 교체. 시계 붕괴는 기울여 보이는 시계판 → 균열 섬광 → 4개 시계 조각/26개 유리 파편 낙하 타격. 결정 파열 추가 파편/후속 3섬광. 조기 도착은 넓은 증기 파동 대신 대상 한 점에 바늘 3개가 꽂히도록. 거울 표적은 3개의 실제 거울 면이 잠깐 솟고 깨짐.
+- IceBloom은 측정 unit bounds (2.18,1.10,2.28), top≈1.0 확인. 무기 포함 renderer bounds의 uniform radius 대신 BodyFit 몸통 반경/키로 XZ/Y를 독립 fitting, body alpha .28 / tip .45 / frost .15. TimeLock/피해/발동 수치 변경 없음.
+- 검수 `SkillParticleReviewRecorder.StartRevision(절대폴더)` 추가: early/clock/rupture/reaper/equinox/mirror/icelock/icebloom/orbit 9장면을 새 Play마다 촬영. 얼음은 `NewItemsDemo.G6.cs`에서 실제 TimeLock + OblivionFx.Lock 진입점으로 단계2/6을 각각 시연. `Art/compare/fx_feedback_v1` 촬영 시작, 실제 시각 검수/조정 및 최종 GIF는 아직 미완료.
+- v1 시각 검수 후 보강: 조기 도착에 적 몸 앞(-Z .6) 시계 표식을 추가해 숫자에 가려도 읽히게 함. 사신의 참격이 하얗게 날아가던 부분을 전용 적자색 cut 재질/낮은 holdHeat로 수정. 플라스마 루프는 툰 외곽선 때문에 검은 관처럼 보여 UV를 구워 새 `CatTang/PlasmaRibbon` 가산 셰이더(단면 심지/흐름/soft edge)로 교체.
+- **실제 얼음 버그 발견/수정:** IceLock.Src / IceBloom.Src가 managed src 배열만 검사해 Play 재진입 후 파괴된 임시 재질을 재생성하지 않았음 → !bodyMat/!tipMat/!frostMat도 검사. v1 icelock GIF는 실제 마젠타 오류가 있었으므로 최신으로 사용 금지. Play 1→Stop→Play 2로 두 클래스의 재질 6개 유효성/지원 셰이더 통과. 수정 8프리팹은 각 3회(총24회) 풀 재사용/모델 재질 검사 통과.
+- 공전 v1 실제 영상: 행성3개 .5초 공전→유도→피격/소멸 정상, 현행 연출 유지 예정. `Art/compare/fx_feedback_v2`에 9장면 재촬영 중이며 완료 후 시각 검수/GIF 제작/임시 프레임 정리할 것.
+- v2 9장면 완료/시각 검수: IceLock 정상 반투명 푸른 얼음 확인(분홍 오류 해결), 공전은 현재 동작 유지. 시계 붕괴/결정/사신/거울 모델 확인. 최종 보강으로 조기 도착에 실제 원형 테+바늘을 조합(기존 fx_clock은 바늘만 있는 메시였음), 표식 선행 후 .14초에 따뜻한 섬광. 에퀴녹스의 큰 검은 Eclipse 판은 공중으로 옮겨도 승인 시안과 달라 **완전히 제거**, 태양/달/플레어로 결합 표현. 촬영 150→190프레임 연장해 두 번째 결합 잔광까지 확인.
+- `StartSelected(folder,new[]{"4:early","3:equinox","6:icelock"})`로 `fx_feedback_v3` 선택 재촬영 중. 나머지 6종 최신은 v2. 최종 GIF/갤러리 통합 및 검증 아직 미완료.
+
+## 2026-12-08 (8) — 남은 역할별 VFX 13개 적용 / 실제 GIF 검증 완료 (미커밋)
+- 사용자 **"ㅇㅇ 이제 ㄱㅊ네 남은 작업 ㄱㄱ"**: (7)의 초록 레이어+가산 발광 불꽃은 사용자 승인됨. 이 승인 범위는 환각 레이저 불꽃이며 다른 스킬 전체 승인과 혼동하지 말 것.
+- **최신 검토 모음:** `Art/compare/fx_roles_final_v4/index.html`. 19개 실제 스킬 GIF(이번 변경 12장면 + 기존 G4/G5 재검증 7장면), 승인된 환각 불꽃 1개, 기존 분신/처형 비교 2개 = 총 22개. 이번 역할별 결과는 사용자 시각 확인 전이며 환각 승인과 구분할 것.
+- 전용 이미지 3종을 built-in imagegen으로 새로 생성/저장: `docs/images/fx_concept/{memory_ink_mask_v1,solar_corona_mask_v1,detonation_mask_v1}.png`, 프롬프트는 같은 폴더 `prompts/*.txt`. 기존 nebula/soulfire/pressure_wave v2 mask와 합친 6종을 `Game/Assets/Resources/FX/Tex/`에 복사해 연결.
+- `SkillParticleFx.cs` (레이어별 지연/방출/원형 확산/풀 정리), `CatTangRoleParticle.shader` (그림자/본체/심지 색+가산 광+약한 UV 흐름), `Editor/SkillParticleFxBuilder.cs` 추가. `FxEffect`가 이 컴포넌트 재생 및 tail까지 수명 보장, 기존 `NewItemsFxBuilder.Build`도 Attach 호출해서 재빌드 시 보존.
+- 13개 프리팹 적용: NebulaShot/Blast, Requiem, GiantWraith, MemoryEngrave, EquinoxBlast, DelayTransfer, ClockCollapse, StopRupture, ReaperWave, MeteorHit, Supernova, EarlyArrival. 대상의 리본/기존 충격파만 교체, 주요 모델/성운 별/시계 문양/판정은 유지. Requiem 실제 3회/0.4초 및 원혼 0.35/0.65초 피해 타이밍 유지.
+- 마지막 Build/컴파일 콘솔 오류 0, RoleParticle와 ParticleFlame shader Error 0. 실제 화면에서 성운 구름, 혼불 3회, 잉크 2획, 코로나, 타격 파면/잔불 소멸을 검수함. 게임 지형에 일부 타격부가 가려지는 장면은 실제 플레이 그대로이며 GIF 전체에서 볼 것.
+- `Editor/SkillParticleReviewRecorder.cs`: `Start(절대폴더)`로 G4 7/G5 8/G3 일식·지연/G2 유성·초신성 = 19장면을 각기 새 Play 세션으로 녹화. `Status` / `Stop()` 제공, SessionState에 진행 상태 보존. 실제 녹화 폴더 `Art/compare/fx_roles_v1/`. `NewItemsDemo.G4` 진혼곡, `.G5` 원혼 촬영을 90프레임으로 연장해 tail까지 확인.
+- **검증:** 13종을 각각 3회씩(총 39회) 실제 풀에서 Spawn → 파티클 Simulate → Release. 같은 인스턴스 재사용 및 반환 후 particleCount=0 / isPlaying=false 모두 통과. 19개 최신 GIF는 960×540 / 지정 프레임 수 및 전체 디코딩 통과(`verified.json`). 마지막 Play/자동 녹화 정지, 콘솔 오류 0. 피해/범위/상태 지속시간 변경 없음. 다음은 사용자 GIF 피드백 반영이며 기술적으로 미연결/미촬영인 대상은 이번 13개 목록에 없음. 기존 사용자 작업 전체 git 정리/스테이징 금지.
+- 진행 갱신: `fx_roles_v2`에 19장면 실제 녹화 완료. 혼불 초기 결과가 독립 작은 불꽃처럼 보여 본체를 더 넓고 성기지 않게(600/sec, life .22, width 4.3, alpha .42) 변경, 본체 가산은 .05로 낮추고 심지 광을 분리. 파동에 끊김 없는 부드러운 crest를 추가, flat PS의 Z size도 실제 크기로 지정. emission 종료는 반복 Stop 대신 1회만 처리하도록 수정. 변경 대상 첫 12장면 `fx_roles_v3` 재녹화 중. 나머지 7장면은 v2에 있고 이번 파동 변경 대상 아님. 실제 검수/GIF 완료 경로를 아래에 갱신할 것.
+- 추가 원인 발견: `ParticleSystemRenderer.maxParticleSize` 기본 0.5(viewport 비율)가 큰 파동 카드를 줄여 반경을 작게 보이게 함. flat wave/corona만 4로 늘림(실제 setter/getter에서 4 유지 확인), 나머지 0.5 유지. 이 수정 이후 **v4로 변경 대상 12장면을 다시 촬영할 것**. v3는 clamp 수정 전이므로 최신 결과로 사용하지 말 것.
+- **최종 반영 상태:** 위 중간의 "진행 중/다시 촬영할 것"은 모두 완료. 최신 원본은 변경 12장면 `fx_roles_v4`, 재검증 7장면 `fx_roles_v2`; GIF는 모두 `fx_roles_final_v4/G{2,3,4,5}/*.gif`에 통합. v1/v2(변경 12종)/v3와 `fx_roles_final`의 중간 GIF를 최신으로 보여주지 말 것. `Art/tools/specs/fx_wave_fire_roles_20261208.txt` 상태도 갱신.
+- **정리 완료:** 최신 19개 GIF의 프레임 수/해상도/전체 디코딩 검증 후 이번 v1~v4 중간 촬영·QA PNG 3,268장(약 6,205.5MiB) 삭제. 최종 모음 22개 GIF/이미지 에셋/프롬프트/verified.json 보존. raw f_*.png는 없으므로 후속 촬영은 Recorder로 재생성. Unity 정지 상태, 커밋하지 않음.
+- 후속 사용자 요청: GIF를 띄우고 각 효과가 어떤 총탄/총 스킬/특성/코스튬에 속하고 무슨 전투 효과인지 설명할 것. `fx_roles_final_v4/index.html` 카드 22개에 번호·소속·실제 발동 조건·효과 설명 추가, 같은 폴더 `effects_explained.json`에 원문 저장. Skill/Gun/Bullet/TraitTier/Effect/Costume.csv와 PlayerNewItems/NewSynergies/PlayerController/CostumeFx/TraitHud 실제 코드 대조함. 특히 종착역 스킬 ‘조기 도착’과 왼손 장착 ‘지연 전이’, 극한 회피와 되감기 확률 회피, 초신성 고유 탄과 유성 특성의 구분을 명시.
+- 표시용 로컬 서버: `python -m http.server 8765 --bind 127.0.0.1 --directory C:\Project\Cat_Tang` (exec session 30823). 앱 내 브라우저에서 `http://127.0.0.1:8765/Art/compare/fx_roles_final_v4/index.html` 열림. 앱 패널 open은 queued여서 CUA visible browser로 직접 표시함. 셸 Start-Process 브라우저 실행은 자동 승인 정책에 차단되었고 재시도하지 않음.
+
+## 2026-12-08 (7) — 불꽃과 레이저의 광효과 통일 (미커밋)
+- 최신 사용자: "레이저처럼 광효과좀 넣어야 할듯 두 이펙트가 서로 안 어울림". (6)의 초록 팔레트/원형 확산은 유지하고 발광 층 추가.
+- Vivid는 후처리 뒤에 그리므로 전역 Bloom을 올리는 대신 레이저 GhostAura와 같은 가산 광 합성을 사용. `CatTangParticleFlame.shader`를 premultiplied body + additive core/halo로 변경. `_Additive`와 `_Layer=2` halo 추가, flipbook 셀 내부 9탭 필터로 광막을 부드럽게 함.
+- `GroundFireParticleBuilder`: 밝은 심지 intensity 1.85/alpha peak 0.58, 불티 1.5, 별도 `SoftFlameLight` PS + `FxParticleFlameGlow.mat` (intensity 1.3 / alpha peak 0.18). 몸체 intensity 1.05와 어두운 주름은 유지. glow는 크기를 넓히고 몸체 뒤에, core는 앞에 그리도록 sortingFudge 지정.
+- `GroundFireParticles`는 새 glow 레이어를 같은 확산 반경으로 재생/정지/풀 반환 처리. 피해/스킬 수치 변경 없음, HallucImpact gate 유지.
+- 재빌드/컴파일 콘솔 오류 0, shader Error 0. 실제 레이저 통합 재녹화/시각 검수 완료. **최신 GIF: `Art/compare/fx_fire_green_glow_v4/halluc10_green_glow.gif`** (960×540 / 96프레임). 검토 모음 첫 카드도 `G1/halluc10_green_glow.gif`로 갱신. (6)은 발광 추가 전 버전임.
+- 실제 장면에서 밝은 연두 심지/부드러운 광막과 어두운 초록 주름이 함께 보이고 잔불과 함께 소멸하는 프레임 확인. 마지막 플레이 콘솔 오류 0, Unity 자동 Play 종료 확인. GIF 전체 디코딩 통과 후 임시 촬영 프레임 180장 삭제, GIF 유지. 사용자 최종 승인 전, 미커밋. 다른 스킬별 작업은 아래 (4) 미완료 목록 그대로.
+
+## 2026-12-08 (6) — 사용자 정정: 레이저와 같은 초록 계열로 레이어 분리 (미커밋)
+- **최신 지시:** "불꽃은 레이저색이랑 동일하게 초록색이고, 레이어를 나눠서 초록색으로". 아래 (5)의 주황/황금색 해석은 잘못된 방향이며 사용하지 말 것.
+- 같은 3개 PS 구조와 확산 동작을 유지하고, 깊은 녹색 주름/외곽 → 중간 녹색 몸체 → 밝은 연두 내부 → 작은 옅은 녹색 심지로 수정. 불티도 밝은 연두 → 녹색 → 짙은 녹색. 주황/황금 팔레트 제거.
+- Shader 기본값과 Builder 재질 값을 함께 수정하고 프리팹 재생성. 컴파일/콘솔 오류 0, particle shader Error 0 확인.
+- 실제 레이저 통합 재녹화/프레임 시각 검수 완료. **최신 GIF는 `Art/compare/fx_fire_green_layers_v3/halluc10_green_layered.gif`** (960×540 / 96프레임). 검토 모음 `Art/compare/fx_polish_final/index.html`의 첫 카드도 `G1/halluc10_green_layered.gif`로 교체. (5)의 주황 불꽃 GIF를 최신으로 제시하지 말 것.
+- 재생 후 콘솔 오류 0, Unity 자동 Play 종료 확인. 원형 확산은 유지되며 같은 초록 계열 안에서 어두운 접힘/밝은 내부가 분리되는 장면을 확인. 사용자 최종 시각 승인 전. 다른 스킬별 이미지 연결 등 미완료 항목은 (4) 그대로이며 이 변경을 전체 VFX 완료로 간주하지 말 것.
+- GIF 전체 디코딩 검증 통과 후 이번 초록/직전 주황 녹화의 임시 프레임 PNG 360장 삭제. GIF는 유지. 프레임이 필요하면 위 시연으로 다시 녹화할 것.
+
+## 2026-12-08 (5) — 불꽃 원색/눈부심 피드백: 색 레이어 분리 (미커밋)
+- 사용자: "불이 원색이라 눈아픔 / 레이어별로 색 나눠서 좀 더 불꽃같이". 기존 단색 라임 전체 발광은 거절된 상태.
+- `CatTangParticleFlame.shader`: 밝기 기반 dark outer folds → orange body → amber inner folds 팔레트, 드문 작은 pale-yellow hot core, 낮은 채도의 녹색 가장자리. 불티는 황금→올리브로 식음. 전체 라임 tint 제거.
+- `GroundFireParticles.cs`에 별도 `cores` PS 추가: 몸체보다 작고 성긴 심지. body emission 반경×85→×60, core ×18. 정지/재생/풀 반환/확산 반경에 cores 포함.
+- `GroundFireParticleBuilder.cs`: `FlameFront` + `HotCores` + `RisingEmbers` 3개 PS. 몸체 intensity 1.05 / 작은 심지 1.1 / 불티 1.2. 원형 확산 동작/피해/범위는 유지. 현재 HallucImpact에만 적용하는 gate 유지.
+- `Build()`로 PS 프리팹/재질 재생성 완료. C# 컴파일 오류 0 / particle shader Error 0 확인. 새 `FxParticleFlameCore.mat` 생성.
+- 실제 레이저 통합 재녹화/프레임 시각 검수 완료. 최신 GIF: `Art/compare/fx_fire_layers_v2/halluc10_layered.gif` (960×540 / 96프레임, 레이저+원형 확산+잔불). 검토 모음의 G1 카드도 `G1/halluc10_layered.gif`로 갱신. (4)의 전체 라임 GIF는 최신 버전이 아님.
+- 재생 후 콘솔 오류 0 확인. Unity는 자동 Play 종료. 사용자 최종 시각 승인 전이며, 다른 스킬별 이미지 연결은 (4)에 적힌 대로 아직 남아 있음. 이 변경은 환각 레이저의 HallucImpact 불꽃에 적용했으며 커밋하지 않음.
+
+## 2026-12-08 (4) — 전체 VFX 개선 진행 중 / 최신 사용자 피드백 우선 / 커밋 안 함
+
+### ▶ 현재 인계 지점 — 2026-12-08 이 세션 종료 전 갱신
+- **원형 불꽃 Particle System 1차 구현/실제 게임 촬영 완료. 최종 사용자 승인 전.** 최신 GIF는 `Art/compare/fx_particles_final/halluc10_particles_focus.gif` (레이저 + 서서히 퍼지는 원형 불길, 짧은 검토 루프) / `halluc10_particles.gif` (전체 시퀀스). 사본 `Art/compare/fx_polish_final/G1/halluc10_particles.gif`.
+- 검토용 **18개 GIF 모음** `Art/compare/fx_polish_final/index.html`. G4/G5/분신/처형은 1차 결과이며 최종 승인 아님. 기존 `G1/halluc10.gif`는 거절된 리본 버전이므로 최신으로 보여주지 말 것.
+- **최우선 재개:** 최신 파티클 원형 불길 GIF에 대한 사용자 피드백 반영 → 성운탄/진혼곡 등 아래 역할별 이미지 연결 → 실제 스킬별 GIF. G4/G5를 완료/확정 처리하지 말 것.
+- **역할 분석 파일:** `Art/tools/specs/fx_wave_fire_roles_20261208.txt` (10개 역할군, 실제 Skill.csv/런타임 호출 대조). 환각=확산 불길 / 성운탄=가스+별 / 진혼곡·거대 원혼=혼불 파도 / 기억 각인=핑크 획 / 에퀴녹스=코로나 / 지연=짧은 폭발 / 시계·결정·사신·유성=각기 다른 충격파. 전부 같은 불꽃 색만 바꿔 쓰지 말 것.
+- **다른 스킬용 새 이미지 생성 완료, 런타임 연결은 미완료:** `docs/images/fx_concept/particle_{nebula,soulfire,pressure_wave}_mask_v2.png`. 중립 회색 + 실제 alpha, 단일 마스크. 런타임에서 색/크기/알파/노이즈로 움직일 것. 생성 프롬프트 `prompts/particle_role_masks_v2.txt`. v1 8프레임 atlas 시도는 셀 경계를 넘어서 부적합했으므로 사용하지 말 것.
+- 후속으로 별도 제작할 것: 기억 각인용 빛/잉크 획, 에퀴녹스 코로나, 지연/유성의 짧은 폭발/먼지. 위 3종 마스크를 무조건 전부에 공용으로 쓰지 말 것.
+- 마지막 실제 플레이 녹화 후 Unity는 **정지 / Lobby** 상태. C# 컴파일 오류 0, 파티클 셰이더 메시지 0, 마지막 플레이 콘솔 오류 0 확인. 시각적 완성은 사용자 확인 대기.
+- 사용자 요청에 따라 컨텍스트 여유를 남기고 여기서 작업 중지/인계. **다른 스킬용 마스크는 생성·alpha QA까지, 프리팹/파티클 연결은 아직 하지 않았음.** 3종 모두 1536×1024 RGBA / 모서리 alpha=0. 압력파 중앙 alpha=0, 성운/혼불 중앙 alpha≈0.99 확인. 색은 런타임에서 적용.
+- 최신 짧은 GIF는 ffprobe로 960×540 / 96프레임 확인. 전체 시퀀스 180프레임. 레이저 장면을 다시 찍을 때는 `NewItemsDemo.All(절대폴더,1,"halluc10")` 뒤 Busy=false에서 자동 Play 종료 callback을 걸거나 끝나자마자 수동 중지.
+- 후반 정리로 추가 프레임 1,687장(약 3.1GB) 삭제. 앞선 14,917장과 합쳐 16,604장 / 총 약 24GB 정리(최종 GIF 유지). 최신 f_*.png도 삭제했으므로 GIF에서 확인하거나 시연으로 재생성할 것.
+- **삭제 남은 5개:** `docs/images/fx_concept/particle_{nebula,soulfire,pressure_wave}_v1.png`, `Art/compare/fx_polish_final/contact.png`, `Art/compare/fx_audit_20261208/contact.png`. 정확한 파일별 Remove-Item도 자동 승인 검토에서 정책 차단(세부 사유 제공 안 됨). 우회 삭제하지 않았음. v1 atlas는 부적합/사용 금지이며 v2 mask를 사용할 것. 옛 `fx_surface_catalog/index.html`도 거절된 초기 clip 버전이라 최신 결과로 제시하지 말 것.
+
+### 최신 사용자 지시 (이 절이 아래 (3)보다 최신)
+- 원래 해야 했던 **G4 총 스킬 7종 + G5 기존 9종 10단계 이펙트**도 반드시 계속 개선한다. 공통 효과 작업으로 대체하지 말 것.
+- 수정한 효과는 **실제 게임 GIF**로 보여줄 것. 바닥 효과는 따로 떼지 말고 **레이저까지 합쳐서** 보여줄 것.
+- 땅바닥에 붙어 계속 도는 이상한 효과는 제거/정리.
+- 첫 공통 셰이더 수정의 각도별 clip은 불꽃·파동을 조각처럼 잘라서 **사용자 거절**. 이를 되돌렸음.
+- Blender로 새 리본 메시를 만들었지만 사용자: **"불꽃같지가 않고 지렁이같다 / 너무 티도 안 난다" → 이 리본형 불꽃도 최종 승인 아님.** 사용자가 **Particle System** 사용을 요청함.
+- **원하는 최종 형태:** 작은 **원형 불꽃 띠**가 먼저 생기고, 불길이 일렁이면서 **반경 3m까지 서서히 퍼짐**. 정지한 모닥불, 얇은 실선/리본, 잘려 나간 원 조각이 아님. 원 둘레에서 불꽃 파티클을 겹쳐 내보내고 방출 반지름을 키우는 방식으로 진행 예정.
+- **다른 파동·불꽃형 이펙트도 어떤 스킬인지 먼저 분석하고 역할에 맞는 이미지/텍스처로 따로 제작**할 것. 모든 효과를 같은 불꽃의 색만 바꿔 덮지 말 것.
+- **토큰/컨텍스트 여유가 부족하면 작업을 중지하고 먼저 이 핸드오프에 실제 상태/미완료/재개법을 기록**하라는 사용자 지시.
+
+### 완료/현재 코드 (모두 미커밋)
+- `Art/compare/fx_audit_20261208/{inventory,affected,shared_flames}.txt`: FX 프리팹 123개 목록화. 공통 변경 대상 46개(불꽃 18 / 파동 31, 중복 포함), 170개 FxPart.
+- `Scripts/Game/FxSurfaceMotion.cs` + `Art/Shaders/CatTangSurfaceFlow.hlsl`: 메시별 공통 프로파일/시간 전달. `FxPart.cs`, `GunkataFx.cs`의 FxMesh, `Editor/Ch2UnlockFxBuilder.cs` 캡처에서 호출.
+- `Art/tools/blender_fx_surface_flow.py` → 새 UV 메시 6개 `fx_flow_{crown,wisp,wave_xz,wave_xy,ring_xy,base}`. FBX = `Assets/Art/FX/Meshes/`, 독립 메시 = `Resources/FX/Meshes/`. `Art/Shaders/CatTangFlowingSurface.shader`는 soft alpha / ZWrite Off / Cull Off. `Editor/FxSurfaceUpgrade.cs`가 기존 프리팹의 해당 메시/재질을 교체했고, 공용 빌더 P() 두 곳에서도 Configure 호출. **잘리지 않는 파동은 사용 가능하나 가는 불꽃 리본은 사용자 거절, 파티클로 교체할 것.**
+- `Editor/NewItemsFxBuilder.G4Soft.cs`: 승인한 7종 방향에 맞춘 새 빌더. `.G4.cs`의 BuildG4가 Soft* 메서드를 호출. 기존 private 메서드는 파일에 남아 있지만 현재 안 부름.
+- `Editor/NewItemsFxBuilder.G5Polish.cs`: G5 기존 형태/판정 유지하면서 열 유지 0.45 이하 / 바닥 균열 수명 축소 / 후속 흐름 추가. `.G5.cs` BuildG5 끝에서 호출.
+- **발밑 회전 제거:** `StatusFx.cs` slowFx = null (적마다 뜨던 큰 크림색 초승달은 MirrorTarget 자체가 아니라 둔화 표시였음). `G4Soft.SoftMirrorTarget` 지속 Zone 대신 0.5초 ActivationPulse. `G5Polish`에서 ProphecyReady의 Dial, DodgeLock의 Dial/HandMin/HandHour 제거. G3 종착역의 사용자가 확정한 시계 마법진은 유지.
+- **분신:** 거울 망토 `CostumeFx.cs` ShadowStrike 예비/돌진/엇박 조정, 잔상 간격/수명 조정, 출발/명중 강조. `CombatAccentFx.cs` 공용 빛 가시/섬광 추가. **처형:** `ExecutionFx.cs` X자 완성 순간 추가 섬광/붉은 속도선. 피해/범위/대상 수는 유지.
+- `PlayerNewItems.cs` DoubleExposure에 `DoubleExposurePeel` 코루틴(양옆 실루엣 3박자) 추가.
+- `Shaders/CatTangFX.shader` sandSwirl을 작은 부드러운 선으로 바꿨으나 StatusFx의 상시 둔화 표시는 이후 아예 제거함. 셰이더 변수명 `line`은 예약어라 오류 났었음 → `strand`로 수정. 마지막 검사 C# 오류 0 / 관련 ShaderUtil Error 0. ToonFire/GhostAura의 FlickerOS 잠재 초기화 Warning 2개는 남아 있음.
+
+### 시안/승인/새 파티클 텍스처
+- `docs/images/fx_concept/g4_mirror_v{1,2}.png` / prompts 같은 이름 txt: 거울 표적 방향 초기 시안.
+- `ground_flame_wave_v2.png` + `prompts/ground_flame_wave_v2.txt`: 얇은 반투명 불꽃/연결된 파동 시안 **사용자 방향 승인** → 구현한 리본 결과는 이후 지렁이 같다고 거절(시안 승인과 구현 승인 혼동 금지).
+- `g4_all_v2.png` + `prompts/g4_all_v2.txt`: 01 거울 표적 / 02 성운탄 / 03 정지 화면 / 04 조기 도착 / 05 기억 각인 / 06 이중 노출 / 07 진혼곡. **사용자 "전체 방향대로 진행" 승인.** 07은 시안처럼 전방 줄기가 아니라 고양이 중심 원형 파동으로 만들기로 명시적으로 확인함.
+- **PS 연결 완료:** `Game/Assets/Resources/FX/particle_fire_flipbook_v1.png` = GPT imagegen 투명 4열×2행 / 8프레임 회색 불꽃 atlas. 프롬프트 `docs/images/fx_concept/prompts/particle_fire_flipbook_v1.txt`. 개별 입자용 텍스처. 사용자가 원형으로 서서히 퍼져야 한다고 재강조했음.
+- `GroundFireParticleBuilder.Build()`가 실제 ParticleSystem prefab(FlameFront + RisingEmbers)을 만듦. circle shape radiusThickness=0.10 / radius 약 0.8→3 이징 확장 / 위로 흐르는 속도·노이즈 / 개별 수명 0.28~0.5초 / 최대 240개. 기존 HallucImpact crown/base/Lick 리본은 숨김. **현재 HallucImpact만 gate로 허용.** 다른 역할에 무조건 같은 불꽃을 적용하지 말 것.
+
+### 중요한 발견/아직 고쳐야 할 점
+- **진행 갱신:** `GroundFireParticles.cs` / `Editor/GroundFireParticleBuilder.cs` / `Art/Shaders/CatTangParticleFlame.shader` 작성 및 PS 프리팹 `Resources/FX/Prefabs/FX_GroundFireParticles.prefab` 생성 완료. C# 오류 0 / 파티클 셰이더 메시지 0 확인. 4×2 flipbook을 TextureSheetAnimation으로 재생하는 실제 ParticleSystem(FlameFront + RisingEmbers), 원 둘레에서 emission radius를 이징 확장하는 방식. **현재 HallucImpact에만 적용**하도록 gate를 두었음(다른 스킬에 무작정 불꽃을 씌우지 않기 위해).
+- `FxPart.BaseScale` / `SuppressVisual()` 추가, `CombatAccentFx.Surface`의 0 크기 버그 수정 완료. FxEffect.Play에서 GroundFireParticles.ReplaceGroundRibbons 호출. 해당 효과의 crown/base/Lick 리본을 숨김.
+- 다음: 파티클 레이저 통합 실제 GIF 확인/조정 → 아래 역할별 이미지 생성/연결. 이전의 "PS 아직 작성 안 됨" 항목은 이 갱신으로 대체됨.
+- 해결한 버그: FxPart.Begin의 Pose(-1)이 localScale을 0으로 만드므로 후속 계산은 `BaseScale`을 읽도록 수정. PS startSize 실제 (약 1m×2m) / 120개 방출 확인.
+- 해결한 PS 초기 실패: VelocityOverLifetime의 x/z는 Constant, y는 TwoConstants이면 Unity가 매 프레임 `Particle Velocity curves must all be in the same mode` Error를 냄. x/y/z 모두 TwoConstants로 맞췄음. 초기 빌보드 pivot.y=-0.45는 불꽃이 바닥에 묻혀 작은 조각만 보임 → pivot=0, FlameFront localY=0.62로 변경 후 불길 몸체가 제대로 보임. 현재 라임 색 (0.50,1,0.25), flame material intensity=1.35, alpha peak=0.85. 옛 v1/v2 GIF/프레임은 현재 품질 근거로 사용 금지.
+- G4/G5 개선은 1차 적용·실제 시연 촬영까지 했으나 **사용자 최종 승인 안 받음**. 불꽃형 G4 NebulaBlast/MemoryEngrave/Requiem도 현재 얇은 리본을 쓰므로 역할별 이미지/파티클 보강 필요.
+
+### GIF/재개/정리
+- `Art/compare/fx_polish_final/G4/{mirror,nebula,freeze,early,engrave,double,requiem}.gif`
+- `.../G5/{reaper,clock,rupture,wraith,rewind,prophecy,dodgelock,complete}.gif`
+- `.../G1/halluc10.gif`: 새 리본+레이저를 실제 스킬로 찍은 180프레임 **사용자가 지렁이 같다고 지적한 현재 버전**. 최종 GIF로 오인 금지.
+- `.../Combat/{mirror_compare,execute_compare}.gif`: 분신/처형 전후(왼쪽 전 / 오른쪽 후). 아직 사용자 확정 안 받음.
+- `Scripts/Dev/VfxPolishDemo.cs` = 단일 공통효과 전후 실제 Run 촬영, 끝나면 플레이 자동 종료. **메시로 된 FxPart 단독 촬영에는 새 PS가 안 잡힐 수 있으니 실제 게임 녹화를 최종 근거로.**
+- G4/G5 실제 시연 = `NewItemsDemo.All(절대폴더, 4|5, "장면")`. Unity Play → 샌드박스 세팅 → Run 씬 → 시연. 장면마다 플레이 중지하고 다시 시작(GPU 크래시 방지). targetFrameRate=60/vSync=0. Group1 halluc10 프레임 수 130→180으로 늘려 레이저 뒤 바닥 잔류까지 찍음.
+- 사용자 요청으로 중간 녹화 f_*.png **14,917장 + 생성 로그 9개 삭제**, 약 20GB 확보. 최종 GIF/시안/프롬프트/게임 에셋 보존. 이후 최신 재녹화 프레임은 `fx_polish_final` 등에 다시 생김 → GIF 완성 후 필요 없는 프레임 정리.
+- `.gitignore`에 Art/compare/, fx_concept/prompts/*.log, 미추적 g3b/g3c preview 추가. Art/compare는 로컬 검수 산출물로 커밋에서 제외.
+- 일괄 재귀 삭제는 자동 안전 검사에 거절됨. **관찰/검증한 정확한 leaf 폴더별로 `Get-ChildItem -LiteralPath <정확한폴더> -File -Filter f_*.png` → `Remove-Item -LiteralPath` 파일별 삭제는 성공.** 셸을 바꿔 우회하지 말 것.
+- Git에 기존 사용자 작업이 아주 많이 쌓여 있음. reset/clean/전체 스테이징 금지. 커밋하지 않았음.
+
+## 2026-12-08 — 작업 방식 바뀜 (사용자 지시, 앞으로 계속 적용)
+
+- **블렌더로 이펙트나 모델(메시)을 새로 만들 때는 먼저 Codex CLI(또는 GPT)로 예시 시안 그림을 뽑고, 그 시안의 모양 · 색 · 구성에 맞춰 블렌더로 생성한다.**
+  - 순서: 시안 프롬프트 작성(이펙트는 `docs/images/fx_concept/prompts/`, 그 밖은 `docs/images/ui_src/prompts/`에 파일로 남김) → Codex CLI로 시안 이미지 → 사용자에게 시안 보여 방향 확인 → 시안 기준 블렌더 스크립트 → MCP 프리팹 → 게임 녹화 GIF 컨펌.
+  - 기존 이펙트의 크기 · 굵기 같은 작은 수치 조정은 시안 없이 바로 해도 됨.
+  - 아래 남은 작업 중 G4 · G5에서 메시를 새로 만들거나 갈아엎는 경우 이 순서로.
+
+## 2026-12-08 (3) — G4 총 스킬 녹화 → 사용자: 전부 어색 · 딱딱 → 시안 비교 방식으로 다시 만들기 (커밋 안 함 · Unity 컴파일 OK) ← 최신, 여기서 이어서
+- 7개 녹화(장면마다 플레이 따로): `Art/compare/fx_newitems_g4_2/{1_mirror,2_nebula,3_freeze,4_early,5_engrave,6_double,7_requiem}.gif` (0.6배속). 원본 프레임 g4_1(mirror · early · engrave · double · requiem) · g4_2(nebula · freeze).
+- 고친 것: ① 성운탄이 적을 뚫고 벽에서 터져 폭발이 화면 밖 — 적 콜라이더가 트리거라 SphereCast가 지나침 → `PlayerNewItems.NebulaShot`에서 길 위(폭 0.9) 가장 가까운 적에서 멈춤. ② 정지화면 범위 테가 굵은 크림 고리(fx_ring ×8, 가시) = 흰 도넛 그림 → fx_n_torus 얇은 고리 + 빛 번짐(`NewItemsFxBuilder.G4.FreezeFrame` Edge/EdgeGlow).
+- 녹화 잡음(스킬과 무관): 시작 때 고양이 근처 폭발 · 연기 = 방이 낸 적을 데모가 지우며(Purge) 터지는 것. 거울 표적의 크림색 초승달 금(Zone = fx_n_k_crackring 3.1초)이 오래 남아 어수선 — 사용자 의견 받기.
+- **사용자 피드백 (2026-12-08): 7개 전부 "너무 어색하고 딱딱함".** 다시 만드는 방법(사용자 지시):
+  - 이미지를 적당히 섞거나(메시만 쓰지 말고 그림 · 텍스처 조각을 이펙트에 섞음),
+  - 또는 **스킬마다 예시 이미지(시안)를 먼저 생성한 뒤, 만드는 동안 시안과 게임 녹화를 나란히 놓고 비교하며** 맞춰 감.
+  - 순서 제안: 스킬 하나씩 ① Codex 시안(`docs/images/fx_concept/prompts/g4_<스킬>_v1.txt` → png, 참고 이미지 `prompts/ref_ingame_fx.png`) → 사용자에게 시안 확인 ② 시안 기준으로 블렌더 메시 · 그림 조각 · 프리팹 ③ 녹화 프레임과 시안을 한 장에 붙인 비교 그림으로 스스로 맞춰 보고 → GIF 컨펌.
+  - 대상 7개: 거울 표적(FX_MirrorTarget) · 성운탄(FX_NebulaShot · FX_NebulaBlast) · 정지 화면(FX_FreezeFrame) · 조기 도착(FX_EarlyArrival) · 기억 각인(FX_MemoryEngrave) · 이중 노출(FX_DoubleExposure) · 진혼곡(FX_Requiem). 빌더 `Editor/NewItemsFxBuilder.G4.cs`, 게임 코드 `Scripts/Game/PlayerNewItems.cs`(MirrorTarget · NebulaShot · FreezeFrame · EarlyArrival · MemoryEngrave · DoubleExposure · Requiem), 시연 `NewItemsDemo.All(폴더, 4, "mirror"|"nebula"|"freeze"|"early"|"engrave"|"double"|"requiem")`.
+  - G3에서 얻은 요령도 같이: 흰 도넛 고리 · 프리팹 점광원 금지(그림처럼 보임), 열(heat) 0.45 이하, 색은 스킬 총 테마색으로 진하게.
+- 다음: G4 7개 위 방법으로 다시 만들기 → G5(기존 9종 10단계) → 아이콘 → 튜토리얼 문구(총 스킬 1/2 키) 컨펌.
+
+## 2026-12-08 (2) — 번역 스트링 테이블 한 곳으로 정리 (커밋 안 함 · Unity 컴파일 OK)
+- 사용자: 번역용 스트링 테이블 따로 빼서 유저에게 보이는 글 한 번에 정리 · **검수는 사용자가 다른 Gemini로** → 여기서는 정리만 (번역 채우기 X).
+- **표 하나** `Game/Assets/Resources/Lang/StringTable.csv` (UTF-8 BOM, 엑셀 · 구글 시트로 바로 열림) — 열 `id, category, status, ko, en, zh, ja, fr, de, ru, ar, source, note`.
+  - id = 분류 머리말 + 번호(UI_0001 · STY_ · BTL_ · BUL_ · GUN_ · SKL_ · TRT_ · EFF_ · MEM_ · CST_ · CHP_ · UNL_ · TRM_ · ETC_), 한 번 붙으면 고정.
+  - status: ok(en · zh 다 있음) 1791 / todo(번역 필요) 284 / unused(코드 · 표에서 더는 안 뽑힘 — 실행 중 조립 글일 수 있어 지우지 않음) 50. 총 2125줄.
+  - ko = 게임이 찾는 열쇠(코드 · 표 원문 그대로) — 표에서 고치면 안 맞음. ja · fr · de · ru · ar 열은 비어 있음(예전 사전 json이 en · zh만 남아 있었음).
+- 범위 확인: 화면 글은 전부 `.cs` · `Data/Tables/*.csv` 안 (씬 · 프리팹 · 에셋에 한글 없음, 그림에 구운 글은 LEVEL UP · 타이틀 로고뿐 = 번역 불필요). `Scripts/Dev/`(봇 · 녹화 · 측정 글)는 뽑기에서 뺌.
+- 런타임 `Scripts/Core/Loc.cs`: `Resources/Lang/<언어>.json` 대신 이 CSV를 읽고 지금 언어 열을 씀(따옴표 칸 CSV 파서 내장). 예전 `en.json` · `zh.json`은 표로 옮기고 git rm. Unity에서 en/zh 번역 나오는 것 확인.
+- 도구 `Art/tools/loc_table.py`: `sync`(loc_extract.py로 다시 뽑아 합침 — 새 글 todo 추가 · 번역 · id 보존 · 없어진 글 unused) · `check`(자리 표시 {n} · 태그 짝 · 줄바꿈 · 앞뒤 공백 · 한글 남음 · 말줄임) · `stats`(분류 · 언어별 채움). `loc_lang.py` · `loc_extract.py --check`는 예전 방식(머리에 표시해 둠).
+- 엑셀 `docs/data/StringTable.xlsx` (사용자 요청: 엑셀로 docs/data에) — `loc_table.py xlsx`로 만듦. 시트 StringTable(머리줄 · id~ko 고정, 거르기, todo 노란 · unused 회색) + 안내(열 · 규칙: ko 고치지 말 것 · {n} · 태그 · 줄바꿈 · 말줄임 ...). 표 → 엑셀 → 표 왕복 시 바뀜 0 확인.
+- **다음**: 사용자가 Gemini로 엑셀의 todo · 빈 언어 열 채움 → `python Art/tools/loc_table.py fromxlsx [경로]`(id로 맞춰 언어 열 · note만, ko 다르면 건너뜀) → `check` → 문구가 코드 · 표에 새로 생길 때마다 `sync`. 그 뒤 원래 순서(G4 총 스킬 → G5 → 아이콘 → 튜토리얼 문구(총 스킬 1/2 키) 컨펌).
+
+## 2026-12-08 — G3 단독 이펙트 다시 만드는 중 · 주시자의 눈 · 눈 투사체 v5 · 마크(별 섬광) 확정 → G3 전부 확정 (커밋 안 함 · Unity 컴파일 OK)
+
+- **G3 v2 (시안 기반 모델링)**: 시안 `docs/images/fx_concept/g3_{eye,orbit,equinox,flashback,delay}.png` → 메시 `Art/tools/blender_fx_newitems_g3b.py` → 프리팹 `Editor/NewItemsFxBuilder.G3.cs`(Group3). 녹화 = 플레이 → 샌드박스 → Run 씬 → `CatTang.Dev.NewItemsDemo.All("…/Art/compare/<폴더>", 3[, "eye"|"orbit"|"equinox"|"mark"|"delay"])` → `python Art/tools/fx_newitems_gif.py Art/compare/<폴더>`.
+  - 공전 · 에퀴녹스(해 · 달 땋은 리본 + 수정 돔) · 종착역(회중시계가 레일 타고 옮겨 감, `PlayerNewItems.DelayTransferFly`) = v2 녹화 `Art/compare/fx_newitems_g3_7/` — 사용자 따로 지적 없음, 아직 확정은 안 받음.
+  - **플래시백(마크)**: 사용자가 "무슨 이펙트인지 모르겠다" → 시연을 적 3명(가운데 + 양옆) · 10단계 달성 시계 끝난 뒤 · 터지는 순간 0.4배 슬로모션으로 다시 찍음(`NewItemsDemo.MarkShots`, `Scene(…, pre)` 인자 추가). 확대 GIF `Art/compare/fx_newitems_g3_10/mark_zoom.gif` — 확인 대기. 흰 도넛처럼 보이던 건 FX_TraitComplete(10단계 처음 달성) → 섬광 · 물결 고리 절반 크기로 줄임(사용자 "이 정도면 됨").
+    - **마크 v2 (2026-12-08 사용자: "저렇게 말고 강한 섬광 폭발로 다시")**: 메달 · 꽃잎 · 사진 · 필름 전부 뺌 → `MarkSplash` = 흰 심지 섬광 + 큰 빛 번짐 판 + 십자 렌즈 섬광 + 8갈래 빛살 2겹 회전 + 화면 쪽 빛 고리 2겹 + 바닥 충격파 2겹(K.Ring, 퍼지며 녹음) + 빛 가시 12 · 별 부스러기 10. `MarkSpread` = 작은 같은 섬광, `MarkShard` = 흰 분홍 빛 구슬 + 십자 반짝임. 새 재질 `FxNSFlashWhite` · `FxNSFlashAura`. 게임 코드 `PlayerController.MarkFlash`(흰 분홍 점광 번쩍 45 · 반지름 5r) + 흔들림 0.3. 새 블렌더 메시 없음(기존 메시 조합). 녹화 `Art/compare/fx_newitems_g3_18/mark_zoom.gif` — **사용자 확인 대기**. 안 쓰게 된 메시: fx_n_g3_medal_* · photo_* · petals · petal_core · film_*.
+  - **주시자의 눈 — 사용자 요구가 여러 번 바뀜, 최신 = v4** (시안 `g3_eye_v4.png`, 프롬프트 `prompts/g3_eye_v4.txt`):
+    - 자리: 대상 반대쪽(고양이 등 뒤) 45° 위(`NewSynergies.EyeBack/EyeUp/EyeSide`), 뜨면 그 자리 고정(고양이 따라가지 않음). 크기 `EyeScale` 1.4.
+    - 방향: 홍채가 카메라 쪽을 보고 대상 쪽으로 35%만 기울어 쳐다보는 느낌(`EyeLook`) — 수평으로 대상을 보게 하면 위에서 눈 뒤통수만 보여서 바꿈.
+    - 모양 v4 = 고대 코즈믹 호러: 눈꺼풀 없음(사용자: 홍채 옆 덩어리 두 개 빼라), 갈라진 공허 눈알 + 마젠타 빛 틈 · 별 반점, 겹 홍채 + 톱니 균열 동공, 살 고리 + 뼈 가시, 빨판 촉수 7 (메시 fx_n_g3_eye5_*).
+    - 동작: 허공 균열(FX_EyeRift)이 위아래로 찢어지며 열림 → 균열 뒤에서 눈이 밀고 나옴 → 균열은 눈 뒤에서 작게 오므라듦 → 0.55초 균열 동공에서 공허 구슬탄 → 1.2초 균열이 다시 벌어지며 눈이 빨려 들어감 → 균열 닫힘 + FX_EyeVanish. 전부 `NewSynergies.EyeStrike`가 위치 · 크기를 직접 움직임.
+    - 구슬탄(FX_EyeBolt) = 갈라진 검은 구 + 마젠타 균열 동공 + 엇갈린 고리. 비행 `PlayerNewItems.EyeOrbFly`: 동공에서 천천히 빠져나옴 → 멈칫 → 직선 급가속(3→42 m/s) + 곧은 마젠타 시선 광선 (유성 MissileBolt와 다르게 — 사용자 요청).
+    - **균열 단면 v5 (2026-12-08 사용자 피드백 반영 — 이전 '균열 안 투명 마스크'는 오해였음)**: 균열 안쪽은 **보이는 어두운 공허 판**(`FxNSRiftVoid`, 눈 공허 살보다 짙은 검보라)으로 남기고, 눈 조각은 전부 `CatTang/ToonFirePortal` 앞쪽 재질(`*_PortalF`)만 → **균열 면 앞으로 나온 부분만 보이고 면 뒤(균열 안) 부분은 안 그림** = 균열을 뚫고 밀려 나오고, 들어갈 때도 면을 지나는 부분부터 사라짐. 면에 막 걸린 단면은 셰이더 `_CutGlow`(0.07m) 안쪽 마젠타 · 그 절반 안쪽 흰 분홍 툰 2단 빛 테(`EyeCutGlow`). 면 = `NewSynergies.SetPortal/ClearPortal`(전역 `_CatTangPortalPlane`). 빛 = 톱니 테 + 빛 껍질 안 · 밖(sRiftGlow) + 마젠타 점광(`RiftLight`).
+      - 지운 것: `CatTangPortalMask.shader` · `FxNSPortalMask.mat` · `*_PortalB.mat` 8개 (스텐실 · 깊이 되돌림 방식 폐기).
+      - 녹화 `Art/compare/fx_newitems_g3_15/eye_zoom.gif` → 사용자: "너무 가만히 있음, 리깅해서 촉수로 균열을 비집고 나와서 쏘고 균열로 다시 들어가게".
+    - **촉수 리깅 v6 (2026-12-08)**: 블렌더 스크립트가 촉수 경로를 `Art/tools/specs/eye5_tentacle_chains.json`으로 뽑음(`blender … blender_fx_newitems_g3b.py -- chains`) → 빌더 `NewItemsFxBuilder.G3.TentacleRig`이 촉수 7 × 뼈 5 + 스킨 메시(`Resources/FX/Meshes/fx_n_g3_eye5_tentacle_rig.asset`, 서브메시 촉수 · 빨판, 꼭짓점은 가장 가까운 경로 자리로 이웃 뼈 둘에 가중치)를 FX_WatcherEye 안 `TentacleRig`에 만듦. 런타임 `Scripts/Game/EyeTentacles.cs` `Drive(잡기, 잡을 자리, 균열 가운데, 법선, 꿈틀)` — 뼈 계층 없음 · 뼈 -Y가 다음 관절 · Y 크기로 늘임 · 쥘 때 굵어짐.
+      - 동작(`NewSynergies.EyeStrike`): 균열 열림 → 0.06 촉수 끝이 균열 구멍에서 솟아 테를 넘어 바깥을 쥠(눈은 아직 안) → 0.3~0.66 촉수가 당겨 균열을 벌리며 눈을 덜컥덜컥 끌어냄 → 0.68 놓고 크게 꿈틀 → 0.8 발사(눈 움찔 반동) → 1.22 다시 테를 쥠 → 1.36~1.72 끌려 들어가며 촉수 끝이 마지막으로 미끄러져 들어감 → 1.7~1.9 균열 닫힘. 쥘 자리 = 테 둘레(뿌리 각도 TentAng × 1.55)의 1.45배 바깥 · 면 앞 0.3.
+      - 녹화 `Art/compare/fx_newitems_g3_18/eye_zoom.gif`(½ 속도) — **사용자 확인 대기**.
+    - 안 쓰게 된 메시(지워도 됨): fx_n_g3_eye_* (v1 납작한 눈) · eye3d_* 중 ball 빼고 · eye4_* 중 orb · orb_rings 빼고 · teardrop. FX_EyeSummon 프리팹도 지금은 안 부름.
+- **주시자의 눈(촉수 리깅 v6) 사용자 확정.**
+- **눈 투사체 v5 (2026-12-08 사용자: 한 대상 말고 퍼트리기 · 광효과 · 안티시페이션 · 스트로크 · 불꽃 느낌 · 보라 · 레퍼런스 = 디즈니 원칙 VFX 영상 — 예비 동작 · 스쿼시/스트레치 · 꼬리가 늦게 따라옴 · 천천히 모았다 빠르게 · 곧게 안 날아감)**:
+  - 퍼트리기: `NewSynergies.EyeStrike` 발사 때 12m 안 살아 있는 적을 가까운 순으로 발 수만큼 골라 k번째 탄 → foes[k % 수], 0.11초씩 엇갈림. 적이 하나면 전부 그 적.
+  - 탄(FX_EyeBolt v5) = 기존 구슬 + 보라 불꽃 왕관 3겹(fx_n_flamecrown 눕혀 혜성 꼬리, 바깥 · 빛 · 안 + 밑동, `_Flicker`) + 빛 구 · 반짝임 + 보라 점광(Light 자식). 새 재질 FxNSEyeFlame · EyeFlameDark · EyeFlameGlow · EyeGlow. 새 메시 없음.
+  - 비행 `PlayerNewItems.EyeOrbFly`: 0.13 빠져나옴(작게→크게) → 0.2 예비 동작(대상 반대로 젖혀지며 눌림) → 발사 섬광 + 뒤로 튀는 불티(FX_EyeSpark 작게) → 옆 · 위로 비틀린 방향으로 튀어나가 호를 그리며 30→48 m/s, 도는 힘 점점 셈 · 속도 따라 스트레치 → 명중 때 앞으로 튀는 불티(FX_EyeSpark). 꼬리 = Tracer 2겹(굵은 보라 스트로크 + 가는 흰 보라 심지, 특성 모드라 빨강으로 안 끌림 — 녹화 g3_20에서 분홍으로 떠서 고침).
+- **마크 별 섬광 (2026-12-08 사용자: 광효과 + 별 모양 플래시 3개 정도 파바방 불규칙하게)**: `PlayerController.MarkStars` — 폭발 직후 별 섬광(FX_MarkStar = 흰 4갈래 별 + 엇갈린 분홍 별 + 빛 번짐 판 2겹 + 빛 가시 4) 3개를 0.05~0.13초 불규칙 간격 · 각도 95~165°씩 건너뛰며 · 높이 0.9~2.4 · 크기 들쭉날쭉으로 터뜨리고 매번 점광 번쩍(MarkFlash) + 흔들림. 메아리(MarkShardFly 끝)에서도 작은 별 2개. 별을 가리던 굵은 흰 고리 빼고(MarkStar Halo 삭제) 큰 폭발의 Halo도 얇은 분홍(sMarkHot 3.4)으로. 바닥 충격파(MarkSplash · MarkSpread Shock)는 흰 도넛처럼 보여 재질을 분홍 빛(sRiftGlow)으로.
+  - 녹화 `Art/compare/fx_newitems_g3_22/eye_zoom.gif` · `mark_zoom.gif` (½ 속도) — **사용자 확정 (2026-12-08)**. 프레임은 눈 = g3_21/eye, 마크 = g3_22/mark.
+- 녹화 순서 메모: Unity 다시 켜면 로비에서 시작 → `Meta.Sandbox = Meta.BotSandbox; Tables.Load(); Meta.SandboxSet("used",1); Meta.SandboxSet("chapters", Meta.ChapterCount); SceneManager.LoadScene("Run")` 뒤 `NewItemsDemo.All`. 녹화 끝나면 바로 플레이 멈춤.
+- **공전 · 에퀴녹스 · 종착역 v3 (2026-12-08 사용자: "너무 다 이미지 느낌임 이펙트 보단")**: 그림 같은 메시(천구 고리 · 행성 · 해 원판 · 초승달 · 반원 바닥 · 돔 철골 · 시곗바늘 · 회중시계 · 레일 · 톱니 · 종)를 전부 빼고 빛 · 불꽃 · 섬광 · 불티로만 다시 짬. 새 메시 없음(기존 메시 조합), 빌더 공용 도구 `Fireball`(위로 솟는 불꽃 왕관 3겹 불덩이) · `Comet`(뒤로 핥는 불꽃 혜성) · `FlashBurst`(섬광 폭발) 추가. 새 재질 FxNS{Star,Sun,Moon,Delay}Flame(+Glow) — `_Flicker` 일렁임.
+  - 공전: 허리 섬광 + 바닥 빛 물결 → 흰 파랑 불덩이가 돌며 빛 궤도 자취(Tracer) → 0.38 크게 반짝(예비 동작) → 흰 파랑 불꽃 혜성 + 빛 꼬리(`Bolt`의 orbit 분기) → 섬광 폭발 + 짧은 점광.
+  - 에퀴녹스: 금빛 · 푸른 불덩이 위성 → 빛 리본 땋으며 돌진(Tracer 특성 모드로 색 유지) → 흰 섬광 + 금 · 파랑 빛 번짐 + 십자 섬광 + 빛살 2겹 + 빛 기둥 + 바닥 금 · 파랑 불꽃 왕관이 반대로 돌며 번짐 + 충격파 → 푸른 빛 거품(시간 가둠) 안 빛 알갱이 → 깨지며 섬광 · 유리 조각.
+  - 종착역: 회중시계 · 레일 대신 주황 불덩이가 호를 그리며 빛 궤적 → 받는 적 가슴 불씨가 깜빡이고 바닥 빛 고리가 조여 들며 불티가 빨려 듦(카운트다운 0.6초) → 섬광 + 바닥 불꽃 왕관 폭발. `FX_DelayRail`은 이제 안 부름(빌더엔 남김).
+  - 주의: 프리팹에 점광을 붙이면 툰 바닥에 딱딱한 노란 원판으로 찍혀 그림처럼 보임(g3_23) → 붙이지 않고 게임 코드 `PlayerController.FlashLight`(짧은 번쩍, 약하게)만 씀. 바닥 고리 · 불꽃은 열 0.45 넘으면 흰 도넛처럼 됨(g3_24) → 0.3~0.45.
+  - 녹화 `Art/compare/fx_newitems_g3_25/{orbit,equinox,delay}_zoom.gif` (½ 속도) — **사용자 확인 대기**.
+  - Unity가 녹화 뒤 또 두 번 죽음 → 이제 효과 하나 녹화할 때마다 플레이 멈추고 다시 들어감(그 뒤로는 안 죽음).
+- **Unity 크래시**: 녹화 뒤 플레이 모드로 오래 두면 GPU 출력(GfxDeviceWorker)에서 죽음 — DX12 · DX11 둘 다. 녹화 데모가 이제 60프레임 제한을 걸고, 녹화 끝나면 바로 플레이를 멈출 것. 다시 켤 땐 `-force-d3d11`.
+- 지우려다 안전 검사에 막힌 폴더: `Art/compare/fx_newitems_g3_8`(중간 녹화, 지워도 됨).
+- **v4 (g3_25 피드백 반영)**:
+  - 공전 = 태양계 행성: 시안 `docs/images/fx_concept/g3_orbit_v3.png` → 메시 `Art/tools/blender_fx_newitems_g3c.py`(`fx_n_g3_pl_<행성>_<부위>`, 극 +Y) → 프리팹 `FX_Planet_{Mercury..Neptune}`(행성 색 `PlMat` · 기울기 · 자전, heat 0.2 — 높이면 색 바램) + `FX_PlanetComet` · `FX_PlanetHit`(탄 색 물듦). 게임 코드 `OrbitShots`가 8개 중 겹치지 않게 3개 뽑아 돌리고 `PlanetFly`로 행성 + 혜성 꼬리가 같이 날아감, 자취 · 명중 색 = 행성별 `PlanetCol`.
+  - 에퀴녹스: v4 범위 5.5(Effect.csv 9534 — en/zh 사전 아직) + 화려한 폭발 + 바닥 개기일식(검은 원판 `fx_n_g3_eclipse` · 금 코로나 불꽃 2겹 · 금/파랑 빛 고리 · 다이아몬드 반지 섬광). 일식 원판은 +Z 앞이라 Floor()로 눕히면 땅 밑에 묻힘 → Euler(-90) 사용.
+  - 종착역: 시안 `g3_delay_v3.png` → 시계 마법진 메시(`fx_n_g3_mc_*`, XY 평면) → `FX_DelayTransfer` 자식 `Circle`(안 고리 → 바깥 테 12조각 12시부터 시계 방향 → 문양 · 눈금 → 분침 0.6초 한 바퀴 → 폭발 때 번쩍). 게임 코드 `GrowCircle`이 0.35 → 1로 0.3초 확장.
+  - g3_29 피드백 반영(v5): 공전 혜성 꼬리 · 명중을 행성 대표색 재질로 행성마다 따로(`FX_PlanetComet_<행성>` · `FX_PlanetHit_<행성>`, `PlFlame`) — 탄 색 물들이기는 흰 심지가 남아 색이 바램. 에퀴녹스 마지막 돔(시간 가둠 거품 · 유리 조각) 제거. 종착역 폭발에 불덩이 뭉게 10 · 불기둥 3 · 짙은 연기 뭉게 8(`sDelaySmoke`) + 멈춤 · 흔들림(`DelayBoomKick`).
+  - 녹화 `Art/compare/fx_newitems_g3_30/{orbit,equinox,delay}_zoom.gif` — **2026-12-08 공전 · 에퀴녹스 · 종착역 확정 → G3 단독 이펙트 전부 확정**.
+- **다음**: (에퀴녹스 Effect.csv 9534 설명 en/zh 사전 추가) → (밤 2)의 ② G4 총 스킬 ③ G5 ④ 아이콘 · 사전 · 튜토리얼 문구.
+
 ## 2026-12-07 (밤 2) — 유성 묶음(G2) 확정 · G3 녹화까지 · 여기서 이어서 (커밋함 · Unity 컴파일 OK)
 
 - **G2 유성 사용자 확정.** 녹화: `Art/compare/fx_newitems_game13/meteor10.gif`(폭풍) · `fx_newitems_game15/stormnova.gif`(폭풍 + 초신성). 시연 = `NewItemsDemo.All(폴더, 2, "meteor2"|"meteor8"|"meteor10"|"stormnova"|"nova"|"pulsar")`.

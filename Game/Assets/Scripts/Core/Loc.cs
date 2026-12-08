@@ -1,8 +1,9 @@
 // 다국어 (2026-11-26 사용자: 번역 진행 · 환경설정에서 언어 선택)
 //   원문 = 코드 · 표의 한국어 그대로. 화면에 글을 넣는 순간 LText(UI) · Interactable.WorldLabel(월드 글)이 Loc.T로 바꿈
-//   사전 = Resources/Lang/<언어>.json  {"entries":[{"ko":"…","en":"…"}]} (Art/tools/loc_extract.py로 뽑고 번역 · Gemini 검증)
-//   2026-11-27 프랑스어 · 독일어 · 러시아어 · 일본어 · 중국어(간체) · 아랍어 추가: <언어>.json 항목 = {"ko","en"(참고),"<언어>"}
-//     (Art/tools/loc_lang.py split · merge · check, 검수 Art/tools/loc_agy_review.py). 아랍어 = 오른쪽→왼쪽 (RTL, ArabicText · LText)
+//   사전 = 스트링 테이블 하나 Resources/Lang/StringTable.csv (2026-12-08 사용자: 번역용 스트링 테이블 따로 빼서 한 곳에 정리)
+//     열 id, category, status, ko, en, zh, ja, fr, de, ru, ar, source, note — ko(원문)로 찾고 지금 언어 열을 씀, 빈 칸 = 한국어 그대로
+//     만들기 · 갱신 · 검사 = Art/tools/loc_table.py sync | check | stats (예전 <언어>.json 사전은 이 표로 옮기고 지움)
+//   아랍어 = 오른쪽→왼쪽 (RTL, ArabicText · LText)
 //   찾는 순서: ① 통째로 ② 줄마다(\n) ③ 자리 표시 틀({0}…, 보간 문자열에서 뽑은 항목 — 구멍에 든 값도 다시 번역) ④ 숫자를 {n}으로 바꾼 틀
 //   못 찾은 한국어는 원문 그대로 두고 Misses에 모음 (개발용: CatTang/번역/못 찾은 문구 저장)
 using System;
@@ -44,15 +45,6 @@ namespace CatTang
         /// <summary>언어가 바뀌면 (LText가 원문으로 다시 번역)</summary>
         public static event Action Changed;
 
-        [Serializable] class Entry { public string ko, en, fr, de, ru, ja, zh, ar; }
-
-        static string Pick(Entry e) => Lang switch
-        {
-            "en" => e.en, "fr" => e.fr, "de" => e.de, "ru" => e.ru, "ja" => e.ja, "zh" => e.zh, "ar" => e.ar,
-            _ => null
-        };
-        [Serializable] class File { public List<Entry> entries = new(); }
-
         static string loaded;
         static readonly Dictionary<string, string> exact = new();
         static readonly Dictionary<string, string> numeric = new();                         // 숫자 → {n} 틀
@@ -72,15 +64,18 @@ namespace CatTang
             loaded = Lang;
             exact.Clear(); numeric.Clear(); templates.Clear(); memo.Clear();
             if (Korean) return;
-            var ta = Resources.Load<TextAsset>("Lang/" + Lang);
-            if (!ta) { Debug.LogWarning("[Loc] 사전 없음 Resources/Lang/" + Lang); return; }
-            File f;
-            try { f = JsonUtility.FromJson<File>(ta.text); }
-            catch (Exception e) { Debug.LogWarning("[Loc] 사전 읽기 실패 " + e.Message); return; }
-            if (f?.entries == null) return;
-            foreach (var e in f.entries)
+            var ta = Resources.Load<TextAsset>("Lang/StringTable");
+            if (!ta) { Debug.LogWarning("[Loc] 스트링 테이블 없음 Resources/Lang/StringTable.csv"); return; }
+            var rows = Csv(ta.text);
+            if (rows.Count == 0) return;
+            int ko = rows[0].IndexOf("ko"), col = rows[0].IndexOf(Lang);
+            if (ko < 0 || col < 0) { Debug.LogWarning("[Loc] 스트링 테이블에 열 없음: " + Lang); return; }
+            for (int i = 1; i < rows.Count; i++)
             {
-                var tr = Pick(e);
+                var row = rows[i];
+                if (row.Count <= Math.Max(ko, col)) continue;
+                var e = (ko: row[ko], tr: row[col]);
+                var tr = e.tr;
                 if (string.IsNullOrEmpty(e.ko) || string.IsNullOrEmpty(tr)) continue;
                 exact[e.ko] = tr;
                 if (Hole.IsMatch(e.ko))
@@ -100,6 +95,36 @@ namespace CatTang
                 else if (Num.IsMatch(e.ko)) numeric[Generalize(e.ko, out _)] = tr;
             }
             templates.Sort((a, b) => b.re.ToString().Length.CompareTo(a.re.ToString().Length));   // 글자가 많이 박힌 틀부터
+        }
+
+        /// <summary>CSV 읽기: 따옴표 칸(안의 , · 줄바꿈 · "" = ") 지원, 첫 줄 BOM 뗌</summary>
+        static List<List<string>> Csv(string text)
+        {
+            var rows = new List<List<string>>();
+            var row = new List<string>();
+            var cell = new StringBuilder();
+            bool q = false;
+            int i = text.Length > 0 && text[0] == '\uFEFF' ? 1 : 0;
+            for (; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (q)
+                {
+                    if (c == '"') { if (i + 1 < text.Length && text[i + 1] == '"') { cell.Append('"'); i++; } else q = false; }
+                    else cell.Append(c);
+                }
+                else if (c == '"') q = true;
+                else if (c == ',') { row.Add(cell.ToString()); cell.Clear(); }
+                else if (c == '\n' || c == '\r')
+                {
+                    if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
+                    row.Add(cell.ToString()); cell.Clear();
+                    rows.Add(row); row = new List<string>();
+                }
+                else cell.Append(c);
+            }
+            if (cell.Length > 0 || row.Count > 0) { row.Add(cell.ToString()); rows.Add(row); }
+            return rows;
         }
 
         static string Generalize(string s, out List<string> nums)

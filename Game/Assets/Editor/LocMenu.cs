@@ -1,4 +1,4 @@
-// 다국어 개발 메뉴 (2026-11-26): 플레이 중 화면에 나왔는데 사전(Resources/Lang/<언어>.json)에 없던 한국어 글을 파일로
+// 다국어 개발 메뉴 (2026-11-26): 플레이 중 화면에 나왔는데 스트링 테이블(Resources/Lang/StringTable.csv)에 없던 한국어 글을 파일로
 using UnityEditor;
 using UnityEngine;
 

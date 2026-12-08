@@ -320,7 +320,7 @@ namespace CatTang
 
         static GameObject Src()
         {
-            if (src == null)
+            if (src == null || !bodyMat || !tipMat || !frostMat)
             {
                 src = new GameObject[3];
                 for (int i = 0; i < 3; i++) src[i] = Resources.Load<GameObject>("FX/IceLock/fx_icelock_" + i);
@@ -469,7 +469,7 @@ namespace CatTang
 
         static GameObject Src()
         {
-            if (src == null)
+            if (src == null || !bodyMat || !tipMat || !frostMat)
             {
                 src = new GameObject[3];
                 for (int i = 0; i < 3; i++) src[i] = Resources.Load<GameObject>("FX/IceBloom/fx_icebloom_" + i);
@@ -478,13 +478,13 @@ namespace CatTang
                 if (baseIce)
                 {
                     bodyMat = new Material(baseIce) { name = "IceBloomBody" };
-                    bodyMat.SetFloat("_Alpha", 0.42f); bodyMat.SetColor("_Rim", Color.white); bodyMat.SetFloat("_OutlinePx", 1.8f);
+                    bodyMat.SetFloat("_Alpha", 0.28f); bodyMat.SetColor("_Rim", Color.white); bodyMat.SetFloat("_OutlinePx", 1.5f);
                     bodyMat.SetColor("_Tint", new Color(0.8f, 0.92f, 1f));
                     tipMat = new Material(baseIce) { name = "IceBloomTip" };
-                    tipMat.SetFloat("_Alpha", 0.62f); tipMat.SetColor("_Rim", Color.white); tipMat.SetFloat("_OutlinePx", 1.8f);
+                    tipMat.SetFloat("_Alpha", 0.45f); tipMat.SetColor("_Rim", Color.white); tipMat.SetFloat("_OutlinePx", 1.6f);
                     tipMat.SetColor("_Tint", new Color(0.95f, 0.99f, 1f));
                     frostMat = new Material(baseIce) { name = "IceBloomFrost" };
-                    frostMat.SetFloat("_Alpha", 0.3f); frostMat.SetFloat("_OutlinePx", 0f);
+                    frostMat.SetFloat("_Alpha", 0.15f); frostMat.SetFloat("_OutlinePx", 0f);
                     frostMat.SetColor("_Tint", new Color(0.85f, 0.97f, 1f));
                 }
             }
@@ -495,11 +495,17 @@ namespace CatTang
         {
             target = t; hp = t.GetComponent<Health>(); minDur = minimum; born = Time.time;
             var bb = OblivionFx.BodyBounds(t);
-            float w = Mathf.Max(bb.size.x, bb.size.z);
-            size = new Vector3(w, bb.max.y - t.position.y, w);
-            radius = Mathf.Clamp(w * 1.4f, 1.4f, 3.2f);                                       // 몸에 맞추되 폭발 반경(3m) 안
-            offset = new Vector3(bb.center.x - t.position.x, 0, bb.center.z - t.position.z);
-            ground = new Vector3(bb.center.x, t.position.y, bb.center.z);
+            Vector3 center; float bodyRadius, bodyTop;
+            if (!OblivionFx.BodyFit(t, out center, out bodyRadius, out bodyTop))
+            {
+                center = bb.center; bodyRadius = Mathf.Max(bb.size.x, bb.size.z) * 0.42f; bodyTop = bb.max.y;
+            }
+            // Unit cluster is radius 1.14 but only 1.0 high. Fit width and height independently,
+            // using measured body geometry rather than a weapon-expanded renderer bound.
+            radius = Mathf.Clamp(bodyRadius + 0.18f, 0.45f, 2.8f);
+            size = new Vector3(radius / 1.14f, Mathf.Clamp(bodyTop - t.position.y + 0.12f, 0.9f, 5f), radius / 1.14f);
+            offset = new Vector3(center.x - t.position.x, 0, center.z - t.position.z);
+            ground = new Vector3(center.x, t.position.y, center.z);
             transform.position = ground;
             mpb = new MaterialPropertyBlock();
             var pf = Src();
@@ -509,7 +515,7 @@ namespace CatTang
                 go.name = "Cluster";
                 cluster = go.transform;
                 cluster.localRotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0);
-                cluster.localScale = Vector3.one * radius;
+                cluster.localScale = size;
                 foreach (Transform c in cluster)
                 {
                     float d = 0f, len = 0.2f;
@@ -570,7 +576,7 @@ namespace CatTang
                     g.t.localScale = g.full * Mathf.Max(0.0001f, k);
                 }
                 float breathe = 1f + Mathf.Sin(t * 9f) * 0.015f + charge * 0.08f;
-                cluster.localScale = Vector3.one * radius * breathe;
+                cluster.localScale = size * breathe;
                 mpb.SetColor(ShallowId, Color.Lerp(new Color(0.86f, 0.97f, 1f), Color.white, charge * charge));
                 mpb.SetColor(DeepId, Color.Lerp(new Color(0.46f, 0.76f, 0.98f), new Color(0.75f, 0.92f, 1f), charge));
                 foreach (var r in clusterR) if (r) r.SetPropertyBlock(mpb);

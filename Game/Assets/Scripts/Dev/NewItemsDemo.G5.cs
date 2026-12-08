@@ -25,7 +25,7 @@ namespace CatTang.Dev
         {
             var p = P;
             // 종말 10단계 (종말 탄 1005 × 12): 처형 자리 사신 충격파 — 무리 가운데 적 발치에서
-            yield return Scene(host, folder, "reaper", 54, () => { Load(1005); Guns(2001, 2001); Pack(Cl(p.transform.position)); },
+            yield return Scene(host, folder, "reaper", 78, () => { Load(1005); Guns(2001, 2001); Pack(Cl(p.transform.position)); },
                 c => Act(0.2f, () => Call("ReaperWave", foes.Count > 0 && foes[0] ? foes[0].transform.position : Cl(c), 50f)));
             // 지연 10단계 (지연 탄 1004 × 12): 큰 시계 붕괴
             yield return Scene(host, folder, "clock", 54, () => { Load(1004); Guns(2001, 2001); Pack(Cl(p.transform.position)); },
@@ -34,7 +34,7 @@ namespace CatTang.Dev
             yield return Scene(host, folder, "rupture", 48, () => { Load(1012); Guns(2001, 2001); Pack(Cl(p.transform.position)); },
                 c => Act(0.2f, () => { var h = foes.Count > 0 && foes[0] ? foes[0].health : null; if (h) for (int i = 0; i < 5; i++) Call("StoppedHit", h); }));
             // 미련 10단계 (미련 탄 1010 × 12): 공명 3번째에 거대 원혼 (게임 코드가 0.35 · 0.65에 파동)
-            yield return Scene(host, folder, "wraith", 66, () => { Load(1010); Guns(2001, 2001); Pack(Cl(p.transform.position)); },
+            yield return Scene(host, folder, "wraith", 90, () => { Load(1010); Guns(2001, 2001); Pack(Cl(p.transform.position)); },
                 c => Act(0.2f, () => { var at = Cl(c); for (int i = 0; i < 3; i++) Call("GiantWraithCheck", at, 20f); }));
             // 되감기 10단계 (되감기 탄 1009 × 12): 3발 쏜 뒤 확률 회피 → 역행탄 3발 반격
             yield return Scene(host, folder, "rewind", 60, () => { Load(1009); Guns(2001, 2001); Pack(Cl(p.transform.position)); },

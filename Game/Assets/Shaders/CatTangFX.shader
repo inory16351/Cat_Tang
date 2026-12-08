@@ -200,12 +200,11 @@ Shader "CatTang/FX"
             float4 sandSwirl(float2 uv, float t)
             {
                 float2 p = uv * 2 - 1; float r = length(p), th = atan2(p.x, p.y);
-                float4 acc = 0;
-                float sp = frac((th / 6.2832) * 3 + r * 1.6 - t * 1.5);
-                float band = 1 - abs(sp - 0.5) / 0.16;
-                float f = band * smoothstep(0.95, 0.75, r) * smoothstep(0.15, 0.3, r) + (fbm(uv * 8) - 0.5) * 0.4;
-                inked(acc, f - 0.2, 0.15, SAND, WHITE, 0.75);
-                return acc;
+                // Slow status: fine drifting threads near the feet, not giant cream crescents.
+                float phase = sin(th * 3 + r * 8 - t * 6.2832);
+                float strand = pow(saturate(phase), 24);
+                float envelope = smoothstep(0.25, 0.5, r) * (1 - smoothstep(0.75, 0.96, r));
+                return float4(0.55, 0.88, 0.75, strand * envelope * 0.40);
             }
             // 6 화상: 일렁이는 불꽃
             float4 flame(float2 uv, float t)

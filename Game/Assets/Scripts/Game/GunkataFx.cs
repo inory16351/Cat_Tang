@@ -974,6 +974,7 @@ namespace CatTang
         float born, life, delay, spin;
         Vector3 size, drift, spinAxis;
         Kind kind;
+        Vector4 surfaceProfile;
 
         static readonly int ColCoreId = Shader.PropertyToID("_ColCore"), ColHotId = Shader.PropertyToID("_ColHot"), ColMidId = Shader.PropertyToID("_ColMid"),
             ColEdgeId = Shader.PropertyToID("_ColEdge"), ColAshId = Shader.PropertyToID("_ColAsh"), OutlineColId = Shader.PropertyToID("_OutlineColor"),
@@ -1010,6 +1011,7 @@ namespace CatTang
             go.transform.SetPositionAndRotation(pos, rot);
             var f = go.GetComponent<FxMesh>();
             f.mf.sharedMesh = mesh;
+            f.surfaceProfile = FxSurfaceMotion.Profile(mesh, kind);
             f.mr.sharedMaterial = mat;
             f.mpb.Clear();
             f.mpb.SetFloat(SeedId, Random.Range(0f, 100f));
@@ -1042,6 +1044,7 @@ namespace CatTang
             transform.localScale = sc;
             mpb.SetFloat(HeatId, heat);
             mpb.SetFloat(DissolveId, dis);
+            FxSurfaceMotion.Apply(mpb, surfaceProfile, t, t * life);
             mr.SetPropertyBlock(mpb);
         }
 

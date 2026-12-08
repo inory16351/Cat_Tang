@@ -67,6 +67,7 @@ namespace CatTang.EditorTools
                 case "FX_TraitComplete": TraitComplete(); break;
                 default: ok = false; break;
             }
+            if (ok) PolishG5(n);
         }
 
         /// <summary>XY 평면 메시(축 +Z)를 바닥에 눕힘 + 평면 안에서 deg만큼 돌림 (보는 쪽에서 시계 방향 = +)</summary>
@@ -366,16 +367,17 @@ namespace CatTang.EditorTools
                 var f = P("TickFlash" + k, spark, tComplete, K.Core, 0.14f, dl, head + new Vector3(Mathf.Sin(k * 30 * Mathf.Deg2Rad), Mathf.Cos(k * 30 * Mathf.Deg2Rad), 0) * 0.8f, Quaternion.identity, S(0.3f), Vector3.zero, true);
                 f.billboard = true;
             }
-            var fl = P("Complete", spark, tComplete, K.Core, 0.28f, Done, head, Quaternion.identity, S(2.4f), Vector3.zero, true);
+            // 2026-12-08: 완성 섬광 · 물결 고리가 화면을 덮어서 (흰 도넛) 크기 절반 가까이로 줄임
+            var fl = P("Complete", spark, tComplete, K.Core, 0.28f, Done, head, Quaternion.identity, S(1.4f), Vector3.zero, true);
             fl.billboard = true;
             for (int j = 0; j < 2; j++)
             {
-                var w = P("Pulse" + j, ring, tComplete, K.Ring, 0.4f, Done + j * 0.08f, head, Quaternion.identity, new Vector3(3.2f + j * 1.2f, 3.2f + j * 1.2f, 2f), Vector3.zero, true);
+                var w = P("Pulse" + j, ring, tComplete, K.Ring, 0.4f, Done + j * 0.08f, head, Quaternion.identity, new Vector3(1.7f + j * 0.6f, 1.7f + j * 0.6f, 1.2f), Vector3.zero, true);
                 w.billboard = true;
             }
-            var foot = P("Foot", tickring, tComplete, K.Ring, 0.45f, Done, new Vector3(0, 0.05f, 0), Flat, new Vector3(1.6f, 1.6f, 1.5f), Vector3.zero, true);
+            var foot = P("Foot", tickring, tComplete, K.Ring, 0.45f, Done, new Vector3(0, 0.05f, 0), Flat, new Vector3(1.15f, 1.15f, 1.1f), Vector3.zero, true);
             foot.jitter = 0;
-            var pil = P("Pillar", ray, tComplete, K.Tracer, 0.32f, Done, Vector3.zero, Quaternion.Euler(-90, 0, 0), new Vector3(2.6f, 2.6f, 0.34f), Vector3.zero, true);
+            var pil = P("Pillar", ray, tComplete, K.Tracer, 0.32f, Done, Vector3.zero, Quaternion.Euler(-90, 0, 0), new Vector3(1.6f, 1.6f, 0.34f), Vector3.zero, true);
             pil.jitter = 0;
             for (int i = 0; i < 10; i++)
             {

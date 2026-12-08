@@ -1,0 +1,55 @@
+VFX role analysis / latest user feedback, 2026-12-08
+Implementation status (latest): HallucImpact green layered + additive glow approved by user. Thirteen role-specific prefabs now have dedicated gas/soul/ink/corona/impact particles and pressure crests. Actual skill GIFs and validation: Art/compare/fx_roles_final_v4/index.html and verified.json. Remaining work is user visual feedback; the role descriptions below are still the semantic constraints. Do not treat the approval of HallucImpact as approval of the other skills.
+
+1. FX_HallucImpact / NewSynergies.Hallucinate (10-step hallucination laser finale)
+   Laser hits -> a compact circular FLAME FRONT grows slowly from radius 0.8 to about 3.
+   Dense overlapping broad flame sprites around a thin annulus; upward licking tongues, green theme,
+   short-lived embers; continuous low pressure crest follows. Must read as one connected growing burn front,
+   not stationary campfires, thin worms, scattered polygon chunks or a decorative rotating decal.
+   Asset: particle_fire_flipbook_v1.png (actual 4x2 / 8 frames, grayscale + real alpha).
+
+2. FX_NebulaShot / FX_NebulaBlast / G4 skill 6012 (purple nebula projectile, radius-3 impact)
+   Directional gaseous comet -> volumetric purple/pink gas rolls out with sparse stars and a brief core flash.
+   Need a NEBULA / GAS animation sheet, broad cloudy lobes with translucent rolling edges.
+   Use a short radial gas burst plus star particles. Do not use a persistent ring of combustion flames.
+
+3. FX_Requiem / G4 skill 6018 (three soul waves around the player, radius 6, 0.4-second spacing)
+   Circular pressure/soul front with blue ghost-fire tongues following behind it; three clearly separated beats.
+   Need a GHOST-FIRE animation sheet: broad soft spectral licks, feathered tails, airy luminous cores,
+   fading mist rather than opaque leaf/petal walls. Related FX_GiantWraith can share the spectral family.
+
+4. FX_MemoryEngrave / G4 skill 6016 (two memory marks in radius 3)
+   Narrow downstroke -> pink impact flash -> two curling ink/light strokes and close-to-body marks.
+   Need a ROSE INK/STROKE mask or short stroke sequence, not a burning ground ring.
+   Ground ripple lasts briefly; no persistent glyph plate or rotating symbol under enemies.
+
+5. FX_EquinoxBlast / NewSynergies.Equinox (sun + moon burst / eclipse)
+   Bright solar/cool-lunar impact -> low dark eclipse disk and fine solar corona -> dust and light decay.
+   Need a SOLAR CORONA / PROMINENCE texture with irregular outward licks, separate from campfire silhouettes.
+   Preserve previously approved eclipse identity; no return of the removed big time bubble.
+
+6. FX_DelayTransfer / NewSynergies + PlayerNewItems (orange delay charge jumps to next target)
+   Ember transfers -> approved clock circle draws / counts down -> compact orange detonation.
+   Need a short DETONATION flipbook and orange embers; the clock is the timing cue.
+   Do not replace the approved clock with a slow expanding burn field.
+
+7. FX_ClockCollapse (delay 10-step), FX_StopRupture (eternity 10-step), FX_ReaperWave (doom 10-step)
+   These are respectively a falling clock impact, crystal rupture, and cutting execution wave.
+   Share only a neutral PRESSURE / DUST wave texture; keep clock fragments / crystals / red cuts distinct.
+   No generic sustained flames. Waves need a connected bright front and soft trailing wake, no angular sector clipping.
+
+8. FX_MeteorHit / FX_MeteorStorm / FX_Supernova (meteor impacts / storm / nova)
+   Hot white meteor streaks, hard contact burst, dust-pressure front, sparse stars.
+   Need an IMPACT BURST / DUST sheet with fast expansion and decay, not the hallucination burn-front atlas.
+
+9. FX_EarlyArrival / G4 skill 6015
+   Pull delayed energy into one enemy -> orange directional snap with forward sparks and brief steam.
+   Keep directional compression/impact; do not add a persistent circular ground flame field.
+
+10. FX_DoubleExposure / G4 skill 6017; ShadowStrike costume
+    Character silhouettes and action trails are the identity. Use brief veil/strike/glint particles.
+    Do not substitute flame sprites for the characters or for their strike motion.
+
+All changes must preserve damage, range, duration of gameplay status and number of targets.
+Visual rings should not keep rotating under the characters after the action is over.
+Inspect each finished animation in the actual Run scene and show a GIF with its associated skill/laser.

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """11:59 다국어(영어 밖) 사전 도구 (2026-11-27: 프랑스어 · 러시아어 · 일본어 · 중국어 간체 · 독일어 · 아랍어)
+※ 2026-12-08부터 사전은 Game/Assets/Resources/Lang/StringTable.csv 하나 — 이 도구(<언어>.json 쪼개기 · 합치기)는 예전 방식. 표는 loc_table.py로 관리.
 
 사전 = Game/Assets/Resources/Lang/<code>.json  {"entries":[{"ko":"…","en":"…","<code>":"…"}]}
   ko = 찾는 열쇠(원문), en = 참고(검수된 영어), <code> = 그 언어 번역. 항목 순서 = en.json 순서

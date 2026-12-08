@@ -25,6 +25,8 @@ namespace CatTang
         Renderer image;
         float imageSize, clock;
         Vector3 center;
+        bool burstDone, echoDone, isBoss;
+        float accentSize;
 
         /// <summary>target = 처형 · 추가 피해 받은 적. boss = 보스 추가 피해 (멈춤 · 흔들림 약하게)</summary>
         public static void Rend(Transform target, bool boss)
@@ -45,6 +47,8 @@ namespace CatTang
             fx.AddSlash(camT, (right - up).normalized, L, 0f);                  // 좌상 → 우하 (그림 1장째)
             fx.AddSlash(camT, (-right - up).normalized, L, ImageLife * 2f / 8f); // 우상 → 좌하 (그림 3장째)
             fx.imageSize = size * 1.05f;                                        // 그림 X 내용은 판의 약 85% → 몸 폭의 약 0.9
+            fx.accentSize = size * (boss ? 0.55f : 0.7f);
+            fx.isBoss = boss;
             fx.MakeImage(camT);
             fx.StartCoroutine(fx.Stop(boss ? 0.06f : 0.1f));
             CameraFollow.Shake(boss ? 0.12f : 0.2f);
@@ -60,8 +64,8 @@ namespace CatTang
             if (!mesh || !fm) return false;
             rendFrames = FxFlipbook.Frames("cx_rend");
             slashMat = new Material(fm) { name = "ToonFireRend" };
-            slashMat.SetFloat("_OutlineWidth", 1.6f);
-            slashMat.SetFloat("_Intensity", 1.25f);
+            slashMat.SetFloat("_OutlineWidth", 0.6f);
+            slashMat.SetFloat("_Intensity", 1.6f);
             slashMat.SetColor("_ColCore", new Color(1f, 0.62f, 0.56f));
             slashMat.SetColor("_ColHot", new Color(0.98f, 0.16f, 0.14f));
             slashMat.SetColor("_ColMid", new Color(0.78f, 0.03f, 0.06f));
@@ -123,6 +127,20 @@ namespace CatTang
         {
             clock += Time.timeScale > 1e-4f ? Time.deltaTime / Time.timeScale : Time.unscaledDeltaTime;
             float t = clock;
+            // X가 닫히는 순간에만 힘을 모음. 적 몸 크기에 맞는 상처는 그대로 유지.
+            if (!burstDone && t >= ImageLife * 2f / 8f + 0.035f)
+            {
+                burstDone = true;
+                var cam = Camera.main;
+                var d = cam ? cam.transform.right : Vector3.right;
+                CombatAccentFx.Impact(center, Blood, d, accentSize, true);
+                CameraFollow.Shake(isBoss ? 0.10f : 0.17f);
+            }
+            if (!echoDone && t >= ImageLife * 2f / 8f + 0.11f)
+            {
+                echoDone = true;
+                GunkataFx.SmallFlash(center, accentSize * 0.5f, new Color(1f, 0.18f, 0.12f));
+            }
             // 그림 (자체 시계로 넘김: 히트스톱 중에도 3D 획과 같은 박자)
             if (image)
             {

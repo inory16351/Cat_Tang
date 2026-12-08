@@ -28,7 +28,7 @@ namespace CatTang.Dev
             yield return Scene(host, folder, "double", 70, () => { Load(1000); Guns(2017, 2001); Pack(Cl(P.transform.position)); },
                 c => Double(Cl(c)));
             // 레퀴엠 '진혼곡': 고양이 둘레 반경 6 파동 3번
-            yield return Scene(host, folder, "requiem", 54, () => { Load(1000); Guns(2018, 2001); Pack(P.transform.position + new Vector3(0.3f, 0, 2.4f)); },
+            yield return Scene(host, folder, "requiem", 90, () => { Load(1000); Guns(2018, 2001); Pack(P.transform.position + new Vector3(0.3f, 0, 2.4f)); },
                 c => Skill(c + new Vector3(0.3f, 0, 2.4f)));
         }
 

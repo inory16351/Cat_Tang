@@ -21,6 +21,9 @@ Shader "CatTang/ToonFire"
         _OutlineWidth ("Outline Width (px)", Range(0, 10)) = 2.5
         _Flicker ("Flame Flicker (0 = off)", Range(0, 1)) = 0
         _FlickerHeight ("Flicker Full Height (object Y)", Float) = 0.7
+        [HideInInspector] _SurfaceFlow ("Surface Flow", Vector) = (0,0,1,1)
+        [HideInInspector] _SurfaceTime ("Surface Time", Float) = 0
+        [HideInInspector] _SurfaceAge ("Surface Age", Float) = 0
     }
 
     SubShader
@@ -34,9 +37,12 @@ Shader "CatTang/ToonFire"
             half4 _ColCore, _ColHot, _ColMid, _ColEdge, _ColAsh;
             half _Heat, _Dissolve, _NoiseScale, _Seed, _Intensity;
             float _Flicker, _FlickerHeight;
+            float4 _SurfaceFlow;
+            float _SurfaceTime, _SurfaceAge;
             half4 _OutlineColor;
             half _OutlineWidth;
         CBUFFER_END
+        #include "CatTangSurfaceFlow.hlsl"
 
         float Hash(float3 p)
         {
@@ -66,6 +72,7 @@ Shader "CatTang/ToonFire"
         // _Flicker 0이면 아무것도 안 함 (다른 불 이펙트는 그대로)
         float3 FlickerOS(float3 p)
         {
+            if (_SurfaceFlow.x > 0.5) return SurfaceDeform(p);
             if (_Flicker <= 0) return p;
             float h = saturate(p.y / max(0.01, _FlickerHeight));
             h = h * h;
@@ -109,12 +116,14 @@ Shader "CatTang/ToonFire"
             half4 frag(Varyings i) : SV_Target
             {
                 float n = Fbm(i.positionOS);
+                clip(SurfaceCoverage(i.positionOS));
                 clip(n - _Dissolve * 1.05);
                 float3 N = normalize(i.normalWS);
                 float3 V = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 float facing = saturate(dot(N, V));
                 // 열: 정면일수록 높고, 노이즈로 경계를 일렁이게, 식을수록 전체가 내려감
                 float h = lerp(0.3, 1.0, facing) * sqrt(_Heat) + (n - 0.5) * 0.3;
+                if (_SurfaceFlow.x > 0.5) h = SurfaceHeat(i.positionOS) * lerp(0.65, 1, saturate(_Heat * 2));
                 half3 c = _ColAsh.rgb;
                 c = h > 0.12 ? _ColEdge.rgb : c;
                 c = h > 0.38 ? _ColMid.rgb : c;
@@ -152,7 +161,8 @@ Shader "CatTang/ToonFire"
                 float2 nCS = mul((float3x3)UNITY_MATRIX_VP, nWS).xy;
                 float len = length(nCS);
                 float2 dir = len > 1e-5 ? nCS / len : float2(0, 0);
-                posCS.xy += dir * _OutlineWidth * 2.0 * posCS.w / _ScreenParams.xy;
+                float width = _SurfaceFlow.x > 0.5 ? min(_OutlineWidth, 0.35) : _OutlineWidth;
+                posCS.xy += dir * width * 2.0 * posCS.w / _ScreenParams.xy;
                 o.positionCS = posCS;
                 return o;
             }
@@ -160,6 +170,7 @@ Shader "CatTang/ToonFire"
             half4 frag(Varyings i) : SV_Target
             {
                 clip(Fbm(i.positionOS) - _Dissolve * 1.05);
+                clip(SurfaceCoverage(i.positionOS));
                 return half4(lerp(_ColAsh.rgb * 0.5, _OutlineColor.rgb, _Heat), 1);
             }
             ENDHLSL

@@ -1112,11 +1112,13 @@ namespace CatTang
             rev.shotsThisCycle = 0;
             rev.next = rev.FirstSlot;
             // 장전이 끝날 때 효과 (예: 총 2008 '마지막 종소리' 9310 — 예전 완벽 장전 효과를 2026-11-17 이 트리거로 옮김)
+            List<EffectDef> orbit = null;
             foreach (var e in Effects.Global(this, "OnReloadEnd"))
             {
                 if (e.Type == "Stun") Effects.AreaStun(transform.position, e.Value2 > 0 ? e.Value2 : 5f, Mathf.Max(0.3f, e.Duration) * ControlDurationMul);
-                if (e.Type == "OrbitShots") StartCoroutine(OrbitShots(Mathf.Max(1, Mathf.RoundToInt(e.Value)), e.Value2 > 0 ? e.Value2 : 0.4f));   // 공전
+                if (e.Type == "OrbitShots") (orbit ??= new List<EffectDef>()).Add(e);
             }
+            if (orbit != null) StartCoroutine(OrbitShots(orbit));
             OnReloadEnd?.Invoke();
         }
 

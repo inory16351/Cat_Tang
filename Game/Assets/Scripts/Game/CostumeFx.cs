@@ -65,11 +65,11 @@ namespace CatTang
         public static readonly Color SlashColor = new(0.62f, 0.46f, 1f, 1f); // 참격 단색 (보라 — 밝은 바닥 · 블룸에서 하얗게 날아가지 않게)
         public const float Range = 9f;                                   // 플레이어 둘레 대상 범위
         public const int MaxTargets = 3;
-        const float Stagger = 0.07f;                                     // 자객끼리 엇박
-        const float Ant = 0.12f, Dash = 0.26f, Arr = 0.42f, End = 0.84f;  // 피어난 뒤 시각 (v5: 돌진 0.1 → 0.16초, 순간이동처럼 안 보이게)
+        const float Stagger = 0.095f;                                    // 각 자객의 명중을 한 박자씩 읽을 수 있게
+        const float Ant = 0.12f, Dash = 0.29f, Arr = 0.48f, End = 0.88f;
         const float U = 1.8f;                                            // 블렌더 미리보기 단위 → Unity (주인공 ModelScale)
         const float Appear = 1.45f * U, Beyond = 1.3f * U, Back = 0.28f * U;
-        const float GhostGap = 0.36f, GhostLife = 0.26f;                  // 잔상 거리 간격 (m) · 수명
+        const float GhostGap = 0.46f, GhostLife = 0.20f;                  // 몸 윤곽을 남기되 검은 덩어리로 겹치지 않게
         const float EatFrom = Arr + 0.03f, EatTime = 0.22f;              // 도착 뒤 잠깐 보여 준 뒤 긴 꼬리(궤적 시작점)부터 먹힘
         // 칼끝 길 (v7, 2026-11-24 사용자: 리본 꼬리가 궤적 시작점부터 멈추는 앞까지 이어짐 · 손 쪽 꼬리 길고 반대쪽 짧게)
         //   돌진 내내 칼 쥔 손 쪽 옆(몸 가까이, 살짝 뒤)에 붙어 따라옴 = 긴 꼬리 → 대상 근처부터 몸 앞을 돌아 베어 넘김 → 반대쪽에서 짧게 멈춤
@@ -190,13 +190,20 @@ namespace CatTang
                 rr => TipAt(rr, a, b, dir, tilt), rr => PosAt(Mathf.Min(rr, Arr), a, b, dir) + Vector3.up * TipH, TipWidth,
                 rr => rr < Dash ? 0 : DashV(Mathf.Clamp01((rr - Dash) / (Arr - Dash))));
             float flashAt = -1;
-            Sfx.Play("dash", 0.35f, 0.15f);
+            CombatAccentFx.Charge(a, SlashColor, dir);
+            bool launched = false;
             bool hit = false;
             float prevR = 0; var lastGhost = PosAt(0, a, b, dir);
             for (float r = 0; r < End; r += Time.deltaTime)
             {
                 var pos = PosAt(r, a, b, dir); var sq = SquashAt(r);
                 bool dashing = r >= Dash;
+                if (dashing && !launched)
+                {
+                    launched = true;
+                    CombatAccentFx.Dash(pos, SlashColor, dir);
+                    Sfx.Play("dash", 0.45f, 0.1f);
+                }
                 // 이동 전체 잔상: 지난 프레임 ~ 이번 프레임 사이 길을 잘게 나눠 GhostGap마다 그 순간 자세를 남김 (빠른 구간도 끊김 없이 이어짐)
                 if (prevR < Arr + 0.15f)
                 {
@@ -237,7 +244,10 @@ namespace CatTang
                         target.health.TakeDamage(dmg);
                         flashAt = r;
                         HitArcs.Spawn(hp, SlashColor, 1.9f, dir);                      // 타격 아크 + 섬광 + 빛
-                        CostumeFx.Flip("mirror_slash", hp, 3.2f * U, 0.3f);
+                        CombatAccentFx.Impact(hp, SlashColor, dir, 1.25f);
+                        CameraFollow.Shake(0.11f);
+                        // 짧은 그림 조각이 3D 리본과 명중을 돕고, 몸을 통째로 가리지 않게
+                        CostumeFx.Flip("mirror_slash", hp, 2.2f * U, 0.20f);
                         Sfx.Play("crit", 0.55f, 0.1f);
                     }
                 }

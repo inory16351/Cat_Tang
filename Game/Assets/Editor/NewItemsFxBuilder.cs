@@ -98,6 +98,7 @@ namespace CatTang.EditorTools
             mr.receiveShadows = false;
             var p = go.AddComponent<FxPart>();
             p.kind = kind; p.life = life; p.delay = delay; p.drift = drift; p.useTint = tint; p.jitter = 0.12f;
+            FxSurfaceUpgrade.Configure(p);
             return p;
         }
         static FxPart P(string name, Mesh mesh, Material mat, K kind, float life, float delay, Vector3 pos, Vector3 euler, Vector3 scale, Vector3 drift, bool tint = false)
@@ -139,6 +140,8 @@ namespace CatTang.EditorTools
                             if (!ok) { Debug.LogWarning("[NewItemsFx] 모르는 이름: " + n); Object.DestroyImmediate(root); continue; }
                             break;
                     }
+                    SkillParticleFxBuilder.Attach(root, n);
+                    FeedbackRevision(n);
                     float end = 0; int cnt = 0;
                     foreach (var p in root.GetComponentsInChildren<FxPart>()) { end = Mathf.Max(end, p.EndTime); cnt++; }
                     PrefabUtility.SaveAsPrefabAsset(root, PrefabDir + n + ".prefab");

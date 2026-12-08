@@ -173,6 +173,10 @@ namespace CatTang
             {
                 float r = sp.Value2 > 0 ? sp.Value2 : 2.5f;
                 FxEffect.Spawn("FX_MarkSplash", target.transform.position, Quaternion.identity, r / 2.5f, new Color(1f, 0.55f, 0.8f));
+                // 2026-12-08 사용자: 강한 섬광 폭발 → 주변 바닥을 하얗게 비추는 점광 번쩍 + 흔들림
+                StartCoroutine(MarkFlash(target.transform.position + Vector3.up * 1f, 45f, 5f * r, 0.3f));
+                CameraFollow.Shake(0.3f);
+                StartCoroutine(MarkStars(target.transform.position, r, 3));
                 foreach (var en in Enemy.All.ToArray())
                     if (en && en.health != target && en.health.Alive && Effects.Flat(en.transform.position - target.transform.position).magnitude < r)
                         en.health.TakeDamage(burst * sp.Value);
@@ -187,10 +191,76 @@ namespace CatTang
                     if (!n) break;
                     used.Add(n.health);
                     for (int m = 0; m < 3; m++) n.health.AddMark(0.1f, 5);
-                    Tracer.Spawn(target.transform.position + Vector3.up * 1.2f, n.transform.position + Vector3.up * 1.2f, new Color(1f, 0.55f, 0.8f), 0.07f, true);
-                    FxEffect.Spawn("FX_MarkSpread", n.transform.position, Quaternion.identity, 1f, new Color(1f, 0.55f, 0.8f));
+                    // 2026-12-08 시안 g3_flashback: 분홍 리본 호를 따라 사진 조각이 날아가 받는 적에서 필름 액자 메아리 폭발
+                    StartCoroutine(MarkShardFly(target.transform.position + Vector3.up * 1.2f, n, k * 0.06f));
                 }
             }
+        }
+
+        /// <summary>표식이 옮겨 갈 때: 사진 조각이 위로 휜 호를 따라 0.22초에 날아가며 분홍 리본을 남기고, 닿으면 메아리 폭발</summary>
+        IEnumerator MarkShardFly(Vector3 from, Enemy to, float delay)
+        {
+            if (delay > 0) yield return new WaitForSeconds(delay);
+            var col = new Color(1f, 0.55f, 0.8f);
+            var fx = FxEffect.Spawn("FX_MarkShard", from, Quaternion.identity, 1f, col);
+            var prev = from;
+            const float dur = 0.22f;
+            for (float t = 0; t < dur; t += Time.deltaTime)
+            {
+                if (!to) break;
+                var end = to.transform.position + Vector3.up * 1.1f;
+                float u = t / dur;
+                var p = Vector3.Lerp(from, end, u) + Vector3.up * Mathf.Sin(u * Mathf.PI) * 1.4f;
+                if (fx) fx.transform.position = p;
+                Tracer.Spawn(prev, p, col, 0.12f, true);
+                prev = p;
+                yield return null;
+            }
+            if (fx) fx.ReleaseNow();
+            if (to)
+            {
+                FxEffect.Spawn("FX_MarkSpread", to.transform.position, Quaternion.identity, 1f, col);
+                StartCoroutine(MarkFlash(to.transform.position + Vector3.up * 1f, 12f, 6f, 0.2f));
+                CameraFollow.Shake(0.12f);
+                StartCoroutine(MarkStars(to.transform.position, 1.2f, 2, 0.65f));
+            }
+        }
+
+        /// <summary>별 섬광 파바방 (2026-12-08 사용자: 플래시 빛 별 모양 3개 정도 불규칙하게): 터진 자리 둘레 공중에 별 섬광(FX_MarkStar)을
+        /// n개 — 간격 · 자리 · 크기 · 높이를 매번 무작위로, 하나씩 점광이 번쩍하고 살짝 흔들림</summary>
+        IEnumerator MarkStars(Vector3 at, float r, int n, float size = 1f)
+        {
+            float ang = Random.Range(0f, 360f);
+            for (int i = 0; i < n; i++)
+            {
+                yield return new WaitForSeconds(i == 0 ? Random.Range(0.03f, 0.07f) : Random.Range(0.05f, 0.13f));
+                ang += Random.Range(95f, 165f);                                  // 앞 별과 다른 쪽으로 (몰리지 않게)
+                var p = at + Quaternion.Euler(0, ang, 0) * Vector3.forward * Random.Range(0.5f, 0.95f) * r + Vector3.up * Random.Range(0.9f, 2.4f);
+                float sc = size * Random.Range(0.75f, 1.35f) * Mathf.Clamp(r / 2.5f, 0.7f, 1.4f);
+                FxEffect.Spawn("FX_MarkStar", p, Quaternion.identity, sc, new Color(1f, 0.55f, 0.8f));
+                StartCoroutine(MarkFlash(p, 28f * sc, 3.5f * sc + 1.5f, 0.16f));
+                CameraFollow.Shake(0.08f);
+            }
+        }
+
+        /// <summary>마크 섬광: 흰 분홍 점광이 확 켜졌다 빠르게 꺼짐 (바닥 · 적이 하얗게 번쩍)</summary>
+        static IEnumerator MarkFlash(Vector3 at, float peak, float range, float dur) => FlashLight(at, peak, range, dur, new Color(1f, 0.82f, 0.93f));
+
+        /// <summary>잠깐 번쩍이는 점광 (광효과: 바닥 · 적을 물들임) — wait초 뒤 켜짐</summary>
+        static IEnumerator FlashLight(Vector3 at, float peak, float range, float dur, Color col, float wait = 0f)
+        {
+            if (wait > 0) yield return new WaitForSeconds(wait);
+            var g = new GameObject("FlashLight");
+            var l = g.AddComponent<Light>();
+            l.type = LightType.Point; l.color = col; l.range = range; l.shadows = LightShadows.None;
+            g.transform.position = at;
+            for (float t = 0; t < dur; t += Time.deltaTime)
+            {
+                float u = t / dur;
+                l.intensity = peak * (u < 0.15f ? u / 0.15f : (1f - u) * (1f - u) / 0.7225f);
+                yield return null;
+            }
+            Object.Destroy(g);
         }
 
         // ---------- 망각 10단계: 가둠 전이 ----------
@@ -228,9 +298,13 @@ namespace CatTang
             if (e == null || Time.time < reaperReady) return;
             reaperReady = Time.time + (e.Duration > 0 ? e.Duration : 2f);
             float r = e.Value2 > 0 ? e.Value2 : 4f;
-            if (!FxEffect.Spawn("FX_ReaperWave", at, Quaternion.identity, r / 4f, new Color(1f, 0.3f, 0.28f))) GunkataFx.Explosion(at, r, false, new Color(1f, 0.3f, 0.28f));
+            var fx = FxEffect.Spawn("FX_ReaperWave", at, Quaternion.identity, r / 4f, new Color(1f, 0.3f, 0.28f));
+            if (!fx) GunkataFx.Explosion(at, r, false, new Color(1f, 0.3f, 0.28f));
             CameraFollow.Shake(0.15f);
-            Effects.AreaDamage(at, r, baseDmg * e.Value);
+            // 2026-12-08 사용자: 피해 숫자를 낫이 실제로 베는 순간에 맞춤 → 시전 순간 범위 안 적을 사신 연출이 맡아 낫날이 지날 때 줌
+            var motion = fx ? fx.GetComponent<FxModelMotion>() : null;
+            float dmg = baseDmg * e.Value * (1 + Effects.GlobalPassive(this, "AreaDamageAdd"));   // AreaDamage와 같은 배율
+            if (!motion || motion.ArmCuts(r, dmg) < 0) Effects.AreaDamage(at, r, baseDmg * e.Value);
         }
 
         // ---------- 지연 (8 · 10단계 · 오버타임 · 종착역) ----------
@@ -276,10 +350,71 @@ namespace CatTang
             if (tr == null || total <= 0) return;
             var n = Effects.Nearest(at, tr.Value2 > 0 ? tr.Value2 : 4f, new HashSet<Health> { h });
             if (!n) return;
-            n.health.AddDelayed(total * tr.Value, Mathf.Max(0.2f, tr.Duration));
-            var a = at + Vector3.up * 0.9f; var b = n.transform.position + Vector3.up * 0.9f;
-            Tracer.Spawn(a, b, new Color(1f, 0.6f, 0.25f), 0.08f, true);
-            FxEffect.Spawn("FX_DelayTransfer", b, Quaternion.identity, 1f, new Color(1f, 0.6f, 0.25f));
+            StartCoroutine(DelayTransferFly(at, n, total * tr.Value, Mathf.Max(0.2f, tr.Duration)));
+        }
+
+        /// <summary>종착역 지연 전이 v3 (2026-12-08): 쓰러진 적에서 주황 불씨가 떠올라(0.15초) 빛 궤적을 그리며 호를 타고 옆 적에게(0.25초) →
+        /// 받는 적 가슴 불씨가 깜빡이며 달아오르고 바닥 빛 고리가 조여 듦 → 불꽃 섬광 폭발 + 점광. 피해 시점은 처치 뒤 dur초 그대로 (날아가는 시간만큼 예약을 줄임)</summary>
+        IEnumerator DelayTransferFly(Vector3 at, Enemy to, float dmg, float dur)
+        {
+            const float rise = 0.15f, ride = 0.25f;
+            var col = new Color(1f, 0.6f, 0.25f);
+            var a = at + Vector3.up * 0.9f;
+            var top = at + Vector3.up * 1.8f;
+            var w = FxEffect.Spawn("FX_DelayWatch", a, Quaternion.identity, 1f, col);
+            if (w) w.Hold(rise + ride + 0.1f);
+            for (float t = 0; t < rise; t += Time.deltaTime)
+            {
+                float u = t / rise;
+                if (w) w.transform.position = Vector3.Lerp(a, top, 1 - (1 - u) * (1 - u));
+                yield return null;
+            }
+            if (!to || !to.health.Alive) { to = Effects.Nearest(at, 5f); if (!to) { if (w) w.ReleaseNow(); yield break; } }
+            var end = to.transform.position + Vector3.up * 1.8f;
+            var flat = end - top; float dist = flat.magnitude;
+            float arch = Mathf.Clamp(dist / 4f, 0.5f, 1.2f);
+            // v3 (2026-12-08 사용자: 그림 같음 → 이펙트로): 레일 대신 불씨가 호를 그리며 남기는 주황 빛 궤적 (굵은 빛 + 흰 심지)
+            var stroke = new Color(1f, 0.5f, 0.15f); var hot = new Color(1f, 0.92f, 0.75f);
+            FxBurst.Spawn(top, 0.5f, FxBurst.Kind.Spark, col, 0.14f);
+            var prev = top;
+            for (float t = 0; t < ride; t += Time.deltaTime)
+            {
+                float u = t / ride;
+                var p = Vector3.Lerp(top, end, u) + Vector3.up * (0.9f * arch * Mathf.Sin(u * Mathf.PI) + 0.12f);
+                if (w) w.transform.position = p;
+                Tracer.Spawn(prev, p, stroke, 0.24f, false, true); Tracer.Spawn(prev, p, hot, 0.07f, false, true);
+                prev = p;
+                yield return null;
+            }
+            if (w) w.ReleaseNow();
+            if (!to || !to.health.Alive) yield break;
+            float left = Mathf.Max(0.2f, dur - rise - ride);
+            to.health.AddDelayed(dmg, left);
+            FxBurst.Spawn(end, 0.6f, FxBurst.Kind.Spark, col, 0.16f);
+            var fx = FxEffect.Spawn("FX_DelayTransfer", to.transform.position, Quaternion.identity, 1.25f, col);
+            if (fx) { fx.Follow(to.transform); StartCoroutine(GrowCircle(fx.transform.Find("Circle"), 0.3f)); }
+            StartCoroutine(FlashLight(to.transform.position + Vector3.up * 1.2f, 14f, 5f, 0.28f, new Color(1f, 0.62f, 0.3f), 0.6f));   // 프리팹 폭발(0.6초)에 맞춰 번쩍
+            StartCoroutine(DelayBoomKick(0.6f));
+        }
+
+        /// <summary>종착역 폭발 순간 손맛: 짧은 멈춤 + 화면 흔들림 (프리팹 폭발 0.6초에 맞춤)</summary>
+        static IEnumerator DelayBoomKick(float wait)
+        {
+            yield return new WaitForSeconds(wait);
+            CombatHitStop.Play(0.05f); CameraFollow.Shake(0.35f);
+        }
+
+        /// <summary>종착역 시계 마법진이 작게 그려지기 시작해 점차 넓어짐 (2026-12-08 사용자: 바닥에 시계 마법진을 점차 확장하며 그려서)</summary>
+        static IEnumerator GrowCircle(Transform c, float dur)
+        {
+            if (!c) yield break;
+            for (float t = 0; t < dur && c; t += Time.deltaTime)
+            {
+                float u = t / dur;
+                c.localScale = Vector3.one * Mathf.Lerp(0.35f, 1f, 1 - (1 - u) * (1 - u) * (1 - u));
+                yield return null;
+            }
+            if (c) c.localScale = Vector3.one;
         }
 
         IEnumerator LaterCollapse(Vector3 at, float dmg, float after)
@@ -372,28 +507,121 @@ namespace CatTang
         }
 
         // ---------- 장전 끝: 공전 궤도탄 ----------
-        IEnumerator OrbitShots(int count, float frac)
+        // 공전 v4 (2026-12-08 사용자: 태양계 여러 행성이 빙글빙글 돌다가 날아가게 · 발동마다 랜덤 3개 · 날아가는 색도 행성별로)
+        //   행성 8개 중 겹치지 않게 count개를 뽑아 고양이 둘레로 돌리고(행성 색 궤도 자취), 각자 행성 색 혜성 꼬리를 달고 날아가 행성 색으로 터짐
+        static readonly string[] Planets = { "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune" };
+        // 행성 대표색 (빌더 PlanetComet/PlanetHit 재질과 같은 색): 궤도 자취 · 비행 자취 · 명중 빛
+        static readonly Color[] PlanetCol =
         {
-            var col = new Color(0.92f, 0.95f, 1f);
+            new(0.72f, 0.72f, 0.85f), new(1f, 0.78f, 0.23f), new(0.16f, 0.61f, 1f), new(1f, 0.29f, 0.1f),
+            new(1f, 0.6f, 0.25f), new(0.94f, 0.82f, 0.38f), new(0.25f, 0.94f, 0.91f), new(0.23f, 0.35f, 1f),
+        };
+
+        int previousPlanets;
+
+        // 한 장전의 모든 공전 효과가 한 번만 추첨한다. 직전 행성은 새 종류가 부족할 때만 사용한다.
+        static int[] PickPlanets(int count, ref int previous)
+        {
+            int last = previous;
+            var result = Enumerable.Range(0, Planets.Length)
+                .OrderBy(i => (last >> i) & 1).ThenBy(_ => Random.value)
+                .Take(count).ToArray();
+            previous = 0;
+            foreach (int i in result) previous |= 1 << i;
+            return result;
+        }
+
+        static int OrbitCount(EffectDef effect) => Mathf.Max(1, Mathf.RoundToInt(effect.Value));
+
+        IEnumerator OrbitShots(List<EffectDef> volleys)
+        {
+            var idx = PickPlanets(volleys.Sum(OrbitCount), ref previousPlanets);
+            int count = idx.Length;
             var fx = new FxEffect[count];
-            for (int k = 0; k < count; k++) { fx[k] = FxEffect.Spawn("FX_OrbitStar", transform.position, Quaternion.identity, 1f, col); if (fx[k]) fx[k].Hold(2f); }
+            var ring = FxEffect.Spawn("FX_OrbitRing", transform.position, Quaternion.identity, 1f);
+            if (ring) ring.Follow(transform);
+            for (int k = 0; k < count; k++) { fx[k] = FxEffect.Spawn("FX_Planet_" + Planets[idx[k]], transform.position, Quaternion.identity, 1f); if (fx[k]) fx[k].Hold(2f); }
+            var prevO = new Vector3[count];
+            for (int k = 0; k < count; k++) prevO[k] = fx[k] ? fx[k].transform.position : transform.position;
             for (float t = 0; t < 0.5f; t += Time.deltaTime)
             {
                 for (int k = 0; k < count; k++)
-                    if (fx[k]) fx[k].transform.position = transform.position + Vector3.up * 1.1f + Quaternion.Euler(0, k * 360f / count + t * 720f, 0) * Vector3.forward * 1.3f;
+                {
+                    if (!fx[k]) continue;
+                    var p = transform.position + Vector3.up * 0.75f + Quaternion.Euler(0, k * 360f / count + t * 720f, 0) * Vector3.forward * 1.3f;
+                    fx[k].transform.position = p;
+                    if (t > 0.02f) Tracer.Spawn(prevO[k], p, PlanetCol[idx[k]], 0.16f, false, true);
+                    prevO[k] = p;
+                }
                 yield return null;
             }
             var targets = Enemy.All.Where(en => en && en.health.Alive && Effects.Flat(en.transform.position - transform.position).magnitude < 12f)
                 .OrderBy(en => Effects.Flat(en.transform.position - transform.position).sqrMagnitude).ToList();
-            float dmg = Effects.DAvg(this) * frac;
-            for (int k = 0; k < count; k++)
+            // 중복 장착 시에도 각 효과의 발수, 피해 배율, 표적 순서와 출발 간격을 유지한다.
+            // 8종을 넘는 추가 발은 같은 자리에서 혜성 꼬리만 발사한다.
+            float baseDamage = Effects.DAvg(this);
+            int shot = 0;
+            foreach (var volley in volleys)
+            for (int k = 0; k < OrbitCount(volley); k++, shot++)
             {
-                var from = fx[k] ? fx[k].transform.position : transform.position + Vector3.up * 1.1f;
-                if (fx[k]) fx[k].ReleaseNow();
-                if (targets.Count == 0) { FxBurst.Spawn(from, 0.6f, FxBurst.Kind.Spark, col); continue; }
+                int slot = shot % count;
+                var planet = shot < count ? fx[slot] : null;
+                var c = PlanetCol[idx[slot]]; var pn = Planets[idx[slot]];
+                var from = prevO[slot];
+                if (targets.Count == 0) { if (planet) planet.ReleaseNow(); FxBurst.Spawn(from, 0.6f, FxBurst.Kind.Spark, c); continue; }
+                float dmg = baseDamage * (volley.Value2 > 0 ? volley.Value2 : 0.4f);
                 var h = targets[k % targets.Count].health;
-                StartCoroutine(Bolt("FX_OrbitBolt", from, (from - transform.position - Vector3.up * 1.1f).normalized, h, 26f, 0.05f * k, col, (x, p) => { x.TakeDamage(dmg); FxEffect.Spawn("FX_OrbitHit", p, Quaternion.identity, 1f); }));
+                StartCoroutine(PlanetFly(planet, pn, from, (from - transform.position - Vector3.up * 1.1f).normalized, h, 0.05f * k, c, (x, p) =>
+                {
+                    x.TakeDamage(dmg);
+                    FxEffect.Spawn("FX_PlanetHit_" + pn, p, Quaternion.identity, 1f);
+                    StartCoroutine(FlashLight(p, 7f, 3f, 0.16f, Color.Lerp(c, Color.white, 0.4f)));
+                }));
             }
+        }
+
+        /// <summary>행성 + 행성 색 혜성 꼬리가 함께 날아가 대상을 쫓음 (Bolt와 같은 비행: 처음엔 퍼지고 곧 꺾여 따라감)</summary>
+        IEnumerator PlanetFly(FxEffect planet, string planetName, Vector3 from, Vector3 spread, Health target, float delay, Color col, System.Action<Health, Vector3> onHit)
+        {
+            if (delay > 0) yield return new WaitForSeconds(delay);
+            const float speed = 24f;
+            var pos = planet ? planet.transform.position : from;
+            var vel = spread.normalized * speed * 0.55f;
+            if (planet) planet.Hold(3f);
+            var comet = FxEffect.Spawn("FX_PlanetComet_" + planetName, pos, Quaternion.LookRotation(vel.sqrMagnitude > 1e-4f ? vel : Vector3.forward), 1f);
+            var ribbon = comet ? comet.GetComponent<PlanetCometTrail>() : null;
+            if (comet) comet.Hold(3f);
+            if (ribbon) ribbon.Begin();
+            var prev = pos;
+            for (float t = 0; t < 2.5f; t += Time.deltaTime)
+            {
+                if (!target || !target.Alive)
+                {
+                    var n = Effects.Nearest(pos, 6f);
+                    if (!n) break;
+                    target = n.health;
+                }
+                var aim = target.transform.position + Vector3.up * 0.9f;
+                vel = Vector3.Lerp(vel, (aim - pos).normalized * speed, Mathf.Clamp01((t < 0.15f ? 2f : 14f) * Time.deltaTime));
+                pos += vel * Time.deltaTime;
+                if (!ribbon && t > 0.02f) Tracer.Spawn(prev, pos, col, 0.24f, false, true);
+                prev = pos;
+                if (planet) planet.transform.position = pos;
+                if (comet) comet.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(vel.sqrMagnitude > 1e-4f ? vel : Vector3.forward));
+                if ((aim - pos).sqrMagnitude < 0.5f * 0.5f)
+                {
+                    if (planet) planet.ReleaseNow();
+                    if (ribbon) ribbon.Finish();
+                    else if (comet) comet.ReleaseNow();
+                    target.HitFrom(vel);
+                    onHit?.Invoke(target, aim);
+                    yield break;
+                }
+                yield return null;
+            }
+            if (planet) planet.ReleaseNow();
+            if (ribbon) ribbon.Finish();
+            else if (comet) comet.ReleaseNow();
         }
 
         // ---------- 총 스킬: 손마다 따로 (키 1 = 오른손, 키 2 = 왼손) ----------
@@ -469,6 +697,15 @@ namespace CatTang
             var dir = aimDir;
             float range = 14f, travel = range;
             if (Physics.SphereCast(from, 0.5f, dir, out var hit, range, ~0, QueryTriggerInteraction.Ignore) && !hit.collider.transform.IsChildOf(transform)) travel = hit.distance;
+            // 적 콜라이더는 트리거라 위 SphereCast가 지나침 → 길 위(폭 0.9) 가장 가까운 적에서 멈춤 (2026-12-08 녹화: 무리를 뚫고 벽에서 터져 화면 밖 폭발)
+            var fd = Effects.Flat(dir).normalized;
+            foreach (var en in Enemy.All)
+            {
+                if (!en || !en.health.Alive) continue;
+                var v = Effects.Flat(en.transform.position - from);
+                float along = Vector3.Dot(v, fd);
+                if (along > 0f && along < travel && (v - fd * along).magnitude < 0.9f) travel = along;
+            }
             var to = from + dir * travel;
             var col = new Color(0.75f, 0.8f, 1f);
             var fx = FxEffect.Spawn("FX_NebulaShot", from, Quaternion.LookRotation(dir), 1f, col);
@@ -526,7 +763,12 @@ namespace CatTang
             }
             var col = new Color(1f, 0.6f, 0.25f);
             if (!best) { FxBurst.Spawn(at + Vector3.up * 0.5f, 1f, FxBurst.Kind.Dust, col); return; }
-            { var ed = Effects.Flat(best.transform.position - transform.position); FxEffect.Spawn("FX_EarlyArrival", best.transform.position, Quaternion.LookRotation(ed.sqrMagnitude > 1e-4f ? ed.normalized : Vector3.forward), 1f, col); }   // 선로가 고양이 → 적 방향으로
+            var target = best.transform.position;
+            var direction = Effects.Flat(target - transform.position);
+            var fx = FxEffect.Spawn("FX_EarlyArrival", target,
+                Quaternion.LookRotation(direction.sqrMagnitude > 1e-4f ? direction.normalized : Vector3.forward), 1f, col);
+            if (fx && fx.TryGetComponent<EarlyArrivalThreads>(out var threads))
+                threads.Begin(transform.position + Vector3.up * 0.85f);
             Sfx.Play(Sfx.Has("e4_bell_1") ? "e4_bell_1" : "hit", 0.6f, 0.05f);
             var h = best.health;
             foreach (var d in h.TakeDelayed()) { if (!h || !h.Alive) break; h.Settle(d, 1 + sk.Value); }
@@ -553,7 +795,24 @@ namespace CatTang
             doubleExposureUntil = Time.time + Mathf.Max(0.5f, sk.Duration);
             doubleExposureMul = sk.Value > 0 ? sk.Value : 0.4f;
             Afterimage.Spawn(model, SilRecall, 0.6f);
+            StartCoroutine(DoubleExposurePeel());
             FxEffect.Spawn("FX_DoubleExposure", transform.position, Quaternion.identity, 1f, new Color(0.75f, 0.55f, 1f));
+        }
+
+        IEnumerator DoubleExposurePeel()
+        {
+            // Two silhouettes peel off in three soft beats. Purely visual; the buff's extra shots stay unchanged.
+            var origin = transform.position;
+            var side = Camera.main ? Effects.Flat(Camera.main.transform.right).normalized : transform.right;
+            for (int i = 0; i < 3; i++)
+            {
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    var color = new Color(0.38f, 0.18f, 0.65f, 0.42f - i * 0.10f);
+                    if (model) Afterimage.SpawnAt(model, origin + side * s * (0.35f + i * 0.42f), model.rotation, color, 0.3f);
+                }
+                yield return new WaitForSeconds(0.065f);
+            }
         }
 
         /// <summary>레퀴엠 '진혼곡': 고양이 주변 반경 6 영혼 파동 3번 (공명 계열 보정)</summary>
@@ -646,18 +905,112 @@ namespace CatTang
             if (fx) fx.ReleaseNow();
         }
 
+        // ---------- 주시자의 눈 보라 불꽃 구슬탄 (v5, 2026-12-08 사용자: 불꽃 · 광효과 · 안티시페이션 · 스트로크, 레퍼런스 = 디즈니 원칙 VFX) ----------
+        //   ① 빠져나옴 0.13초: 동공에서 밀려 나오며 커짐 (0.3 → 1)
+        //   ② 예비 동작(안티시페이션) 0.2초: 대상 반대쪽으로 0.45m 젖혀지며 눌림(속도 방향 짧고 옆으로 퍼짐) · 빛이 모임 → 끝에 충전 섬광
+        //   ③ 발사: 느리게 모았다 빠르게 (타이밍) — 30 → 48 m/s, 속도 방향으로 길게 늘어남(스트레치) · 곧게 가지 않고 옆 · 위로 휜 호를 그리며 꽂힘
+        //      지나간 자리 = 굵은 보라 획 + 흰 심지 획 2겹 (스트로크)
+        //   ④ 명중: 섬광 + 맞고도 앞으로 계속 날아가는 불티(FX_EyeSpark, 후속 동작) · 적은 맞은 쪽으로 눌림(HitFrom)
+        IEnumerator EyeOrbFly(Vector3 from, Vector3 dir0, Health target, Color col, System.Action<Health, Vector3> onHit)
+        {
+            var pos = from;
+            var dir = dir0.sqrMagnitude > 1e-4f ? dir0.normalized : Vector3.forward;
+            var fx = FxEffect.Spawn("FX_EyeBolt", pos, Quaternion.LookRotation(dir), 1f, col);
+            if (fx) { fx.Hold(3f); fx.transform.localScale = Vector3.one * 0.3f; }
+            var stroke = new Color(0.48f, 0.16f, 1f); var core = new Color(0.93f, 0.86f, 1f);   // 더하기 빛이라 주황 바닥에 분홍으로 뜨지 않게 파랑 쪽으로
+            const float tOut = 0.13f, tLean = 0.2f;
+            float t = 0, spd = 0f;
+            float arcSide = Random.Range(0, 2) == 0 ? -1f : 1f, arcAmt = Random.Range(0.55f, 0.85f);
+            Vector3 leanFrom = pos, launch = dir;
+            bool launched = false;
+            while (t < 2.8f)
+            {
+                if (!target || !target.Alive)
+                {
+                    var n = Effects.Nearest(pos, 6f);
+                    if (!n) break;
+                    target = n.health;
+                }
+                var aim = target.transform.position + Vector3.up * 0.9f;
+                var to = aim - pos;
+                float dist = to.magnitude, dt = Time.deltaTime;
+                var toN = dist > 1e-4f ? to / dist : dir;
+                var prev = pos;
+                Vector3 scale;
+                if (t < tOut)
+                {
+                    float u = t / tOut;
+                    pos += dir * (1.8f * (1 - u)) * dt;
+                    scale = Vector3.one * Mathf.Lerp(0.3f, 1f, 1 - (1 - u) * (1 - u));
+                    leanFrom = pos;
+                }
+                else if (t < tOut + tLean)
+                {
+                    // 예비 동작: 대상 반대쪽으로 젖혀지며 눌림 (빠르게 젖혔다 버팀)
+                    float u = (t - tOut) / tLean, e = 1 - (1 - u) * (1 - u) * (1 - u);
+                    dir = Vector3.Slerp(dir, toN, 12f * dt);
+                    pos = leanFrom - toN * 0.45f * e + Vector3.up * 0.12f * e;
+                    float sq = 0.3f * e;
+                    scale = new Vector3(1f + sq, 1f + sq, 1f - sq * 1.2f);
+                }
+                else
+                {
+                    if (!launched)
+                    {
+                        launched = true;
+                        // 곧게 가지 않음: 대상 쪽에서 옆 · 위로 비튼 방향으로 튀어나가 호를 그림
+                        var side = Vector3.Cross(Vector3.up, toN).normalized;
+                        launch = (toN + side * arcSide * arcAmt + Vector3.up * 0.25f).normalized;
+                        dir = launch; spd = 30f;
+                        FxBurst.Spawn(pos, 0.55f, FxBurst.Kind.Spark, col, 0.14f);          // 충전 섬광
+                        FxEffect.Spawn("FX_EyeSpark", pos, Quaternion.LookRotation(-launch), 0.5f);   // 발사 반동: 뒤로 튀는 불티 (작게)
+                    }
+                    spd = Mathf.Min(48f, spd + 70f * dt);
+                    // 돌아서는 힘이 점점 세짐 → 매끈한 호
+                    float turn = Mathf.Lerp(200f, 1400f, Mathf.Clamp01((t - tOut - tLean) / 0.35f));
+                    if (dist < 2.5f) turn = 2400f;
+                    dir = Vector3.RotateTowards(dir, toN, turn * Mathf.Deg2Rad * dt, 0f);
+                    float step = spd * dt;
+                    float k = Mathf.Clamp01(spd / 48f);
+                    scale = new Vector3(1f - 0.3f * k, 1f - 0.3f * k, 1f + 1.3f * k);   // 스트레치
+                    if (dist <= step + 0.4f)
+                    {
+                        Tracer.Spawn(prev, aim, stroke, 0.28f, false, true); Tracer.Spawn(prev, aim, core, 0.08f, false, true);   // 특성 겹 = 빨강으로 안 끌림 (보라 유지)
+                        if (fx) fx.ReleaseNow();
+                        target.HitFrom(dir * spd);
+                        FxEffect.Spawn("FX_EyeSpark", aim, Quaternion.LookRotation(dir), 1f);
+                        onHit?.Invoke(target, aim);
+                        yield break;
+                    }
+                    pos += dir * step;
+                    Tracer.Spawn(prev, pos, stroke, 0.28f, false, true); Tracer.Spawn(prev, pos, core, 0.08f, false, true);
+                }
+                if (fx)
+                {
+                    fx.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(launched ? dir : toN));
+                    fx.transform.localScale = scale;
+                }
+                t += dt;
+                yield return null;
+            }
+            if (fx) fx.ReleaseNow();
+        }
+
         // ---------- 유도탄 (유성 · 궤도탄 · 눈 · 되감기 반격 · 산개) ----------
         /// <summary>from에서 spread 방향으로 잠깐 퍼졌다가 target을 따라가 맞힘. 대상이 죽으면 가까운 다른 적, 없으면 사라짐</summary>
         IEnumerator Bolt(string fxName, Vector3 from, Vector3 spread, Health target, float speed, float delay, Color col, System.Action<Health, Vector3> onHit)
         {
             if (delay > 0) yield return new WaitForSeconds(delay);
             if (fxName == "FX_MeteorBolt") { yield return MissileBolt(fxName, from, spread, target, speed, col, onHit); yield break; }
+            if (fxName == "FX_EyeBolt") { yield return EyeOrbFly(from, spread, target, col, onHit); yield break; }
             var pos = from;
             var vel = spread.normalized * speed * 0.55f;
             var fx = FxEffect.Spawn(fxName, pos, Quaternion.LookRotation(vel.sqrMagnitude > 1e-4f ? vel : Vector3.forward), 1f, col);
             if (fx) fx.Hold(3f);
             float t = 0, trail = 0, dust = 0;
             bool meteor = fxName == "FX_MeteorBolt" && FxEffect.Has("FX_MeteorDust");   // 유성: 지나간 자리에 별가루
+            bool orbit = fxName == "FX_OrbitBolt";   // 공전 v3: 지나간 자리에 흰 파랑 빛 꼬리 (굵은 빛 + 흰 심지)
+            var prevP = pos;
             while (t < 2.5f)
             {
                 if (!target || !target.Alive)
@@ -671,6 +1024,8 @@ namespace CatTang
                 float turn = t < 0.15f ? 2f : 14f;                         // 처음엔 퍼지고, 곧 꺾여 따라감
                 vel = Vector3.Lerp(vel, want, Mathf.Clamp01(turn * Time.deltaTime));
                 pos += vel * Time.deltaTime;
+                if (orbit && t > 0.02f) { Tracer.Spawn(prevP, pos, new Color(0.3f, 0.5f, 1f), 0.22f, false, true); Tracer.Spawn(prevP, pos, new Color(0.92f, 0.96f, 1f), 0.07f, false, true); }
+                prevP = pos;
                 if (fx) fx.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(vel.sqrMagnitude > 1e-4f ? vel : Vector3.forward));
                 else if ((trail += Time.deltaTime) > 0.03f) { trail = 0; FxBurst.Spawn(pos, 0.35f, FxBurst.Kind.Spark, col, 0.2f); }
                 if (meteor && (dust += Time.deltaTime) >= 0.05f) { dust = 0; FxEffect.Spawn("FX_MeteorDust", pos, Quaternion.LookRotation(vel.sqrMagnitude > 1e-4f ? vel : Vector3.forward), 1f, col); }

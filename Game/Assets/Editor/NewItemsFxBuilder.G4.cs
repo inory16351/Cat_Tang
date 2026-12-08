@@ -62,14 +62,14 @@ namespace CatTang.EditorTools
             ok = true;
             switch (n)
             {
-                case "FX_MirrorTarget": MirrorTarget(); break;
-                case "FX_NebulaShot": NebulaShot(); break;
-                case "FX_NebulaBlast": NebulaBlast(); break;
-                case "FX_FreezeFrame": FreezeFrame(); break;
-                case "FX_EarlyArrival": EarlyArrival(); break;
-                case "FX_MemoryEngrave": MemoryEngrave(); break;
-                case "FX_DoubleExposure": DoubleExposure(); break;
-                case "FX_Requiem": Requiem(); break;
+                case "FX_MirrorTarget": SoftMirrorTarget(); break;
+                case "FX_NebulaShot": SoftNebulaShot(); break;
+                case "FX_NebulaBlast": SoftNebulaBlast(); break;
+                case "FX_FreezeFrame": SoftFreezeFrame(); break;
+                case "FX_EarlyArrival": SoftEarlyArrival(); break;
+                case "FX_MemoryEngrave": SoftMemoryEngrave(); break;
+                case "FX_DoubleExposure": SoftDoubleExposure(); break;
+                case "FX_Requiem": SoftRequiem(); break;
                 default: ok = false; break;
             }
         }
@@ -192,8 +192,11 @@ namespace CatTang.EditorTools
             fr.hold = true; fr.holdHeat = 0.4f; fr.billboard = true; fr.randomRoll = false; fr.jitter = 0;
             var fa = P("FrameAura", film, kFilmAura, K.Core, 1.15f, 0.04f, new Vector3(0, 2.1f, 0), Quaternion.identity, S(4.2f), Vector3.zero);
             fa.hold = true; fa.billboard = true; fa.randomRoll = false; fa.jitter = 0;
-            var edge = P("Edge", ring, kFilm, K.Core, 1.15f, 0.04f, new Vector3(0, 0.05f, 0), Flat, new Vector3(8f, 8f, 1.5f), Vector3.zero);
-            edge.hold = true; edge.holdHeat = 0.3f; edge.jitter = 0;
+            // 범위 테 (반경 4): 굵은 크림 고리(fx_ring ×8)는 흰 도넛 그림처럼 보여서 (2026-12-08 녹화) → 얇은 빛 고리 + 빛 번짐 두 겹
+            var edge = P("Edge", M("fx_n_torus"), kFilm, K.Core, 1.15f, 0.04f, new Vector3(0, 0.05f, 0), Quaternion.Euler(90, 0, 0), new Vector3(3.7f, 3.7f, 0.35f), Vector3.zero);
+            edge.hold = true; edge.holdHeat = 0.35f; edge.jitter = 0;
+            var eg = P("EdgeGlow", M("fx_n_torus"), kFilmAura, K.Core, 1.15f, 0.04f, new Vector3(0, 0.05f, 0), Quaternion.Euler(90, 0, 0), new Vector3(3.75f, 3.75f, 0.9f), Vector3.zero);
+            eg.hold = true; eg.holdHeat = 0.5f; eg.jitter = 0;
             for (int i = 0; i < 8; i++)                                   // 필름이 접히며 흩어지는 종잇조각
             {
                 var at = new Vector3(R(-2.8f, 2.8f), R(0.6f, 3.6f), R(-0.5f, 0.5f));

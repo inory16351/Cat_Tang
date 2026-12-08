@@ -20,7 +20,7 @@ namespace CatTang.Dev
         }
 
         // 도메인 리로드가 꺼져 있어 static이 다음 플레이까지 남음 → 녹화 중 플레이를 멈춰도 풀리게
-        void OnDestroy() { RunManager.DevNoWaves = false; Revolver.DevAllAwake = false; }
+        void OnDestroy() { RunManager.DevNoWaves = false; Revolver.DevAllAwake = false; Time.timeScale = 1f; }
 
         static PlayerController P => PlayerController.Instance;
 
@@ -82,7 +82,7 @@ namespace CatTang.Dev
 
         static IEnumerator Wait(float s) { for (float t = 0; t < s; t += Time.deltaTime) yield return null; }
 
-        static IEnumerator Scene(MonoBehaviour host, string folder, string name, int frames, System.Action setup, System.Func<Vector3, IEnumerator> act)
+        static IEnumerator Scene(MonoBehaviour host, string folder, string name, int frames, System.Action setup, System.Func<Vector3, IEnumerator> act, float pre = 0.7f)
         {
             if (Only != null && Only != name) yield break;
             Clear();
@@ -90,7 +90,7 @@ namespace CatTang.Dev
             yield return null;
             var c = P.transform.position;
             setup?.Invoke();
-            yield return new WaitForSeconds(0.7f);
+            yield return new WaitForSeconds(pre);                                   // pre: 장착 순간 이펙트(10단계 달성 시계 등)가 끝난 뒤 찍게 늘릴 수 있음
             for (int i = 0; i < foes.Count; i++) if (foes[i]) { foes[i].health.ApplyStun(30f); var q = spots[i]; q.y = foes[i].transform.position.y; foes[i].transform.position = q; }
             Time.captureFramerate = 30;
             var shots = new List<Texture2D>();
@@ -109,6 +109,9 @@ namespace CatTang.Dev
         {
             Busy = true;
             RunManager.DevNoWaves = true;
+            // 2026-12-08: 녹화(captureFramerate) 중 프레임 제한이 없으면 GPU 출력에서 Unity가 죽음 (DX12 · DX11 둘 다) → 60프레임으로 묶음
+            int keepFps = Application.targetFrameRate, keepVsync = QualitySettings.vSyncCount;
+            QualitySettings.vSyncCount = 0; Application.targetFrameRate = 60;
             var host = FindFirstObjectByType<NewItemsDemo>();
             var p = P;
             if (!p) { Busy = false; yield break; }
@@ -123,7 +126,7 @@ namespace CatTang.Dev
                 yield return Scene(host, folder, "halluc6", 66, () => { Load(1063, 6); Guns(2001, 2001); Pack(Cl(p.transform.position)); },
                     c => Halluc());
                 // 10단계: 8명 릴레이 + 하늘 에너지 구 응축 레이저 마무리 (피날레 탄 섞어 가둠도)
-                yield return Scene(host, folder, "halluc10", 130, () => { Load(1063, 11); p.rev.slots[12].bullet = Tables.Bullets[1064]; Guns(2011, 2013); Pack(Cl(p.transform.position)); },
+                yield return Scene(host, folder, "halluc10", 180, () => { Load(1063, 11); p.rev.slots[12].bullet = Tables.Bullets[1064]; Guns(2011, 2013); Pack(Cl(p.transform.position)); },
                     c => Halluc());
                 // 거울 파편: 첫 명중 자리에서 반경 4 다른 적에게 반사탄
                 yield return Scene(host, folder, "reflect", 48, () => { Load(1053, 4); Guns(2001, 2001); var m = Cl(p.transform.position); Foe(m); Foe(m + new Vector3(2.2f, 0, 1f)); Foe(m + new Vector3(-2f, 0, 1.5f)); },
@@ -139,6 +142,7 @@ namespace CatTang.Dev
             p.rev.rightGun = keepR; p.rev.leftGun = keepL;
             Revolver.DevAllAwake = false;
             RunManager.DevNoWaves = false;
+            Application.targetFrameRate = keepFps; QualitySettings.vSyncCount = keepVsync;
             Debug.Log("NewItemsDemo ALL DONE");
             Busy = false;
         }

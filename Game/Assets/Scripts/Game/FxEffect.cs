@@ -46,6 +46,8 @@ namespace CatTang
         }
 
         FxPart[] parts;
+        SkillParticleFx particleFx;
+        FxModelMotion modelMotion;
         Transform[] nodes;
         float releaseAt = -1f;
         void Awake() => CacheParts();
@@ -53,6 +55,8 @@ namespace CatTang
         {
             if (parts != null) return;
             parts = GetComponentsInChildren<FxPart>(true);
+            particleFx = GetComponent<SkillParticleFx>();
+            modelMotion = GetComponent<FxModelMotion>();
             nodes = GetComponentsInChildren<Transform>(true);
             foreach (var p in parts) p.CachePose();
         }
@@ -105,6 +109,18 @@ namespace CatTang
                 end = Mathf.Max(end, p.EndTime);
             }
             releaseAt = Time.time + end + 0.05f;
+            if (particleFx)
+            {
+                particleFx.Begin();
+                releaseAt = Mathf.Max(releaseAt, Time.time + particleFx.Duration + 0.05f);
+            }
+            if (modelMotion)
+            {
+                modelMotion.Begin();
+                releaseAt = Mathf.Max(releaseAt, Time.time + modelMotion.Duration + 0.05f);
+            }
+            GroundFireParticles.ReplaceGroundRibbons(parts, transform, tintable ? tint : null);
+            CombatAccentFx.Surface(parts, transform, tintable ? tint : null);
         }
     }
 }

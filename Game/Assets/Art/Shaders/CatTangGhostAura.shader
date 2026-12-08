@@ -17,6 +17,9 @@ Shader "CatTang/GhostAura"
         _Seed ("Seed", Float) = 0
         _Flicker ("Flame Flicker (0 = off, ToonFire와 같은 식)", Range(0, 1)) = 0
         _FlickerHeight ("Flicker Full Height (object Y)", Float) = 0.7
+        [HideInInspector] _SurfaceFlow ("Surface Flow", Vector) = (0,0,1,1)
+        [HideInInspector] _SurfaceTime ("Surface Time", Float) = 0
+        [HideInInspector] _SurfaceAge ("Surface Age", Float) = 0
     }
     SubShader
     {
@@ -38,7 +41,10 @@ Shader "CatTang/GhostAura"
                 half4 _Color, _CoreColor;
                 half _Intensity, _Inflate, _RimPower, _Wobble, _Heat, _Dissolve, _Seed;
                 float _Flicker, _FlickerHeight;
+                float4 _SurfaceFlow;
+                float _SurfaceTime, _SurfaceAge;
             CBUFFER_END
+            #include "CatTangSurfaceFlow.hlsl"
 
             // 2026-12-07 불꽃 빛 껍질: CatTangToonFire의 FlickerOS와 똑같은 식 (같은 메시 · 같은 자리면 불꽃과 함께 일렁임)
             float FHash(float3 p) { p = frac(p * 0.3183099 + 0.1); p *= 17.0; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -53,6 +59,7 @@ Shader "CatTang/GhostAura"
             }
             float3 FlickerOS(float3 p)
             {
+                if (_SurfaceFlow.x > 0.5) return SurfaceDeform(p);
                 if (_Flicker <= 0) return p;
                 float h = saturate(p.y / max(0.01, _FlickerHeight));
                 h = h * h;
@@ -68,7 +75,7 @@ Shader "CatTang/GhostAura"
             }
 
             struct A { float4 pos : POSITION; float3 n : NORMAL; };
-            struct V { float4 pos : SV_POSITION; float3 nW : TEXCOORD0; float3 vW : TEXCOORD1; float h : TEXCOORD2; };
+            struct V { float4 pos : SV_POSITION; float3 nW : TEXCOORD0; float3 vW : TEXCOORD1; float h : TEXCOORD2; float3 pOS : TEXCOORD3; };
 
             V vert(A i)
             {
@@ -81,6 +88,7 @@ Shader "CatTang/GhostAura"
                 o.nW = TransformObjectToWorldNormal(i.n);
                 o.vW = GetWorldSpaceViewDir(pw);
                 o.h = i.pos.y;
+                o.pOS = i.pos.xyz;
                 return o;
             }
 
@@ -93,6 +101,13 @@ Shader "CatTang/GhostAura"
                 half flow = 0.75 + 0.25 * sin(i.h * 14.0 - _Time.y * 6.0 + _Seed);
                 half life = saturate(_Heat * 0.7 + 0.3) * saturate(1 - _Dissolve * 1.2);
                 half3 c = lerp(_Color.rgb, _CoreColor.rgb, rim * rim * _Heat);
+                if (_SurfaceFlow.x > 0.5)
+                {
+                    float coverage = smoothstep(0, 0.14, SurfaceCoverage(i.pOS));
+                    flow *= coverage * (1 - smoothstep(0.65, 1, _SurfaceAge));
+                    rim = max(rim, _SurfaceFlow.x > 1.5 ? 0.16 : 0.06);
+                    c = lerp(_Color.rgb, _CoreColor.rgb, 0.12 * rim);
+                }
                 return half4(c * rim * flow * life * _Intensity, 0);
             }
             ENDHLSL

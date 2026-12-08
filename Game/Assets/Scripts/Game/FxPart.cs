@@ -36,6 +36,7 @@ namespace CatTang
         Quaternion baseRot;
         float born, roll, lifeK = 1;
         bool started;
+        Vector4 surfaceProfile;
 
         public float EndTime => delay + life * 1.2f;
 
@@ -47,6 +48,8 @@ namespace CatTang
         Quaternion originalRotation;
         MeshFilter mf;
         bool cached;
+        public Vector3 BaseScale { get { CachePose(); return originalScale; } }
+        public void SuppressVisual() { started=false; if(mr)mr.enabled=false; }
         void Awake() => CachePose();
 
         internal void CachePose()
@@ -83,6 +86,7 @@ namespace CatTang
             }
             else
             {
+                surfaceProfile = FxSurfaceMotion.Profile(mf ? mf.sharedMesh : null, kind);
                 mpb.SetFloat(FxMesh.SeedId, Random.Range(0f, 100f));
                 if (tint.HasValue && useTint) FxTint.Apply(mpb, tint.Value);
             }
@@ -180,6 +184,7 @@ namespace CatTang
             else transform.localRotation = baseRot;
             mpb.SetFloat(FxMesh.HeatId, heat);
             mpb.SetFloat(FxMesh.DissolveId, dis);
+            FxSurfaceMotion.Apply(mpb, surfaceProfile, t, t * life * lifeK);
             mr.SetPropertyBlock(mpb);
         }
     }
