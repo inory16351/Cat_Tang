@@ -57,27 +57,87 @@ namespace CatTang
     {
         public float radius = 1.5f, slow = 0.3f, until;
 
-        public static void Spawn(Vector3 at, float radius, float life, float slow) => Spawn(at, radius, life, slow, new Color(0.95f, 0.62f, 0.2f));
+        public static readonly Color MeltGold = new(1f, 0.76f, 0.2f);   // 주황 바닥 위에서 묻히지 않게 노란 쪽 금
 
-        public static void Spawn(Vector3 at, float radius, float life, float slow, Color color)
+        /// <summary>1장 보스 웅덩이: 녹은 금 + 반쯤 잠긴 톱니 · 시계바늘 (보스 달리오스의 흘러내리는 호박색 금 · 톱니)</summary>
+        public static void Spawn(Vector3 at, float radius, float life, float slow) => Spawn(at, radius, life, slow, MeltGold, true);
+
+        /// <summary>
+        /// (2026-12-09) 맨 원기둥 원판 → 블렌더 웅덩이 판(fx_melt_puddle, 불규칙한 꽃잎 테) + 흐르는 모래 결 · 짙은 테두리 · 반짝이는 알갱이.
+        /// 퍼질 땐 가운데서 번지고, 끝날 땐 가장자리부터 모래처럼 흩어지며 그 자리에서 먼지가 이어짐 (물방울 없음)
+        /// </summary>
+        public static void Spawn(Vector3 at, float radius, float life, float slow, Color color, bool clockBits = false)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            go.name = "MeltPuddle";
-            Object.Destroy(go.GetComponent<Collider>());
-            go.transform.position = at + Vector3.up * 0.02f;
-            go.transform.localScale = new Vector3(radius * 2, 0.01f, radius * 2);
-            go.GetComponent<Renderer>().sharedMaterial = RoomBuilder.Mat(color, 0);
+            at.y = Mathf.Max(0f, at.y);
+            var go = new GameObject("MeltPuddle");
+            go.transform.position = at;
             var m = go.AddComponent<MeltPuddle>();
-            m.radius = radius; m.slow = slow; m.until = Time.time + life;
+            m.radius = radius; m.slow = slow; m.until = Time.time + life; m.born = Time.time; m.color = color;
+            m.body = BossPolishFx.Floor(at, radius, life, BossPolishFx.Melt(color));
+            m.grains = BossPolishFx.Floor(at, radius * 0.97f, life, BossPolishFx.Grains(color), 0.045f, 6f);
+            if (!m.body)
+            {
+                // 메시가 없을 때만 예전 원판
+                var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Object.Destroy(disc.GetComponent<Collider>());
+                disc.transform.SetParent(go.transform, false);
+                disc.transform.localPosition = Vector3.up * 0.02f;
+                disc.transform.localScale = new Vector3(radius * 2, 0.01f, radius * 2);
+                disc.GetComponent<Renderer>().sharedMaterial = RoomBuilder.Mat(color, 0);
+            }
+            if (clockBits)
+            {
+                // 녹은 금에 반쯤 잠긴 톱니 2개 · 시계바늘 1개 (천천히 가라앉음)
+                var gold = new Color(1f, 0.74f, 0.28f);
+                float a0 = Random.Range(0f, 360f);
+                m.bits.Add(BossPolishFx.Prop(BossPolishFx.GearMesh, go.transform, Quaternion.Euler(0, a0, 0) * Vector3.forward * radius * 0.48f,
+                    Quaternion.Euler(Random.Range(-28f, -18f), a0 + 90f, 0), radius * 0.3f, gold));
+                m.bits.Add(BossPolishFx.Prop(BossPolishFx.GearMesh, go.transform, Quaternion.Euler(0, a0 + 150f, 0) * Vector3.forward * radius * 0.55f,
+                    Quaternion.Euler(Random.Range(12f, 22f), a0 + 40f, 0), radius * 0.18f, new Color(0.72f, 0.46f, 0.16f)));
+                m.bits.Add(BossPolishFx.Prop(BossPolishFx.HandMesh, go.transform, Quaternion.Euler(0, a0 + 250f, 0) * Vector3.forward * radius * 0.2f,
+                    Quaternion.Euler(-6f, a0 + Random.Range(0f, 360f), 0), radius * 0.62f, new Color(0.32f, 0.2f, 0.42f)));
+                m.bits.RemoveAll(b => !b);
+                foreach (var b in m.bits) m.bitBase.Add(b.transform.localPosition + Vector3.up * 0.07f);   // 웅덩이 면(0.03~0.06) 위로 반쯤 나옴
+            }
         }
+
+        float born; Color color; bool ending;
+        StylizedFx body, grains;
+        readonly List<GameObject> bits = new();
+        readonly List<Vector3> bitBase = new();
 
         void Update()
         {
             var p = PlayerController.Instance;
             if (p && p.health.Alive && Effects.Flat(p.transform.position - transform.position).magnitude <= radius) p.health.ApplySlow(slow, 0.15f);
-            float left = until - Time.time;
-            if (left < 0.6f) transform.localScale = new Vector3(radius * 2, 0.01f, radius * 2) * Mathf.Max(0.01f, left / 0.6f);
+            float age = Time.time - born, left = until - Time.time;
+            // 번짐: 0.35초 동안 가운데서 바깥으로 (빠르게 출발해 감속)
+            float g = Mathf.Clamp01(age / 0.35f); g = 1 - (1 - g) * (1 - g) * (1 - g);
+            if (!ending)
+            {
+                if (body) body.transform.localScale = new Vector3(radius * Mathf.Lerp(0.3f, 1f, g), 1f, radius * Mathf.Lerp(0.3f, 1f, g));
+                if (grains) grains.transform.localScale = body ? body.transform.localScale * 0.97f : Vector3.one * radius;
+            }
+            for (int i = 0; i < bits.Count; i++)
+            {
+                if (!bits[i]) continue;
+                // 떠오르듯 나타났다가 끝으로 갈수록 가라앉음
+                float sink = Mathf.Lerp(-0.25f, 0f, g) - Mathf.Clamp01(1f - left / 1.2f) * 0.35f;
+                bits[i].transform.localPosition = bitBase[i] + Vector3.up * sink;
+            }
+            if (!ending && left < 0.5f)
+            {
+                ending = true;
+                if (body) body.Release(0.5f);
+                if (grains) grains.Release(0.3f);
+                BossPolishFx.RimDust(transform.position, radius, color, 4);
+            }
             if (left <= 0) Destroy(gameObject);
+        }
+
+        void OnDestroy()
+        {
+            if (!ending) { if (body) body.Release(0.25f); if (grains) grains.Release(0.2f); }
         }
     }
 
@@ -456,8 +516,9 @@ namespace CatTang
         IEnumerator Sweep()
         {
             var safe = Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.forward;
-            Telegraph.Ring(transform.position, 8f, T(0.8f), Telegraph.Danger);
-            Telegraph.Sector(transform.position, safe, 8f, 45f, T(0.8f), BossFx.Safe);
+            float impact = T(0.8f) + 0.3f;
+            Telegraph.Ring(transform.position, 8f, impact, Telegraph.Danger);
+            Telegraph.Sector(transform.position, safe, 8f, 45f, impact, BossFx.Safe).NoGlint();
             yield return Wait(T(0.8f));
             float a0 = hand ? hand.localEulerAngles.y : 0;
             for (float t = 0; t < 0.3f; t += Time.deltaTime)

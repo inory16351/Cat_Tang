@@ -130,15 +130,19 @@ namespace CatTang
         /// <summary>피해 받기. 플레이어는 대시 중이면 저스트 회피, 확률 회피 판정. crit = 치명타 전용 숫자로 띄움.
         /// bonusFrac = 피해 중 정지된 적 추가 피해 몫 (0~1) → 그만큼은 초록 숫자로 따로 띄움</summary>
         /// <remarks>condFrac = 조건부 추가 피해 몫 (보스 · 표식 · 상태 이상 · 거리 · 판정 시각 등, 0~1) → 그만큼은 금빛 숫자로 따로 (2026-11-18 사용자)</remarks>
-        public void TakeDamage(float dmg, bool fromDelayed = false, bool crit = false, float bonusFrac = 0, float condFrac = 0, float hitStop = 0f)
+        public void TakeDamage(float dmg, bool fromDelayed = false, bool crit = false, float bonusFrac = 0, float condFrac = 0,
+                               float hitStop = 0f, bool unavoidable = false)
         {
             if (!Alive) return;
-            if (isPlayer && dashing) { OnJustDodge?.Invoke(); return; }
-            if (invulnerable) { OnBlocked?.Invoke(); return; }
+            if (!unavoidable)
+            {
+                if (isPlayer && dashing) { OnJustDodge?.Invoke(); return; }
+                if (invulnerable) { OnBlocked?.Invoke(); return; }
+            }
             if (isPlayer && PlayerController.Instance)
             {
                 var p = PlayerController.Instance;
-                if (UnityEngine.Random.value < p.DodgeChance) { OnChanceDodge?.Invoke(); return; }
+                if (!unavoidable && UnityEngine.Random.value < p.DodgeChance) { OnChanceDodge?.Invoke(); return; }
                 dmg *= p.DamageTakenMul;
                 dmg *= BossBrain.DamageScale;                                   // 보스전 피해 배율 (Chapter.csv BossDmgMul, 보스가 살아 있을 때만)
                 if (p.Defense > 0.5f) FxBurst.Spawn(transform.position + Vector3.up * 0.9f, 1.4f + p.Defense * 0.01f, FxBurst.Kind.Shield, Color.white);

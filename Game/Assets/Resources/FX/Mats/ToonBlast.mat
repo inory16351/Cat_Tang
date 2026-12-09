@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: ToonBlast
+  m_Shader: {fileID: 4800000, guid: f0a786c8173eea84fbc9d1305773ca7b, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Burn: 0
+    - _Dissolve: 0
+    - _Heat: 0
+    - _Outline: 0.035
+    - _Seed: 0
+    m_Colors:
+    - _Core: {r: 3.0000002, g: 2.7, b: 2, a: 1}
+    - _Edge: {r: 1.9, g: 0.62, b: 0.11999995, a: 1}
+    - _InkCol: {r: 0.09999997, g: 0.04, b: 0.06999998, a: 1}
+    - _Mid: {r: 2.6, g: 1.55, b: 0.29999998, a: 1}
+    - _Rim: {r: 0.62, g: 0.089999996, b: 0.06999998, a: 1}
+    - _Sand: {r: 2.3000002, g: 1.65, b: 0.54999995, a: 1}
+    - _SmokeA: {r: 0.43999997, g: 0.33999997, b: 0.43999997, a: 1}
+    - _SmokeB: {r: 0.20999995, g: 0.13999996, b: 0.22999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

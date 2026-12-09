@@ -208,10 +208,10 @@ namespace CatTang.Dev
             new GameObject("RealDemoRunner").AddComponent<IntroDemo>().StartCoroutine(RealSeq(folder, ch, seconds, interval, mid));
 
         /// <summary>보스 패턴 하나만 확인: 장 보스방을 짓고 보스를 세운 뒤(두뇌 끔) 패턴 코루틴(method 이름)을 불러 게임 화면 그대로 seconds초 녹화 → folder/pattern_&lt;method&gt;</summary>
-        public static void RunPattern(string folder, int ch, string method, float seconds = 8f, float interval = 0.05f) =>
-            new GameObject("RealDemoRunner").AddComponent<IntroDemo>().StartCoroutine(PatternSeq(folder, ch, method, seconds, interval));
+        public static void RunPattern(string folder, int ch, string method, float seconds = 8f, float interval = 0.05f, bool mid = false) =>
+            new GameObject("RealDemoRunner").AddComponent<IntroDemo>().StartCoroutine(PatternSeq(folder, ch, method, seconds, interval, mid));
 
-        static IEnumerator PatternSeq(string folder, int ch, string method, float seconds, float interval)
+        static IEnumerator PatternSeq(string folder, int ch, string method, float seconds, float interval, bool mid)
         {
             Time.timeScale = 1;
             var rm = FindFirstObjectByType<RunManager>();
@@ -221,17 +221,27 @@ namespace CatTang.Dev
             var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
             rm.chapter = ch;
             typeof(RunManager).GetProperty("Chapter")?.SetValue(rm, Tables.Chapter(ch));
-            typeof(RunManager).GetMethod("BuildStage", flags, null, new[] { typeof(int), typeof(RewardKind) }, null).Invoke(rm, new object[] { RunManager.Stages, RewardKind.Boss });
+            if (mid) typeof(RunManager).GetField("midBossDone", flags).SetValue(rm, false);
+            typeof(RunManager).GetMethod("BuildStage", flags, null, new[] { typeof(int), typeof(RewardKind) }, null)
+                .Invoke(rm, new object[] { mid ? 1 : RunManager.Stages, RewardKind.Boss });
+            var arena = mid ? rm.Layout.rooms.Find(r => r.midBoss) : rm.Layout.rooms[0];
+            if (arena == null) { Debug.LogError("PatternDemo: 중간 보스 방을 찾을 수 없음"); yield break; }
+            typeof(RunManager).GetField("current", flags).SetValue(rm, arena);
+            typeof(RunManager).GetProperty("IsMidBossRoom").SetValue(rm, mid);
+            var feet = arena.center - arena.farSide * 3f + Vector3.up * 0.3f;
+            player.Teleport(feet);
             // 방에 들어간 걸로 쳐서 등장 연출 · 웨이브가 안 나오게 (같은 프레임, RunManager.Update 전에)
             foreach (var r in rm.Layout.rooms) r.entered = true;
             foreach (var old in FindObjectsByType<Enemy>(FindObjectsSortMode.None)) Destroy(old.gameObject);
             yield return new WaitForSeconds(0.5f);
-            var at = player.transform.position + new Vector3(0, 0, 7f);
-            var e = EnemyFactory.Boss(rm.ClampToRoom(at, 4f), Tables.Chapter(ch));
+            var at = arena.center + arena.farSide * (method.Contains("Stab") ? -0.8f : 2.5f);
+            var e = mid ? EnemyFactory.MidBoss(rm.ClampToRoom(at, 2f), Tables.Chapter(ch))
+                        : EnemyFactory.Boss(rm.ClampToRoom(at, 4f), Tables.Chapter(ch));
             yield return null;
             // "Ch4MinuteBrain.Dash:3" = 그 두뇌를 가진 보스(쌍둥이 중 하나)의 패턴을 인수와 함께
-            foreach (var td in FindObjectsByType<TwinDirector>(FindObjectsSortMode.None)) Destroy(td.gameObject);
-            foreach (var o in FindObjectsByType<Enemy>(FindObjectsSortMode.None)) { o.enabled = false; foreach (var b in o.GetComponents<BossBrain>()) b.enabled = false; }
+            foreach (var td in FindObjectsByType<TwinDirector>(FindObjectsSortMode.None)) td.enabled = false;
+            // Enemy.Update가 AI를 구동한다. Brain을 끄면 고래의 빔 등 OnDisable 정리도 실행된다.
+            foreach (var o in FindObjectsByType<Enemy>(FindObjectsSortMode.None)) o.enabled = false;
             object[] args = null;
             if (method.Contains(":")) { var sp = method.Split(':'); method = sp[0]; args = new object[] { int.Parse(sp[1]) }; }
             BossBrain brain = e.GetComponent<BossBrain>();
@@ -241,6 +251,9 @@ namespace CatTang.Dev
                 foreach (var o in FindObjectsByType<BossBrain>(FindObjectsSortMode.None)) if (o.GetType().Name == sp[0]) { brain = o; e = o.GetComponent<Enemy>(); }
             }
             e.transform.rotation = Quaternion.LookRotation(Effects.Flat(player.transform.position - e.transform.position));
+            if (method == "TailSlam") e.transform.Rotate(0, 180, 0);
+            if (method == "Stab") e.Anim("Attack");
+            Debug.Log("PatternDemo " + method + " @ " + arena.root.name);
             string dir = System.IO.Path.Combine(folder, "pattern_" + brain.GetType().Name + "_" + method);
             System.IO.Directory.CreateDirectory(dir);
             var cap = new GameObject("IntroCap").AddComponent<IntroDemo>();
@@ -251,6 +264,7 @@ namespace CatTang.Dev
             brain.StartCoroutine((IEnumerator)m.Invoke(brain, args));
             yield return new WaitForSecondsRealtime(seconds);
             Destroy(cap.gameObject);
+            foreach (var td in FindObjectsByType<TwinDirector>(FindObjectsSortMode.None)) Destroy(td.gameObject);
             foreach (var o in FindObjectsByType<Enemy>(FindObjectsSortMode.None)) Destroy(o.gameObject);
             Debug.Log("PatternDemo DONE");
         }

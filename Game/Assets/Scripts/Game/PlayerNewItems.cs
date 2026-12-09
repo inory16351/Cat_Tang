@@ -651,7 +651,7 @@ namespace CatTang
             if (poser) poser.Recoil(right, 0.8f);
             switch (sk.Action)
             {
-                case "LanternField": yield return LanternThrow(sk); break;
+                case "LanternField": yield return LanternThrow(sk, right); break;
                 case "SteamDash": yield return SteamDash(sk); break;
                 case "MirrorTarget": MirrorTarget(sk); break;
                 case "NebulaShot": yield return NebulaShot(sk, right); break;
@@ -738,7 +738,14 @@ namespace CatTang
             float range = sk.Value2 > 0 ? sk.Value2 : 12f, dmg = ShotDamage(CurSlot) * (sk.Value > 0 ? sk.Value : 0.4f);
             int n = sk.Duration > 0 ? Mathf.RoundToInt(sk.Duration) : 6;
             var targets = Enemy.All.Where(en => en && en.health.Alive && Effects.Flat(en.transform.position - transform.position).magnitude < range).OrderBy(_ => Random.value).ToList();
-            if (targets.Count == 0) return;
+            if (targets.Count == 0)
+            {
+                // 대상이 없을 때도 발동과 재사용 대기가 시작됐다는 짧은 신호.
+                var at = transform.position + Vector3.up * 1.4f;
+                FxEffect.Spawn("FX_MeteorDust", at, Quaternion.identity, 1.2f, MeteorWhite);
+                GunkataFx.SmallFlash(at, 0.85f, MeteorWhite);
+                return;
+            }
             var col = new Color(0.92f, 0.95f, 1f);
             for (int k = 0; k < n; k++)
             {

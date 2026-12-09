@@ -357,28 +357,80 @@ namespace CatTang
     /// <summary>석탄 불씨 장판: 밟으면 초당 피해</summary>
     public class EmberPatch : MonoBehaviour
     {
-        float radius, dps, until;
+        float radius, dps, until, born, nextLick;
+        bool ending;
+        StylizedFx ash, seams;
+        readonly List<GameObject> bits = new();
 
+        /// <summary>
+        /// (2026-12-09) 맨 주황 원판 → 갈라진 숯 바닥(fx_melt_puddle 판 · 짙은 회흑) + 틈으로 비치는 불씨(보로노이 금 · 더해지는 빛)
+        /// + 테두리에 흩어진 석탄 조각 + 틈에서 이따금 솟는 작은 불꽃. 끝날 땐 불씨가 먼저 꺼지고 숯이 재로 흩어짐
+        /// </summary>
         public static void Spawn(Vector3 at, float radius, float life, float dps)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            go.name = "EmberPatch";
-            Object.Destroy(go.GetComponent<Collider>());
-            go.transform.position = at + Vector3.up * 0.02f;
-            go.transform.localScale = new Vector3(radius * 2, 0.01f, radius * 2);
-            go.GetComponent<Renderer>().sharedMaterial = RoomBuilder.Mat(new Color(1f, 0.38f, 0.12f), 0);
+            at.y = Mathf.Max(0f, at.y);
+            var go = new GameObject("EmberPatch");
+            go.transform.position = at;
             var e = go.AddComponent<EmberPatch>();
-            e.radius = radius; e.dps = dps; e.until = Time.time + life;
+            e.radius = radius; e.dps = dps; e.until = Time.time + life; e.born = Time.time;
+            e.ash = BossPolishFx.Floor(at, radius, life, BossPolishFx.Ash());
+            e.seams = BossPolishFx.Floor(at, radius * 0.9f, life, BossPolishFx.EmberSeams(), 0.05f, 0f, true);
+            if (!e.ash)
+            {
+                var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Object.Destroy(disc.GetComponent<Collider>());
+                disc.transform.SetParent(go.transform, false);
+                disc.transform.localPosition = Vector3.up * 0.02f;
+                disc.transform.localScale = new Vector3(radius * 2, 0.01f, radius * 2);
+                disc.GetComponent<Renderer>().sharedMaterial = RoomBuilder.Mat(new Color(1f, 0.38f, 0.12f), 0);
+            }
+            // 테두리 · 안쪽에 흩어진 석탄 조각 (불씨 없는 것과 있는 것 섞어서)
+            int n = Random.Range(5, 8);
+            for (int i = 0; i < n; i++)
+            {
+                var c = BossPolishFx.Coal("CoalBit", Random.Range(0.26f, 0.42f), i % 3 == 0);
+                if (!c) break;
+                c.transform.SetParent(go.transform, true);
+                var d = Quaternion.Euler(0, i * 360f / n + Random.Range(-20f, 20f), 0) * Vector3.forward * radius * Random.Range(0.45f, 1.05f);
+                c.transform.position = at + d + Vector3.up * 0.06f;
+                e.bits.Add(c);
+            }
         }
 
         void Update()
         {
             var p = PlayerController.Instance;
             if (p && p.health.Alive && Effects.Flat(p.transform.position - transform.position).magnitude <= radius) p.health.TakeDamage(dps * Time.deltaTime);
-            float left = until - Time.time;
-            float pulse = 1f + 0.05f * Mathf.Sin(Time.time * 9f);
-            transform.localScale = new Vector3(radius * 2 * pulse, 0.01f, radius * 2 * pulse) * Mathf.Clamp01(left / 0.5f);
+            float age = Time.time - born, left = until - Time.time;
+            float g = Mathf.Clamp01(age / 0.25f); g = 1 - (1 - g) * (1 - g);
+            if (!ending)
+            {
+                if (ash) ash.transform.localScale = new Vector3(radius * Mathf.Lerp(0.45f, 1f, g), 1f, radius * Mathf.Lerp(0.45f, 1f, g));
+                if (seams) seams.transform.localScale = new Vector3(radius * Mathf.Lerp(0.4f, 0.94f, g), 1f, radius * Mathf.Lerp(0.4f, 0.94f, g));
+            }
+            // 틈에서 솟는 작은 불꽃 (끝나 갈수록 드물게)
+            if (!ending && Time.time >= nextLick)
+            {
+                nextLick = Time.time + Random.Range(0.12f, 0.22f) * (1f + Mathf.Clamp01(1f - left / 1.5f) * 2f);
+                var d = Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.forward * radius * Random.Range(0f, 0.75f);
+                float s = Random.Range(0.22f, 0.4f);
+                StylizedFx.Spawn("swirl", transform.position + d, Quaternion.Euler(0, Random.Range(0f, 360f), 0),
+                    new Vector3(s * 0.6f, s * 0.4f, s * 0.6f), new Vector3(s, s * 2.6f, s), Random.Range(0.35f, 0.5f), BossPolishFx.Flame(), 380f, 0f, 0.05f);
+            }
+            if (!ending && left < 0.6f)
+            {
+                ending = true;
+                if (seams) seams.Release(0.3f);
+                if (ash) ash.Release(0.6f);
+                BossPolishFx.RimDust(transform.position, radius, new Color(0.35f, 0.32f, 0.34f), 3);
+            }
+            if (ending) foreach (var b in bits) if (b) b.transform.localScale *= 1f - Time.deltaTime * 2.5f;
             if (left <= 0) Destroy(gameObject);
+        }
+
+        void OnDestroy()
+        {
+            if (!ending) { if (seams) seams.Release(0.2f); if (ash) ash.Release(0.2f); }
         }
     }
 
@@ -771,22 +823,44 @@ namespace CatTang
         // 증기 분출: 몸 주변 반경 7m, 반경 2~3.5m 링만 안전, 예고 1초, 피해 20
         IEnumerator SteamBurst()
         {
-            Telegraph.Ring(transform.position, 7f, T(1f), Telegraph.Danger);
-            Telegraph.Ring(transform.position, 3.5f, T(1f), BossFx.Safe);
-            Telegraph.Ring(transform.position, 2f, T(1f), Telegraph.Danger);
-            yield return Wait(T(1f));
+            const float inner = 2f, safeEdge = 3.5f, reach = 7f;
+            float tell = T(1f);
+            var center = transform.position;
+            Telegraph.Ring(center, reach, tell, Telegraph.Danger).Hollow(safeEdge);
+            Telegraph.Ring(center, inner, tell, Telegraph.Danger).NoGlint();
+            yield return Wait(tell);
             Sfx.Play("e_steam", 0.9f);
             var p = P;
             if (p && p.health.Alive)
             {
-                float d = Effects.Flat(p.transform.position - transform.position).magnitude;
-                if (d <= 7f && (d < 2f || d > 3.5f)) p.health.TakeDamage(20f);
+                float d = Effects.Flat(p.transform.position - center).magnitude;
+                if (d <= reach && (d < inner || d > safeEdge)) p.health.TakeDamage(20f);
             }
-            PropHit.Area(transform.position, 7f, 20f);
-            for (int i = 0; i < 10; i++)
+            PropHit.Area(center, reach, 20f);
+            var vapor = StylizedFx.Glass.With(opacity: 0.6f, pattern: 0, taperV: 0.32f, fresnel: 0.15f);
+            vapor.core = new Color(1.35f, 1.3f, 1.14f);
+            vapor.mid = new Color(0.66f, 0.71f, 0.82f);
+            vapor.edge = new Color(0.42f, 0.35f, 0.34f);
+            StylizedFx.Spawn("ring", center + Vector3.up * 0.12f, 0.65f, inner, 0.38f, vapor, 115f);
+            StylizedFx.Spawn("ring", center + Vector3.up * 0.10f, safeEdge + 0.45f, reach, 0.42f, vapor, -120f);
+            var jet = DashFx.M("fx_c2_steamcone");
+            var ventUp = Quaternion.LookRotation(Vector3.up, Vector3.forward);
+            var wisps = vapor.With(scale: new Vector2(8f, 2.6f), scroll: new Vector2(0.85f, -2.8f),
+                opacity: 0.37f, taperU: 0.22f, taperV: 0.29f);
+            wisps.core = new Color(0.93f, 0.98f, 1.08f);
+            for (int i = 0; i < 16; i++)
             {
-                var at = transform.position + Quaternion.Euler(0, i * 36f, 0) * Vector3.forward * (i % 2 == 0 ? 5.2f : 1.2f);
-                FxBurst.Spawn(at + Vector3.up * 0.8f, 2.4f, FxBurst.Kind.Dust, Ch2Fx.Smoke);
+                bool outer = i >= 6;
+                int index = outer ? i - 6 : i;
+                var dir = Quaternion.AngleAxis((outer ? 17f : 0f) + index * (outer ? 36f : 60f), Vector3.up) * Vector3.forward;
+                float ventRadius = outer ? (index % 2 == 0 ? 4.65f : 6.15f) : 1.04f;
+                var vent = center + dir * ventRadius + Vector3.up * 0.16f;
+                float delay = (index % 3) * 0.024f;
+                DashFx.Emit(jet, FxMesh.Kind.Core, vent, Vector3.up * 1.75f, new Vector3(0.31f, 0.31f, outer ? 1.38f : 1.10f),
+                    0.20f, Color.white, false, 4.5f, delay: delay, rot: ventUp);
+                StylizedFx.Spawn("swirl", vent, Quaternion.LookRotation(dir), new Vector3(0.34f, 0.44f, 0.34f),
+                    new Vector3(0.73f, outer ? 1.35f : 1.12f, 0.73f), 0.55f, wisps,
+                    (index & 1) == 0 ? 460f : -420f, ageFrom: 0.15f);
             }
             yield return Wait(T(0.6f));
         }
@@ -866,6 +940,7 @@ namespace CatTang
                 if (!hurt) hurt = HitCircle(s, 1.5f, 18f);
                 PropHit.Area(s, 1.5f, 18f);
                 FxBurst.Spawn(s + Vector3.up * 0.3f, 1.8f, FxBurst.Kind.Explosion);
+                StylizedFx.Shockwave(s, 1.5f, BossPolishFx.Flame(), 0.35f);   // 석탄이 바닥을 치는 불씨 충격파
                 EmberPatch.Spawn(s, 1.3f, 4f, 5f);
             }
             yield return Wait(T(0.5f));
@@ -874,19 +949,40 @@ namespace CatTang
         // 굴뚝에서 포물선으로 날아가는 석탄 덩이
         IEnumerator Lob(Vector3 to, float dur)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Destroy(go.GetComponent<Collider>());
-            go.transform.localScale = Vector3.one * 0.6f;
-            go.GetComponent<Renderer>().sharedMaterial = RoomBuilder.Mat(new Color(0.16f, 0.14f, 0.16f), 3f);
+            // (2026-12-09) 맨 회색 구 → 각진 석탄 덩이(불씨 균열이 빛남) + 주황 빛무리 · 불티 꼬리 · 연기 (시안 2번)
+            var go = BossPolishFx.Coal("CoalLob", 0.85f);
+            Transform halo = null;
+            if (go)
+            {
+                halo = EnemyProjectile.BuildGlow(go.transform, new Color(1f, 0.45f, 0.12f, 0.7f));
+                halo.localScale = Vector3.one * 1.6f;
+                EnemyProjectile.BuildTrail(go.transform, new Color(1f, 0.32f, 0.06f), 0.2f, 0.16f);
+            }
+            else
+            {
+                go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Destroy(go.GetComponent<Collider>());
+                go.transform.localScale = Vector3.one * 0.6f;
+                go.GetComponent<Renderer>().sharedMaterial = RoomBuilder.Mat(new Color(0.16f, 0.14f, 0.16f), 3f);
+            }
             var from = transform.position + Vector3.up * 6.4f;
+            float nextSmoke = 0;
             for (float t = 0; t < dur && go; t += Time.deltaTime)
             {
                 float k = t / dur;
                 go.transform.position = Vector3.Lerp(from, to, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 5f;
-                go.transform.Rotate(300f * Time.deltaTime, 200f * Time.deltaTime, 0);
+                go.transform.Rotate(300f * Time.deltaTime, 200f * Time.deltaTime, 0, Space.World);
+                var cam = Camera.main;
+                if (halo && cam) halo.rotation = cam.transform.rotation;
+                if (t >= nextSmoke) { nextSmoke = t + 0.07f; FxBurst.Spawn(go.transform.position, 0.45f, FxBurst.Kind.Dust, new Color(0.3f, 0.28f, 0.3f)); }
                 yield return null;
             }
-            if (go) Destroy(go);
+            if (go)
+            {
+                var trail = go.GetComponentInChildren<TrailRenderer>();
+                if (trail) { trail.transform.SetParent(null, true); trail.emitting = false; Destroy(trail.gameObject, trail.time); }
+                Destroy(go);
+            }
         }
     }
 }

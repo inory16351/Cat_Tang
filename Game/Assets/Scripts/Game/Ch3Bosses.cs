@@ -77,6 +77,25 @@ namespace CatTang
         {
             root = new GameObject("FloorClock");
             root.transform.position = new Vector3(at.x, 0.03f, at.z);
+            // 블렌더 세공 시계 (2026-12-09, 시안 fx_polish2_1209_concept.jpg 1번 · blender_kit_polish2.py): 금 세공 테 · 장미금 상감 · 산호 법랑 · 상아 눈금 · 청록 유약 · 거울 판 · 12시 루비
+            // 예전 원기둥 원판 + 막대 눈금은 모델이 없을 때만
+            var facePf = Resources.Load<GameObject>("Kit/Ch3/FloorClock");
+            var handPf = Resources.Load<GameObject>("Kit/Ch3/FloorClockHand");
+            if (facePf && handPf)
+            {
+                float s = radius / 1.03f;                           // 모델 판 테 반지름 1.03
+                var face = Object.Instantiate(facePf, root.transform, false);
+                face.transform.localScale = Vector3.one * s;
+                foreach (var c in face.GetComponentsInChildren<Collider>()) Object.Destroy(c);
+                foreach (var r in face.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                var pivot = new GameObject("Hand").transform;      // 돌리는 쪽 (0° = 12시 = +Z)
+                pivot.SetParent(root.transform, false);
+                pivot.localPosition = Vector3.up * 0.09f * s;
+                var hm = Object.Instantiate(handPf, pivot, false);
+                hm.transform.localScale = Vector3.one * s;
+                foreach (var c in hm.GetComponentsInChildren<Collider>()) Object.Destroy(c);
+                return pivot;
+            }
             Prim(PrimitiveType.Cylinder, "Rim", root.transform, Vector3.zero, new Vector3(radius * 2f, 0.02f, radius * 2f), Gold, 1f);
             Prim(PrimitiveType.Cylinder, "Face", root.transform, Vector3.up * 0.015f, new Vector3(radius * 1.82f, 0.02f, radius * 1.82f), new Color(1f, 0.96f, 0.88f), 1f);
             for (int i = 0; i < 12; i++)
@@ -143,6 +162,15 @@ namespace CatTang
         Quaternion tailR, finLR, finRR, jawR;
         public float height, heightTarget, jawOpen, jawTarget, swim = 1f, roll, rollTarget;
         float t;
+        // 현재 고래는 한 덩어리 메시. 이동 루트와 판정은 그대로 두고 몸의 무게 이동만 연출한다.
+        float windStart, windDuration;
+        bool finWind;
+        public void WindUp(float duration, bool fin)
+        {
+            windStart = Time.time;
+            windDuration = duration;
+            finWind = fin;
+        }
         Vector3 basePos; Quaternion baseRot;     // 빌더가 Mesh에 넣어 둔 180° (머리가 +Z 앞) — 2026-11-23 사용자: 자꾸 뒷모습 → 매 프레임 덮어써서 사라지던 걸 지킴
 
         void Start()
@@ -167,8 +195,28 @@ namespace CatTang
             height = Mathf.MoveTowards(height, heightTarget, 9f * Time.deltaTime);
             jawOpen = Mathf.MoveTowards(jawOpen, jawTarget, 3f * Time.deltaTime);
             roll = Mathf.MoveTowards(roll, rollTarget, 60f * Time.deltaTime);
-            transform.localPosition = basePos + Vector3.up * (height + Mathf.Sin(t * 1.4f) * 0.25f);   // 빌더가 맞춘 기본 높이(Hyper3D 모델은 원점이 몸 가운데) 위에 출렁임
-            transform.localRotation = Quaternion.Euler(Mathf.Sin(t * 1.4f + 0.6f) * 3f, 0, roll) * baseRot;
+            float lift = 0, pitch = 0, yaw = 0, bank = 0;
+            if (windDuration > 0)
+            {
+                float age = Time.time - windStart;
+                float u = age / windDuration;
+                float load = Mathf.SmoothStep(0, 1, u / 0.68f);
+                float strike = Mathf.SmoothStep(0, 1, (u - 0.76f) / 0.24f);
+                float recover = Mathf.SmoothStep(0, 1, (age - windDuration) / 0.36f);
+                if (finWind)
+                {
+                    yaw = -36f * (load - strike);
+                    bank = -21f * load + 38f * strike - 17f * recover;
+                }
+                else
+                {
+                    pitch = 16f * load - 23f * strike + 7f * recover;
+                    lift = 0.75f * (load - strike);
+                }
+                if (recover >= 1) windDuration = 0;
+            }
+            transform.localPosition = basePos + Vector3.up * (height + lift + Mathf.Sin(t * 1.4f) * 0.25f);
+            transform.localRotation = Quaternion.Euler(pitch + Mathf.Sin(t * 1.4f + 0.6f) * 3f, yaw, roll + bank) * baseRot;
             if (tail) tail.localRotation = tailR * Quaternion.Euler(Mathf.Sin(t * 2.6f) * 16f, 0, 0);
             if (finL) finL.localRotation = finLR * Quaternion.Euler(0, 0, Mathf.Sin(t * 2.2f) * 14f);
             if (finR) finR.localRotation = finRR * Quaternion.Euler(0, 0, -Mathf.Sin(t * 2.2f) * 14f);
@@ -432,7 +480,7 @@ namespace CatTang
             if (!p) yield break;
             var at = Effects.Flat(p.transform.position);
             Cast(T(0.6f), "SwordBox");
-            Telegraph.Ring(at, 1.2f, T(0.8f), Telegraph.Danger);
+            Telegraph.Ring(at, 1.2f, T(0.8f) + 0.15f, Telegraph.Danger);
             yield return Wait(T(0.8f));
             var box = Ch3Fx.Model("SwordBox", null) ?? Ch3Fx.Prim(PrimitiveType.Cube, "SwordBox", null, Vector3.zero, Vector3.one * 1.5f, new Color(0.94f, 0.47f, 0.4f));
             box.transform.position = at + Vector3.up * 6f;
@@ -447,6 +495,7 @@ namespace CatTang
             var swords = new List<GameObject>();
             foreach (var d in dirs)
             {
+                MeleeReachFx.Thrust(at + Vector3.up * 0.7f, d, 0.3f, 6f, 0.9f, 0.045f, Ch3Fx.Light * 1.4f);
                 var s = Ch3Fx.Model("MagicSword", null) ?? Ch3Fx.Prim(PrimitiveType.Cube, "Sword", null, Vector3.zero, new Vector3(0.15f, 0.06f, 1.8f), new Color(1f, 0.96f, 0.86f));
                 s.transform.rotation = Quaternion.LookRotation(d);
                 swords.Add(s);
@@ -1025,18 +1074,25 @@ namespace CatTang
                 yield return Wait(0.5f);
             }
             if (anim) anim.jawTarget = 0f;
-            var glow = Ch3Fx.Prim(PrimitiveType.Sphere, "HeadGlow", transform, transform.InverseTransformPoint(transform.position + transform.forward * 5f + Vector3.up * 2.2f), Vector3.one * 2.2f, Ch3Fx.Gold, 0f);
+            // 머리 앞 금빛 시계 표적 (2026-12-09 시안 fx_polish2 6번; 예전 = 금색 구 도형). 없으면 예전 구
+            System.Func<Vector3> headAt = () => transform.position + transform.forward * 5f + Vector3.up * 2.2f;
+            var sigil = Polish2Fx.Sigil.Spawn(headAt(), 2.6f, 4.6f);
+            var glow = sigil == null ? Ch3Fx.Prim(PrimitiveType.Sphere, "HeadGlow", transform, transform.InverseTransformPoint(headAt()), Vector3.one * 2.2f, Ch3Fx.Gold, 0f) : null;
+            float nextSpark = 0f;
             needHour = n; needHead = true; needTarget = null; gimmickHit = false;
             BossFx.Toast("머리가 빛난다 — 울음 수 시각 탄을 머리에!");
             float end = Time.time + 4f;
             while (Time.time < end && !gimmickHit && hp.Alive)
             {
                 if (p) Face(ToPlayer(), 3f);
-                glow.transform.localScale = Vector3.one * (2.2f + Mathf.Sin(Time.time * 10f) * 0.25f) / Mathf.Max(0.01f, transform.lossyScale.x);
+                if (sigil != null) sigil.Place(headAt(), 2.6f);
+                if (glow) glow.transform.localScale = Vector3.one * (2.2f + Mathf.Sin(Time.time * 10f) * 0.25f) / Mathf.Max(0.01f, transform.lossyScale.x);
+                if (Time.time > nextSpark) { nextSpark = Time.time + 0.35f; FxBurst.Spawn(headAt(), 1.2f, FxBurst.Kind.Spark, Ch3Fx.Gold); }
                 yield return null;
             }
             needHour = 0; needHead = false;
-            Destroy(glow);
+            sigil?.End();
+            if (glow) Destroy(glow);
             if (gimmickHit) { BossFx.Toast($"{n}번 — 맞혔다! 고래 기절"); Stun(GimmickStun); yield return Wait(GimmickStun); }
             else
             {
@@ -1152,7 +1208,18 @@ namespace CatTang
                 var go = new GameObject("MemoryWeakPoint");
                 go.transform.SetParent(transform, false);
                 go.transform.localPosition = new Vector3(o.x, 0, o.z) / Mathf.Max(0.01f, transform.lossyScale.x);
-                Ch3Fx.Prim(PrimitiveType.Sphere, "Glow", go.transform, Vector3.up * o.y, Vector3.one * 0.9f, Ch3Fx.Pink, 0f);
+                // 장미금 새장 속 분홍 기억 구슬 (2026-12-09 시안 fx_polish2 6번 · Kit/Ch3/MemoryOrb; 예전 = 분홍 구 도형)
+                var orbPf = Resources.Load<GameObject>("Kit/Ch3/MemoryOrb");
+                if (orbPf)
+                {
+                    var orb = Instantiate(orbPf, go.transform, false);
+                    orb.name = "Glow";
+                    orb.transform.localScale = Vector3.one * 1.6f;
+                    orb.transform.localPosition = Vector3.up * (o.y - 0.52f * 1.6f);   // 구슬 가운데(모델 0.52m) = 예전 구 자리
+                    foreach (var c in orb.GetComponentsInChildren<Collider>()) Destroy(c);
+                    orb.AddComponent<OrbSpin>().speed = 40f;
+                }
+                else Ch3Fx.Prim(PrimitiveType.Sphere, "Glow", go.transform, Vector3.up * o.y, Vector3.one * 0.9f, Ch3Fx.Pink, 0f);
                 var h = Ch3Fx.Target(go, 0.7f, 3f);
                 hitCount[h] = 0;
                 h.OnDamaged += _ => hitCount[h]++;
@@ -1180,8 +1247,12 @@ namespace CatTang
         IEnumerator TailSlam()
         {
             var back = -transform.forward;
-            Telegraph.Sector(transform.position, back, 7f, 60f, T(0.8f), Telegraph.Danger, transform);
-            yield return Wait(T(0.8f));
+            float tell = T(0.8f);
+            if (anim) anim.WindUp(tell, false);
+            Telegraph.Sector(transform.position, back, 7f, 60f, tell, Telegraph.Danger, transform);
+            yield return Wait(tell);
+            var tailAt = transform.position + back * 5f;
+            MobyGlassFx.Tail(transform.position, back, 7f, tailAt);
             Sfx.Play("e3b_slam", 0.9f, 0.05f, 2);
             var p = P;
             if (p && p.health.Alive)
@@ -1189,8 +1260,7 @@ namespace CatTang
                 var to = Effects.Flat(p.transform.position - transform.position);
                 if (to.magnitude <= 7f && Vector3.Angle(to, back) <= 60f) p.health.TakeDamage(26f);
             }
-            CameraFollow.Shake(0.15f);
-            var tailAt = transform.position + back * 5f;
+            CameraFollow.Shake(0.21f);
             for (int i = 0; i < 8; i++)
                 EnemyProjectile.Spawn(tailAt + Vector3.up * 1f, Quaternion.Euler(0, i * 45f, 0) * Vector3.forward, 5f, 15f, 14f, EnemyProjectile.Style.Orb);
             Enemy.Fx3("GlassBurst", tailAt + Vector3.up, 1.2f);
@@ -1290,10 +1360,13 @@ namespace CatTang
         IEnumerator FinSweep()
         {
             var c = transform.position;
-            Telegraph.Ring(c, 8f, T(0.8f), Telegraph.Danger);
-            Telegraph.Ring(c, 2.5f, T(0.8f), Ch3Fx.Teal).NoGlint();
+            float tell = T(0.8f);
+            if (anim) anim.WindUp(tell, true);
+            Telegraph.Ring(c, 8f, tell, Telegraph.Danger);
+            Telegraph.Ring(c, 2.5f, tell, Ch3Fx.Teal).NoGlint();
             Height(1f);
-            yield return Wait(T(0.8f));
+            yield return Wait(tell);
+            MobyGlassFx.Sweep(c, transform.forward, 8f);
             Sfx.Play("e3b_slam", 0.8f, 0.1f, 2);
             if (anim) anim.rollTarget = 30f;
             var p = P;
@@ -1302,7 +1375,14 @@ namespace CatTang
                 float d = Effects.Flat(p.transform.position - c).magnitude;
                 if (d >= 2.5f && d <= 8f) p.health.TakeDamage(26f);
             }
-            for (float t = 0; t < 0.6f; t += Time.deltaTime) { transform.Rotate(0, 600f * Time.deltaTime, 0); yield return null; }
+            var facing = transform.rotation;
+            for (float t = 0; t < 0.6f; t += Time.deltaTime)
+            {
+                float u = Mathf.Clamp01(t / 0.6f);
+                transform.rotation = facing * Quaternion.Euler(0, 360f * (1 - (1 - u) * (1 - u)), 0);
+                yield return null;
+            }
+            transform.rotation = facing;
             if (anim) anim.rollTarget = 0f;
             Height(FlyH);
             Enemy.Fx3("MirrorFlash", c + Vector3.up * 1.5f, 1.4f);

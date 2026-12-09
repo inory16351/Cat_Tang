@@ -20,12 +20,13 @@ namespace CatTang
         static readonly Color SteamWhite = new(0.92f, 0.94f, 1f);
 
         /// <summary>랜턴 던지기: 조준한 곳(최대 9m)으로 포물선 → 떨어진 자리에 빛 장판</summary>
-        IEnumerator LanternThrow(SkillDef sk)
+        IEnumerator LanternThrow(SkillDef sk, bool right)
         {
-            var from = transform.position + Vector3.up * 1.2f;
+            var hand = right ? rightMuzzle : leftMuzzle;
+            var from = hand ? hand.position : transform.position + Vector3.up * 1.2f;
             var to = transform.position + aimDir * Mathf.Clamp(aimDist, 2.5f, 9f);
             if (Physics.Raycast(to + Vector3.up * 5f, Vector3.down, out var gh, 12f, ~0, QueryTriggerInteraction.Ignore)) to.y = gh.point.y;
-            if (poser) poser.Recoil(true, 0.6f);
+            GunkataFx.SmallFlash(from, 0.7f, LanternAmber);
             Sfx.Play("dash", 0.5f, 0.05f);
             var pts = new Vector3[12];
             for (int k = 0; k < pts.Length; k++)

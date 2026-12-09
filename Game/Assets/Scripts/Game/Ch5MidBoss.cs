@@ -22,7 +22,12 @@ namespace CatTang
         const float AimTrack = 0.8f, AimLock = 0.4f, AimSpeed = 14f, AimDmg = 25f;
         const float BounceSpeed = 8f, BounceDmg = 22f;
         const float KataTime = 2f, KataR = 8f, KataDmg = 8f;
-        const float GhostDash = 5f, GhostDmg = 25f;
+        const float KataCloseRadius = 4.5f, KataCloseDamage = 6f, KataCloseTick = 0.33f;
+        const float GhostDash = 5f, GhostDmg = 25f, GhostRadius = 1.2f;
+        static readonly Color GlassLight = new(0.76f, 0.93f, 1.35f);
+        static readonly Color MirrorEdge = new(1.55f, 0.22f, 0.94f);
+        static readonly Color KataEcho = new(0.52f, 0.30f, 1f, 0.82f);
+        static readonly int[] MirrorPoses = { 0, 5, 3, 6, 7, 2, 4, 1 };
         const float GimmickFirst = 20f, GimmickEvery = 20f;
         public const float MirrorShardDmg = 25f, FakeShardDmg = 22f, SnipeDmg = 30f;
 
@@ -35,6 +40,9 @@ namespace CatTang
         readonly List<GameObject> fakes = new();
         readonly Queue<(float t, Vector3 p)> history = new();
         Transform model;
+        KataPoser poser;
+        AudioSource kataSpin;
+        Coroutine kataCloseDamage;
 
         protected override void Setup()
         {
@@ -49,7 +57,11 @@ namespace CatTang
             hp.minHp = 1;           // 마지막 한 발 연출용: HP 1에서 멈춤
         }
 
-        void Start() { model = transform.Find("Model"); }
+        void Start()
+        {
+            model = transform.Find("Model");
+            poser = GetComponentInChildren<KataPoser>();
+        }
 
         protected override void Always(PlayerController p, Vector3 dir, float dist)
         {
@@ -88,47 +100,121 @@ namespace CatTang
             if (d.magnitude > 0.3f) transform.position += d.normalized * Mathf.Min(spd, d.magnitude * 3f) * Time.deltaTime;
         }
 
-        void Gun(Vector3 d, float speed, float dmg, float range = 16f) { Shoot(d, speed, dmg, 1.1f, range, EnemyProjectile.Style.Revolver); Sfx.Play("shot", 0.45f, 0.08f, 3); }
+        // 같은 프레임의 LateUpdate에서 팔이 움직이므로 섬광은 뼈 정렬이 끝난 뒤 붙인다.
+        void Gun(Vector3 d, float speed, float dmg, float range = 16f, bool right = true, float kick = 0.78f, bool kata = false)
+        {
+            Shoot(d, speed, dmg, 1.1f, range, EnemyProjectile.Style.Revolver);
+            Sfx.Play("shot", 0.45f, 0.08f, 3);
+            if (poser) { poser.Recoil(right, kick); poser.BodyKick(kick * 0.65f); }
+            StartCoroutine(ShotLight(d, right, kick, kata));
+        }
+
+        IEnumerator ShotLight(Vector3 d, bool right, float kick, bool kata)
+        {
+            yield return new WaitForEndOfFrame();
+            var muzzle = poser ? (right ? poser.muzzleR : poser.muzzleL) : null;
+            var at = muzzle ? muzzle.position : transform.position + Vector3.up * 1.1f + d;
+            if (kata)
+            {
+                KataFlash(at, d, kick);
+                yield break;
+            }
+            GunkataFx.SmallFlash(at, 0.62f * kick, GlassLight);
+            GunkataFx.Streak(at, d, 1.15f * kick, 0.13f, MirrorEdge, 16f);
+        }
 
         // ---------- 패턴 ----------
         IEnumerator Burst()
         {
             var d = ToPlayer();
-            Telegraph.Sector(transform.position, d, 9f, 12f, T(BurstTell), Telegraph.Danger);
-            yield return Wait(T(BurstTell));
+            float tell = T(BurstTell);
+            var cone = Telegraph.Sector(transform.position, d, 9f, 12f, tell, Telegraph.Danger);
+            var stance = KataPoser.Aim;
+            stance.lean = 14f; stance.hips = -0.08f;
+            if (poser) poser.Pose(stance, tell * 0.7f);
+            for (float end = Time.time + tell; Time.time < end; )
+            {
+                d = ToPlayer();
+                Face(d, 20f);
+                cone.SetDir(d);
+                yield return null;
+            }
             for (int i = 0; i < 6; i++)
             {
                 d = ToPlayer();
                 Face(d, 30f);
-                Gun(Quaternion.Euler(0, Random.Range(-6f, 6f), 0) * d, 14f, BurstDmg);
+                bool right = (i & 1) == 0;
+                stance.twist = right ? -14f : 14f;
+                if (poser) poser.Pose(stance, 0.055f);
+                Gun(Quaternion.Euler(0, Random.Range(-6f, 6f), 0) * d, 14f, BurstDmg, right: right);
                 yield return Wait(T(BurstGap));
             }
+            if (poser) poser.Release();
             yield return Wait(T(0.3f));
         }
 
         IEnumerator DashSlash()
         {
             var d = ToPlayer();
-            Telegraph.Lane(transform.position, d, SlashDash + SlashR, 1.4f, T(0.45f), Telegraph.Danger);
-            yield return Wait(T(0.45f));
+            float tell = T(0.45f), travel = SlashDash / 22f;
+            var from = transform.position;
+            var landing = from + d * SlashDash;
+            transform.rotation = Quaternion.LookRotation(d);
+            Telegraph.Lane(from, d, SlashDash, 0.32f, tell, Telegraph.Aim).NoGlint();
+            Telegraph.Sector(landing, d, SlashR, SlashHalf, tell + travel, Telegraph.Danger);
+            var wind = KataPoser.Kata[5];
+            wind.twist = 42f; wind.lean = 30f; wind.hips = -0.15f;
+            wind.rArm = new Vector3(0.95f, 0.2f, -0.55f);
+            if (poser) poser.Pose(wind, tell * 0.8f);
+            yield return Wait(tell);
             Sfx.Play("dash", 0.7f, 0.05f, 2);
             Afterimage.Spawn(model, new Color(0.8f, 0.9f, 1f, 0.6f), 0.3f, false);
-            for (float m = 0; m < SlashDash; m += 22f * Time.deltaTime) { transform.position += d * 22f * Time.deltaTime; yield return null; }
+            bool echo = false;
+            for (float start = Time.time; Time.time - start < travel; )
+            {
+                float u = (Time.time - start) / travel;
+                transform.position = Vector3.Lerp(from, landing, Mathf.SmoothStep(0, 1, u));
+                if (!echo && u >= 0.46f)
+                {
+                    echo = true;
+                    Afterimage.Spawn(model, new Color(1f, 0.36f, 0.8f, 0.45f), 0.18f, false);
+                }
+                yield return null;
+            }
+            transform.position = landing;
+            if (poser) poser.Snap(3, 0.07f);
+            MeleeReachFx.Sweep(landing, d, SlashR, SlashHalf, MirrorEdge);
             Sfx.Play("e5_slash", 0.7f, 0.05f, 2);
             FxBurst.Spawn(transform.position + Vector3.up + d * 1.2f, 2f, FxBurst.Kind.Slash, new Color(0.85f, 0.9f, 1f));
             var p = P;
             if (p && p.health.Alive) { var to = Effects.Flat(p.transform.position - transform.position); if (to.magnitude <= SlashR && Vector3.Angle(d, to) <= SlashHalf) p.health.TakeDamage(SlashDmg); }
-            yield return Wait(T(1f));                                           // 빈틈
+            float recovery = T(1f);
+            yield return Wait(0.24f);
+            if (poser) poser.Release(0.26f);
+            yield return Wait(Mathf.Max(0, recovery - 0.24f));
         }
 
         IEnumerator AimShot()
         {
-            var tele = Telegraph.Lane(transform.position, ToPlayer(), 16f, 0.25f, T(AimTrack + AimLock), Telegraph.Aim, transform);
-            float end = Time.time + T(AimTrack);
-            while (Time.time < end) { Face(ToPlayer(), 20f); yield return null; }
+            float track = T(AimTrack), hold = T(AimLock);
+            var tele = Telegraph.Lane(transform.position, ToPlayer(), 21.4f, 0.25f, track + hold, Telegraph.Aim, transform);
+            var aim = KataPoser.Aim;
+            aim.twist = -28f; aim.lean = 11f; aim.hips = -0.07f;
+            aim.rArm = Vector3.forward; aim.lArm = new Vector3(-0.55f, -0.55f, -0.4f);
+            if (poser) poser.Pose(aim, track * 0.6f);
+            float end = Time.time + track;
+            while (Time.time < end)
+            {
+                Face(ToPlayer(), 20f);
+                tele.SetDir(transform.forward);
+                yield return null;
+            }
             var d = transform.forward;
-            yield return Wait(T(AimLock));
-            Gun(d, AimSpeed, AimDmg, 20f);
+            if (tele && tele.TimeLeft > 0) tele.SetColor(Telegraph.Danger);
+            if (poser && poser.muzzleR) GunkataFx.Flare(poser.muzzleR.position, 0.75f, MirrorEdge, true);
+            yield return Wait(hold);
+            Gun(d, AimSpeed, AimDmg, 20f, kick: 1.1f);
+            if (poser) poser.Release(0.24f);
             yield return Wait(T(0.3f));
         }
 
@@ -143,9 +229,20 @@ namespace CatTang
 
         IEnumerator BounceBullet(Vector3 d)
         {
-            var go = Ch3Fx.Prim(PrimitiveType.Sphere, "BounceShot", null, Vector3.zero, Vector3.one * 0.45f, new Color(1f, 0.4f, 0.8f), 0f);
-            spawned.Add(go);
+            // 다른 적 탄과 같은 몸체 · 빛무리 · 꼬리 (2026-12-09: 맨 분홍 구 → 5장 탄 색 몸체 + 자홍 거울 테두리 빛)
+            var go = new GameObject("BounceShot");
             var pos = transform.position + Vector3.up * 1.1f + d;
+            go.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(d));
+            var body = EnemyProjectile.BuildBody(go.transform, EnemyProjectile.Style.Revolver);
+            var props = new MaterialPropertyBlock();
+            EnemyProjectile.ShapeBody(EnemyProjectile.Style.Revolver, props, 5);
+            EnemyProjectile.TintBody(body, EnemyProjectile.ColorOf(5), props);
+            body.transform.localScale = Vector3.one * 1.35f;
+            var halo = EnemyProjectile.BuildGlow(go.transform, MirrorEdge * new Color(1f, 1f, 1f, 0.8f));
+            halo.localScale = Vector3.one * 1.3f;
+            EnemyProjectile.BuildTrail(go.transform, MirrorEdge, 0.3f, 0.26f);
+            EffectShadowLight.Projectile(body.transform, Enemy.Ch5Magenta, 0.23f);
+            spawned.Add(go);
             int bounces = 1;
             for (float t = 0; t < 4f && go; t += Time.deltaTime)
             {
@@ -158,27 +255,173 @@ namespace CatTang
                         if (bounces-- <= 0) break;
                         var n = Effects.Flat(cl - pos).normalized;
                         d = Vector3.Reflect(d, n); pos = new Vector3(cl.x, pos.y, cl.z);
-                        FxBurst.Spawn(pos, 0.8f, FxBurst.Kind.Spark, new Color(1f, 0.5f, 0.85f));
+                        // 튕김: 벽에 부딪힌 자리에서 거울 유리 불꽃 + 꺾인 방향으로 짧은 섬광
+                        Enemy.Fx5("c5spark", pos, 1.1f, 0.3f);
+                        Polish2Fx.GlassFlash(pos, 1.1f, MirrorEdge);   // 총구 섬광 대신 거울 조각 (2026-12-09 사용자: 총알 발사 이펙트 복사 X)
+                        GunkataFx.Streak(pos, d, 1.2f, 0.12f, MirrorEdge, 16f);
+                        Sfx.Play("e5_shard_hit", 0.4f, 0.08f, 2);
                     }
                 }
-                go.transform.position = pos;
+                go.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(d));
+                var cam = Camera.main;
+                if (cam) halo.rotation = cam.transform.rotation;
                 var p = P;
                 if (p && p.health.Alive && Effects.Flat(p.transform.position - pos).magnitude < 0.6f) { p.health.TakeDamage(BounceDmg); break; }
                 yield return null;
             }
-            if (go) Destroy(go);
+            if (go)
+            {
+                // 사라질 때 꼬리는 남겨 흩어지게
+                Polish2Fx.GlassFlash(go.transform.position, 0.7f, MirrorEdge);
+                var trail = go.GetComponentInChildren<TrailRenderer>();
+                if (trail) { trail.transform.SetParent(null, true); trail.emitting = false; Destroy(trail.gameObject, trail.time); }
+                Destroy(go);
+            }
         }
 
         IEnumerator Kata()
         {
-            Telegraph.Ring(transform.position, KataR, T(0.6f), Telegraph.Danger, transform);
-            yield return Wait(T(0.6f));
+            float tell = T(0.6f), beat = KataTime / 12f, aim = 0.06f;
+            if (poser) poser.Snap(5, tell * 0.55f);
+            var distantWarning = Telegraph.Ring(transform.position, ShotSpawnOffset + KataR, tell, Telegraph.Aim, transform)
+                .Hollow(KataCloseRadius).AreaOpacity(0.33f).NoGlint();
+            var closeWarning = Telegraph.Ring(transform.position, KataCloseRadius, tell, Telegraph.Danger, transform).SolidDisc();
+            var gather = StylizedFx.Void.With(opacity: 0.45f, taperU: 0.25f);
+            gather.core = new Color(0.65f, 0.15f, 1.08f);
+            gather.mid = new Color(0.28f, 0.04f, 0.54f);
+            yield return Wait(tell);
+            // 같은 프레임에 공격을 열 때 만료된 예고가 렌더에 한 장 더 남지 않게 한다.
+            if (distantWarning && distantWarning.isActiveAndEnabled && distantWarning.TimeLeft <= 0f) distantWarning.Kill();
+            if (closeWarning && closeWarning.isActiveAndEnabled && closeWarning.TimeLeft <= 0f) closeWarning.Kill();
+            var center = transform.position + Vector3.up * 0.15f;
+            kataSpin = Sfx.Loop("gunkata_spin", 0.48f);
+            var shimmer = gather.With(opacity: 0.24f, pattern: 1, scale: new Vector2(12f, 4f), taperV: 0.32f);
+            shimmer.core = new Color(1.04f, 0.52f, 1.55f);
+            StylizedFx.Spawn("ring", center, 1.1f, KataCloseRadius, 0.38f, shimmer, 200f);
+            kataCloseDamage = StartCoroutine(KataCloseDamageLoop());
             for (int i = 0; i < 12; i++)
             {
-                Gun(Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.forward, 11f, KataDmg, KataR);
-                transform.Rotate(0, 60f, 0);
-                yield return Wait(KataTime / 12f);
+                var d = Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.forward;
+                bool right = (i & 1) == 0;
+                var pose = KataPoser.Kata[MirrorPoses[i % MirrorPoses.Length]];
+                // 사격하는 팔만 수평으로 맞추고 반대팔과 하체는 원본 건카타 자세를 유지한다.
+                var arm = Effects.Flat(right ? pose.rArm : pose.lArm);
+                if (arm.sqrMagnitude < 0.16f) arm = Vector3.forward;
+                arm.Normalize();
+                if (right) pose.rArm = arm; else pose.lArm = arm;
+                var facing = Quaternion.LookRotation(d) * Quaternion.Inverse(Quaternion.LookRotation(arm));
+                var before = transform.rotation;
+                if (poser) poser.Pose(pose, aim);
+                for (float elapsed = 0; elapsed < aim; elapsed += Time.deltaTime)
+                {
+                    float t = elapsed / aim;
+                    transform.rotation = Quaternion.Slerp(before, facing, 1f - (1f - t) * (1f - t));
+                    yield return null;
+                }
+                transform.rotation = facing;
+                bool accent = i % 3 == 0 || i == 11;
+                Gun(d, 11f, KataDmg, KataR, right, accent ? 1.1f : 0.91f, kata: true);
+                StartCoroutine(KataReflections(right, d, accent ? 4 : 3));
+                if ((i & 1) == 0 || i == 11)
+                {
+                    var flourish = (i & 2) == 0 ? shimmer : gather;
+                    StylizedFx.Spawn("swirl", center, facing, new Vector3(2.5f, 0.46f, 2.5f),
+                        new Vector3(KataCloseRadius, 0.87f, KataCloseRadius), 0.41f, flourish, (i & 2) == 0 ? 590f : -510f);
+                }
+                if (accent)
+                {
+                    CameraFollow.Shake(i == 11 ? 0.19f : 0.10f);
+                    if (poser)
+                    {
+                        var offhand = right ? poser.muzzleL : poser.muzzleR;
+                        if (offhand)
+                        {
+                            var offshoot = Effects.Flat(offhand.forward).normalized;
+                            StartCoroutine(ReflectionFlash(offhand.position, offshoot, 0.045f, 0.86f));
+                        }
+                    }
+                }
+                yield return Wait(beat - aim);
             }
+            var finish = gather.With(opacity: 0.32f, taperV: 0.38f);
+            finish.core = new Color(1.18f, 0.53f, 1.65f);
+            StylizedFx.Spawn("ring", center, 1.3f, KataCloseRadius, 0.40f, finish, 180f);
+            Enemy.Fx3("GlassBurst", center + Vector3.up * 0.65f, 1.35f);
+            EndKataEffects();
+            if (poser) poser.Release(0.2f);
+        }
+
+        IEnumerator KataCloseDamageLoop()
+        {
+            float nextHit = Time.time;
+            float radiusSquared = KataCloseRadius * KataCloseRadius;
+            while (hp.Alive)
+            {
+                var player = P;
+                if (Time.time >= nextHit && player && player.health.Alive &&
+                    Effects.Flat(player.transform.position - transform.position).sqrMagnitude <= radiusSquared)
+                {
+                    nextHit = Time.time + KataCloseTick;
+                    player.health.TakeDamage(KataCloseDamage, unavoidable: true);
+                    Polish2Fx.GlassFlash(player.transform.position + Vector3.up * 0.45f, 1.2f, MirrorEdge);   // 가까이 붙은 거울 베기 = 유리 조각
+                }
+                yield return null;
+            }
+        }
+
+        IEnumerator KataReflections(bool right, Vector3 shotDirection, int count)
+        {
+            yield return new WaitForEndOfFrame();
+            if (!model) yield break;
+            var muzzle = poser ? (right ? poser.muzzleR : poser.muzzleL) : null;
+            var otherMuzzle = poser ? (right ? poser.muzzleL : poser.muzzleR) : null;
+            var offset = muzzle ? muzzle.position - model.position : Vector3.up * 1.1f;
+            var offhandOffset = otherMuzzle ? otherMuzzle.position - model.position : offset;
+            float baseAngle = Random.Range(0f, 360f);
+            for (int i = 0; i < count; i++)
+            {
+                float yaw = baseAngle + i * 360f / count + Random.Range(-20f, 20f);
+                var turn = Quaternion.AngleAxis(yaw, Vector3.up);
+                var aim = turn * shotDirection;
+                var to = model.position + aim * Random.Range(1.75f, 3.1f);
+                float motion = 0.065f + i * 0.023f;
+                Afterimage.DashIn(model, model.position, to, turn * model.rotation,
+                    i == 1 ? new Color(0.64f, 0.85f, 1.1f, 0.75f) : KataEcho, motion, 0.13f);
+                StartCoroutine(ReflectionFlash(to + turn * offset, aim, motion, 0.73f));
+                var fan = Quaternion.AngleAxis(i % 2 == 0 ? -41f : 41f, Vector3.up) * aim;
+                StartCoroutine(ReflectionFlash(to + turn * offhandOffset, fan, motion + 0.04f, 0.53f));
+            }
+        }
+
+        IEnumerator ReflectionFlash(Vector3 at, Vector3 direction, float delay, float size)
+        {
+            yield return new WaitForSeconds(delay);
+            KataFlash(at, direction, size);
+        }
+
+        static void KataFlash(Vector3 at, Vector3 direction, float scale)
+        {
+            // Blasts are short and brighter than the violet silhouettes. The echo never creates an enemy projectile.
+            if (direction.sqrMagnitude < 0.0001f) return;
+            GunkataFx.SmallFlash(at, 1.55f * scale, GlassLight);
+            var spike = DashFx.M("fx_spike_0");
+            DashFx.Emit(spike, FxMesh.Kind.Spike, at, direction * 2.2f,
+                new Vector3(0.35f, 0.37f, 2.45f) * scale, 0.15f, MirrorEdge, false, 3f,
+                rot: Quaternion.LookRotation(direction));
+            for (int i = 0; i < 3; i++)
+            {
+                var ray = Quaternion.Euler(Random.Range(-16f, 12f), (i - 1) * 29f + Random.Range(-9f, 9f), 0) * direction;
+                DashFx.Emit(spike, FxMesh.Kind.Spike, at, ray * Random.Range(2f, 4f), new Vector3(0.10f, 0.10f, 1.2f) * scale,
+                    0.18f, i == 1 ? Color.white * 1.4f : KataEcho, false, 3.5f, delay: i * 0.01f, rot: Quaternion.LookRotation(ray));
+            }
+        }
+
+        void EndKataEffects()
+        {
+            if (kataCloseDamage != null) StopCoroutine(kataCloseDamage);
+            kataCloseDamage = null;
+            if (kataSpin) Sfx.StopLoop(kataSpin, 0.2f);
+            kataSpin = null;
         }
 
         IEnumerator GhostRush()
@@ -186,20 +429,24 @@ namespace CatTang
             for (int i = 0; i < 3; i++)
             {
                 var d = ToPlayer();
-                Telegraph.Lane(transform.position, d, GhostDash, 1.2f, T(0.35f), Telegraph.Danger);
+                transform.rotation = Quaternion.LookRotation(d);
+                Telegraph.Lane(transform.position, d, GhostDash, GhostRadius * 2f, T(0.35f), Telegraph.Danger).RoundEnds();
+                if (poser) poser.Snap(i % 2 == 0 ? 5 : 3, 0.14f);
                 yield return Wait(T(0.35f));
                 Afterimage.Spawn(model, new Color(0.8f, 0.9f, 1f, 0.6f), 0.6f, false);
+                MeleeReachFx.Lane(transform.position, d, GhostDash, GhostRadius * 2f, GhostDash / 20f, MirrorEdge, true);
                 bool hit = false;
                 for (float m = 0; m < GhostDash; m += 20f * Time.deltaTime)
                 {
-                    var to = transform.position + d * 20f * Time.deltaTime;
+                    var to = transform.position + d * Mathf.Min(GhostDash - m, 20f * Time.deltaTime);
                     if (RunManager.Instance) to = RunManager.Instance.ClampToRoom(to, 1f);
                     transform.position = to;
                     var p = P;
-                    if (!hit && p && p.health.Alive && Effects.Flat(p.transform.position - transform.position).magnitude < 1.2f) { p.health.TakeDamage(GhostDmg); hit = true; }
+                    if (!hit && p && p.health.Alive && Effects.Flat(p.transform.position - transform.position).magnitude < GhostRadius) { p.health.TakeDamage(GhostDmg); hit = true; }
                     yield return null;
                 }
             }
+            if (poser) poser.Release();
             yield return Wait(T(0.5f));
         }
 
@@ -414,6 +661,8 @@ namespace CatTang
             lastShotActive = true;
             busy = true;
             StopAllCoroutines();                    // 패턴 · 기믹 멈춤
+            EndKataEffects();
+            if (poser) poser.Release();
             StartCoroutine(LastShotSceneInner());    // StopAllCoroutines 뒤 바로 새 코루틴 시작은 안전
         }
 
@@ -481,6 +730,7 @@ namespace CatTang
         protected override void OnDisable()
         {
             base.OnDisable();
+            EndKataEffects();
             if (lastShotActive) { Time.timeScale = 1f; CameraFollow.Zoom(1f); }
             foreach (var g in spawned) if (g) Destroy(g);
             foreach (var f in fakes) if (f) Destroy(f);

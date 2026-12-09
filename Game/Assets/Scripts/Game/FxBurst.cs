@@ -56,6 +56,9 @@ namespace CatTang
         /// <summary>life &lt; 0 이면 종류별 기본 길이</summary>
         public static void Spawn(Vector3 pos, float size, Kind kind, Color tint, float life)
         {
+            // 폭발은 총구 섬광과 같은 그림(모드 0)이었음 → 전용 3D 폭발로 (2026-12-09 사용자: 총알 발사 이펙트 복사해서 쓰지 말고)
+            // size = 쿼드 지름이었으므로 반경은 절반. 작은 폭발(시계 칸 등)은 파편 없이
+            if (kind == Kind.Explosion && BlastFx.Spawn(pos, size * 0.5f, tint, size >= 1.6f, size >= 1.6f)) return;
             if (!EnsureMat()) return;
             var go = GameObjectPool.Get(poolKeys[(int)kind], factory);
             go.transform.position = pos;

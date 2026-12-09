@@ -16,8 +16,26 @@ namespace CatTang
         MeshFilter areaBack, areaFill;
         Mesh backMesh, fillMesh;
         static Material darkMat;
-        float born, life, radius, len, width, half;
+        float born, life, radius, len, width, half, innerRadius, areaOpacity;
         const int ArcN = 24;
+        const int CapSteps = 12;
+        const int CapsulePoints = 2 * (CapSteps + 1);
+        bool rounded;
+        static readonly Vector3[] capOffsets = MakeCapOffsets();
+        static Vector3[] MakeCapOffsets()
+        {
+            var offsets = new Vector3[CapsulePoints];
+            for (int i = 0; i < offsets.Length; i++)
+            {
+                bool front = i <= CapSteps;
+                int step = front ? i : i - CapSteps - 1;
+                float angle = (front ? -90f : 90f) + 180f * step / CapSteps;
+                offsets[i] = Quaternion.AngleAxis(angle, Vector3.up) * Vector3.forward;
+            }
+            return offsets;
+        }
+        Vector3 CapsuleEdge(int index, float length) =>
+            capOffsets[index] * (width * 0.5f) + (index <= CapSteps ? Vector3.forward * length : Vector3.zero);
         Color col;
         Transform follow;
         static Material mat;
@@ -49,8 +67,9 @@ namespace CatTang
         }
         public void OnSpawned()
         {
-            follow = null; grow = false; glint = true; glinted = false; laser = true; steady = false;
-            born = life = radius = len = width = half = 0f; col = Color.white;
+            follow = null; grow = false; glint = true; glinted = false; laser = true; steady = false; rounded = false; solidDisc = false; converge = false;
+            born = life = radius = len = width = half = innerRadius = 0f; col = Color.white;
+            areaOpacity = 1f;
             outer.loop = fill.loop = back.loop = false;
             Live.Add(this);
         }
@@ -71,11 +90,18 @@ namespace CatTang
             var d = p - transform.position; d.y = 0;
             switch (shape)
             {
-                case Shape.Ring: return d.magnitude <= radius + margin;
+                case Shape.Ring:
+                    float dist = d.magnitude;
+                    return dist <= radius + margin && dist >= innerRadius - margin;
                 case Shape.Sector:
                     if (d.magnitude > radius + margin) return false;
                     return d.sqrMagnitude < 0.01f || Vector3.Angle(transform.forward, d) <= half + Mathf.Rad2Deg * margin / Mathf.Max(0.5f, d.magnitude);
                 default:
+                    if (rounded)
+                    {
+                        float along = Mathf.Clamp(Vector3.Dot(d, transform.forward), 0, len);
+                        return (d - transform.forward * along).magnitude <= width * 0.5f + margin;
+                    }
                     return InLane(p, transform.position, transform.forward, len, width + margin * 2f);
             }
         }
@@ -88,6 +114,8 @@ namespace CatTang
                 var side = Vector3.Cross(Vector3.up, transform.forward);
                 return Vector3.Dot(d, side) >= 0 ? side : -side;
             }
+            if (shape == Shape.Ring && innerRadius > 0f && d.magnitude < (innerRadius + radius) * 0.5f)
+                return -d.normalized;
             return d.sqrMagnitude > 0.01f ? d.normalized : Vector3.right;
         }
         void OnDestroy() { if (backMesh) Destroy(backMesh); if (fillMesh) Destroy(fillMesh); }
@@ -126,11 +154,34 @@ namespace CatTang
         {
             var v = vertices; var t = triangles;
             v.Clear(); t.Clear(); colors.Clear();
-            if (shape == Shape.Lane)
+            if (rounded)
+            {
+                v.Add(Vector3.forward * (l * 0.5f));
+                for (int i = 0; i < CapsulePoints; i++)
+                {
+                    v.Add(CapsuleEdge(i, l));
+                    t.Add(0); t.Add(i + 1); t.Add((i + 1) % CapsulePoints + 1);
+                }
+            }
+            else if (shape == Shape.Lane)
             {
                 float hw = width / 2;
                 v.Add(new Vector3(-hw, 0, 0)); v.Add(new Vector3(hw, 0, 0)); v.Add(new Vector3(-hw, 0, l)); v.Add(new Vector3(hw, 0, l));
                 t.Add(0); t.Add(2); t.Add(1); t.Add(2); t.Add(3); t.Add(1);
+            }
+            else if (shape == Shape.Ring && innerRadius > 0f)
+            {
+                const int steps = 40;
+                for (int i = 0; i <= steps; i++)
+                {
+                    var ray = Quaternion.AngleAxis(i * (360f / steps), Vector3.up) * Vector3.forward;
+                    v.Add(ray * innerRadius);
+                    v.Add(ray * Mathf.Max(innerRadius, r));
+                    if (i == 0) continue;
+                    int j = (i - 1) * 2;
+                    t.Add(j); t.Add(j + 1); t.Add(j + 3);
+                    t.Add(j); t.Add(j + 3); t.Add(j + 2);
+                }
             }
             else
             {
@@ -209,10 +260,45 @@ namespace CatTang
         /// <summary>방향 바꾸기 (조준선이 대상을 쫓을 때)</summary>
         public void SetDir(Vector3 dir) { dir.y = 0; if (dir.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(dir.normalized); }
         public void SetColor(Color c) => col = c;
+        // 반경 접촉 판정으로 이동하는 보스의 시작점과 종점까지 표시한다.
+        public Telegraph RoundEnds()
+        {
+            if (shape == Shape.Lane)
+            {
+                rounded = true;
+                outer.positionCount = CapsulePoints;
+                Redraw(0);
+            }
+            return this;
+        }
 
-        bool grow, glint = true, glinted, laser = true, steady;
+        bool grow, glint = true, glinted, laser = true, steady, solidDisc, converge;
         /// <summary>공격이 아닌 '여기 서라' 표시 (시간 제한 없는 안전 칸): 처음부터 꽉 채워 은은하게 숨 쉼, 섬광 없음 (2026-11-30 스토리 맵 피자 칸)</summary>
         public Telegraph Steady() { steady = true; glint = false; Redraw(0.85f); return this; }
+        /// <summary>원형 예고를 경계까지 진하게 채운다.</summary>
+        public Telegraph SolidDisc()
+        {
+            if (shape != Shape.Ring) return this;
+            solidDisc = true;
+            outer.widthMultiplier = 0.16f;
+            Redraw(0f);
+            return this;
+        }
+        /// <summary>외곽선은 유지하고, 바닥에 깔리는 색만 옅게 한다.</summary>
+        public Telegraph AreaOpacity(float opacity)
+        {
+            areaOpacity = Mathf.Clamp01(opacity);
+            Redraw(0f);
+            return this;
+        }
+        /// <summary>원 중심의 안전 구역을 비우고 바깥 띠만 예고한다.</summary>
+        public Telegraph Hollow(float safeRadius)
+        {
+            if (shape != Shape.Ring) return this;
+            innerRadius = Mathf.Clamp(safeRadius, 0f, radius);
+            Redraw(0f);
+            return this;
+        }
         /// <summary>4장: 끝날 때 레이저 베기 호 · 레이저 줄을 띄우지 않음 (무기 칼빛 BladeStreak가 칼날에 붙어 대신 그림)</summary>
         public Telegraph NoLaser() { laser = false; return this; }
 
@@ -233,6 +319,8 @@ namespace CatTang
         public static event System.Action<Vector3> Glinted;
         /// <summary>원 자체가 작게 시작해 끝날 때 반경까지 커짐 (폭탄병 점멸: 다 커지는 순간 폭발). 깜빡임도 점점 빨라짐</summary>
         public Telegraph Grow() { grow = true; Redraw(0); return this; }
+        /// <summary>떨어지는 탄 착지 예고: 굵은 안쪽 선이 반경 2.4배 바깥에서 점점 빨라지며 조여들어, 테두리에 닿는 순간 착탄. 커지는 원(Grow · 균열)과 겹쳐도 움직임으로 구분</summary>
+        public Telegraph Converge() { if (shape == Shape.Ring) { converge = true; Redraw(0); } return this; }
 
         void Init()
         {
@@ -302,7 +390,9 @@ namespace CatTang
             {
                 // 커지기: 바깥 원이 반경의 15%에서 끝에 100%로 (처음엔 빠르게, 끝에서 살짝 느려지며 꽉 참), 안쪽 선이 바로 뒤를 따라옴
                 float ro = grow ? radius * Mathf.Lerp(0.15f, 1f, 1 - (1 - k) * (1 - k)) : radius;
-                float rf = grow ? Mathf.Max(0.05f, ro * Mathf.Lerp(0.5f, 0.92f, k)) : Mathf.Max(0.05f, radius * k);
+                float rf = solidDisc ? ro : grow ? Mathf.Max(0.05f, ro * Mathf.Lerp(0.5f, 0.92f, k)) : Mathf.Max(0.05f, radius * k);
+                if (innerRadius > 0f) rf = Mathf.Lerp(innerRadius, radius, k);
+                if (converge) rf = radius * Mathf.Lerp(2.4f, 1f, k * k);
                 for (int i = 0; i < 40; i++)
                 {
                     float a = i / 40f * Mathf.PI * 2;
@@ -327,11 +417,18 @@ namespace CatTang
             else
             {
                 var f = transform.forward; var s = transform.right * width / 2;
-                outer.SetPosition(0, o - s);
-                outer.SetPosition(1, o - s + f * len);
-                outer.SetPosition(2, o + s + f * len);
-                outer.SetPosition(3, o + s);
-                outer.SetPosition(4, o - s);
+                if (rounded)
+                {
+                    for (int i = 0; i < CapsulePoints; i++) outer.SetPosition(i, o + transform.rotation * CapsuleEdge(i, len));
+                }
+                else
+                {
+                    outer.SetPosition(0, o - s);
+                    outer.SetPosition(1, o - s + f * len);
+                    outer.SetPosition(2, o + s + f * len);
+                    outer.SetPosition(3, o + s);
+                    outer.SetPosition(4, o - s);
+                }
                 fill.SetPosition(0, o);
                 fill.SetPosition(1, o + f * Mathf.Max(0.05f, len * k));
             }
@@ -342,9 +439,23 @@ namespace CatTang
             back.widthMultiplier = outer.widthMultiplier * 2.6f + 0.06f;
             back.startColor = back.endColor = Ink;
             float rOuter = shape == Shape.Ring && grow ? radius * Mathf.Lerp(0.15f, 1f, 1 - (1 - k) * (1 - k)) : radius;
-            ShapeMesh(backMesh, rOuter, len, Shadow);
-            var fc = col; fc.a = Mathf.Lerp(0.32f, 0.55f, k) * (0.85f + 0.15f * pulse);
-            ShapeMesh(fillMesh, shape == Shape.Ring ? (grow ? rOuter * Mathf.Lerp(0.5f, 0.95f, k) : radius * k) : radius * k, len * k, fc);
+            var shadow = Shadow;
+            shadow.a *= areaOpacity;
+            ShapeMesh(backMesh, rOuter, len, shadow);
+            var fc = col; fc.a = Mathf.Lerp(0.32f, 0.55f, k) * (0.85f + 0.15f * pulse) * areaOpacity;
+            if (solidDisc)
+            {
+                var dangerFill = Color.Lerp(Ink, col, 0.66f);
+                dangerFill.a = Mathf.Lerp(0.71f, 0.80f, pulse);
+                ShapeMesh(fillMesh, radius, len, dangerFill);
+            }
+            else
+            {
+                float filledRadius = radius * k;
+                if (shape == Shape.Ring && innerRadius > 0f) filledRadius = Mathf.Lerp(innerRadius, radius, k);
+                else if (shape == Shape.Ring && grow) filledRadius = rOuter * Mathf.Lerp(0.5f, 0.95f, k);
+                ShapeMesh(fillMesh, filledRadius, len * k, fc);
+            }
         }
     }
 }

@@ -34,9 +34,39 @@ namespace CatTang
 
         void Build()
         {
-            // 작은 신호등: 검은 기둥 + 둥근 등 (재질은 인스턴스 — 색이 바뀜)
             lamp = new GameObject("Lamp").transform;
             lamp.SetParent(transform, false);
+            // 블렌더 신호등 (2026-12-09 시안 fx_polish2 2번 · Kit/Ch2/SignalLantern): 녹슨 철 몸통 + 놋쇠 창살 · 손잡이 + 큰 렌즈('Lens'만 인스턴스 재질로 노랑 → 빨강)
+            var pf = Resources.Load<GameObject>("Kit/Ch2/SignalLantern");
+            if (pf)
+            {
+                var body = Instantiate(pf, lamp, false);
+                body.transform.localPosition = Vector3.down * 0.02f;
+                body.transform.localScale = Vector3.one * 1.6f;   // 모델 높이 0.76 → 약 1.2m (예전 기둥 + 등 크기)
+                foreach (var c in body.GetComponentsInChildren<Collider>()) Destroy(c);
+                lampMat = new Material(RoomBuilder.Mat(Yellow, 2f));
+                foreach (var r in body.GetComponentsInChildren<Renderer>())
+                    if (r.name.StartsWith("Lens")) r.sharedMaterial = lampMat;
+                trail = EnemyProjectile.BuildTrail(lamp, Yellow, 0.22f, 0.18f);
+                if (trail) trail.transform.localPosition = new Vector3(0, 0.5f, 0);
+            }
+            else BuildPrims();
+            var lg = new GameObject("Glow");
+            lg.transform.SetParent(lamp, false);
+            lg.transform.localPosition = new Vector3(0, 0.9f, 0);
+            glow = lg.AddComponent<Light>();
+            glow.type = LightType.Point;
+            glow.color = Yellow;
+            glow.range = radius * 2f;
+            glow.intensity = 2.5f;
+            glow.shadows = LightShadows.None;
+        }
+
+        TrailRenderer trail;
+
+        /// <summary>모델이 없을 때만: 검은 기둥 + 둥근 등</summary>
+        void BuildPrims()
+        {
             var post = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             Destroy(post.GetComponent<Collider>());
             post.transform.SetParent(lamp, false);
@@ -50,15 +80,6 @@ namespace CatTang
             bulb.transform.localScale = Vector3.one * 0.34f;
             lampMat = new Material(RoomBuilder.Mat(Yellow, 2f));
             bulb.GetComponent<Renderer>().sharedMaterial = lampMat;
-            var lg = new GameObject("Glow");
-            lg.transform.SetParent(lamp, false);
-            lg.transform.localPosition = new Vector3(0, 0.9f, 0);
-            glow = lg.AddComponent<Light>();
-            glow.type = LightType.Point;
-            glow.color = Yellow;
-            glow.range = radius * 2f;
-            glow.intensity = 2.5f;
-            glow.shadows = LightShadows.None;
         }
 
         void Update()
@@ -73,6 +94,7 @@ namespace CatTang
                 landed = true;
                 transform.position = to;
                 lamp.localRotation = Quaternion.identity;
+                if (trail) trail.emitting = false;
                 FxBurst.Spawn(to + Vector3.up * 0.1f, 0.9f, FxBurst.Kind.Dust, FxBurst.MistDust);
             }
             float left = Flight + fuse - age;
@@ -81,6 +103,7 @@ namespace CatTang
             float blink = 0.5f + 0.5f * Mathf.Sin(age * (red ? 55f : 9f));
             var c = red ? Red : Yellow;
             if (lampMat) lampMat.SetColor("_BaseColor", Color.Lerp(c * 0.55f, c * 1.3f, blink));
+            if (trail) trail.startColor = c;
             if (glow) { glow.color = c; glow.intensity = Mathf.Lerp(1.2f, red ? 5f : 3f, blink); }
             if (red && ring) ring.SetColor(Telegraph.Danger);
             if (left > 0) return;

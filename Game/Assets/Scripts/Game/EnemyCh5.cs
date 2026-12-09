@@ -479,7 +479,7 @@ namespace CatTang
             Anim("Lob");
             BraceShot(CasterLobRelease / AtkMul, EnemyShotPose.Style.Throw);
             var at = p.transform.position; at.y = transform.position.y;
-            Telegraph.Ring(at, CasterLobR, (CasterLobRelease + CasterLobFlight) / AtkMul, Telegraph.Danger);
+            Telegraph.Ring(at, CasterLobR, (CasterLobRelease + CasterLobFlight) / AtkMul, Telegraph.Danger).Converge();   // 조여드는 고리 = 떨어지는 탄 (균열의 커지는 원과 구분)
             for (float w = 0; w < CasterLobRelease / AtkMul; w += Time.deltaTime) { Face(Effects.Flat(at - transform.position)); yield return null; }
             if (health.Alive && !health.Stunned)
             {

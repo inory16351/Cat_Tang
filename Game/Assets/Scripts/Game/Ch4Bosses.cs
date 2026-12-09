@@ -408,10 +408,25 @@ namespace CatTang
                 var go = new GameObject("BrokenWeight_" + hours[i]);
                 go.transform.position = a;
                 Own(go);
-                Ch3Fx.Prim(PrimitiveType.Sphere, "Weight", go.transform, Vector3.up * 1.1f, Vector3.one * 1.6f, new Color(0.25f, 0.25f, 0.28f));
+                // (2026-12-09) 회색 구 → 흑백 느와르 추 + 위로 끊어진 쇠사슬 (blender_kit_ch4_weight.py, 시안 4번). 추 가운데를 축으로 기울여 흔들림
+                var pivot = new GameObject("Pivot").transform;
+                pivot.SetParent(go.transform, false);
+                pivot.localPosition = Vector3.up * 1.1f;
+                var pf = Resources.Load<GameObject>("Kit/Ch4/BrokenWeight");
+                if (pf)
+                {
+                    var model = Instantiate(pf, pivot);
+                    foreach (var col in model.GetComponentsInChildren<Collider>()) Destroy(col);
+                    model.transform.localPosition = Vector3.down * 0.82f;
+                    model.transform.localRotation = Quaternion.identity;
+                    // 휘두름 잔상 (추 자리에서 남는 은빛 띠)
+                    var smear = EnemyProjectile.BuildTrail(pivot, new Color(0.82f, 0.84f, 0.92f), 1.1f, 0.22f);
+                    smear.name = "SwingSmear";
+                }
+                else Ch3Fx.Prim(PrimitiveType.Sphere, "Weight", pivot, Vector3.zero, Vector3.one * 1.6f, new Color(0.25f, 0.25f, 0.28f));
                 var h = Ch3Fx.Target(go, 0.9f, 2f);
                 weightHour[h] = hours[i];
-                Label(go.transform, new Vector3(0, 2.6f, 0), hours[i].ToString(), new Color(1f, 0.85f, 0.4f), 1.2f, BigLabel.Frame.Hour);
+                Label(go.transform, new Vector3(0, 3.3f, 0), hours[i].ToString(), new Color(1f, 0.85f, 0.4f), 1.2f, BigLabel.Frame.Hour);
                 anchors.Add(a); axes.Add(Quaternion.Euler(0, Random.Range(0f, 180f), 0) * Vector3.right); bodies.Add(go.transform); phases.Add(Random.Range(0f, 6.28f));
             }
             float start = Time.time, end = start + WeightTime;
@@ -425,8 +440,19 @@ namespace CatTang
                     var b = bodies[i];
                     if (!b) continue;
                     var h = b.GetComponent<Health>();
-                    if (weightStopped.Contains(h)) continue;
-                    b.position = anchors[i] + axes[i] * Mathf.Sin((Time.time - start) * 2.2f + phases[i]) * r;
+                    var pv = b.Find("Pivot");
+                    if (weightStopped.Contains(h))
+                    {
+                        // 멈춘 추: 기울기가 풀리며 곧게 매달림, 잔상 끔
+                        if (pv) pv.localRotation = Quaternion.Slerp(pv.localRotation, Quaternion.identity, Time.deltaTime * 6f);
+                        var sm = pv ? pv.GetComponentInChildren<TrailRenderer>() : null;
+                        if (sm) sm.emitting = false;
+                        continue;
+                    }
+                    float s = Mathf.Sin((Time.time - start) * 2.2f + phases[i]) * r;
+                    b.position = anchors[i] + axes[i] * s;
+                    // 사슬 끝(약 4m 위)이 흔들림 가운데를 향하게 추를 기울임 → 진자처럼 보임
+                    if (pv) pv.localRotation = Quaternion.AngleAxis(-Mathf.Clamp(Mathf.Atan2(s, 4f) * Mathf.Rad2Deg, -38f, 38f), Vector3.Cross(Vector3.up, axes[i]));
                     if (p && p.health.Alive && Time.time - lastTouch[i] > 0.8f && Effects.Flat(p.transform.position - b.position).magnitude < 1.3f) { lastTouch[i] = Time.time; p.health.TakeDamage(WeightDmg); }
                 }
                 yield return null;

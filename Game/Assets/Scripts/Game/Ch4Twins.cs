@@ -342,9 +342,9 @@ namespace CatTang
         const float SpinTell = 0.8f, SpinR = 4.5f, SpinDmg = 30f;
         const float BrandR = 2f, BrandGap = 0.4f, BrandTell = 1f, BrandDmg = 28f;
         const float StabTell = 0.5f, StabLen = 3f, StabW = 1.2f, StabTime = 1.2f, StabTick = 0.2f, StabDmg = 8f;
-        const float DashTell = 0.6f, DashSpeed = 20f, DashDmg = 27f;
+        const float DashTell = 0.6f, DashSpeed = 20f, DashDmg = 27f, DashRadius = 1.4f;
         const float FanSpeed = 12f, FanDmg = 18f;
-        const float PincerTell = 1.2f, PincerDmg = 34f;
+        const float PincerTell = 1.2f, PincerDmg = 34f, PincerRadius = 1.5f;
 
         protected override void Setup()
         {
@@ -525,8 +525,10 @@ namespace CatTang
         IEnumerator Stab()
         {
             var d = ToPlayer();
-            Telegraph.Lane(transform.position, d, StabLen, StabW, T(StabTell), Telegraph.Danger, transform);
+            Telegraph.Lane(transform.position, d, StabLen, StabW, T(StabTell), Telegraph.Danger, transform).NoLaser();
             yield return Wait(T(StabTell));
+            // 예고가 끝난 뒤에도 마지막 찌르기까지 위험 폭을 읽을 수 있게 한다.
+            Telegraph.Lane(transform.position, d, StabLen, StabW, StabTime, Telegraph.Danger, transform).NoLaser().Steady();
             float end = Time.time + StabTime, next = 0;
             int hits = 0;
             while (Time.time < end && hits < 6)
@@ -535,6 +537,7 @@ namespace CatTang
                 if (Time.time >= next)
                 {
                     next = Time.time + StabTick;
+                    MeleeReachFx.Thrust(transform.position + Vector3.up * 1.1f, d, 0.42f, StabLen, StabW, 0.08f, BladeStreak.Ch4Base * 1.4f);
                     Sfx.Play("e4_stab", 0.4f, 0.15f, 3);
                     var p = P;
                     if (p && p.health.Alive && Telegraph.InLane(p.transform.position, transform.position, d, StabLen, StabW)) { p.health.TakeDamage(StabDmg); hits++; }
@@ -552,18 +555,19 @@ namespace CatTang
                 if (!p) yield break;
                 var d = ToPlayer();
                 float len = Mathf.Min(Ch4Kit.ArenaR, Dist() + 4f);
-                Telegraph.Lane(transform.position, d, len, 1.4f, T(DashTell), Telegraph.Danger);
+                Telegraph.Lane(transform.position, d, len, DashRadius * 2f, T(DashTell), Telegraph.Danger).RoundEnds().NoLaser();
                 float end = Time.time + T(DashTell);
                 while (Time.time < end) { Face(d, 14f); yield return null; }
                 Sfx.Play("e5_giant_dash", 0.7f, 0.1f, 2);
                 var trail = GetComponent<EyeTrail>(); if (trail) trail.Hot(0.4f);
+                MeleeReachFx.Lane(transform.position, d, len, DashRadius * 2f, len / DashSpeed, BladeStreak.Ch4Base, true);
                 bool hit = false;
                 for (float m = 0; m < len; m += DashSpeed * Time.deltaTime)
                 {
-                    var to = ClampA(transform.position + d * DashSpeed * Time.deltaTime);
+                    var to = ClampA(transform.position + d * Mathf.Min(len - m, DashSpeed * Time.deltaTime));
                     transform.position = new Vector3(to.x, transform.position.y, to.z);
                     var pl = P;
-                    if (!hit && pl && pl.health.Alive && Effects.Flat(pl.transform.position - transform.position).magnitude < 1.4f) { pl.health.TakeDamage(DashDmg); hit = true; }
+                    if (!hit && pl && pl.health.Alive && Effects.Flat(pl.transform.position - transform.position).magnitude < DashRadius) { pl.health.TakeDamage(DashDmg); hit = true; }
                     yield return null;
                 }
                 yield return Wait(T(0.25f));
@@ -602,10 +606,12 @@ namespace CatTang
             other.transform.position = new Vector3(bFrom.x, other.transform.position.y, bFrom.z);
             transform.rotation = Quaternion.LookRotation(aDir); other.transform.rotation = Quaternion.LookRotation(bDir);
             float lenA = (pp - aFrom).magnitude + 8f, lenB = (pp - bFrom).magnitude + 8f;
-            Telegraph.Lane(aFrom, aDir, lenA, 1.8f, PincerTell, Telegraph.Danger);
-            Telegraph.Lane(bFrom, bDir, lenB, 1.8f, PincerTell, Telegraph.Danger);
+            Telegraph.Lane(aFrom, aDir, lenA, PincerRadius * 2f, PincerTell, Telegraph.Danger).RoundEnds().NoLaser();
+            Telegraph.Lane(bFrom, bDir, lenB, PincerRadius * 2f, PincerTell, Telegraph.Danger).RoundEnds().NoLaser();
             other.HoldFor(PincerTell + 1.2f);
             yield return Wait(PincerTell);
+            MeleeReachFx.Lane(aFrom, aDir, lenA, PincerRadius * 2f, lenA / 24f, BladeStreak.Ch4Base, true);
+            MeleeReachFx.Lane(bFrom, bDir, lenB, PincerRadius * 2f, lenB / 24f, BladeStreak.Ch4Base, true);
             Sfx.Play("e5_giant_dash", 0.9f, 0f, 2);
             bool hit = false;
             float t = 0, dur = Mathf.Max(lenA, lenB) / 24f;
@@ -615,7 +621,7 @@ namespace CatTang
                 if (t * 24f < lenA) { var to = ClampA(transform.position + aDir * 24f * Time.deltaTime); transform.position = new Vector3(to.x, transform.position.y, to.z); }
                 if (other && t * 24f < lenB) { var to = ClampA(other.transform.position + bDir * 24f * Time.deltaTime); other.transform.position = new Vector3(to.x, other.transform.position.y, to.z); }
                 var pl = P;
-                if (!hit && pl && pl.health.Alive && (Effects.Flat(pl.transform.position - transform.position).magnitude < 1.5f || other && Effects.Flat(pl.transform.position - other.transform.position).magnitude < 1.5f)) { pl.health.TakeDamage(PincerDmg); hit = true; }
+                if (!hit && pl && pl.health.Alive && (Effects.Flat(pl.transform.position - transform.position).magnitude < PincerRadius || other && Effects.Flat(pl.transform.position - other.transform.position).magnitude < PincerRadius)) { pl.health.TakeDamage(PincerDmg); hit = true; }
                 yield return null;
             }
             yield return Wait(T(0.5f));

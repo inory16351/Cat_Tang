@@ -1,4 +1,28 @@
 # 핸드오프 — 1장 적 · 보스 · Tripo 모델 · 리깅 · 적 탄 이펙트
+## 2026-12-09 — 보스·일반 몹 이펙트 폴리싱
+
+- **최신 요청** — 거울 고양이 건카타에 진한 근접 지속 피해 구역을 넣고, 보스와 일반 몹의 투박한 이펙트도 찾아서 개선한다. 시간이 부족하면 확인한 상태와 다음 작업을 여기에 남긴다.
+- **거울 고양이** — 준비 동작 동안만 반경 4.5m의 진한 자홍 원과 그 바깥 최대 9.4m의 옅은 투사체 구역을 표시한다. 9.4m는 발사 위치 오프셋 1.4m와 탄 이동 거리 8m를 합한 값이다. 공격이 시작하면 두 예고를 걷고 회오리와 사격 효과를 재생한다. 근접 구역은 기본 피해 6을 0.33초 간격으로 주며 대시·무적·확률 회피 중에도 적용한다. Unity 최종 검증에서 준비 중 예고 2개, 공격 중 예고 0개를 확인했다. 4.45m 안쪽에서 대시·무적 중 두 번 피해를 받았으며 4.55m 바깥에서 근접 피해는 0이었다. 코드 `Ch5MidBoss.cs`, `Telegraph.cs`, `Health.cs`. 최신 GIF는 `qa/evidence/kata-zone-polish-1209.gif`.
+- **건카타와 모비 글래스 이전 작업** — `qa/evidence/kata-polish-1209.gif`, `qa/evidence/moby-glass-polish-1209.gif`. 고래 이펙트 원본은 `Art/tools/blender_fx_moby_glass.py`로 만든 FBX 4개다. Unity에서 `FxMeshImporter.ImportSelected`로 메시를 추출하고 `MobyGlassFx.cs`에서 재생한다. 거울 고양이 발사 12회와 고래의 두 패턴은 실제 플레이에서 확인했다.
+- **추가 작업** — 2장 로코모스 증기 분출의 2~3.5m 안전 띠가 바닥에 그대로 보이도록 바깥쪽 예고를 고리로 그린다. 판정이 있는 안·바깥 구역에서만 증기를 분출한다. 녹화에서 안전 띠가 보였고 경계 검사와 풀 재사용 검사를 통과했다. 3장 강화 유리 기사 방패 파열은 균열이 모인 뒤 유리 파편과 범위 충격파가 터지도록 교체했다. 전투 모델에서 반사 4회로 방패가 깨지고 파편이 터지는 것을 확인했다. 코드 `Ch2Bosses.cs`, `EnemyCh3.cs`, `Telegraph.cs`. GIF는 `qa/evidence/steam-glass-knight-polish-1209.gif`.
+- **5장 균열술사 곡사 (Claude 이어서)** — 균열술사는 방마다 1명이라 실제로 겹치는 건 곡사 원(1.2m)과 허공의 균열 원(2.5m · 균열술사가 고양이 둘레에 여는 것 포함)이었다. 둘 다 같은 자홍이라 한 덩어리로 보였다. 곡사 예고에 `Telegraph.Converge()`를 새로 넣어, 굵은 안쪽 선이 반경 2.4배 바깥에서 점점 빨라지며 조여들다 테두리에 닿는 순간 착탄한다. 균열은 그대로 커지는 원(`Grow`)이라 움직임으로 구분된다. 판정은 그대로. 실제 균열술사를 세워 15초 녹화에서 곡사 4회 모두 확인, 콘솔 에러 없음. 코드 `Telegraph.cs`, `EnemyCh5.cs`. GIF `qa/evidence/rift-lob-converge-1209.gif`.
+- **투박한 이펙트 점검 (Claude, 녹화 확인)** — 상: ① `MeltPuddle`(단색 원기둥 원판 · 1장 보스 Puddles, 폭탄병 강화 모래, 3장 트릭스터, 5장 보스 유령 Drop), ② 2장 `CoalBarrage` 석탄 = 회색 구 + `EmberPatch` 주황 원판, ③ 5장 거울 고양이 `BounceBullet` = 분홍 구만(빛·꼬리 없음), ④ 4장 중간 보스 `Weights` = 회색 구. 중: `Ch3Fx.FloorClock` 도형 조립 시계(3장 중간 보스 MirrorClock · 고래 MirroredTime), 5장 보스 유령 Drop 착탄 이펙트 없음, 고래 HeadGlow · 기억 약점 구(구도상 확인 덜 됨). **상 ①~④ · 중 전부 고침(아래)**.
+- **상 ①~④ 고침 (Claude, 사용자 '1~4번 진행')** — 시안 `Art/tools/specs/fx_boss_polish_1209_concept.jpg`(크롬 GPT). 메시 `Art/tools/blender_fx_boss_polish.py`(fx_melt_puddle · fx_floor_planar · fx_melt_gear · fx_melt_hand · fx_coal_chunk), 공용 도우미 `BossPolishFx.cs`.
+  - ① `MeltPuddle`(Ch1Bosses.cs): 꽃잎 판 + 흐르는 금빛 결(덮음) + 반짝 알갱이 층 · 0.35초 번짐 · 끝에 모래처럼 흩어짐 + 가장자리 먼지. 1장 보스 것만 톱니 2 · 시계바늘 1이 반쯤 잠겨 떠오름/가라앉음. 다른 부르는 쪽(폭탄병 · 트릭스터 · 유령)은 색만.
+  - ② 2장 `CoalBarrage`(Ch2Bosses.cs): 석탄 = 각진 돌 + 불씨 균열(재질 순서는 면 수로 판별) + 빛무리 · 가는 꼬리 · 연기, 착탄 불꽃 충격파. `EmberPatch` = 숯 판 + 평면 UV 판에 가는 불씨 틈 + 둘레 석탄 조각 + 불꽃 혀.
+  - ③ 5장 거울 고양이 `BounceBullet`(Ch5MidBoss.cs): 5장 적 탄 몸체(금) + 거울색 빛무리 · 꼬리, 튕길 때 유리 불꽃 · 소리.
+  - ④ 4장 중간 보스 `Weights`(Ch4Bosses.cs): 블렌더 '끊어진 추' 모델 `Kit/Ch4/BrokenWeight`(`Art/tools/blender_kit_ch4_weight.py`, 메뉴 `CatTang/4장 끊어진 추만 만들기`) + 진자처럼 기울며 흔들림 + 은빛 잔상. 시각 숫자는 추 위(3.3m)로 올림.
+- **공용 폭발 새로 (사용자 '폭발 이펙트 새로 만들어 · 총알 발사 이펙트 복사해서 쓰지 말고')** — 예전 `FxBurst.Kind.Explosion`은 총구 섬광과 같은 CatTang/FX 모드 0 별 섬광, `GunkataFx.Explosion`은 섬광 구 · 가시(총구와 같은 재료) + 플립북이었음. 새 `BlastFx.cs` + 셰이더 `CatTang/ToonBlast`(`Resources/FX/Mats/ToonBlast.mat`) + 메시 `Art/tools/blender_fx_explosion.py`(fx_blast_puff_0/1 · scorch · gearshard). 흐름: 흰 섬광 → 뭉게 툰 불덩이(흰 · 금 · 주황 · 진홍 + 잉크 외곽선) → 크림 모래 고리 · 황동 톱니 · 시계바늘 파편 → 보라 숯 연기(골에 불씨) → 금빛 모래 알갱이로 부서짐 → 그을음 금. 탄 색(tint) 그대로 칠함. `FxBurst.Spawn(Explosion)`과 `GunkataFx.Explosion` 둘 다 이걸로 감(메시 없으면 예전 것). 시안 `Art/tools/specs/fx_explosion_1209_concept.jpg`, 비교 `qa/evidence/explosion-concept-vs-game-1209.png` · `explosion-new-1209.gif`.
+- **추가 점검 6건 고침 (Claude, 사용자 '전부 진행')** — 시안 `Art/tools/specs/fx_polish2_1209_concept.jpg`(크롬 GPT, 6칸). 블렌더 `Art/tools/blender_kit_polish2.py` → 키트 FBX 4(`Ch3/Kit_Ch3_FloorClock` · `FloorClockHand` · `MemoryOrb`, `Ch2/Kit_Ch2_SignalLantern`) + FX 메시 2(`fx_ornate_hand` · `fx_dial_ring`). 키트 빌드 메뉴 `CatTang/바닥 시계 · 기억 구슬 · 신호등 만들기`(`EnemyModelBuilder.BuildPolish2Kits`, 시계 · 바늘은 yaw 180 = 12시가 +Z, 바늘은 도는 축을 원점에 둠). 공용 도우미 `Polish2Fx.cs`. 모두 모델 · 메시가 없으면 예전 도형으로 돌아감. 비교 `qa/evidence/fx-polish2-concept-vs-game-1209.png`.
+  1. `Ch3Fx.FloorClock`(3장 중간 보스 MirrorClock · 고래 MirroredTime · 스토리 호숫가): 금 세공 테 · 장미금 상감 · 산호 법랑 · 상아 눈금 · 청록 유약 · 거울 판 · 12시 루비 + 초승달 꼬리 금 바늘. 반지름 = 판 테(1.03) 기준 배율, 돌리는 `Hand` 피벗은 그대로 반환.
+  2. 2장 `SignalBlast` 신호등: 녹슨 철 몸통 · 놋쇠 창살 · 손잡이 · 리벳 + 'Lens'만 인스턴스 재질로 노랑 → 빨강 깜빡임, 비행 꼬리(색 따라감, 착지하면 멈춤). 1.6배(약 1.2m).
+  3. 2장 `StopZone`: 청록 눈금 고리 + 네 방향 다이아(`fx_dial_ring`) + 놋쇠 세공 바늘 2개(`fx_ornate_hand`, 예전 큐브).
+  4. 5장 거울 고양이: 튕김 · 사라짐 · 근접 구역 피해 섬광을 `GunkataFx.SmallFlash`(총구 섬광 재료) → `Polish2Fx.GlassFlash`(거울 유리 조각 + 청록-흰 고리 + 반짝임). 122줄(실제 사격) · 406줄(카타 섬광)은 총 쏘는 연출이라 그대로.
+  5. 5장 보스 유령 `Drop`: 예고 0.55초 뒤 보라 모래 기둥이 쏟아짐(`VoidPour`) → 착탄 때 튀는 고리 · 충격파 · 금 눈금 · 둘레 먼지(`VoidSplash`) → 보라 웅덩이. 판정 · 시점(0.9초) 그대로.
+  6. 3장 고래: `WhaleSong` 머리 금색 구 → 카메라를 보는 금빛 시계 표적 2겹(서로 반대로 돎 · 숨쉼 · 금 불꽃, 밝은 바닥이라 덮는 금색). `Recover` 분홍 구 약점 → 장미금 새장 속 분홍 기억 구슬(`Kit/Ch3/MemoryOrb`, 천천히 돌며 떠오르내림 `OrbSpin`). 판정 대상(`Ch3Fx.Target`)은 그대로.
+  - 확인: 시계 · 신호등 · 정지 구역 · 유리 섬광 · 모래 낙하 · 표적 · 구슬 모두 플레이 녹화로 봄. 고래 실제 패턴 녹화에선 머리 앞 표적이 카메라 구도상 화면 밖이라 따로 세워 확인. 유리 섬광 고리는 밝은 3장 바닥에선 거의 안 보이고 5장 어두운 바닥(실제 사용처)에서 보임.
+- **메모** — 별도 패턴 재생은 `CatTang.Dev.IntroDemo.RunPattern`, 플레이 녹화는 테스트용 세이브 `Meta.BotSandbox`에서 수행한다. 변경은 작업 트리에 있으며 커밋하지 않았다.
+
 ## 2026-12-08 (15) — 종착역 조기 도착 '시간의 실' · 사용자 확인 완료 (커밋함)
 
 - **판정 변경(사용자 승인)**: 조준 적 1명 → 시전 순간 고양이 수평 14m(`Value2`) 안 지연 피해 걸린 적 전부. 베는 순간(0.45초) 적마다 남은 지연 피해 × `1 + Value`(1.2) 정산. 대상 없으면 먼지, 연출이 없거나 풀에 일찍 반환되면 즉시 정산. 스킬 6015 · `SKL_0027` 8개 언어 문구 갱신.

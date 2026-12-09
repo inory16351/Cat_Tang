@@ -366,11 +366,25 @@ namespace CatTang
             if (elite)
             {
                 // 조각 폭발: 0.5초 금이 번진 뒤 반경 2.5m
-                var t = Telegraph.Ring(at, KnightBurstRadius, KnightBurstFuse, Telegraph.Danger);
+                Telegraph.Ring(at, KnightBurstRadius, KnightBurstFuse, Telegraph.Danger);
+                var crack = StylizedFx.Glass.With(opacity: 0.46f, scale: new Vector2(9f, 3.5f), taperV: 0.38f);
+                crack.core = new Color(0.83f, 1.3f, 1.68f);
+                crack.mid = new Color(0.42f, 0.57f, 0.96f);
+                StylizedFx.Spawn("spiral_ball", at + Vector3.up * 0.58f, 0.32f, 0.86f, KnightBurstFuse, crack, 140f);
                 yield return new WaitForSeconds(KnightBurstFuse);
                 var p = PlayerController.Instance;
                 if (p && p.health.Alive && Vector3.Distance(Effects.Flat(p.transform.position), Effects.Flat(at)) <= KnightBurstRadius) p.health.TakeDamage(KnightBurstDamage);
-                GunkataFx.Explosion(at, KnightBurstRadius, false);
+                MeleeReachFx.Impact(at, transform.forward, KnightBurstRadius, 180f, Ch3Light * 1.35f);
+                Fx3("GlassBurst", at + Vector3.up * 0.45f, 1.15f);
+                var prism = DashFx.M("fx_moby_prism");
+                for (int i = 0; i < 10; i++)
+                {
+                    var ray = Quaternion.AngleAxis(i * 36f + Random.Range(-8f, 8f), Vector3.up) * Vector3.forward;
+                    var velocity = ray * Random.Range(3.5f, 5.8f) + Vector3.up * Random.Range(1.8f, 4.2f);
+                    DashFx.Emit(prism, FxMesh.Kind.Ball, at + ray * 0.33f + Vector3.up * 0.45f, velocity,
+                        Vector3.one * Random.Range(0.16f, 0.31f), 0.52f, i % 3 == 0 ? Ch3Pink : Ch3Light,
+                        true, 3.8f, Random.Range(270f, 620f));
+                }
                 PropHit.Area(at, KnightBurstRadius, KnightBurstDamage);
             }
             while (Time.time < mirrorBrokenUntil) yield return null;

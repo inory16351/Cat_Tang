@@ -99,17 +99,20 @@ namespace CatTang
         public void OnDespawned() { follow = null; followOff = Vector3.zero; ageCurve = null; }
 
         public static StylizedFx Spawn(string mesh, Vector3 pos, Quaternion rot, Vector3 size0, Vector3 size1, float life, Look look,
+                                       float spin = 0f, float hold = 0f, float ageFrom = 0.02f, float ageTo = 1f, float uDrift = 0f, Transform follow = null) =>
+            Spawn(Mesh(mesh), pos, rot, size0, size1, life, look, spin, hold, ageFrom, ageTo, uDrift, follow);
+
+        public static StylizedFx Spawn(Mesh mesh, Vector3 pos, Quaternion rot, Vector3 size0, Vector3 size1, float life, Look look,
                                        float spin = 0f, float hold = 0f, float ageFrom = 0.02f, float ageTo = 1f, float uDrift = 0f, Transform follow = null)
         {
-            var m = Mesh(mesh);
             var sh = Shader.Find("CatTang/StylizedVfx");
-            if (!m || !sh) return null;
+            if (!mesh || !sh) return null;
             if (!mat) mat = new Material(sh) { renderQueue = 3010 };
             var go = GameObjectPool.Get("StylizedFx", factory);
             go.transform.SetPositionAndRotation(pos, rot);
             go.transform.localScale = size0;
             var fx = go.GetComponent<StylizedFx>();
-            fx.mf.sharedMesh = m;
+            fx.mf.sharedMesh = mesh;
             fx.rend.sharedMaterial = mat;
             fx.born = Time.time; fx.life = Mathf.Max(0.05f, life); fx.size0 = size0; fx.size1 = size1;
             fx.spin = spin; fx.holdUntil = Time.time + hold; fx.ageFrom = ageFrom; fx.ageTo = ageTo; fx.uDrift = uDrift;

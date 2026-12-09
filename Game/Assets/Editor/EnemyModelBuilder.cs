@@ -648,6 +648,8 @@ namespace CatTang.EditorTools
             ("Kit_Ch4_BossFloor", 40f, 'w', "BossFloor"),
             // 쌍둥이 보스 과녁 공중 톱니 (2026-11-26, blender_kit_ch4_floatgear.py): 세운 톱니, 앞면 = 카메라 쪽
             ("Kit_FloatGear", 1.8f, 'h', "FloatGear"),
+            // 중간 보스 기로틴 '끊어진 추' (2026-12-09, blender_kit_ch4_weight.py): 흑백 추 + 위로 끊어진 쇠사슬, 원점 = 추 아래 끝
+            ("Kit_BrokenWeight", 4.19f, 'h', "BrokenWeight"),
         };
 
         [MenuItem("CatTang/4장 보스 바닥만 만들기")]
@@ -674,6 +676,32 @@ namespace CatTang.EditorTools
             SrcDir = Ch4Src;
             ModelPalette.Active = ModelPalette.Ch4;
             try { Build("Kit_FloatGear", 1.8f, 180f, 'h', Kit4Dir, "FloatGear"); AssetDatabase.SaveAssets(); }
+            finally { SrcDir = Ch1Src; ModelPalette.Active = ModelPalette.Ch1; }
+        }
+
+        [MenuItem("CatTang/4장 끊어진 추만 만들기")]
+        public static void BuildCh4BrokenWeight()
+        {
+            SrcDir = Ch4Src;
+            ModelPalette.Active = ModelPalette.Ch4;
+            try { Build("Kit_BrokenWeight", 4.19f, 180f, 'h', Kit4Dir, "BrokenWeight"); AssetDatabase.SaveAssets(); }
+            finally { SrcDir = Ch1Src; ModelPalette.Active = ModelPalette.Ch1; }
+        }
+
+        /// <summary>추가 이펙트 점검 '전부 진행' (2026-12-09, Art/tools/blender_kit_polish2.py): 3장 바닥 시계 · 바늘 · 기억 구슬 + 2장 신호등</summary>
+        [MenuItem("CatTang/바닥 시계 · 기억 구슬 · 신호등 만들기")]
+        public static void BuildPolish2Kits()
+        {
+            try
+            {
+                SrcDir = Ch3Src; ModelPalette.Active = ModelPalette.Ch3;
+                Build("Kit_Ch3_FloorClock", 2.65f, 180f, 'w', Kit3Dir, "FloorClock");          // 바깥 다이아 끝까지 2.65 (판 테 반지름 1.03)
+                Build("Kit_Ch3_FloorClockHand", 1.225f, 180f, 'd', Kit3Dir, "FloorClockHand"); // 축 = 원점, 끝 = 앞 0.86
+                Build("Kit_Ch3_MemoryOrb", 1.1f, 0f, 'h', Kit3Dir, "MemoryOrb");
+                SrcDir = Ch2Src; ModelPalette.Active = ModelPalette.Ch2;
+                Build("Kit_Ch2_SignalLantern", 0.76f, 0f, 'h', Kit2Dir, "SignalLantern");
+                AssetDatabase.SaveAssets();
+            }
             finally { SrcDir = Ch1Src; ModelPalette.Active = ModelPalette.Ch1; }
         }
 
@@ -1341,6 +1369,8 @@ namespace CatTang.EditorTools
                 // 3장 섬 가장자리는 밑면이 바닥 아래로 늘어져 있어 원래 원점(테두리 바닥 = 0) 그대로
                 float y = outName == "Floor" ? b.max.y - 0.02f : KeepOrigin.Contains(name) ? inst.transform.position.y : b.min.y;
                 inst.transform.localPosition -= new Vector3(b.center.x, y, b.center.z);
+                // 바닥 시계 바늘: 도는 축(원점 = 가운데 축)을 그대로 둠 (가운데로 옮기면 바늘이 엉뚱한 점을 중심으로 돎)
+                if (outName == "FloorClockHand") inst.transform.localPosition += new Vector3(b.center.x, 0f, b.center.z);
                 // The final boss's animated hem sits higher than its imported bounds.
                 if (outName == "Ch5_LordOfTime") inst.transform.localPosition += Vector3.down * 2.38f;
                 // 마을 신비 소품: 흙 받침 · 둘레 돌이 땅과 따로 놀아서(2026-11-18 사용자: 균일화) 받침 윗면까지 땅에 묻음 → 식물이 땅에서 바로 자람

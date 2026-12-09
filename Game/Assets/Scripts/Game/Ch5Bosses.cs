@@ -981,9 +981,13 @@ namespace CatTang
         IEnumerator Drop(Vector3 at)
         {
             Telegraph.Ring(at, 1.4f, 0.9f, Telegraph.Danger);
-            yield return new WaitForSeconds(0.9f);
+            // 보라 모래가 위에서 쏟아짐 → 바닥을 치며 튐 → 녹은 모래 웅덩이 (2026-12-09 시안 fx_polish2 5번; 예전엔 착탄 이펙트 없이 웅덩이만)
+            yield return new WaitForSeconds(0.55f);
+            Polish2Fx.VoidPour(at, 1.4f, 0.35f);
+            yield return new WaitForSeconds(0.35f);
             var p = PlayerController.Instance;
             if (p && Effects.Flat(p.transform.position - at).magnitude <= 1.4f) p.health.TakeDamage(20f);
+            Polish2Fx.VoidSplash(at, 1.4f);
             MeltPuddle.Spawn(at, 1.4f, 3f, 0.3f, new Color(0.6f, 0.4f, 0.9f));
         }
 

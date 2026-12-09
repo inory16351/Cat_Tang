@@ -158,6 +158,12 @@ namespace CatTang
         public static void Explosion(Vector3 p, float radius, bool sand, Color? tint)
         {
             Sfx.Play("explosion", Mathf.Clamp(0.55f + radius * 0.1f, 0.6f, 1f), 0.08f, 2);
+            // 전용 3D 폭발 (2026-12-09 사용자: 폭발 새로 · 총알 발사 이펙트 복사해서 쓰지 말고) — 예전 섬광 구 · 가시 · 플립북은 메시가 없을 때만
+            if (BlastFx.Spawn(p, radius, tint ?? Color.white, true))
+            {
+                CameraFollow.Shake(Mathf.Clamp(0.12f * Mathf.Max(0.5f, radius), 0.15f, 0.5f));
+                return;
+            }
             if (!Init()) return;
             System.Func<FxMesh, FxMesh> T = f => f && tint.HasValue ? f.Tint(tint.Value) : f;
             // 블렌더로 구운 불꽃 · 연기 · 불똥 플립북 프리팹 (반경 2m 기준으로 맞춤)
