@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head><body><pre id="out"></pre>
+<script>
+// 픽셀화한 배경 일부에 도트 주인공을 같은 배율로 올려, "배경도 이 픽셀 크기" 참고 그림을 만든다
+const load=s=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.src=s;});
+(async()=>{
+  const bg=await load('../bg_parry_480.png'),hero=await load('../tr_0.png'),robot=await load('../px_3.png');
+  const X=110,Y=86,W=260,H=140,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  g.drawImage(bg,X,Y,W,H,0,0,W,H);
+  const FLOOR=212-Y;
+  g.globalAlpha=.55;g.fillStyle='#05040a';g.fillRect(100,FLOOR-1,30,2);g.fillRect(186,FLOOR-1,40,2);g.globalAlpha=1;
+  g.drawImage(hero,86,FLOOR-hero.height+2);g.drawImage(robot,176,FLOOR-robot.height+2);
+  const big=document.createElement('canvas');big.width=W*4;big.height=H*4;const b=big.getContext('2d');b.imageSmoothingEnabled=false;b.drawImage(c,0,0,W*4,H*4);
+  document.getElementById('out').textContent=JSON.stringify({prev:big.toDataURL('image/png'),q80:c.toDataURL('image/webp',0.8),q70:c.toDataURL('image/webp',0.7)});
+})();
+</script></body></html>

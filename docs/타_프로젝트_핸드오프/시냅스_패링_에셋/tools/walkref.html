@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head><body><pre id="out"></pre>
+<script>
+// 걷기 6프레임을 같은 바닥선에 나란히, 프레임 번호와 화살표(진행 방향)
+const load=s=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.src=s;});
+(async()=>{
+  const F=[];for(let i=0;i<6;i++)F.push(await load('../wk_'+i+'.png'));
+  const CW=84,W=CW*6+8,H=118,FLOOR=H-12,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  g.fillStyle='#12101c';g.fillRect(0,0,W,H);
+  g.fillStyle='#231f38';g.fillRect(0,FLOOR,W,1);
+  F.forEach((im,i)=>{const x0=4+i*CW;
+    g.fillStyle=i%2?'#17142a':'#1b1830';g.fillRect(x0,0,CW,FLOOR);
+    g.fillStyle='rgba(0,0,0,.5)';g.fillRect(x0+(CW-im.width)/2+8|0,FLOOR-1,im.width-16,2);
+    g.drawImage(im,Math.round(x0+(CW-im.width)/2),FLOOR-im.height+2);
+    g.fillStyle='#ffd24a';g.font='bold 9px monospace';g.fillText(String(i+1),x0+4,11);
+  });
+  g.fillStyle='#4ff0ff';g.fillRect(W-30,H-6,18,2);g.beginPath();g.moveTo(W-8,H-5);g.lineTo(W-13,H-9);g.lineTo(W-13,H-1);g.fill();
+  const big=document.createElement('canvas');big.width=W*3;big.height=H*3;const b=big.getContext('2d');b.imageSmoothingEnabled=false;b.drawImage(c,0,0,W*3,H*3);
+  document.getElementById('out').textContent=JSON.stringify({prev:big.toDataURL('image/png'),q80:c.toDataURL('image/webp',0.8)});
+})();
+</script></body></html>
