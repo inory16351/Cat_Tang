@@ -133,7 +133,8 @@ namespace CatTang
         public void TakeDamage(float dmg, bool fromDelayed = false, bool crit = false, float bonusFrac = 0, float condFrac = 0,
                                float hitStop = 0f, bool unavoidable = false)
         {
-            if (!Alive) return;
+            // 같은 프레임에 이미 예약된 피해도 안내 창 뒤에서 들어오지 않도록 한다.
+            if (!Alive || (isPlayer && Time.timeScale == 0 && (StoryOverlay.HintOpen || StoryHints.busy))) return;
             if (!unavoidable)
             {
                 if (isPlayer && dashing) { OnJustDodge?.Invoke(); return; }

@@ -89,6 +89,7 @@ namespace CatTang
             Music.PlayFor("stage", chapter);
             BuildStage(0, RewardKind.Gold);
             StoryRun.OnRunStart(this);                   // 판 1 오프닝 · 판 2 안내 (2026-11-23 스토리 기획서)
+            gameObject.AddComponent<MemoryRestore.Watcher>();   // 추억 복원: 실제 실린더가 바뀐 프레임마다 재평가 (2026-12-15)
         }
 
         // ---------- 스테이지 ----------
@@ -148,7 +149,15 @@ namespace CatTang
             // 풀링 (2026-11-20): 해당 장에서 쓰는 작은 연출만 프레임마다 최대 네 개씩 미리 만든다.
             if (poolWarmup != null) StopCoroutine(poolWarmup);
             poolWarmup = StartCoroutine(PrewarmStagePools());
+            // 하수인 풀 (2026-12-14 사용자): 스테이지에 들어설 때 이 장 하수인을 종류별로 미리 지어 꺼 둠 → 웨이브 때 자리만 넣어 깨움 (EnemyPool)
+            if (IsBossRoom) EnemyPool.Clear();
+            else EnemyPool.Prewarm(this, Chapter, WaveElite, WaveMax);
         }
+
+        /// <summary>이번 스테이지 하수인이 강화형인지 (중간 보스 뒤 전부 · 중간 보스가 없는 장은 스테이지 3부터)</summary>
+        bool WaveElite => (midBossDone || !HasMidBoss) && stageIndex >= 2;
+        /// <summary>이번 스테이지 웨이브 최대 마릿수 (SpawnWave 식의 위쪽 끝)</summary>
+        int WaveMax => Mathf.Min(Mathf.RoundToInt((6 + stageIndex + (chapter - 1)) * WaveSizeMul), MaxPerWave);
 
         Coroutine poolWarmup;
         static readonly EnemyProjectile.Style[][] warmStyles =
@@ -284,10 +293,15 @@ namespace CatTang
                 spots.Add(pos);
                 Telegraph.Ring(pos, 0.7f, WavePreview, Telegraph.Aim);
             }
+            // 예고 동안: 이번에 나올 종류를 먼저 뽑고 풀에 모자란 만큼 채움 → 나오는 순간엔 꺼 둔 하수인에 자리만 넣어 깨움 (EnemyPool, 2026-12-14)
+            bool elite = WaveElite;                       // 중간 보스 뒤 하수인은 전부 강화형 (중간 보스가 아직 없는 장은 스테이지 3부터)
+            var plan = new List<int>(spots.Count);
+            for (int k = 0; k < spots.Count; k++) plan.Add(EnemyFactory.PickMinion(Chapter));
+            EnemyPool.Plan(this, Chapter, elite, plan);
             yield return new WaitForSeconds(WavePreview);
             spawning = false;
             if (runOver || current == null) yield break;
-            foreach (var pos in spots) alive.Add(EnemyFactory.RandomMinion(pos, Chapter, elite: (midBossDone || !HasMidBoss) && stageIndex >= 2));   // 중간 보스 뒤 하수인은 전부 강화형 (중간 보스가 아직 없는 장은 스테이지 3부터)
+            for (int k = 0; k < spots.Count; k++) alive.Add(EnemyPool.Take(Chapter, plan[k], elite, spots[k]));
         }
 
         public void AddEnemy(Enemy e) { if (e) alive.Add(e); }
@@ -834,11 +848,18 @@ namespace CatTang
             if (runOver) return;
             runOver = true;
             if (!win) StoryRun.PendingDeath = (chapter, IsBossRoom ? 2 : IsMidBossRoom ? 1 : 0);   // 마을에서 뻐꾸기가 쓰러진 곳에 한 줄
+            // 사망 되감기 (2026-12-15): 정상 사망 확정 · 중복 방지 뒤, 장비 정리 · 씬 전환 전에 계산 → 잔량 · 기록 · 판 수가 같은 저장에 (포기 · 승리 · 조용한 끝 · 판 1 기절 · '한 번 더'는 여기 안 옴)
+            if (!win) DeathRewind.Settle(player ? player.rev : null);
             int gain = ShardGainPreview;
             shardsThisRun = gain;
             Meta.Shards += gain;
             Meta.RunEnded();
-            ui?.ShowResults(win, gain, chapter);
+            if (!win && LifeRewind.Pending && !BotInput.Active)
+            {
+                StoryRun.PendingToast = $"시간의 조각 +{gain}  ·  보유 {Meta.Shards}";
+                DeathCurtain.Begin(player);
+            }
+            else ui?.ShowResults(win, gain, chapter);
         }
 
         /// <summary>결과 창 없이 판을 끝냄 (꿈 연출로 이어질 때): 조각을 챙기고 얻은 양을 돌려줌</summary>

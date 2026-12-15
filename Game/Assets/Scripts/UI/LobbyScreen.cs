@@ -422,7 +422,7 @@ namespace CatTang
                 var tx = UIKit.Label("Info", card, new Vector2(0.5f, 0.5f), new Vector2(0, -8), new Vector2(190, 100), 17, TextAnchor.MiddleCenter, false, UIKit.Cream);
                 int ch = Meta.SlotChapters(s);
                 tx.text = used
-                    ? $"{(ch >= Meta.ChapterCount ? "11:59를 넘음" : ch == 0 ? "아직 1장 앞" : $"{ch}장까지 넘음")}\n시간의 조각 {Meta.SlotShards(s)} · 판 {Meta.SlotRuns(s)}회\n<size=15>{Meta.SlotLastPlayed(s)}</size>"
+                    ? $"{(Meta.SlotLifeOver(s) ? "모래가 다 떨어짐 · 이야기는 처음부터" : ch >= Meta.ChapterCount ? "11:59를 넘음" : ch == 0 ? "아직 1장 앞" : $"{ch}장까지 넘음")}\n시간의 조각 {Meta.SlotShards(s)} · 판 {Meta.SlotRuns(s)}회\n<size=15>{Meta.SlotLastPlayed(s)}</size>"
                     : "<color=#9C8F9C>비어 있는 기억</color>";
                 if (!usable) continue;
 
@@ -600,6 +600,7 @@ namespace CatTang
             if (loading) return;
             loading = true;
             Meta.BeginSlot(slot);
+            if (Meta.BeginNewEpochIfOver()) LifeGameOver.ResetRuntime();   // 수명이 다한 슬롯을 이어하기 → 이야기 회차만 새로 (2026-12-15, 한 번만)
             StartCoroutine(EnterCo());
         }
 

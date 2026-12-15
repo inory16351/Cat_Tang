@@ -48,6 +48,8 @@ namespace CatTang
             ache = Full("Ache", new Color(0.35f, 0.02f, 0.06f, 0));
             ache.sprite = Vignette(); ache.type = Image.Type.Simple;
             white = Full("White", new Color(1, 1, 1, 0));
+            captionBack = UIKit.MakeRect("CaptionBack", root, new Vector2(0.5f, 0), new Vector2(0, 400), new Vector2(600, 58)).gameObject.AddComponent<Image>();   // 인벤토리 위 실습 문구가 칸 그림에 묻히지 않게 (2026-12-15)
+            captionBack.color = new Color(0.06f, 0.04f, 0.05f, 0.82f); captionBack.raycastTarget = false; captionBack.gameObject.SetActive(false);
             caption = UIKit.Label("Caption", root, new Vector2(0.5f, 0), new Vector2(0, 400), new Vector2(1400, 80), 30, TextAnchor.MiddleCenter, false, UIKit.Cream);   // 총알 시계 HUD(아래 가운데) 위로 비킴
             blocker = Full("HintBlocker", new Color(0, 0, 0, 0));                 // 안내가 떠 있는 동안 아래 화면(인벤토리 등) 클릭을 막음
             hintPanel = UIKit.Panel("Hint", root, new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(980, 380), false);   // 2026-11-25 사용자: 아래 장식 없앰
@@ -109,7 +111,9 @@ namespace CatTang
         {
             black.color = new Color(0, 0, 0, 0);
             shot.enabled = false; shot2.enabled = false;
-            placeholder.text = ""; caption.text = "";
+            placeholder.text = ""; SetCaption("");
+            HintOpen = false;
+            blocker.color = Color.clear;
             ache.color = new Color(ache.color.r, ache.color.g, ache.color.b, 0);
             white.color = new Color(1, 1, 1, 0);
             hintPanel.gameObject.SetActive(false);
@@ -130,7 +134,56 @@ namespace CatTang
         public void SetBlack(float a) => black.color = new Color(0, 0, 0, a);
         public void SetWhite(float a) => white.color = new Color(1, 1, 1, a);
         public void SetAche(float a) => ache.color = new Color(ache.color.r, ache.color.g, ache.color.b, a);
-        public void SetCaption(string t) => caption.text = t ?? "";
+        public void SetCaption(string t)
+        {
+            caption.text = t ?? "";
+            if (!captionBack) return;
+            bool on = caption.text != "" && FindFirstObjectByType<InventoryScreen>() != null;   // 인벤토리 · 시간 조율 창 위에서만 받침
+            captionBack.gameObject.SetActive(on);
+            if (on) captionBack.rectTransform.sizeDelta = new Vector2(Mathf.Min(1400, caption.preferredWidth + 70), 58);
+        }
+        Image captionBack;
+
+        // 설명을 읽는 동안 적과 입력을 함께 정지. 실습 키는 닫기 입력과 분리해 한 번만 실행한다.
+        public IEnumerator CombatPrompt(string line, Act? action = null)
+        {
+            var p = PlayerController.Instance;
+            if (!p || !p.health.Alive || BotInput.Active) yield break;
+            bool locked = p.InputLocked;
+            float speed = Time.timeScale;
+            HintOpen = true;
+            p.InputLocked = true;
+            Time.timeScale = 0;
+            blocker.gameObject.SetActive(true);
+            blocker.color = new Color(.035f, .02f, .055f, .18f);
+            string suffix = action.HasValue ? "Esc  건너뛰기" : "클릭  계속";
+            SetCaption(line + "     <size=21><color=#D6C9B9>" + suffix + "</color></size>");
+            captionBack.rectTransform.sizeDelta = new Vector2(Mathf.Min(1440, caption.preferredWidth + 74), 66);
+            captionBack.gameObject.SetActive(true);
+            bool perform = false;
+            try
+            {
+                float start = Time.unscaledTime;
+                yield return null;
+                while (p && p.health.Alive && !GameUI.DevAutoAdvance)
+                {
+                    if (Keyboard.current?.escapeKey.wasPressedThisFrame == true) break;
+                    if (action.HasValue && KeyBinds.Down(action.Value)) { perform = true; break; }
+                    if (!action.HasValue && Time.unscaledTime - start > .16f && Next()) break;
+                    yield return null;
+                }
+            }
+            finally
+            {
+                SetCaption("");
+                blocker.color = Color.clear;
+                blocker.gameObject.SetActive(false);
+                HintOpen = false;
+                if (p) p.InputLocked = locked;
+                if (Time.timeScale == 0) Time.timeScale = speed;
+            }
+            if (perform && p && p.health.Alive && !locked) p.PerformTutorialAction(action.Value);
+        }
 
         public IEnumerator FadeBlack(float from, float to, float dur)
         {

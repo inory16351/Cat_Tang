@@ -18,6 +18,8 @@ namespace CatTang
         float yaw;
         bool running;
 
+        public bool FirstRewind { get; private set; }
+
         public static void Play(PlayerController p)
         {
             if (!p) return;
@@ -31,16 +33,27 @@ namespace CatTang
         {
             running = true;
             p.InputLocked = true;
+            LifeClock.Pause("wake");                                      // 귀환 전환 · 강제 깨어남 동안 수명 정지
             yaw = p.model ? p.model.eulerAngles.y : 180f;
             CameraFollow.SnapZoom(0.42f);
             BuildHaze();
+            bool rewind = LifeRewind.Pending;
+            Color veil = rewind ? Color.black : Haze;
+            haze.color = veil;
+            if (rewind)
+            {
+                // 이전 씬의 검정과 같은 색으로 덮고 숫자부터 재생. 중간에 마을이 보이지 않게 한다.
+                haze.canvas.sortingOrder = 890;
+                yield return LifeRewind.Play(first => FirstRewind = first);
+                CameraFollow.SnapZoom(.42f);
+            }
 
             // 1) 안개 화면이 걷히는 동안 누운 몸 둘레로 연기가 계속 피어오름
             float t = 0, nextPuff = 0;
             while (t < HazeTime + LieTime)
             {
                 t += Time.unscaledDeltaTime;
-                haze.color = new Color(Haze.r, Haze.g, Haze.b, 1f - Mathf.SmoothStep(0, 1, t / HazeTime));
+                haze.color = new Color(veil.r, veil.g, veil.b, 1f - Mathf.SmoothStep(0, 1, t / HazeTime));
                 if (t >= nextPuff)
                 {
                     nextPuff = t + 0.09f;
@@ -51,11 +64,14 @@ namespace CatTang
             }
 
             // 2) 몸을 일으킴 + 연기가 바깥으로 흩어짐 + 카메라가 물러남
-            for (int i = 0; i < 10; i++)
+            int count = GameSettings.ReduceFlash ? 6 : 10;
+            for (int i = 0; i < count; i++)
             {
-                float a = i / 10f * Mathf.PI * 2;
+                float a = i / (float)count * Mathf.PI * 2;
                 var d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
-                Mist(p.transform.position + d * 0.9f + Vector3.up * 0.3f, 2.2f, 1.2f);
+                // 기상 순간 중앙을 비우며 어깨와 모자 실루엣을 드러낸다.
+                Mist(p.transform.position + d * .78f + Vector3.up * .3f,
+                     i % 2 == 0 ? 2.25f : 1.65f, 1.2f, d * (rewind ? 1.65f : .8f));
             }
             CameraFollow.Zoom(1f);
             t = 0;
@@ -68,8 +84,10 @@ namespace CatTang
             lie = 0;
             if (haze) Destroy(haze.canvas.gameObject);
             yield return new WaitForSecondsRealtime(0.25f);
+            if (FirstRewind) yield return LifeRewind.Breakdown(Meta.LastRewind);
             p.InputLocked = false;
             running = false;
+            LifeClock.Resume("wake");
             Destroy(gameObject);
         }
 
@@ -100,13 +118,14 @@ namespace CatTang
 
         void OnDestroy()
         {
+            LifeClock.Resume("wake");
             if (running && p) { p.InputLocked = false; if (p.model) p.model.localPosition = Vector3.zero; }
         }
     
         /// <summary>깨어남 연기 = 적이 사라질 때 검은 안개(bk_mist)와 같은 회보라 (2026-11-19 사용자: 흰 연기 X). 그림이 없으면 예전 연기</summary>
-        static void Mist(Vector3 at, float size, float life)
+        static void Mist(Vector3 at, float size, float life, Vector3 drift = default)
         {
-            if (!FxFlipbook.Spawn("bk_mist", at, Vector3.zero, size * 1.1f, life * 1.1f, false, Vector3.up * 0.6f + Random.insideUnitSphere * 0.3f, Random.Range(0f, 360f)))
+            if (!FxFlipbook.Spawn("bk_mist", at, Vector3.zero, size * 1.1f, life * 1.1f, false, drift + Vector3.up * 0.6f + Random.insideUnitSphere * 0.3f, Random.Range(0f, 360f)))
                 GunkataFx.Smoke(at, size, life);
         }
     }

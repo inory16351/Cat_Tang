@@ -22,7 +22,14 @@ namespace CatTang
         // 슬롯을 지우면 세대(gen)를 올려 새 키 묶음을 씀 (PlayerPrefs는 키 목록을 못 얻음)
         static int Gen(int s) => PlayerPrefs.GetInt($"{Root}s{s}.gen", 0);
         static string SlotPrefix(int s) => $"{Root}s{s}g{Gen(s)}.";
-        static string P => Sandbox ?? SlotPrefix(ActiveSlot);
+        static string P => Sandbox ?? TestRoot ?? SlotPrefix(ActiveSlot);
+        /// <summary>검수 전용 (CatTang/검수/11:59 로직): 켜면 사용자 슬롯 대신 이 접두어를 '진짜 슬롯'처럼 씀 (회차 · 수명 · 추억 규칙 그대로)</summary>
+        public static string TestRoot;
+#if UNITY_EDITOR
+        /// <summary>에디터 플레이 검수: CatTang/검수 메뉴에서 켠 검수 슬롯을 플레이에도 씀 (사용자 슬롯 1~3을 안 건드림)</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void LoadTestRoot() { var t = UnityEditor.SessionState.GetString("cattang.testroot", ""); TestRoot = t == "" ? null : t; }
+#endif
 
         /// <summary>밸런스 봇 전용 저장 (2026-11-30): 켜면 사용자 슬롯 대신 이 접두어 키만 읽고 씀 + 이야기 · 등장 연출은 모두 본 것으로.
         /// 봇이 판을 돌려도 사용자 저장(슬롯 1~3)은 그대로</summary>
@@ -33,8 +40,36 @@ namespace CatTang
         /// <summary>봇 판의 기억 · 해금 · 진행 상태를 직접 정함 (Sandbox일 때만)</summary>
         public static void SandboxSet(string key, int value) { if (InSandbox) PlayerPrefs.SetInt(P + key, value); }
 
+        // ---------- 이야기 회차 (2026-12-15, docs/Claude/1159_Time_and_Memories/00_Claude.md 7) ----------
+        // 수명 모래시계가 0이 되면 같은 슬롯에서 이야기만 처음부터. DeleteSlot · gen 증가 · 키 삭제를 쓰지 않고, 슬롯 접두어 아래 회차 접두어만 바꿈
+        //   회차 0 = 예전 저장 키 그대로 (슬롯 접두어 = 회차 접두어) · 회차 n = 슬롯 접두어 + "e{n}."
+        //   회차 안: 넘은 장(chapters) · 이야기 기록(story.* 중 학습 기록 제외) · 회차 판 수 · 수명 · 사망 정산
+        //   회차 밖(영구): 판 수 · 업적 · 조각 · 기억의 방 · 해금 · 코스튬 · 추억 복원/읽음 · 배운 조작 안내(tut* · gate_* · learn_*) · 보스 등장 연출
+        static int EpochOf(int s) => PlayerPrefs.GetInt(SlotPrefix(s) + "epoch", 0);
+        static string EpochPrefix(int s) { int e = EpochOf(s); return e == 0 ? SlotPrefix(s) : SlotPrefix(s) + $"e{e}."; }
+        static string E { get { if (Sandbox != null) return Sandbox; int e = StoryEpoch; return e == 0 ? P : P + $"e{e}."; } }
+        /// <summary>지금 슬롯의 이야기 회차 (0 = 처음)</summary>
+        public static int StoryEpoch => InSandbox ? 0 : PlayerPrefs.GetInt(P + "epoch", 0);
+
+        /// <summary>수명이 다해 게임 오버된 회차면 다음 회차로 (다시 시작 · 로비에서 이어하기 때 한 번만). 이미 새 회차면 아무 일 없음</summary>
+        public static bool BeginNewEpochIfOver()
+        {
+            if (InSandbox || !LifeOver) return false;
+            PlayerPrefs.SetInt(P + "epoch", StoryEpoch + 1);
+            SelectedChapter = 1;
+            Touch();
+            return true;
+        }
+
+        /// <summary>배운 조작 안내 기록은 회차 밖 (다시 시작해도 조작을 다시 잠그지 않음). 판 1 이야기(tut1)는 회차 안</summary>
+        static bool LearningKey(string key) => (key.StartsWith("tut") && key != "tut1") || key.StartsWith("gate_") || key.StartsWith("learn_");
+        static string StoryKey(string key) => (LearningKey(key) ? P : E) + "story." + key;
+
         public static bool SlotUsed(int s) => PlayerPrefs.GetInt(SlotPrefix(s) + "used", 0) == 1;
-        public static int SlotChapters(int s) => PlayerPrefs.GetInt(SlotPrefix(s) + "chapters", 0);
+        /// <summary>로비 진행 표시 = 지금 회차에서 넘은 장</summary>
+        public static int SlotChapters(int s) => PlayerPrefs.GetInt(EpochPrefix(s) + "chapters", 0);
+        public static int SlotEpoch(int s) => EpochOf(s);
+        public static bool SlotLifeOver(int s) => PlayerPrefs.GetInt(EpochPrefix(s) + "life.over", 0) == 1;
         public static int SlotShards(int s) => PlayerPrefs.GetInt(SlotPrefix(s) + "shards", 0);
         public static int SlotRuns(int s) => PlayerPrefs.GetInt(SlotPrefix(s) + "runs", 0);
         public static string SlotLastPlayed(int s) => PlayerPrefs.GetString(SlotPrefix(s) + "last", "");
@@ -66,9 +101,15 @@ namespace CatTang
 
         public static void RunEnded()
         {
-            PlayerPrefs.SetInt(P + "runs", SlotRuns(ActiveSlot) + 1);
+            PlayerPrefs.SetInt(P + "runs", Runs + 1);
+            if (StoryEpoch > 0) PlayerPrefs.SetInt(E + "eruns", EpochRuns + 1);
             Touch();
         }
+
+        /// <summary>이번 회차에서 끝낸 판 수 (회차 0 = 누적 판 수)</summary>
+        public static int EpochRuns => StoryEpoch == 0 ? Runs : PlayerPrefs.GetInt(E + "eruns", 0);
+        /// <summary>지금 슬롯의 누적 판 수</summary>
+        public static int Runs => PlayerPrefs.GetInt(P + "runs", 0);
 
         // ---------- 시간의 조각 ----------
         public static int Shards
@@ -88,7 +129,7 @@ namespace CatTang
             return n != null ? Mathf.Min(lv, n.MaxLevel) : lv;            // 예전 저장(최대 5단계)은 새 최대 단계로 자름
         }
         public static int CostOf(MemoryNodeDef n) => n.IsTech ? n.BaseCost : n.BaseCost * (Level(n.Id) + 1);
-        public static bool FloorOpen(int floor) => ChaptersCleared >= floor;
+        public static bool FloorOpen(int floor) => ChaptersEver >= floor;           // 영구 성장: 회차가 바뀌어도 열린 층은 그대로
         public static bool ReqMet(MemoryNodeDef n)
         {
             if (n.Floor <= 1) return true;
@@ -121,11 +162,20 @@ namespace CatTang
 
         // ---------- 챕터 ----------
         public const int ChapterCount = 5;
+        /// <summary>이번 회차(이야기)에서 넘은 장</summary>
         public static int ChaptersCleared
         {
-            get => PlayerPrefs.GetInt(P + "chapters", 0);
-            set { PlayerPrefs.SetInt(P + "chapters", Mathf.Clamp(value, 0, ChapterCount)); Touch(); }
+            get => PlayerPrefs.GetInt(E + "chapters", 0);
+            set
+            {
+                int v = Mathf.Clamp(value, 0, ChapterCount);
+                PlayerPrefs.SetInt(E + "chapters", v);
+                if (v > ChaptersEver) PlayerPrefs.SetInt(P + "chaptersMax", v);
+                Touch();
+            }
         }
+        /// <summary>이 슬롯이 회차를 통틀어 넘은 가장 먼 장 — 영구 성장(기억의 방 층 · 코스튬 조건 · 해금 묶음)이 씀</summary>
+        public static int ChaptersEver => Mathf.Max(PlayerPrefs.GetInt(P + "chaptersMax", 0), PlayerPrefs.GetInt(P + "chapters", 0));
         public static void MarkChapterCleared(int chapter) { if (chapter > ChaptersCleared) ChaptersCleared = chapter; }
         public static int SelectedChapter = 1;                       // 마을 → 판 시작 때 넘김
 
@@ -142,16 +192,16 @@ namespace CatTang
         public static bool FacilityQuestLocked(Facility f) => ChaptersCleared >= FacilityUnlockChapter[(int)f] && !FacilityUnlocked(f);
 
         // ---------- 마을 이야기 (본 대화 기록) ----------
-        public static bool StorySeen(string key) => InSandbox || PlayerPrefs.GetInt(P + "story." + key, 0) == 1;
-        public static void MarkStory(string key) { PlayerPrefs.SetInt(P + "story." + key, 1); Touch(); }
-        public static string StoryPrefKey(string key) => P + "story." + key;   // 개발용 기록 지우기
-        /// <summary>이 슬롯에서 판을 한 번도 안 했음 → 새로 시작하면 마을을 거치지 않고 바로 1장 전투부터</summary>
-        public static bool FirstRunPending => SlotRuns(ActiveSlot) == 0 && ChaptersCleared == 0;
+        public static bool StorySeen(string key) => InSandbox || PlayerPrefs.GetInt(StoryKey(key), 0) == 1;
+        public static void MarkStory(string key) { PlayerPrefs.SetInt(StoryKey(key), 1); Touch(); }
+        public static string StoryPrefKey(string key) => StoryKey(key);   // 개발용 기록 지우기 · 이야기 카운터 (회차 규칙 그대로)
+        /// <summary>이번 회차에서 판을 한 번도 안 했음 → 새로 시작하면 마을을 거치지 않고 바로 1장 전투부터 (누적 판 수가 아니라 회차 판 수)</summary>
+        public static bool FirstRunPending => EpochRuns == 0 && ChaptersCleared == 0;
 
         // ---------- 해금 묶음 (총포상 · 탄약 공방) ----------
         // 2026-11-18 사용자: 지금 있는 총탄 · 총은 기본 해금, 묶음 구매는 앞으로 새로 만들 것만 (Unlock.csv는 비워 둠)
         public static bool GroupOwned(UnlockGroupDef g) => g.Cost <= 0 || PlayerPrefs.GetInt(P + "group." + g.Id, 0) == 1;
-        public static bool GroupAvailable(UnlockGroupDef g) => ChaptersCleared >= g.ReqChapter;
+        public static bool GroupAvailable(UnlockGroupDef g) => ChaptersEver >= g.ReqChapter;
 
         public static bool TryBuyGroup(UnlockGroupDef g)
         {
@@ -189,7 +239,7 @@ namespace CatTang
         /// <summary>코스튬 업적 진행 (지금 값, 목표)</summary>
         public static (int now, int goal) CostumeProgress(CostumeDef c) => c.UnlockType switch
         {
-            "ClearZone" or "KillBoss" => (Mathf.Min(ChaptersCleared, c.UnlockValue), c.UnlockValue),
+            "ClearZone" or "KillBoss" => (Mathf.Min(ChaptersEver, c.UnlockValue), c.UnlockValue),
             "ExecuteCount" => (Mathf.Min(Count(CountExecute), c.UnlockValue), c.UnlockValue),
             "JustDodgeCount" => (Mathf.Min(Count(CountJustDodge), c.UnlockValue), c.UnlockValue),
             "TraitTier6" => (Mathf.Min(Count(CountTraitTier6), 1), 1),
@@ -219,6 +269,82 @@ namespace CatTang
             return true;
         }
         public static int SelectedCostume { get => PlayerPrefs.GetInt(P + "costume.sel", 4001); set { PlayerPrefs.SetInt(P + "costume.sel", value); Touch(); } }
+
+        // ---------- 수명 모래시계 (회차 안, 00_Claude.md 5) ----------
+        // 저장은 체크포인트(씬 전환 · 정산 · 종료 · 주기)에서만 — 매 프레임 디스크에 쓰지 않음 (LifeClock이 소유)
+        public static bool LifeGranted => PlayerPrefs.GetInt(E + "life.init", 0) == 1;
+        /// <summary>남은 수명(초, 소수 보존). 처음 읽을 때 아직 부여 전이면 0</summary>
+        public static double LifeLeft
+        {
+            get => double.TryParse(PlayerPrefs.GetString(E + "life.rem", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 0;
+            set => PlayerPrefs.SetString(E + "life.rem", value.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+        }
+        /// <summary>표시용 모래 용량 = 이번 여정에서 기록한 최대 잔량 (시작 수명 이상)</summary>
+        public static double LifeCapacity
+        {
+            get => System.Math.Max(LifeTuning.StartLife, PlayerPrefs.GetFloat(E + "life.max", 0));
+            set => PlayerPrefs.SetFloat(E + "life.max", (float)value);
+        }
+        /// <summary>온전한 수명 한 번 부여 (신규 · 기존 슬롯 첫 적용 · 새 회차). 이미 부여했으면 아무 일 없음 (저장 재진입으로 다시 충전 X)</summary>
+        public static void GrantLifeOnce()
+        {
+            if (LifeGranted) return;
+            PlayerPrefs.SetInt(E + "life.init", 1);
+            LifeLeft = LifeTuning.StartLife;
+            LifeCapacity = LifeTuning.StartLife;
+            PlayerPrefs.Save();
+        }
+        /// <summary>마을 카운트가 시작됐는지 (첫 마을 안내가 끝난 뒤)</summary>
+        public static bool LifeStarted { get => PlayerPrefs.GetInt(E + "life.started", 0) == 1; set { PlayerPrefs.SetInt(E + "life.started", value ? 1 : 0); PlayerPrefs.Save(); } }
+        /// <summary>모래가 다 떨어져 게임 오버된 회차 (다시 시작 · 이어하기에서 새 회차로)</summary>
+        public static bool LifeOver { get => !InSandbox && PlayerPrefs.GetInt(E + "life.over", 0) == 1; set { PlayerPrefs.SetInt(E + "life.over", value ? 1 : 0); PlayerPrefs.Save(); } }
+        /// <summary>경고 구간(120초 · 30초)을 이미 알렸는지 — 비트</summary>
+        public static int LifeWarned { get => PlayerPrefs.GetInt(E + "life.warn", 0); set => PlayerPrefs.SetInt(E + "life.warn", value); }
+
+        // ---------- 사망 정산 기록 (회차 안, 00_Claude.md 6) ----------
+        public struct RewindRecord
+        {
+            public int slot, epoch, run;          // 판 식별자 = 정산 직전 누적 판 수
+            public double before, after;
+            public int sum, granted;              // 판정값 부호 포함 합계 · 실제 지급 초
+            public bool hadSpecial;               // 장착 특수탄이 있었는지 (0초 문구 구분)
+            public bool played;                   // 마을 귀환 되감기 연출을 이미 봤는지
+        }
+        public static bool HasRewind => PlayerPrefs.HasKey(E + "rw.run");
+        public static RewindRecord LastRewind => new RewindRecord
+        {
+            slot = ActiveSlot, epoch = StoryEpoch,
+            run = PlayerPrefs.GetInt(E + "rw.run", -1),
+            before = PlayerPrefs.GetFloat(E + "rw.before", 0), after = PlayerPrefs.GetFloat(E + "rw.after", 0),
+            sum = PlayerPrefs.GetInt(E + "rw.sum", 0), granted = PlayerPrefs.GetInt(E + "rw.grant", 0),
+            hadSpecial = PlayerPrefs.GetInt(E + "rw.special", 0) == 1,
+            played = PlayerPrefs.GetInt(E + "rw.played", 1) == 1,
+        };
+        /// <summary>정산을 한 번에 저장: 잔량 · 기록 · 판 수 증가가 같은 Save 안에 들어감. 같은 판(run)이면 더하지 않고 false</summary>
+        public static bool CommitRewind(int run, int sum, int granted, bool hadSpecial)
+        {
+            if (HasRewind && PlayerPrefs.GetInt(E + "rw.run", -1) == run) return false;
+            double before = LifeLeft, after = before + granted;
+            PlayerPrefs.SetInt(E + "rw.run", run);
+            PlayerPrefs.SetFloat(E + "rw.before", (float)before);
+            PlayerPrefs.SetFloat(E + "rw.after", (float)after);
+            PlayerPrefs.SetInt(E + "rw.sum", sum);
+            PlayerPrefs.SetInt(E + "rw.grant", granted);
+            PlayerPrefs.SetInt(E + "rw.special", hadSpecial ? 1 : 0);
+            PlayerPrefs.SetInt(E + "rw.played", 0);
+            LifeLeft = after;
+            if (after > LifeCapacity) LifeCapacity = after;
+            return true;
+        }
+        public static void MarkRewindPlayed() { PlayerPrefs.SetInt(E + "rw.played", 1); PlayerPrefs.Save(); }
+        /// <summary>정산 내역 (첫 양수 정산 설명용): "탄ID:판정:활성;…"</summary>
+        public static string RewindDetail { get => PlayerPrefs.GetString(E + "rw.detail", ""); set => PlayerPrefs.SetString(E + "rw.detail", value ?? ""); }
+
+        // ---------- 추억 복원 (회차 밖 · 영구, 02_Memories.md) ----------
+        public static bool MemoryRestored(int bulletId) => PlayerPrefs.GetInt(P + "mem." + bulletId, 0) == 1;
+        public static void MarkMemoryRestored(int bulletId) => PlayerPrefs.SetInt(P + "mem." + bulletId, 1);
+        public static bool MemoryRead(int bulletId) => PlayerPrefs.GetInt(P + "memread." + bulletId, 0) == 1;
+        public static void MarkMemoryRead(int bulletId) { PlayerPrefs.SetInt(P + "memread." + bulletId, 1); PlayerPrefs.Save(); }
 
         /// <summary>지금 슬롯만 처음으로</summary>
         public static void ResetAll() => DeleteSlot(ActiveSlot);

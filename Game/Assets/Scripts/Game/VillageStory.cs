@@ -27,7 +27,7 @@ namespace CatTang
                 "태엽 풀린 뻐꾸기#다정::또 왔구나.",
                 "태엽 풀린 뻐꾸기#다정::넌 늘 같은 시간에 돌아와.",
                 "태엽 풀린 뻐꾸기#다정::여긴 바늘이 열두 시에 닿지 않는 곳이야.",
-                "태엽 풀린 뻐꾸기#다정::그러니 몇 번을 쓰러져도 다시 일어나지.",
+                // 2026-12-15 (11:59 수명 모래시계): '몇 번을 쓰러져도 다시 일어나지'는 무제한 부활로 들려 뺌 → 마을 안내 A~D가 대신 (LifeIntro)
                 "태엽 풀린 뻐꾸기#엄숙::...하지만 언젠가는 종이 울려야 해.",
                 "태엽 풀린 뻐꾸기#엄숙::시계는 원래 그런 거니까.",
                 // 2026-11-23 사용자 대사: 마을을 벗어나려는 고양이 → 뻐꾸기가 시간의 문으로 보냄 (끝나면 시간의 문에 화살표)
@@ -127,7 +127,13 @@ namespace CatTang
         IEnumerator Start()
         {
             yield return null;
-            while (FindFirstObjectByType<VillageWake>()) yield return null;     // 깨어남 연출이 끝날 때까지
+            var arrival = FindFirstObjectByType<VillageWake>();
+            bool rewindFirst = false;
+            while (arrival)
+            {
+                rewindFirst = arrival.FirstRewind;
+                yield return null;
+            }
             var ui = FindFirstObjectByType<GameUI>();
             var p = PlayerController.Instance;
             if (!ui || !p) { Destroy(gameObject); yield break; }
@@ -144,7 +150,7 @@ namespace CatTang
             {
                 p.InputLocked = true;
                 bool said = false;
-                ui.Talk(Cuckoo, new[] { StoryRun.DeathLine(death.Value) }, () => said = true);
+                ui.Talk(Cuckoo, new[] { rewindFirst ? LifeRewind.FirstLine : StoryRun.DeathLine(death.Value) }, () => said = true);   // 첫 양수 귀환은 일반 사망 멘트 대신 한 줄
                 while (!said) yield return null;
             }
             if (wake != null && !anyBeat)
@@ -169,6 +175,12 @@ namespace CatTang
             // 대화 없이 열린 다리가 남았으면 (예: 장을 한 번에 여러 개 넘음) 마저 이음
             foreach (var br in FindObjectsByType<IslandBridge>(FindObjectsSortMode.None))
                 if (br.Pending) { p.InputLocked = true; yield return br.Reconnect(); }
+            // 수명 카운트 시작 (첫 귀환 · 기존 저장 첫 적용 · 새 회차): 핵심 위험을 먼저 알리고(배운 적 없으면) 조작 반환과 동시에
+            if (LifeClock.I && !Meta.LifeStarted && !LifeClock.StoryDone)
+            {
+                if (!Meta.StorySeen(LifeIntro.Key)) yield return LifeIntro.Run(ui);
+                LifeClock.I.Begin();
+            }
             p.InputLocked = false;
             arrowAfter?.Invoke();
             Destroy(gameObject);

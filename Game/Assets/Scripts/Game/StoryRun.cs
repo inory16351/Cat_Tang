@@ -104,6 +104,8 @@ namespace CatTang
             if (Run1) rm.gameObject.AddComponent<StoryRun1>();
             else if (Run2 || (Meta.StorySeen(KeyTut1) && !Meta.StorySeen(KeySynergy))) rm.gameObject.AddComponent<StoryHints>();   // 시너지는 켜질 때까지 판마다 기다림
             if (!Run1 && !Meta.StorySeen(OpHints.Key)) rm.gameObject.AddComponent<OpHints>();
+            else if (!Run1) rm.gameObject.AddComponent<OpSolo>();                                    // 장면 5 · 첫 등장 팁 (01 §3)
+            if (!Run1 && !Meta.StorySeen(LevelUpHints.Key)) rm.gameObject.AddComponent<LevelUpHints>();                               // 레벨 업: 쌓인 채 처음 전투가 멈출 때 (2026-12-14)
             if (!Run1 && !Meta.StorySeen(DodgeHints.Key)) rm.gameObject.AddComponent<DodgeHints>();                                   // 극한 회피: 판 2 후반부터 강한 적과 함께                                        // 연산은 처음 얻을 때까지 판마다 기다림 (튜토리얼이 끝난 저장도)
         }
 
@@ -185,7 +187,7 @@ namespace CatTang
         RunManager rm;
         PlayerController p;
         bool collapsing, swarmStarted;
-        string controls = "WASD  이동     좌클릭  사격     Space  대시";
+        string controls => $"{KeyBinds.Name(Act.Up)}{KeyBinds.Name(Act.Left)}{KeyBinds.Name(Act.Down)}{KeyBinds.Name(Act.Right)}  이동     좌클릭  사격     {KeyBinds.Name(Act.Dash)}  대시";
 
         // 현실 몽타주 (2026-11-23 사용자: "시간선 더 무작위로 섞고 한 컷에 이미지 여러개를 조각 내 잘라붙여서 … 컷 전환이나 카메라 무빙도 훨씬 더 긴박하게 … 유리컵 … 떨어트리는거",
         //   "한컷에 여러 장면 디졸브 … 예지몽 · 회상 연출 참고", "긴박한 줌 달리 · 빠른 컷 전환 · 정신없는 카메라 무빙 · 역동적인 앵글",
@@ -462,12 +464,13 @@ namespace CatTang
             float wait = 0;
             while (Enemy.All.Count == 0 && wait < 6f) { wait += Time.unscaledDeltaTime; yield return null; }
             yield return new WaitForSecondsRealtime(0.5f);
-            Time.timeScale = 0f;
             yield return Talk("고양이#결의::...지금은 잠자리 같은 걸 신경 쓸 때가 아니다.", "고양이#결의::우선 급한 불부터 끄자고.");
-            Time.timeScale = 1f;
+            // 무기를 꺼내는 동안에도 조작할 수 없으므로 정지를 유지한다.
+            Time.timeScale = 0f;
             if (p) yield return DrawTwirl(p);                // 총을 돌려 뽑는 1초 (스토리 기획서 03 깨어남 → 첫 전투)
+            Time.timeScale = 1f;
             if (p) p.InputLocked = false;
-            ov.SetCaption(controls);
+            yield return ov.CombatPrompt(controls);
         }
 
         // 총 돌려 뽑기 (2026-11-27, 스토리 기획서 '총을 돌려 뽑는 셀 애니메이션 1초 → 조작 가능'):
@@ -519,7 +522,7 @@ namespace CatTang
             var ui = FindFirstObjectByType<GameUI>();
             if (!ui) yield break;
             bool done = false;
-            ui.Talk("고양이", lines, () => done = true);
+            ui.Talk("고양이", lines, () => done = true, pause: true);
             while (!done) yield return null;
         }
 
@@ -612,25 +615,25 @@ namespace CatTang
 
         public const string KeyClock = "tut2_clock", KeyCond = "tut2_cond", KeyHeat = "tut2_heat", KeySkill = "tut2_skill";
         // Tab 유도 문구 (2026-11-23 사용자 컨펌)
-        public const string TabPrompt = "<color=#FFD54A>Tab</color> 키를 눌러 인벤토리를 여세요.";
+        public static string TabPrompt => $"{KeyBinds.Gold(Act.Inventory)} 키를 눌러 인벤토리를 여세요.";   // 실제 키 바인딩 (01 §3 장면 2)
+        public const string ClockLine = "쏠 때마다 다음 칸으로 넘어갑니다.";
         // 총 스킬 안내 (2026-11-25 사용자 확정)
         public const string SkillTitle = "백스텝 샷";
         // 2026-12-07: 총 스킬 키가 우클릭 → 1(오른손) · 2(왼손)로 바뀜 (문구 컨펌 대기)
-        public const string SkillText = "1을 누르면 오른손 총으로, 2를 누르면 왼손 총으로 스킬을 씁니다.\n지금 총은 뒤로 물러나며 두 발을 쏘고, 물러나는 순간에는 공격을 받지 않습니다.\n양손마다 따로 6초 뒤에 다시 쓸 수 있습니다.";
-        public const string SkillPrompt = "<color=#FFD54A>1</color> 키로 백스텝 샷을 써 보세요.";
+        public static string SkillText => $"{KeyBinds.Name(Act.Skill)} 키로 오른손 총, {KeyBinds.Name(Act.Skill2)} 키로 왼손 총의 스킬을 씁니다.\n지금 총은 뒤로 물러나며 두 발을 쏘고, 물러나는 순간에는 공격을 받지 않습니다.\n양손마다 따로 6초 뒤에 다시 쓸 수 있습니다.";
+        public static string SkillPrompt => $"{KeyBinds.Gold(Act.Skill)} 키로 백스텝 샷을 써 보세요.";
 
         IEnumerator Basics(PlayerController p)
         {
             var ov = StoryOverlay.I;
-            // 1. 처음 쏘면: 총알 시계 (HUD를 비춤)
+            // 첫 사격을 확인한 뒤 멈춘다. 발사 버튼을 누른 채로는 건너뛰지 않는다.
             if (!Meta.StorySeen(KeyClock))
             {
-                while (p.rev.shotsThisCycle == 0 || p.InputLocked || busy) yield return null;
-                yield return new WaitForSeconds(0.25f);
+                while (p.rev.shotsThisCycle == 0 || p.InputLocked || busy || BossIntro.Playing || Time.timeScale < .99f) yield return null;
                 busy = true;
-                yield return ov.Hint("탄환 시계", "실린더의 각 칸은 시계의 한 시각을 뜻합니다.\n총을 쏠 때마다 시간은 흐르고,\n흐르는 시각에 따라 특별한 효과를\n얻을 수 있습니다!", new Rect(690, 750, 540, 280));   // 실린더 두 개 + 시계판
-                busy = false;
                 Meta.MarkStory(KeyClock);
+                yield return ov.CombatPrompt(ClockLine);
+                busy = false;
             }
             // 2 · 3 · 4는 따로 기다림 (Tab을 안 눌러도 열기 · 총 스킬 안내는 나옴)
             bool condDone = Meta.StorySeen(KeyCond), heatDone = Meta.StorySeen(KeyHeat), skillDone = Meta.StorySeen(KeySkill);
@@ -647,17 +650,17 @@ namespace CatTang
 
         /// <summary>Tab을 누르게 유도 → 인벤토리가 열리면 그 화면 위에서 안내 (다른 안내와 겹치지 않게 차례를 기다림)
         /// 처음 Tab 안내가 뜨는 순간 인벤토리(Tab)가 풀림 (TutorialGate)</summary>
-        public static IEnumerator InInventory(System.Func<InventoryScreen, IEnumerator> body, bool needEdit = false)
+        public static IEnumerator InInventory(System.Func<InventoryScreen, IEnumerator> body)
         {
             var ov = StoryOverlay.I;
             var ui = FindFirstObjectByType<GameUI>();
             if (!ui) yield break;
-            // needEdit: 직접 해 보기(끌어놓기)가 있는 안내 — 전투 중엔 옮길 수 없으니 전투가 끝난 뒤에 Tab을 유도 (2026-11-26 사용자: 유도한 조작을 해야만 넘어감)
-            while (!ui.InventoryUI || busy || (needEdit && InCombat))
+            // 인벤토리 유도는 실제로 배치를 바꿀 수 있는 전투 종료 뒤에만 노출한다.
+            while (!ui.InventoryUI || busy || InCombat)
             {
                 if (!busy)
                 {
-                    bool wait = needEdit && InCombat;
+                    bool wait = InCombat || ui.ScreenOpen;
                     if (!ui.InventoryUI && !wait) TutorialGate.Unlock(TutFeature.Inventory);
                     ov.SetCaption(ui.InventoryUI || wait ? "" : TabPrompt);
                 }
@@ -670,69 +673,75 @@ namespace CatTang
             busy = false;
         }
 
-        /// <summary>2. 첫 총탄을 얻으면 (2026-11-23 사용자): Tab → 인벤토리에서 시각 조건 (탄환 시계 → 얻은 탄의 설명 칸)</summary>
+        /// <summary>2. 첫 총탄을 얻으면 (01 §3 장면 2, 2026-12-15): 인벤토리 키 한 번 → 탄을 집고 → 금빛 홈에 놓기. 예전 조건 4쪽 대체.
+        /// 지금 배치로 맞출 칸이 없으면 다음 탄을 얻을 때 다시 기회를 잡음 (실전 보상을 덮어쓰지 않음)</summary>
         IEnumerator Cond(PlayerController p)
         {
             var ov = StoryOverlay.I;
-            while (BulletCount(p) <= bulletsAtStart) yield return new WaitForSecondsRealtime(0.2f);
-            yield return new WaitForSecondsRealtime(0.3f);
-            yield return InInventory(inv => CondPages(ov, inv), needEdit: true);
+            int seen = bulletsAtStart;
+            while (true)
+            {
+                while (BulletCount(p) <= seen || !Solvable(p)) { if (BulletCount(p) < seen) seen = BulletCount(p); yield return new WaitForSecondsRealtime(0.2f); }
+                seen = BulletCount(p);
+                yield return new WaitForSecondsRealtime(0.3f);
+                bool ok = false;
+                yield return InInventory(inv => CondPages(ov, inv, r => ok = r));
+                if (ok) break;
+            }
             Meta.MarkStory(KeyCond);
         }
 
-        // 판정 시각 안내 (2026-11-26 사용자 확정: 섹션을 나눠 한 쪽에 하나씩 · 실제 탄으로 예 · 직접 해 보기)
-        public const string CondT1 = "탄환 시계 · 1/4", CondP1 = "탄환 시계의 12칸은 각각 하나의 시각입니다.\n탄은 1시 칸부터 12시 칸까지 차례로 발사됩니다.";
-        public const string CondT2 = "판정 시각 · 2/4", CondP2 = "탄이 놓인 칸의 시각이 그 탄의 '판정 시각'입니다.\n판정 시각이 탄의 시각 조건에 맞으면 탄이 활성화됩니다.";
-        public const string CondLive = "지금 '{0}'은 {1}시 칸에 있습니다 → 판정 시각 {2}시 · 조건 '{3}' → {4}";
-        public const string CondLiveStore = "지금 '{0}'은 보관함에 있습니다 → 탄환 시계 칸에 넣어야 판정 시각이 생깁니다. (조건 '{1}')";
-        public const string CondT3 = "직접 해 보기 · 3/4", CondTry = "'{0}'을 조건에 맞는 칸으로 끌어 옮겨 보세요.", CondDone = "활성화됐습니다! 금빛 칸의 탄은 특성과 고유 효과가 켜집니다.";
-        public const string CondT4 = "확인하는 곳 · 4/4", CondP4 = "탄에 마우스를 올리면 시각 조건과 현재 판정 시각을 볼 수 있습니다.";
+        // 장면 2 문구 (01_Tutorial.md §3)
+        public const string PickTry = "'{0}' 탄을 집어 보세요.";
+        public const string PlaceTry = "바늘이 금빛 홈에 닿는 칸에 놓으세요.";
+        public const string PlaceDone = "{0}시 · {1}";
 
-        static IEnumerator CondPages(StoryOverlay ov, InventoryScreen inv)
+        /// <summary>조건 있는 탄 중 이미 활성화됐거나 옮겨서 맞출 칸이 있는 것이 하나라도 있는지</summary>
+        static bool Solvable(PlayerController p)
+        {
+            foreach (var b in OwnedBullets(p))
+            {
+                if (b == null || b.Id == 1000 || string.IsNullOrEmpty(b.CondType) || b.CondType == "None") continue;
+                if (AwakeHour(p, b.Id) > 0 || MatchingHours(p, b).Count > 0) return true;
+            }
+            return false;
+        }
+
+        static IEnumerator CondPages(StoryOverlay ov, InventoryScreen inv, System.Action<bool> result)
         {
             var p = PlayerController.Instance;
-            inv.ShowFeaturedBullet();
+            inv.ShowFeaturedBullet(b => b.Id!=1000 && MatchingHours(p,b).Count>0);
             var fb = inv.FeaturedBullet;
-            bool hasCond = fb != null && !string.IsNullOrEmpty(fb.CondType) && fb.CondType != "None";
-            yield return ov.HintAt(CondT1, CondP1, inv.ClockRects);
-            if (!inv) yield break;
-            // 2/4: 판정 시각 — 지금 그 탄으로 예
-            string live = "";
-            if (hasCond)
+            if (fb == null || string.IsNullOrEmpty(fb.CondType) || fb.CondType == "None") { result(false); yield break; }
+            int id = fb.Id;
+            System.Func<bool> alive = () => inv && inv.isActiveAndEnabled;
+            // 이미 맞아 있으면 빼고 다시 놓게 하지 않음
+            if (AwakeHour(p, id) == 0)
             {
-                int h = inv.FeaturedHour;
-                live = h > 0
-                    ? string.Format(CondLive, fb.Name, h, p.rev.JudgeTime(h), UIKit.CondKo(fb), p.rev.Awakened(h) ? "<color=#FFD54A>맞아요</color>" : "아직 안 맞습니다")
-                    : string.Format(CondLiveStore, fb.Name, UIKit.CondKo(fb));
+                var hours = MatchingHours(p, fb);
+                if (hours.Count == 0 || !inv.CanEdit) { result(false); yield break; }
+                // 그 탄을 실린더 칸에 놓는 것만 받음 — 틀린 칸이어도 놓이고 다시 옮길 수 있음 (실수 비용 없음)
+                inv.TutAllow = (src, dst) => { var it = inv.ItemAt(src); return it != null && it.kind == ItemKind.Bullet && it.bullet.Id == id && dst.place == SlotPlace.Cylinder; };
+                int d0 = inv.DragStarts;
+                // 탄 선택: 집으면 목표 홈만 켜짐 (InventoryScreen.DragBegan의 금색 홈 + ★ — 홀짝 등은 가능한 홈 전부)
+                yield return ov.TryAt(string.Format(PickTry, fb.Name), () => inv && inv.FeaturedRect ? new[] { inv.FeaturedRect } : null,
+                                      () => inv.DragStarts > d0 || AwakeHour(p, id) > 0, alive);
+                // 배치: 틀린 칸 위에선 예측 줄이 그 칸의 판정을 보여 줌
+                if (alive() && AwakeHour(p, id) == 0)
+                    yield return ov.TryAt(PlaceTry, () => null, () => AwakeHour(p, id) > 0, alive);
+                if (inv) inv.TutAllow = null;
             }
-            yield return ov.HintAt(CondT2, CondP2 + (live != "" ? "\n\n<size=24>" + live + "</size>" : ""), inv.FeaturedRect ? new[] { inv.FeaturedRect, inv.InfoRect } : new[] { inv.InfoRect });
-            if (!inv) yield break;
-            // 3/4: 직접 해 보기 — 조건에 맞는 칸으로 옮기면 활성화 (이미 맞으면 바로 '활성화됐어요', 전투 중 · 맞는 칸이 없으면 건너뜀)
-            if (hasCond)
-            {
-                int id = fb.Id;
-                if (AwakeHour(p, id) == 0 && inv.CanEdit)
-                {
-                    var hours = MatchingHours(p, fb);
-                    if (hours.Count > 0)
-                    {
-                        // 그 탄을 노란 칸으로 옮기는 것만 받음 · 창을 닫거나 다른 탄을 옮기면 거절 (활성화될 때까지 안 넘어감)
-                        inv.TutAllow = (src, dst) => { var it = inv.ItemAt(src); return it != null && it.kind == ItemKind.Bullet && it.bullet.Id == id && dst.place == SlotPlace.Cylinder && hours.Contains(dst.index); };
-                        yield return ov.TryAt(string.Format(CondTry, fb.Name),
-                            () => { var l = new List<RectTransform>(); foreach (var hh in hours) l.Add(inv ? inv.SlotRect(hh) : null); return l.ToArray(); },
-                            () => AwakeHour(p, id) > 0, () => inv && inv.isActiveAndEnabled);
-                        if (inv) inv.TutAllow = null;
-                    }
-                }
-                int aw = AwakeHour(p, id);
-                if (inv && aw > 0)
-                {
-                    yield return new WaitForSecondsRealtime(0.35f);   // 금빛으로 바뀌는 연출을 먼저 보여 줌
-                    yield return ov.HintAt(CondT3, CondDone, inv.SlotRect(aw));
-                }
-            }
-            if (inv) yield return ov.HintAt(CondT4, CondP4, inv.InfoRect);
+            int aw = AwakeHour(p, id);
+            if (!inv || aw == 0) { result(false); yield break; }
+            // 결과: 홈 점등을 먼저 보이고, 효과 한 줄 (그 탄 효과 데이터에서)
+            yield return new WaitForSecondsRealtime(0.35f);
+            string eff = fb.Effect1 != 0 && Tables.Effects.TryGetValue(fb.Effect1, out var e) ? e.Desc : UIKit.CondKo(fb);
+            ov.SetCaption(string.Format(PlaceDone, p.rev.JudgeTime(aw), eff));
+            float t0 = Time.unscaledTime;
+            while (alive() && Time.unscaledTime - t0 < 2.6f) yield return null;
+            ov.SetCaption("");
             TutorialGate.Unlock(TutFeature.Judge);           // HUD '다음 n시 · 판정 · 활성화' 줄 (인벤토리를 닫으면 등장)
+            result(true);
         }
 
         /// <summary>그 탄(id)이 활성화된 실린더 칸 (없으면 0)</summary>
@@ -742,11 +751,24 @@ namespace CatTang
             return 0;
         }
 
-        /// <summary>그 탄을 옮겨 놓으면 조건에 맞는 칸 (그 칸에 끼운 연산까지 계산)</summary>
+        // 교환 시 양쪽 연산은 각 탄과 함께 이동한다. 원본과 보관함은 변경하지 않는다.
         static List<int> MatchingHours(PlayerController p, BulletDef b)
         {
             var l = new List<int>();
-            for (int h = 1; h <= 12; h++) if (Revolver.Meets(b.CondType, b.CondValue, Revolver.ApplyOps(h, p.rev.slots[h].ops))) l.Add(h);
+            int source = 0;
+            List<OpDef> ops = null;
+            for(int n=1;n<=12;n++) if(p.rev.slots[n].bullet?.Id==b.Id)
+            { source=n; ops=p.rev.slots[n].ops; break; }
+            if (source==0)
+                foreach(var it in p.inv.storage) if(it?.bullet?.Id==b.Id) { ops=it.ops; break; }
+            if (ops==null) return l;
+            for (int h=1;h<=12;h++)
+            {
+                var sim = p.rev.Clone();
+                if (source>0) (sim.slots[source],sim.slots[h])=(sim.slots[h],sim.slots[source]);
+                else sim.slots[h] = new Slot { bullet=b, ops=new List<OpDef>(ops) };
+                if (sim.MeetsCond(h)) l.Add(h);
+            }
             return l;
         }
 
@@ -764,12 +786,12 @@ namespace CatTang
                         if (id != 0 && Tables.Effects.TryGetValue(id, out var e) && e.Type == "JudgeTimeAdd" && e.Target == "Neighbors") { found = b; add = Mathf.RoundToInt(e.Value); }
                 if (found == null) yield return new WaitForSecondsRealtime(0.5f);
             }
-            while (busy || p.InputLocked) yield return null;
+            while (busy || p.InputLocked || InCombat) yield return null;
             var ov = StoryOverlay.I;
             ov.SetCaption(string.Format(JudgeAddText, found.Name, add));
             Meta.MarkStory(KeyJudgeAdd);
             float t0 = Time.unscaledTime;
-            while (Time.unscaledTime - t0 < 7f && !busy) yield return null;
+            while (Time.unscaledTime - t0 < 7f && !busy && !InCombat) yield return null;
             if (!busy) ov.SetCaption("");
         }
 
@@ -779,24 +801,21 @@ namespace CatTang
             for (int i = 1; i <= 12; i++) if (p.rev.slots[i].bullet != null) yield return p.rev.slots[i].bullet;
         }
 
-        /// <summary>3. 열기가 처음 다 차는 순간: 고양이 독백 → Q 안내(느린 시간) → 쓰고 나면 한마디</summary>
+        /// <summary>3. 열기가 처음 다 차는 순간: 고양이 독백 → 정지 상태에서 불릿 파티 안내 → 쓰고 나면 한마디</summary>
         IEnumerator Heat(PlayerController p)
         {
             var ov = StoryOverlay.I;
-            while (p.rev.heat < Revolver.HeatMax || busy || p.InputLocked) yield return null;
+            while (p.rev.heat < Revolver.HeatMax || busy || BossIntro.Playing || p.InputLocked || !p.health.Alive || Time.timeScale < .99f) yield return null;
             busy = true;
             ov.SetCaption("");
             var ui = FindFirstObjectByType<GameUI>();
-            if (ui) { bool done = false; ui.Talk("고양이", new[] { "고양이#씩::흠, 지금이다...", "고양이#씩::본때를 보여 주지!" }, () => done = true); while (!done) yield return null; }
+            if (ui) { bool done = false; ui.Talk("고양이", new[] { "고양이#씩::흠, 지금이다...", "고양이#씩::본때를 보여 주지!" }, () => done = true, pause: true); while (!done) yield return null; }
             TutorialGate.Unlock(TutFeature.Ultimate);        // 숨겨 둔 열기 칸 · 'Q 불릿 파티!' · 가장자리 불길이 이때 등장, Q가 풀림
-            float ts = Time.timeScale; Time.timeScale = 0.3f;
-            ov.SetCaption("<color=#FFD54A>Q</color> 키를 누르세요.");
-            while (!p.UltimateActive && p.rev.heat >= Revolver.HeatMax) yield return null;
-            ov.SetCaption("");
-            Time.timeScale = ts <= 0.3f ? 1f : ts;
+            yield return ov.CombatPrompt($"{KeyBinds.Gold(Act.BulletParty)} 키로 불릿 파티를 써 보세요.", Act.BulletParty);
+            bool used = p.UltimateActive;
             while (p.UltimateActive) yield return null;
             yield return new WaitForSeconds(0.3f);
-            if (ui) { bool done = false; ui.Talk("고양이", new[] { "고양이#씩::하핫, 아직 실력이 녹슬지 않았군!" }, () => done = true); while (!done) yield return null; }
+            if (used && ui && p.health.Alive && !ui.ScreenOpen) { bool done = false; ui.Talk("고양이", new[] { "고양이#씩::하핫, 아직 실력이 녹슬지 않았군!" }, () => done = true, pause: true); while (!done) yield return null; }
             busy = false;
             Meta.MarkStory(KeyHeat);
         }
@@ -823,23 +842,18 @@ namespace CatTang
         }
 
         /// <summary>4. 총 스킬 (2026-11-25 새 안내 — 어디서도 안 가르치던 우클릭): 총알 시계 안내 뒤 적이 처음 가까이 붙으면
-        /// '총 스킬' 표시를 비추며 설명 → 느린 시간에서 우클릭 유도 (쓰거나 6초가 지나면 끝)</summary>
+        /// '총 스킬' 표시를 비추며 설명 → 멈춘 상태에서 스킬 키 유도</summary>
         IEnumerator Skill(PlayerController p)
         {
             var ov = StoryOverlay.I;
-            while (!Meta.StorySeen(KeyClock) || busy || p.InputLocked || !p.health.Alive || !NearEnemy(p, 3.5f)) yield return null;
+            while (!Meta.StorySeen(KeyClock) || busy || BossIntro.Playing || p.InputLocked || !p.health.Alive || Time.timeScale < .99f || p.UltimateActive || p.SkillCooldownLeftR > 0 || !NearEnemy(p, 3.5f)) yield return null;
             busy = true;
             ov.SetCaption("");
             TutorialGate.Unlock(TutFeature.Skill);           // '총 스킬' 표시가 등장하며 우클릭이 풀림
             var ui = FindFirstObjectByType<GameUI>();
             if (ui && ui.SkillRect) yield return ov.HintAt(SkillTitle, SkillText, ui.SkillRect);
             else yield return ov.Hint(SkillTitle, SkillText);
-            Time.timeScale = 0.3f;
-            ov.SetCaption(SkillPrompt);
-            float t0 = Time.unscaledTime;
-            while (p && p.SkillCooldownLeft <= 0 && p.health.Alive && Time.unscaledTime - t0 < 6f) yield return null;
-            ov.SetCaption("");
-            if (Time.timeScale > 0f) Time.timeScale = 1f;   // 그사이 창이 열려 멈춰 있으면 창이 닫힐 때 풀림
+            yield return ov.CombatPrompt(SkillPrompt, Act.Skill);
             busy = false;
             Meta.MarkStory(KeySkill);
         }
@@ -857,28 +871,19 @@ namespace CatTang
         }
     }
 
-    /// <summary>연산 첫 등장 (2026-11-25): 처음 얻으면 Tab 유도 → 인벤토리에서 그 연산 → '연산 강화' 창을 열어 칸마다 비추며 판정 시각 계산을 설명.
-    /// 연산 보상 문이 처음 보이면 짧은 한 줄. 본 기록은 슬롯에 (tut_op · tut_op_door) — 튜토리얼이 끝난 저장에서도 처음 한 번</summary>
+    /// <summary>연산 첫 등장 (2026-12-15 01 §3 장면 4로 교체 — 예전 6쪽 설명 대신): 탄 옮기기를 마치고 전투를 한 번 더 치른 뒤 연산이 있고 풀 수 있는 탄이 있으면
+    /// 인벤토리 키 유도 → '시간 조율' 창에서 이유 → 예측 → 실행 → 확인. 연산 보상 문이 처음 보이면 짧은 한 줄. 본 기록은 슬롯에 (tut_op · tut_op_door)</summary>
     public class OpHints : MonoBehaviour
     {
         public const string Key = "tut_op", KeyDoor = "tut_op_door";
 
         // 문구 (2026-11-26 사용자 확정: 섹션을 나눠 한 쪽에 하나씩 · 계산은 한 줄씩 · 직접 해 보기). 규칙은 Revolver.cs (ApplyOps · JudgeTime · Awakened) 기준
         public const string DoorText = "<color=#FFD54A>연산</color> 문: 탄의 판정 시각을 바꾸는 연산을 얻을 수 있습니다.";
-        public const string Page1Title = "연산 · 1/6";
-        public const string Page1 = "연산은 탄에 끼워 판정 시각을 바꾸는 계산입니다.\n탄을 다른 칸으로 옮기지 않아도 조건을 맞출 수 있습니다.";
-        public const string Page2Title = "끼우는 곳 · 2/6";
-        public const string Page2 = "탄을 클릭하면 '연산 강화' 창이 열립니다.\n보관함의 연산을 이 칸으로 끌어 끼우면 됩니다.";
-        public const string Page2NoSlot = "\n<size=22>기본 '탄환'에는 연산 칸이 없습니다.</size>";
-        public const string Page3Title = "계산 순서 · 3/6";
-        public const string Page3 = "판정 시각은 칸의 시각에서 시작해 위 칸의 연산부터 차례로 계산합니다.\n예) 3시 칸 → ×2 → 6 → +1 → 7시\n순서를 바꾸면 3 → +1 → 4 → ×2 → 8시가 됩니다.";
-        public const string Page4Title = "계산 규칙 · 4/6";
-        public const string Page4 = "나누어떨어지지 않으면 반올림합니다. 예) 5시 칸 ÷2 → 2.5 → 3시\n12를 넘거나 0 이하가 되어도 그대로 둡니다. 예) 9시 칸 ×2 → 18시 · 1시 칸 −2 → −1시\n그래서 '음수 시각' 같은 조건도 맞출 수 있습니다.";
-        public const string Page5Title = "미리 보기 · 5/6";
-        public const string Page5 = "이 줄은 지금 끼운 연산 기준으로 이 탄이 활성화되는 칸을 보여 줍니다.\n금빛 칸에 놓으면 활성화됩니다.\n연산은 판정 시각만 바꿉니다. 발사 순서는 그대로 1시부터 12시입니다.";
-        public const string Page6Title = "직접 해 보기 · 6/6";
-        public const string Page6Try = "연산을 끼워 이 탄을 활성화해 보세요.";
-        public const string Page6Done = "활성화됐습니다!";
+        // 장면 4 문구 (01_Tutorial.md §3, 2026-12-15) — 예전 연산 6쪽 대체. 칸은 그대로, 바늘만 움직임
+        public const string WhyLine = "고양이: “자리를 안 옮기고도 맞출 수 있을까?”";
+        public const string PredictTry = "톱니를 가리키면 바뀔 판정이 보입니다.";
+        public const string FitTry = "톱니를 옮겨 목표를 맞추세요.";
+        public const string FitDone = "{0}번 칸 그대로 · 판정 {1}시";
 
         IEnumerator Start()
         {
@@ -886,18 +891,41 @@ namespace CatTang
             if (!p) yield break;
             if (!Meta.StorySeen(KeyDoor)) StartCoroutine(DoorWatch(p));
             var ui = FindFirstObjectByType<GameUI>();
-            // 처음 얻는 순간 (보상 · 상인 · 코스튬 지급): 보관함이나 실린더 칸에 연산이 생기면
-            while (!HasOp(p)) yield return new WaitForSecondsRealtime(0.25f);
-            // 보상 고르기 · 상점 창이 닫히고 조작할 수 있을 때 (이미 인벤토리를 열었으면 바로)
-            // 레벨 업이 연달아 열리면(창 닫힘 → 바로 다음 창) 그 사이에 뜨지 않게, 조작 가능한 상태가 0.4초 이어질 때까지 기다림
-            for (float calm = 0; calm < 0.4f; )
+            // 탄 옮기기(장면 2)를 마치고 전투를 한 번 더 치른 뒤 (예전 저장은 바로)
+            if (!Meta.StorySeen(StoryHints.KeyCond) && !Meta.StorySeen(StoryRun.KeyTut2))
             {
-                bool blocked = StoryHints.busy || !(ui && ui.InventoryUI) && (p.InputLocked || (ui && ui.ScreenOpen));
-                calm = blocked ? 0 : calm + Time.unscaledDeltaTime;
-                yield return null;
+                while (!Meta.StorySeen(StoryHints.KeyCond)) yield return new WaitForSecondsRealtime(0.5f);
+                yield return OneCombat();
             }
-            yield return StoryHints.InInventory(inv => Pages(StoryOverlay.I, inv), needEdit: true);
+            while (true)
+            {
+                // 처음 얻는 순간 (보상 · 상인 · 코스튬 지급): 보관함이나 실린더 칸에 연산이 생기면
+                while (!HasOp(p)) yield return new WaitForSecondsRealtime(0.25f);
+                if (SelfTuned(p)) break;                                  // 그 전에 스스로 맞췄으면 생략
+                if (!AnyReachable(p)) { yield return new WaitForSecondsRealtime(0.5f); continue; }   // 지금 가진 걸로 풀 탄이 없으면 다음 기회
+                // 보상 고르기 · 상점 창이 닫히고 조작할 수 있을 때 (레벨 업 창이 연달아 열리면 그 사이에 뜨지 않게 0.4초 이어질 때까지)
+                for (float calm = 0; calm < 0.4f; )
+                {
+                    bool blocked = StoryHints.busy || !(ui && ui.InventoryUI) && (p.InputLocked || (ui && ui.ScreenOpen));
+                    calm = blocked ? 0 : calm + Time.unscaledDeltaTime;
+                    yield return null;
+                }
+                bool ok = false;
+                yield return StoryHints.InInventory(inv => Pages(StoryOverlay.I, inv, r => ok = r));
+                if (ok) break;
+                yield return OneCombat();                                 // 창을 닫는 등 중단 → 다음 전투 뒤 다시 (재개 시 성공한 행동은 다시 시키지 않음)
+            }
             Meta.MarkStory(Key);
+            if (!GetComponent<OpSolo>()) gameObject.AddComponent<OpSolo>().ready = false;   // 장면 5는 다음 안전한 기회에
+        }
+
+        /// <summary>전투가 한 번 시작했다 끝날 때까지</summary>
+        public static IEnumerator OneCombat()
+        {
+            var rm = RunManager.Instance;
+            if (!rm) yield break;
+            while (rm && !rm.inCombat) yield return new WaitForSecondsRealtime(0.3f);
+            while (rm && rm.inCombat) yield return new WaitForSecondsRealtime(0.3f);
         }
 
         static bool HasOp(PlayerController p)
@@ -907,55 +935,81 @@ namespace CatTang
             return false;
         }
 
-        static IEnumerator Pages(StoryOverlay ov, InventoryScreen inv)
+        /// <summary>연산으로 맞춘 탄이 이미 있음 (제 칸 시각으론 안 맞고 연산을 거쳐 맞음)</summary>
+        static bool SelfTuned(PlayerController p)
+        {
+            for (int s = 1; s <= 12; s++)
+            {
+                var b = p.rev.slots[s].bullet;
+                if (b == null || b.Id == 1000 || p.rev.slots[s].ops.Count == 0) continue;
+                if (p.rev.MeetsCond(s) && !Revolver.Meets(b.CondType, b.CondValue, s + p.rev.JudgeTime(s) - p.rev.BaseJudge(s))) return true;
+            }
+            return false;
+        }
+
+        public static bool AnyReachable(PlayerController p)
+        {
+            for (int s = 1; s <= 12; s++)
+            {
+                var b = p.rev.slots[s].bullet;
+                if (b != null && b.Id != 1000 && b.OpSlots > 0 && !p.rev.Awakened(s) && Reachable(p, s, b)) return true;
+            }
+            return false;
+        }
+
+        public static string OpSig(PlayerController p, int h) => string.Join(",", p.rev.slots[h].ops.Select(o => o.Id));
+
+        /// <summary>유효한 조율 변경으로 맞췄는지 — 우연히 켜져 있는 것만으로는 통과 X</summary>
+        static bool Tuned(PlayerController p, int h, string sig0) => OpSig(p, h) != sig0 && p.rev.slots[h].ops.Count > 0 && p.rev.MeetsCond(h);
+
+        static IEnumerator Pages(StoryOverlay ov, InventoryScreen inv, System.Action<bool> result)
         {
             var p = PlayerController.Instance;
-            // 1. 인벤토리: 얻은 연산 칸 (설명 칸에 그 연산을 띄움)
-            var opRt = inv.ShowFirstOp();
-            yield return ov.HintAt(Page1Title, Page1, opRt ? opRt : inv.InfoRect);
-            if (!inv) yield break;
-            // 2~5. '연산 강화' 창을 열어 연산 칸 · 판정 줄 · 활성화 미리보기를 차례로
-            var b = inv.OpenEnhanceForTutorial((s, bb) => bb.OpSlots > 0 && !p.rev.Awakened(s) && Reachable(p, s, bb));   // 직접 해 보기로 활성화시킬 수 있는 탄을 먼저
+            var b = inv.OpenEnhanceForTutorial((s, bb) => bb.Id != 1000 && bb.OpSlots > 0 && !p.rev.Awakened(s) && Reachable(p, s, bb));
             yield return new WaitForSecondsRealtime(0.3f);
-            if (!inv) yield break;
-            yield return ov.HintAt(Page2Title, Page2 + (b != null && b.OpSlots == 0 ? Page2NoSlot : ""), inv.EnhOpRects);
-            if (!inv) yield break;
-            yield return ov.HintAtSteps(Page3Title, Page3, inv.EnhJudgeRect);
-            if (!inv) yield break;
-            yield return ov.HintAtSteps(Page4Title, Page4, inv.EnhJudgeRect);
-            if (!inv) yield break;
-            yield return ov.HintAt(Page5Title, Page5, inv.EnhHoursRects);
-            if (!inv) yield break;
-            // 6. 직접 해 보기: 실린더 탄 · 연산 칸이 있고 · 아직 비활성 · 가진 연산으로 맞출 수 있고 · 전투 중이 아닐 때만
-            int h = inv.EnhHour;
-            if (b == null || h == 0 || b.OpSlots <= 0 || p.rev.Awakened(h) || !inv.CanEdit || !Reachable(p, h, b)) yield break;
-            // 연산을 연산 칸에 끼우거나 · 칸끼리 순서를 바꾸거나 · 칸에서 보관함으로 떼는 것만 받음 (활성화될 때까지 안 넘어감)
+            int h = inv ? inv.EnhHour : 0;
+            if (!inv || b == null || h == 0 || b.OpSlots <= 0 || p.rev.Awakened(h) || !inv.CanEdit || !Reachable(p, h, b)) { result(false); yield break; }
+            System.Func<bool> alive = () => inv && inv.isActiveAndEnabled && inv.EnhHour == h;
+            string sig0 = OpSig(p, h);
+            // 칸은 고정 — 연산을 끼우고 · 순서를 바꾸고 · 떼는 것만 받음 (실습 판 바깥의 다른 탄은 건드리지 않음)
             inv.TutAllow = (src, dst) =>
             {
                 var it = inv.ItemAt(src);
                 if (it == null || it.kind != ItemKind.Op) return false;
                 return dst.place == SlotPlace.EnhanceOp || (src.place == SlotPlace.EnhanceOp && dst.place == SlotPlace.EnhanceStore);
             };
-            yield return ov.TryAt(Page6Try, () => inv ? inv.EnhOpRects.Concat(inv.EnhStoreOpRects).ToArray() : null,
-                                  () => p.rev.Awakened(h), () => inv && inv.isActiveAndEnabled && inv.EnhHour == h);
+            // 이유: 금색 목표 (시간표)
+            float t0 = Time.unscaledTime;
+            yield return ov.TryAt(WhyLine, () => inv && inv.DialFace ? new[] {inv.DialFace} : null, () => Time.unscaledTime - t0 > 2.2f || OpSig(p, h) != sig0, alive);
+            // 예측: 톱니에 올리면 점선(예측 줄)만 움직임 — 바로 끌어 끼워도 인정
+            int p0 = inv ? inv.PredictShown : 0;
+            if (alive() && inv.EnhStoreOpRects.Length>0 && !Tuned(p,h,sig0)) yield return ov.TryAt(PredictTry, () => inv ? inv.EnhStoreOpRects : null, () => inv.PredictShown > p0 || OpSig(p, h) != sig0, alive);
+            // 실행: 가리키기만으론 진행 X — 실제로 끼워 판정이 맞아야
+            if (alive() && !Tuned(p,h,sig0)) yield return ov.TryAt(FitTry, () => inv ? inv.EnhOpRects : null, () => Tuned(p, h, sig0), alive);
             if (inv) inv.TutAllow = null;
-            if (inv && p.rev.Awakened(h))
-            {
-                yield return new WaitForSecondsRealtime(0.35f);
-                yield return ov.HintAt(Page6Title, Page6Done, inv.EnhHoursRects);
-            }
+            if (!alive() || !Tuned(p, h, sig0)) { result(false); yield break; }
+            // 확인: 칸은 그대로, 판정만 바뀜 → 조작을 돌려줌
+            yield return new WaitForSecondsRealtime(0.35f);
+            ov.SetCaption(string.Format(FitDone, h, p.rev.JudgeTime(h)));
+            t0 = Time.unscaledTime;
+            while (alive() && Time.unscaledTime - t0 < 2.6f) yield return null;
+            ov.SetCaption("");
+            result(true);
         }
 
         /// <summary>지금 가진 연산(보관함 + 그 칸에 끼운 것)을 연산 칸 수만큼 골라 순서대로 끼우면 그 칸에서 활성화될 수 있는지</summary>
-        static bool Reachable(PlayerController p, int h, BulletDef b)
+        public static bool Reachable(PlayerController p, int h, BulletDef b)
         {
             var pool = new List<OpDef>(p.rev.slots[h].ops);
             foreach (var it in p.inv.storage) if (it != null && it.kind == ItemKind.Op) pool.Add(it.op);
             var used = new bool[pool.Count];
             var seq = new List<OpDef>();
+            var simulation = p.rev.Clone();
+            simulation.slots[h].ops = seq;
             bool Try(int depth)
             {
-                if (seq.Count > 0 && Revolver.Meets(b.CondType, b.CondValue, Revolver.ApplyOps(h, seq))) return true;
+                if (seq.Count > 0 && simulation.MeetsCond(h) &&
+                    (seq.Count >= p.rev.slots[h].ops.Count || p.inv.HasSpace)) return true;
                 if (depth >= b.OpSlots) return false;
                 for (int i = 0; i < pool.Count; i++)
                 {
@@ -976,11 +1030,11 @@ namespace CatTang
             while (!OpDoorShown() && !Meta.StorySeen(Key)) yield return new WaitForSecondsRealtime(0.4f);
             Meta.MarkStory(KeyDoor);
             if (Meta.StorySeen(Key)) yield break;
-            while (StoryHints.busy || p.InputLocked) yield return null;
+            while (StoryHints.busy || p.InputLocked || (RunManager.Instance && RunManager.Instance.inCombat)) yield return null;
             var ov = StoryOverlay.I;
             ov.SetCaption(DoorText);
             float t0 = Time.unscaledTime;
-            while (Time.unscaledTime - t0 < 5f && OpDoorShown() && !StoryHints.busy) yield return null;
+            while (Time.unscaledTime - t0 < 5f && OpDoorShown() && !StoryHints.busy && !(RunManager.Instance && RunManager.Instance.inCombat)) yield return null;
             if (!StoryHints.busy) ov.SetCaption("");
         }
 
@@ -990,13 +1044,138 @@ namespace CatTang
             return false;
         }
     }
+
+    /// <summary>01 §3 장면 5 (2026-12-15): 다음 안전한 기회에 금색 목표 · 예측만 남기고 스스로 풀게 함 — 선택 사항, 실패해도 진행을 막지 않음.
+    /// 첫 오답은 실제 결과만 · 두 번째 오답은 방향 힌트 · 5초 무입력이면 목표만 한 번 강조.
+    /// 함께: 두 홈 · 나눗셈 · 이웃 보정이 처음 등장한 조작에 팁 한 가지씩 (learn_tip_* · 회차와 무관)</summary>
+    public class OpSolo : MonoBehaviour
+    {
+        public const string KeySolo = "tut_op_solo";
+        public const string TipOrder = "learn_tip_order", TipDiv = "learn_tip_div", TipNeighbor = "learn_tip_neighbor";
+        public const string SoloLine = "이번엔 혼자 맞춰 보세요.";
+        public const string HintOver = "바늘이 목표를 지나쳤어요.", HintUnder = "바늘이 목표에 못 미쳤어요.";
+        public const string TipOrderText = "위 톱니부터 움직입니다.";
+        public const string TipDivText = "{0} ÷ {1}{2} {3}{4} 맞춰집니다.";
+        public const string TipNeighborText = "옆 탄 때문에 마지막에 {0}{1} 더해졌어요.";
+
+        /// <summary>false = 전투를 한 번 더 치른 뒤부터 (같은 판에서 장면 4를 막 끝낸 경우)</summary>
+        public bool ready = true;
+        GameUI ui;
+        int curH; string lastSig; bool solo, idleShown; int wrong; float idleT, captionUntil;
+
+        IEnumerator Start()
+        {
+            ui = FindFirstObjectByType<GameUI>();
+            if (!ready) { yield return OpHints.OneCombat(); ready = true; }
+        }
+
+        void OnDestroy() { if (captionUntil > 0 && StoryOverlay.I && !StoryHints.busy) StoryOverlay.I.SetCaption(""); }
+
+        void Say(string t, float dur)
+        {
+            if (!StoryOverlay.I) return;
+            StoryOverlay.I.SetCaption(t);
+            captionUntil = Time.unscaledTime + dur;
+        }
+
+        void Update()
+        {
+            var p = PlayerController.Instance;
+            var inv = ui ? ui.InventoryUI : null;
+            if (captionUntil > 0 && Time.unscaledTime > captionUntil) { captionUntil = 0; if (!StoryHints.busy && StoryOverlay.I) StoryOverlay.I.SetCaption(""); }
+            int h = p && inv && inv.isActiveAndEnabled && !StoryHints.busy ? inv.EnhHour : 0;
+            if (h == 0)
+            {
+                if (curH != 0 && captionUntil > 0) { captionUntil = 0; if (!StoryHints.busy && StoryOverlay.I) StoryOverlay.I.SetCaption(""); }
+                curH = 0;
+                return;
+            }
+            string sig = OpHints.OpSig(p, h);
+            if (h != curH)
+            {
+                curH = h; lastSig = sig; wrong = 0; idleShown = false; idleT = Time.unscaledTime;
+                var b = p.rev.slots[h].bullet;
+                solo = ready && !Meta.StorySeen(KeySolo) && b != null && b.Id != 1000 && b.OpSlots > 0 && !p.rev.Awakened(h) && inv.CanEdit && OpHints.Reachable(p, h, b);
+                if (solo) Say(SoloLine, 3f);
+                return;
+            }
+            if (sig != lastSig)
+            {
+                lastSig = sig; idleT = Time.unscaledTime;
+                string say = null;
+                if (solo)
+                {
+                    if (p.rev.MeetsCond(h)) { solo = false; Meta.MarkStory(KeySolo); }         // 성공 피드백은 홈 점등만
+                    else if (++wrong >= 2) say = Direction(p, h);                               // 첫 오답은 실제 결과(예측 · 판정 줄)만
+                }
+                if (say == null) say = Tip(p, h);                                               // 한 번의 조작에는 한 가지 팁만
+                if (say != null) Say(say, 3.5f);
+                return;
+            }
+            if (solo && !idleShown && Time.unscaledTime - idleT > 5f)
+            {
+                idleShown = true;
+                float t0 = Time.unscaledTime;
+                StartCoroutine(StoryOverlay.I.TryAt(captionUntil > 0 ? SoloLine : "", () => inv ? inv.EnhHoursRects : null,
+                    () => Time.unscaledTime - t0 > 1.4f, () => inv && inv.isActiveAndEnabled && inv.EnhHour == h));
+            }
+        }
+
+        /// <summary>방향이 있는 조건만 (정확히 · 초과 · 미만 · 0 · 음수). 홀짝 등은 힌트 없음</summary>
+        static string Direction(PlayerController p, int h)
+        {
+            var b = p.rev.slots[h].bullet;
+            int j = p.rev.JudgeTime(h);
+            switch (b.CondType)
+            {
+                case "Exact": return j > b.CondValue ? HintOver : j < b.CondValue ? HintUnder : null;
+                case "Zero": return j > 0 ? HintOver : j < 0 ? HintUnder : null;
+                case "GreaterThan": return j <= b.CondValue ? HintUnder : null;
+                case "LessThan": case "Negative": return HintOver;
+            }
+            return null;
+        }
+
+        static string Tip(PlayerController p, int h)
+        {
+            var ops = p.rev.slots[h].ops;
+            if (ops.Count >= 2 && !Meta.StorySeen(TipOrder)) { Meta.MarkStory(TipOrder); return TipOrderText; }
+            if (!Meta.StorySeen(TipDiv))
+            {
+                int v = h;
+                foreach (var op in ops)
+                {
+                    int nv = Revolver.ApplyOps(v, new List<OpDef> { op });
+                    if (op.OpType == "Div" && op.Operand != 0 && v % op.Operand != 0)
+                    {
+                        Meta.MarkStory(TipDiv);
+                        return string.Format(TipDivText, v, op.Operand, Josa(op.Operand, "은", "는"), nv, Ro(nv));
+                    }
+                    v = nv;
+                }
+            }
+            int add = p.rev.JudgeTime(h) - p.rev.BaseJudge(h);
+            if (add != 0 && !Meta.StorySeen(TipNeighbor))
+            {
+                Meta.MarkStory(TipNeighbor);
+                return string.Format(TipNeighborText, add, Josa(add, "이", "가"));
+            }
+            return null;
+        }
+
+        /// <summary>숫자를 한국어로 읽었을 때 받침 여부 (0 영 · 1 일 · 3 삼 · 6 육 · 7 칠 · 8 팔 · 10 십)</summary>
+        static bool Batchim(int n) { n = Mathf.Abs(n) % 10; return n == 0 || n == 1 || n == 3 || n == 6 || n == 7 || n == 8; }
+        static string Josa(int n, string with, string without) => Batchim(n) ? with : without;
+        /// <summary>'으로/로': ㄹ 받침(1 · 7 · 8)은 '로'</summary>
+        static string Ro(int n) { int d = Mathf.Abs(n) % 10; return d == 0 || d == 3 || d == 6 ? "으로" : "로"; }
+    }
 }
 
 namespace CatTang
 {
     /// <summary>극한 회피 안내 (2026-11-27, 스토리 기획서 04 '극한 회피(주황 십자 예고)는 판 2 후반 / 판 3의 강한 적과 함께 짧게 안내').
     /// 판 2에선 중간 보스부터(강화형 · 중간 보스 · 보스), 판 3부터는 처음 보는 주황 십자에서: 십자가 뜬 순간 멈추고 짧게 설명 →
-    /// 느린 시간 1.2초 동안 대시 유도 → 성공하면 한 줄. 본 기록 tut_justdodge (튜토리얼이 끝난 저장도 처음 한 번)</summary>
+    /// 멈춘 상태에서 대시 유도 → 성공하면 한 줄. 본 기록 tut_justdodge (튜토리얼이 끝난 저장도 처음 한 번)</summary>
     public class DodgeHints : MonoBehaviour
     {
         public const string Key = "tut_justdodge";
@@ -1023,7 +1202,7 @@ namespace CatTang
             if (Meta.StorySeen(Key) || running || !rm) return false;
             if (StoryRun.Run2 && !(rm.IsMidBossRoom || rm.stageIndex >= 2)) return false;   // 판 2는 후반(중간 보스부터)만
             var p = PlayerController.Instance;
-            return p && !p.InputLocked && !StoryHints.busy && !StoryPractice.Active && Time.timeScale > 0.5f;
+            return p && p.health.Alive && !rm.runOver && p.DashCharges >= 1 && !p.health.dashing && !p.InputLocked && !StoryHints.busy && !BossIntro.Playing && !StoryPractice.Active && Time.timeScale >= .99f;
         }
 
         void OnGlint(Vector3 pos)
@@ -1048,11 +1227,10 @@ namespace CatTang
                 bool done = false;
                 void Hit(float _) => done = true;
                 p.OnDodgeAction += Hit;
-                ov.SetCaption(Prompt);
-                float t = 0, was = Time.timeScale;
-                Time.timeScale = 0.25f;                                // 느린 시간에서 대시를 눌러 볼 틈
-                while (t < 1.2f && !done) { t += Time.unscaledDeltaTime; yield return null; }
-                if (Time.timeScale > 0f && Mathf.Approximately(Time.timeScale, 0.25f)) Time.timeScale = was <= 0 ? 1f : was;
+                float before = p.DashCharges;
+                yield return ov.CombatPrompt(Prompt, Act.Dash);
+                if (p.DashCharges < before)
+                    for (float t = 0; t < .5f && !done; t += Time.deltaTime) yield return null;
                 ov.SetCaption(done ? Success : "");
                 p.OnDodgeAction -= Hit;
                 if (done) { yield return new WaitForSecondsRealtime(1.6f); ov.SetCaption(""); }

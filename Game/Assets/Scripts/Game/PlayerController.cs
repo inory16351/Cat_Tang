@@ -251,6 +251,7 @@ namespace CatTang
 
         void Update()
         {
+            if (StoryOverlay.HintOpen || DeathCurtain.Active) return;
             if (dashCharges < dashMax && Time.time >= dashLockUntil)   // 차장+ 검표 펀치에 맞으면 잠깐 충전 멈춤
             {
                 dashTimer += Time.deltaTime;
@@ -332,6 +333,21 @@ namespace CatTang
             if (skR && Time.time >= nextSkillR && TutorialGate.Open(TutFeature.Skill)) StartCoroutine(UseHandSkill(true));
             else if (skL && Time.time >= nextSkillL && TutorialGate.Open(TutFeature.Skill)) StartCoroutine(UseHandSkill(false));
             if ((bot ? BotInput.TakeParty() : KeyBinds.Down(Act.BulletParty)) && rev.heat >= Revolver.HeatMax && TutorialGate.Open(TutFeature.Ultimate)) StartCoroutine(BulletParty());
+        }
+
+        // 안내를 닫은 프레임의 입력은 Update가 이미 지나갔다. 일반 조작과 동일한 코루틴으로 넘긴다.
+        public void PerformTutorialAction(Act action)
+        {
+            if (InputLocked || !health.Alive || !combatEnabled) return;
+            if (action == Act.Dash && !dashing && dashCharges >= 1)
+            {
+                var move = KeyBinds.Move();
+                StartCoroutine(Dash(move.sqrMagnitude > .01f ? new Vector3(move.x, 0, move.y).normalized : aimDir));
+            }
+            else if (action == Act.Skill && !ultimateActive && Time.time >= nextSkillR && TutorialGate.Open(TutFeature.Skill))
+                StartCoroutine(UseHandSkill(true));
+            else if (action == Act.BulletParty && !ultimateActive && rev.heat >= Revolver.HeatMax && TutorialGate.Open(TutFeature.Ultimate))
+                StartCoroutine(BulletParty());
         }
 
         void UpdateFocus()

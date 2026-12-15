@@ -33,6 +33,23 @@ namespace CatTang
             for (int i = 1; i <= 12; i++) slots[i] = new Slot();
         }
 
+        /// <summary>가상 상태 (조율 미리보기 · 연습판): 칸 · 연산 목록을 복사해 같은 판정 규칙(ApplyOps → BaseJudge → JudgeTime → Meets)을 씀.
+        /// 실제 장비 · 저장 · 업적 · 소리를 건드리지 않음</summary>
+        public Revolver Clone()
+        {
+            var c = new Revolver { rightGun = rightGun, leftGun = leftGun, reversed = reversed };
+            for (int i = 1; i <= 12; i++)
+            {
+                var s = slots[i];
+                c.slots[i] = new Slot { bullet = s.bullet, ops = new List<OpDef>(s.ops), level = s.level, permanentBonus = s.permanentBonus };
+                c.lost[i] = lost[i];
+            }
+            return c;
+        }
+
+        /// <summary>조건 충족 (개발용 강제 활성 제외 — 추억 복원 · 미리보기용)</summary>
+        public bool MeetsCond(int slot) { var b = slots[slot].bullet; return b != null && Meets(b.CondType, b.CondValue, JudgeTime(slot)); }
+
         public GunDef GunFor(int slot) => slot % 2 == 1 ? rightGun : leftGun;
         public int FirstSlot => reversed ? 12 : 1;
 

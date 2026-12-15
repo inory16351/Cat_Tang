@@ -151,6 +151,8 @@ namespace CatTang
         readonly List<TutFeature> revealQueue = new();
         /// <summary>'총 스킬' 표시 (튜토리얼 안내가 비춤)</summary>
         public RectTransform SkillRect => skillText ? skillText.rectTransform : null;
+        /// <summary>경험치 바 옆 'Level Up! - T' (레벨 업 안내가 비춤)</summary>
+        public RectTransform LevelUpRect => lvReady;
 
         void OnEnable() => TutorialGate.Unlocked += QueueReveal;
         void OnDisable() => TutorialGate.Unlocked -= QueueReveal;
@@ -356,18 +358,30 @@ namespace CatTang
             CloseAll();
         }
 
-        public void BindVillage(PlayerController p) { player = p; }
+        public void BindVillage(PlayerController p)
+        {
+            player = p;
+            // Run gold is not a village currency. Keep the shard indicator clear of the life dial.
+            if (goldText) goldText.gameObject.SetActive(false);
+            if (!hudRoot) return;
+            var coin = hudRoot.transform.Find("Coin");
+            if (coin) coin.gameObject.SetActive(false);
+            var shard = hudRoot.transform.Find("Shard") as RectTransform;
+            if (shard) shard.anchoredPosition = new Vector2(-284,-154);
+            if (shardText) shardText.rectTransform.anchoredPosition = new Vector2(-160,-154);
+        }
 
         void Update()
         {
             UpdateBossBar();
             if (!player) player = PlayerController.Instance;
             if (!player) return;
+            if (DeathCurtain.Active || (village && player.InputLocked && !current)) return;
             var kb = Keyboard.current;
-            if (kb != null && inventory && inventory.TutLocked && (kb.tabKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame)) inventory.DenyTut(null);   // 튜토리얼 직접 해 보기 중엔 닫히지 않음
+            if (kb != null && inventory && inventory.TutLocked && (KeyBinds.Down(Act.Inventory) || kb.escapeKey.wasPressedThisFrame)) inventory.DenyTut(null);   // 튜토리얼 직접 해 보기 중엔 닫히지 않음
             else if (kb != null && !StoryOverlay.HintOpen)       // 튜토리얼 안내가 떠 있으면 Tab · Esc로 화면이 닫히지 않게
             {
-                if (kb.tabKey.wasPressedThisFrame)
+                if (KeyBinds.Down(Act.Inventory))
                 {
                     if (inventory) CloseInventory();
                     else if (!current && TutorialGate.Open(TutFeature.Inventory)) OpenInventory();   // 튜토리얼에서 Tab을 배우기 전엔 무시
@@ -461,9 +475,9 @@ namespace CatTang
         /// <summary>대사창 밑면 높이 = 경험치 바 밑면과 같게 (2026-11-25 사용자: 대화창을 경험치 UI 자리까지 내림)</summary>
         const float TalkRestY = XpBottom;
 
-        public void Talk(string speaker, string[] lines, System.Action done)
+        public void Talk(string speaker, string[] lines, System.Action done, bool pause = false)
         {
-            var go = OpenScreen("Talk", false);
+            var go = OpenScreen("Talk", pause);
             StartCoroutine(TalkCo(go, speaker, lines, done));
         }
 
@@ -890,6 +904,16 @@ namespace CatTang
             if (player) player.InputLocked = true;
             if (pause) Time.timeScale = 0f;
             return current;
+        }
+
+        /// <summary>수명이 다함 (LifeClock): 대화 · 창 · 미확정 거래 · 출발을 한 번에 끝내고 입력을 받지 않음 (2026-12-15)</summary>
+        public void AbortForGameOver()
+        {
+            StopAllCoroutines();
+            resultsOpen = false;
+            CloseAll();
+            if (player) player.InputLocked = true;
+            enabled = false;
         }
 
         public void CloseAll()
@@ -1384,6 +1408,11 @@ namespace CatTang
             info.text = village ? $"슬롯 {Meta.ActiveSlot}  ·  넘은 장 {Meta.ChaptersCleared}  ·  시간의 조각 {Meta.Shards}" : "";
             UIKit.MakeButton("Resume", P, new Vector2(0.5f, 0), new Vector2(-220, 115), new Vector2(380, 90), "계속하기", CloseAll, 30);
             if (village) UIKit.MakeButton("Lobby", P, new Vector2(0.5f, 0), new Vector2(220, 115), new Vector2(380, 90), "메인 로비로", () => StartCoroutine(ToLobbyCo()), 30);
+            if (village && !Meta.InSandbox)                                          // 추억 기록: 기억의 방이 잠긴 때에도 여기서 (2026-12-15)
+            {
+                int unread = MemoryRestore.UnreadCount();
+                UIKit.MakeButton("Memories", P, new Vector2(0, 1), new Vector2(190, -60), new Vector2(300, 64), unread > 0 ? $"추억 기록 ●" : "추억 기록", () => MemoryView.OpenList(go.transform), 22);
+            }
             else if (rm) UIKit.MakeButton("GiveUp", P, new Vector2(0.5f, 0), new Vector2(220, 115), new Vector2(380, 90), "전투 포기", OpenGiveUp, 30);
         }
 
@@ -1465,11 +1494,18 @@ namespace CatTang
             }
             UIKit.MakeButton("Go", panel.transform, new Vector2(0.5f, 0), new Vector2(0, 70), new Vector2(420, 90), "출발 — 1장부터", () =>
             {
+                if (!LifeClock.TryDepart()) return;                             // 최종 출발 입력에서 잔량을 먼저 갱신 → 0이면 게임 오버가 먼저 (2026-12-15)
                 Meta.SelectedChapter = 1;
                 Time.timeScale = 1f;
                 Sfx.Play("gate_depart", 0.9f, 0f);
-                SceneManager.LoadSceneAsync("Run");
+                if (SceneManager.LoadSceneAsync("Run") == null) LifeClock.CancelDepart();   // 로드 실패 = 마을로 복구
             }, 30);
+            if (LifeClock.I && Meta.LifeStarted)
+            {
+                var stop = UIKit.Label("LifeStop", panel.transform, new Vector2(0.5f, 0), new Vector2(0, 132), new Vector2(900, 30), 22, TextAnchor.MiddleCenter, true, new Color(0.65f, 0.2f, 0.1f));
+                stop.text = "출발하면 모래가 멈춥니다";
+                foreach (var sh in stop.GetComponents<Shadow>()) Destroy(sh);
+            }
         }
 
         // ---------- 마을 시설 (2026-11-18 사용자: 시설 레벨 없음 · 새 아이템 해금이 주요 성장) ----------
@@ -1482,6 +1518,7 @@ namespace CatTang
             var panel = UIKit.Panel("Panel", go.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1500, 900), true);
             UIKit.Banner(Meta.FacilityName[(int)f], panel.transform, new Vector2(0.5f, 1), new Vector2(0, 10), 560);
             UIKit.CloseButton(panel.transform, CloseAll);
+            if (f == Meta.Facility.MemoryRoom) UIKit.MakeButton("Memories", panel.transform, new Vector2(1, 1), new Vector2(-230, -150), new Vector2(280, 60), MemoryRestore.UnreadCount() > 0 ? "추억 기록 ●" : "추억 기록", () => MemoryView.OpenList(go.transform), 22);   // 읽기 전용 목록 (2026-12-15)
             var head = UIKit.Label("Head", panel.transform, new Vector2(0.5f, 1), new Vector2(0, -150), new Vector2(1300, 40), 26, TextAnchor.MiddleLeft, true, UIKit.Cream);
             // 내용 영역 = 스크롤 (2026-11-19 사용자: 기억의 방 세 번째 줄이 화면 밖으로 잘림 → 카드 크기는 그대로, 스크롤바로)
             var content = ScrollArea(panel.transform, new Vector2(0, -62), new Vector2(1300, 596), out var scroll);   // 위 글줄(지키는 존재 · 조각)과 안 겹치게

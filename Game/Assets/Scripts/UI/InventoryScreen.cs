@@ -30,7 +30,7 @@ namespace CatTang
         /// <summary>능력치 탭(특성 목록)으로 넘김</summary>
         public void ShowStatsTab() { statsTab = true; Refresh(); }
         /// <summary>설명 칸에 특별한 탄(조건 · 효과가 있는 탄) 하나를 띄움 — 실린더 우선, 없으면 보관함, 그것도 없으면 실린더의 아무 탄</summary>
-        public void ShowFeaturedBullet()
+        public void ShowFeaturedBullet(System.Func<BulletDef,bool> playable = null)
         {
             SlotWidget best = null; int bestScore = 0;
             foreach (var w in widgets)
@@ -38,6 +38,7 @@ namespace CatTang
                 if (w.place != SlotPlace.Cylinder && w.place != SlotPlace.Storage) continue;
                 var it = ItemAt(w);
                 if (it == null || it.kind != ItemKind.Bullet) continue;
+                if (playable != null && !playable(it.bullet)) continue;
                 bool special = it.bullet.Trait1 != 0 || it.bullet.Effect1 != 0;
                 int score = (special ? 2 : 0) + (w.place == SlotPlace.Cylinder ? 1 : 0);
                 if (score > bestScore) { best = w; bestScore = score; }
@@ -98,7 +99,7 @@ namespace CatTang
         }
 
         /// <summary>'연산 강화' 창의 위 · 아래 연산 칸</summary>
-        public RectTransform[] EnhOpRects => enhOpFrames.Where(r => r).ToArray();
+        public RectTransform[] EnhOpRects => enhOpFrames.Where(r => r && r.GetComponent<SlotWidget>()).ToArray();
         /// <summary>'연산 강화' 창의 판정 줄 (n시 칸 · 연산 = 판정 m시)</summary>
         public RectTransform EnhJudgeRect => enhJudge ? enhJudge.rectTransform : null;
         /// <summary>'연산 강화' 창의 활성화 미리보기 (제목 + 1~12 줄)</summary>
@@ -160,6 +161,7 @@ namespace CatTang
                 hour.text = s.ToString();
                 pipRoots[s] = UIKit.MakeRect("Pips", frame.transform, new Vector2(0.5f, 0), new Vector2(0, 2), new Vector2(60, 14));
             }
+            mainDial = TuneDial.Needles(clock, Vector2.zero, 100f);                     // 끌 때 흰 실선(지금 판정) · 점선(놓을 칸의 예측 판정)
             GunSlot(P, SlotPlace.GunLeft, new Vector2(-700, -260), "왼손 · 2 4 6 8 10 12시");
             GunSlot(P, SlotPlace.GunRight, new Vector2(-420, -260), "오른손 · 1 3 5 7 9 11시");
 
@@ -338,6 +340,8 @@ namespace CatTang
         // ---- 튜토리얼 '직접 해 보기' 잠금 (2026-11-26 사용자: 유도한 조작이 아니면 넘어가지 않게) ----
         /// <summary>켜져 있으면 이 조건을 만족하는 끌어놓기만 받음 · 창 닫기 · 연산 강화 창 열고 닫기 막음</summary>
         public System.Func<SlotWidget, SlotWidget, bool> TutAllow;
+        /// <summary>실습 진행 판정용 (01 §3): 끌기 시작 횟수 · 예측 줄이 뜬 횟수</summary>
+        public int DragStarts, PredictShown;
         public bool TutLocked => TutAllow != null;
         public const string TutDenyText = "노란 테두리 안에서 조작해 주세요";
         /// <summary>유도한 조작이 아닐 때: 경고 문구 + 거절음 + 잡은 칸이 도리질</summary>
@@ -349,6 +353,17 @@ namespace CatTang
             warnCo = StartCoroutine(Warn(TutDenyText));
             Sfx.Play("ui_deny", 0.5f);
             if (w && w.icon) StartCoroutine(Shake(w.icon.rectTransform));
+        }
+
+        void CommitEquipment(int hour = 0)
+        {
+            if (p && !Meta.InSandbox) MemoryRestore.Evaluate(p.rev);
+            Refresh();
+            if (hour > 0 && p.rev.slots[hour].bullet is BulletDef b && b.Id != 1000)
+            {
+                var dial = enhance ? enhDial : mainDial;
+                if (dial) dial.Confirm(p.rev.JudgeTime(hour), p.rev.MeetsCond(hour));
+            }
         }
 
         public void Move(SlotWidget src, SlotWidget dst)
@@ -393,7 +408,7 @@ namespace CatTang
                     ops.RemoveAt(src.index);
                     Put(dst, a);
                 }
-                Refresh();
+                CommitEquipment(EnhHour);
                 return;
             }
 
@@ -403,7 +418,7 @@ namespace CatTang
                 p.inv.gold += a.SellPrice;
                 Put(src, null);
                 Gui?.Toast($"{a.Name} 판매 (+{a.SellPrice} 골드)");
-                Refresh();
+                CommitEquipment();
                 return;
             }
             if (a.kind == ItemKind.Op && dst.place == SlotPlace.Cylinder)
@@ -412,7 +427,7 @@ namespace CatTang
                 if (sl.bullet == null || sl.ops.Count >= sl.bullet.OpSlots) { Gui?.Toast(sl.bullet == null ? "빈 칸" : $"연산 칸이 가득 참 — 탄을 클릭해 연산 강화 창에서 교체"); return; }
                 Put(src, null);
                 sl.ops.Add(a.op);
-                Refresh();
+                CommitEquipment(dst.index);
                 return;
             }
             var bItem = ItemAt(dst);
@@ -421,7 +436,7 @@ namespace CatTang
             if (a.kind == ItemKind.Gun && bItem == null && (src.place == SlotPlace.GunLeft || src.place == SlotPlace.GunRight)) { Gui?.Toast("손을 비울 수는 없음"); return; }
             Put(dst, a);
             Put(src, bItem);
-            Refresh();
+            CommitEquipment(dst.place == SlotPlace.Cylinder ? dst.index : 0);
         }
 
         // ---------- 버리기 (2026-12-02 사용자: 드래그나 키로 아이템 버리기) ----------
@@ -460,7 +475,7 @@ namespace CatTang
             Sfx.Play("ui_click_1", 0.6f);
             Gui?.Toast(basic ? $"{a.Name} 버림" : $"{a.Name} 버림 — 바닥에");
             if (hovered == w) ShowTip(w);
-            Refresh();
+            CommitEquipment();
         }
 
         void Update()
@@ -489,7 +504,19 @@ namespace CatTang
         // ---------- 연산 강화 창 ----------
         readonly List<SlotWidget> enhWidgets = new();
         readonly List<RectTransform> enhOpFrames = new();
-        Text enhJudge;
+        Text enhJudge, memoryLock;
+        Button memoryLink;
+        public RectTransform DialFace => enhDial ? enhDial.Face : null;
+        void HighlightSocket(int target)
+        {
+            for (int i=0;i<enhOpFrames.Count;i++)
+            {
+                var fr=enhOpFrames[i];
+                if (!fr || !fr.GetComponent<SlotWidget>()) continue;
+                fr.localScale = Vector3.one * (i==target ? 1.08f : 1f);
+                fr.GetComponent<Image>().color = i==target ? new Color(.52f,.92f,1f) : Color.white;
+            }
+        }
         Transform enhHours;
         RectTransform enhHoursTitle;
 
@@ -502,33 +529,42 @@ namespace CatTang
             UIKit.Dim(enhance.transform, 0.6f);
             var panel = UIKit.Panel("Panel", enhance.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1240, 760), true);
             var P = panel.transform;
-            UIKit.Banner("연산 강화", P, new Vector2(0.5f, 1), new Vector2(0, 10), 460);
-            UIKit.CloseButton(P, () => { if (TutLocked) { DenyTut(null); return; } CloseEnhance(); });
+            UIKit.Banner("시간 조율", P, new Vector2(0.5f, 1), new Vector2(0, 10), 460);   // 2026-12-15: 연산 강화 창 = 시간 조율 (기존 연산 아이콘 · 기호 그대로)
+            UIKit.CloseButton(P, () => { TutAllow = null; CloseEnhance(); });
             var b = EnhBullet;
             // 왼쪽: 탄 + 연산 칸 2개 (위 · 아래)
-            var big = UIKit.Img("Bullet", P, "slot", new Vector2(0.5f, 0.5f), new Vector2(-400, 90), new Vector2(230, 230));
-            big.enabled = false;                                         // 네모 틀 없이 아이콘만
-            var bi = UIKit.MakeRect("I", big.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(230, 230)).gameObject.AddComponent<Image>();
-            bi.sprite = UIKit.BulletIcon(b); bi.preserveAspect = true; bi.raycastTarget = false;
-            var nm = UIKit.Label("Name", P, new Vector2(0.5f, 0.5f), new Vector2(-400, -60), new Vector2(380, 44), 30, TextAnchor.MiddleCenter, true);
+            // 조율판 (2026-12-15): 큰 탄 아이콘 자리 — 12홈 · 금색 목표 · 물리 칸(크림) · 흰 실선 = 지금 판정 · 점선 = 예측
+            enhDial = TuneDial.Full(P, new Vector2(-405, 118), 106, b, place == SlotPlace.Cylinder ? index : 0);
+            var nm = UIKit.Label("Name", P, new Vector2(0.5f, 0.5f), new Vector2(-405, -58), new Vector2(354, 42), 26, TextAnchor.MiddleCenter, true);
             nm.text = b.Name;
-            UIKit.Label("Cond", P, new Vector2(0.5f, 0.5f), new Vector2(-400, -100), new Vector2(380, 30), 20, TextAnchor.MiddleCenter, false, UIKit.Muted).text = $"자리 조건: {UIKit.CondKo(b)} · 연산 칸 {b.OpSlots}";
-            for (int k = 0; k < 2; k++)
+            UIKit.Label("Cond", P, new Vector2(0.5f, 0.5f), new Vector2(-405, -96), new Vector2(370, 30), 20, TextAnchor.MiddleCenter, false, UIKit.Muted).text = b.Id == 1000 ? "기본 탄환" : $"목표  {UIKit.CondKo(b)}";
+            if (b.OpSlots == 0)
+                UIKit.Label("Fixed",P,Vector2.one*.5f,new Vector2(-132,122),new Vector2(200,72),20,TextAnchor.MiddleCenter,true,UIKit.Muted).text="조율 홈 없음";
+            for (int k = 0; k < b.OpSlots; k++)
             {
-                bool usable = k < b.OpSlots;
-                var fr = UIKit.Img("OpSlot" + k, P, "slot_round", new Vector2(0.5f, 0.5f), new Vector2(-140, 170 - k * 150), new Vector2(124, 124));
-                fr.raycastTarget = usable;
-                fr.color = usable ? Color.white : new Color(1, 1, 1, 0.25f);
+                var fr = UIKit.Img("OpSlot" + k, P, "slot_round", new Vector2(0.5f, 0.5f), new Vector2(-119, b.OpSlots==1 ? 115 : 177 - k * 154), new Vector2(116, 116));
+                fr.raycastTarget = true;
                 enhOpFrames.Add(fr.rectTransform);
-                UIKit.Label("L", P, new Vector2(0.5f, 0.5f), new Vector2(-140, 245 - k * 150), new Vector2(200, 26), 18, TextAnchor.MiddleCenter, true, UIKit.Gold).text = k == 0 ? "위 (먼저 계산)" : "아래";
-                if (usable) enhWidgets.Add(AddWidget(fr.gameObject, SlotPlace.EnhanceOp, k, 80));
+                UIKit.Label("L", P, new Vector2(0.5f, 0.5f), new Vector2(-119, b.OpSlots==1 ? 193 : 248 - k * 154), new Vector2(200, 26), 18, TextAnchor.MiddleCenter, true, UIKit.Gold).text = b.OpSlots==1 ? "조율 홈" : k == 0 ? "1 · 먼저" : "2 · 다음";
+                enhWidgets.Add(AddWidget(fr.gameObject, SlotPlace.EnhanceOp, k, 80));
             }
             // 판정 미리보기
-            enhJudge = UIKit.Label("Judge", P, new Vector2(0.5f, 0.5f), new Vector2(-270, -170), new Vector2(560, 60), 24, TextAnchor.MiddleCenter, true, UIKit.Cream);
-            var ht = UIKit.Label("HoursTitle", P, new Vector2(0.5f, 0.5f), new Vector2(-270, -225), new Vector2(560, 28), 18, TextAnchor.MiddleCenter, false, UIKit.Muted);
-            ht.text = "이 탄이 활성화되는 칸 (현재 연산 기준)";
+            enhJudge = UIKit.Label("Judge", P, new Vector2(0.5f, 0.5f), new Vector2(-290, -197), new Vector2(608, 44), 21, TextAnchor.MiddleCenter, true, UIKit.Cream);
+            enhPredict = UIKit.Label("Predict", P, new Vector2(0.5f, 0.5f), new Vector2(-290, -148), new Vector2(600, 38), 21, TextAnchor.MiddleCenter, false, new Color(0.75f, 0.85f, 1f));
+            enhPredict.text = "";
+            // 추억 (총탄 상세): 복원됐으면 '추억 보기', 아니면 미복원 표시만
+            if (MemoryRestore.Eligible(b))
+            {
+                int bid = b.Id;
+                var pos = new Vector2(-119,-82);
+                memoryLink = UIKit.MakeButton("Memory", P, Vector2.one*.5f, pos, new Vector2(194,52), "추억 보기", () => { if (!TutLocked) MemoryView.Open(root,bid,Refresh); }, 18);
+                memoryLock = UIKit.Label("MemoryLock",P,Vector2.one*.5f,pos,new Vector2(192,36),18,TextAnchor.MiddleCenter,false,UIKit.Muted);
+                memoryLock.text="추억 미복원";
+            }
+            var ht = UIKit.Label("HoursTitle", P, new Vector2(0.5f, 0.5f), new Vector2(-290, -249), new Vector2(560, 28), 18, TextAnchor.MiddleCenter, false, UIKit.Muted);
+            ht.text = b.Id == 1000 ? "" : "지금 옮겨서 활성화할 수 있는 칸";
             enhHoursTitle = ht.rectTransform;
-            enhHours = UIKit.MakeRect("Hours", P, new Vector2(0.5f, 0.5f), new Vector2(-270, -270), new Vector2(560, 50));
+            enhHours = UIKit.MakeRect("Hours", P, new Vector2(0.5f, 0.5f), new Vector2(-290, -295), new Vector2(560, 50));
             // 오른쪽: 보관 중인 연산
             UIKit.Label("OpsTitle", P, new Vector2(0.5f, 0.5f), new Vector2(330, 250), new Vector2(460, 36), 26, TextAnchor.MiddleCenter, true, UIKit.Gold).text = "보관함의 연산";
             for (int i = 0; i < Inventory.Size; i++)
@@ -546,9 +582,264 @@ namespace CatTang
             foreach (var w in enhWidgets) widgets.Remove(w);
             enhWidgets.Clear();
             enhOpFrames.Clear();
+            enhDial = null; memoryLock = null; memoryLink = null;
             if (enhance) Destroy(enhance);
             enhance = null;
             Refresh();
+        }
+
+        // ---------- 시간 조율 미리보기 (2026-12-15, docs/Claude/1159_Time_and_Memories/00_Claude.md 3) ----------
+        // 가상 상태 = p.rev.Clone()에 실제 Move와 같은 이동을 적용해 같은 판정 규칙으로 봄. 실제 장비 · 저장 · 업적 · 소리는 건드리지 않음
+        Text enhPredict, lifeLine;
+        TuneDial mainDial, enhDial;
+        readonly List<GameObject> goalMarks = new();
+
+        static string JudgeText(int v) => v >= 1 && v <= 12 ? $"{v}시" : v.ToString();   // 0 · 음수 · 12 초과는 원값 그대로 (18을 6으로 안 줄임)
+
+        static void PutSim(Revolver r, int i, Item it)
+        {
+            r.slots[i].bullet = it?.bullet;
+            r.slots[i].ops = it != null ? new List<OpDef>(it.ops) : new List<OpDef>();
+            r.slots[i].level = it != null ? it.level : 0;
+        }
+
+        /// <summary>src를 dst에 놓았을 때의 가상 실린더 (Move와 같은 규칙). 놓을 수 없거나 실린더가 안 바뀌면 null</summary>
+        Revolver SimMove(SlotWidget src, SlotWidget dst)
+        {
+            var a = src ? ItemAt(src) : null;
+            if (a == null || !dst || dst == src) return null;
+            var r = p.rev.Clone();
+            if (a.kind == ItemKind.Bullet)
+            {
+                if (src.place == SlotPlace.EnhanceOp) return null;
+                var bItem = ItemAt(dst);
+                if (dst.place == SlotPlace.Cylinder)
+                {
+                    if (src.place != SlotPlace.Cylinder && bItem != null && !Accepts(src.place, bItem)) return null;
+                    PutSim(r, dst.index, a);
+                    if (src.place == SlotPlace.Cylinder) PutSim(r, src.index, bItem);
+                    return r;
+                }
+                if (src.place == SlotPlace.Cylinder && (dst.place == SlotPlace.Storage || dst.place == SlotPlace.EnhanceStore))
+                {
+                    if (bItem != null && bItem.kind != ItemKind.Bullet) return null;
+                    PutSim(r, src.index, bItem);                                        // 빼기 · 보관함 탄과 맞교환
+                    return r;
+                }
+                return null;
+            }
+            if (a.kind != ItemKind.Op) return null;
+            if (dst.place == SlotPlace.EnhanceOp || src.place == SlotPlace.EnhanceOp)
+            {
+                if (enhPlace != SlotPlace.Cylinder) return null;
+                var ops = r.slots[enhIndex].ops; var b = r.slots[enhIndex].bullet;
+                if (b == null) return null;
+                if (src.place == SlotPlace.EnhanceOp && dst.place == SlotPlace.EnhanceOp)
+                {
+                    if (src.index < ops.Count && dst.index < ops.Count) (ops[src.index], ops[dst.index]) = (ops[dst.index], ops[src.index]);
+                    else if (src.index < ops.Count) { var o = ops[src.index]; ops.RemoveAt(src.index); ops.Add(o); }
+                    return r;
+                }
+                if (dst.place == SlotPlace.EnhanceOp)
+                {
+                    if (dst.index < ops.Count) ops[dst.index] = a.op;
+                    else if (ops.Count < b.OpSlots) ops.Add(a.op);
+                    else return null;
+                    return r;
+                }
+                if ((dst.place == SlotPlace.Storage || dst.place == SlotPlace.EnhanceStore) && ItemAt(dst) == null && src.index < ops.Count) { ops.RemoveAt(src.index); return r; }   // 연산 떼기
+                return null;
+            }
+            if (dst.place == SlotPlace.Cylinder)
+            {
+                var sl = r.slots[dst.index];
+                if (sl.bullet == null || sl.ops.Count >= sl.bullet.OpSlots) return null;
+                sl.ops.Add(a.op);
+                return r;
+            }
+            return null;
+        }
+
+        /// <summary>연산 강화 창의 탄을 h번 칸에 옮겼을 때 조건을 만족하는지 (실린더 탄이면 그 칸 탄과 맞교환)</summary>
+        bool SimPlaceMeets(int h)
+        {
+            var b = EnhBullet;
+            if (b == null) return false;
+            var r = p.rev.Clone();
+            var me = new Item { kind = ItemKind.Bullet, bullet = b, ops = new List<OpDef>(EnhOps), level = EnhSlot != null ? EnhSlot.level : EnhItem.level };
+            if (enhPlace == SlotPlace.Cylinder)
+            {
+                var sl = p.rev.slots[h];
+                var occ = sl.bullet == null ? null : new Item { kind = ItemKind.Bullet, bullet = sl.bullet, ops = sl.ops, level = sl.level };
+                PutSim(r, h, me);
+                if (h != enhIndex) PutSim(r, enhIndex, occ);
+            }
+            else PutSim(r, h, me);
+            return r.MeetsCond(h);
+        }
+
+        /// <summary>바뀐 칸 하나의 예측 한 줄: "2 → 3시 · 활성화 예정"</summary>
+        string PredictLine(Revolver sim, int slot)
+        {
+            var b = sim.slots[slot].bullet;
+            if (b == null) return "";
+            int now = p.rev.slots[slot].bullet == b ? p.rev.JudgeTime(slot) : int.MinValue;
+            int then = sim.JudgeTime(slot);
+            bool on = sim.MeetsCond(slot);
+            if (b.Id == 1000) return $"{slot}번 칸 · 판정 {JudgeText(then)}";                // 기본 탄 = 조건 없음, 실패 경고 X
+            string from = now == int.MinValue ? $"{slot}번 칸" : now.ToString();
+            return $"{from} → {JudgeText(then)} · {(on ? "<color=#FFD54A>활성화 예정</color>" : "비활성화")}";
+        }
+
+        /// <summary>끌기 시작: 실제로 놓을 수 있는 실린더 칸 중 조건이 맞는 칸에 금색 홈 + 별표 (아직 놓지 않았으면 복원 X)</summary>
+        public void DragBegan(SlotWidget src)
+        {
+            DragStarts++;
+            if (enhance)
+            {
+                HoverOpPredict(null);
+                return; // Never highlight the hidden inventory beneath the dial.
+            }
+            ClearGoals();
+            var a = ItemAt(src);
+            if (a == null || !CanEdit) return;
+            if (a.kind == ItemKind.Bullet && a.bullet.Id == 1000) return;
+            if (a.kind != ItemKind.Bullet && a.kind != ItemKind.Op) return;
+            if (mainDial && a.kind == ItemKind.Bullet && src.place == SlotPlace.Cylinder) mainDial.Solid(p.rev.JudgeTime(src.index), p.rev.Awakened(src.index));
+            foreach (var w in widgets)
+            {
+                if (!w || w.place != SlotPlace.Cylinder) continue;
+                var sim = SimMove(src, w);
+                if (sim == null) continue;
+                if (TutAllow != null && !TutAllow(src, w)) continue;
+                var sb = sim.slots[w.index].bullet;
+                if (sb == null || sb.Id == 1000 || !sim.MeetsCond(w.index)) continue;
+                if (a.kind == ItemKind.Op && p.rev.MeetsCond(w.index)) continue;          // 연산: 새로 맞는 칸만
+                var fr = slotFrames[w.index].rectTransform;
+                var ring = UIKit.Img("Goal", fr.parent, "slot_round", new Vector2(0.5f, 0.5f), fr.anchoredPosition, new Vector2(150, 150));   // 기어 테두리 밖으로 보이게
+                ring.sprite = TuneDial.Art("groove_gold"); ring.raycastTarget = false;
+                ring.gameObject.AddComponent<UIPulse>();
+                ring.transform.SetSiblingIndex(fr.GetSiblingIndex());
+                var star = UIKit.Img("Star",fr.parent,"slot_round",Vector2.one*.5f,fr.anchoredPosition+new Vector2(44,46),Vector2.one*42);
+                star.sprite = TuneDial.Art("groove_star"); star.raycastTarget = false;
+                goalMarks.Add(ring.gameObject); goalMarks.Add(star.gameObject);
+            }
+        }
+
+        /// <summary>끌고 있는 칸 위: 실제 드롭할 칸 기준으로 점선 예측 한 줄만 (실선 · 실제 값은 그대로). 취소하면 예측만 지움</summary>
+        public void DragHover(SlotWidget src, SlotWidget dst)
+        {
+            var sim = dst && CanEdit && (TutAllow==null || TutAllow(src,dst)) ? SimMove(src,dst) : null;
+            if (!enhance) RefreshLifeLine(sim);
+            if (enhance) HighlightSocket(sim != null && dst.place == SlotPlace.EnhanceOp ? Mathf.Min(dst.index, EnhOps.Count) : -1);
+            string line = "";
+            if (sim == null)
+            {
+                if (mainDial)
+                {
+                    mainDial.Dash(null);
+                    if (ItemAt(src)?.kind == ItemKind.Op) mainDial.Solid(null);
+                }
+                if (enhDial) enhDial.Dash(null);
+            }
+            if (sim != null)
+            {
+                int slot = dst.place == SlotPlace.Cylinder ? dst.index : (dst.place == SlotPlace.EnhanceOp || src.place == SlotPlace.EnhanceOp) ? enhIndex : src.place == SlotPlace.Cylinder ? src.index : 0;
+                if (slot > 0) line = PredictLine(sim, slot);
+                var sb = slot > 0 ? sim.slots[slot].bullet : null;
+                int? then = sb != null && sb.Id != 1000 ? sim.JudgeTime(slot) : (int?)null;
+                bool fits = then.HasValue && sim.MeetsCond(slot);
+                if (enhance) { if (enhDial) enhDial.Dash(then, fits); }
+                else if (mainDial)
+                {
+                    if (ItemAt(src)?.kind == ItemKind.Op && dst.place == SlotPlace.Cylinder)
+                        mainDial.Solid(p.rev.JudgeTime(slot), p.rev.Awakened(slot));
+                    mainDial.Dash(dst.place == SlotPlace.Cylinder ? then : null, fits);
+                }
+                if (src.place == SlotPlace.Cylinder && dst.place == SlotPlace.Cylinder && sim.slots[src.index].bullet != null)   // 맞교환 상대도
+                    line += $"   ·   {sim.slots[src.index].bullet.Name} {PredictLine(sim, src.index)}";
+            }
+            if (enhance && enhPredict) { enhPredict.text = line; if (line != "") PredictShown++; }
+            else if (warnCo == null) { lockText.text = line; lockText.color = new Color(0.75f, 0.85f, 1f); }
+        }
+
+        public void DragEnded()
+        {
+            ClearGoals();
+            HighlightSocket(-1);
+            if (mainDial) { mainDial.Solid(null); mainDial.Dash(null); }
+            if (enhDial) enhDial.Dash(null);
+            if (enhPredict) enhPredict.text = "";
+            if (warnCo == null && lockText) { lockText.text = HelpText; lockText.color = UIKit.Muted; }
+        }
+
+        void ClearGoals() { foreach (var g in goalMarks) if (g) Destroy(g); goalMarks.Clear(); }
+
+        /// <summary>연산 강화 창에서 보관함 연산에 마우스를 올림: 다음 빈 홈에 끼웠을 때 예측</summary>
+        void HoverOpPredict(SlotWidget w)
+        {
+            if (!enhance || !enhPredict) return;
+            enhPredict.text = "";
+            if (enhDial) enhDial.Dash(null);
+            HighlightSocket(-1);
+            if (!w || w.place != SlotPlace.EnhanceStore || enhPlace != SlotPlace.Cylinder || !CanEdit) return;
+            var it = ItemAt(w);
+            if (it == null || it.kind != ItemKind.Op) return;
+            var b = p.rev.slots[enhIndex].bullet;
+            if (b == null || b.OpSlots == 0) return;                                          // 연산 홈 0개 = 끌기 유도 숨김
+            int k = EnhOps.Count < b.OpSlots ? EnhOps.Count : 0;
+            var target = enhWidgets.FirstOrDefault(x => x && x.place==SlotPlace.EnhanceOp && x.index==k);
+            var r = SimMove(w,target);
+            if (r==null) return;
+            HighlightSocket(k);
+            enhPredict.text = PredictLine(r, enhIndex);
+            if (EnhOps.Count >= b.OpSlots) enhPredict.text = (b.OpSlots>1 ? "첫 홈 교체  ·  " : "교체  ·  ") + enhPredict.text;
+            if (enhDial) enhDial.Dash(r.JudgeTime(enhIndex), r.MeetsCond(enhIndex));
+            if (enhPredict.text != "") PredictShown++;
+        }
+
+        // ---------- 쓰러지면 +N초 (실제 배치 기준, 세부는 요청할 때만) ----------
+        void RefreshLifeLine(Revolver preview = null)
+        {
+            if (Meta.InSandbox || !p) return;
+            var t = DeathRewind.Count(p.rev);
+            var next = preview == null ? t : DeathRewind.Count(preview);
+            if (t.specials == 0 && next.specials == 0) { if (lifeLine) lifeLine.gameObject.SetActive(false); return; }   // 첫 특수탄이 실전 장착된 뒤부터 조용히
+            if (!lifeLine)
+            {
+                lifeLine = UIKit.Label("LifeLine", panelRt, new Vector2(0.5f, 0.5f), new Vector2(0, -318), new Vector2(420, 34), 22, TextAnchor.MiddleCenter, true, new Color(1f, 0.78f, 0.38f));
+                lifeLine.raycastTarget = true;
+                var hk = lifeLine.gameObject.AddComponent<HoverHook>();
+                hk.enter = () =>
+                {
+                    var c = DeathRewind.Count(p.rev);
+                    var parts = new List<string>();
+                    foreach (var row in c.rows) parts.Add($"{row.b.Name} {row.judge}{(row.active ? "" : " <color=#8A7F8A>(비활성 · 포함)</color>")}");
+                    SetTip(UIKit.Spr("slot_round"), "쓰러지면 거슬러 오르는 모래",
+                        $"쓰러질 때 장착한 특수탄의 판정 시각을 더해 그만큼 모래시계의 모래가 거슬러 오른다.\n기본 탄 · 보관함은 빠지고, 비활성 특수탄은 들어간다. 합계가 0 이하면 그대로.\n\n{string.Join("\n", parts)}\n\n합계 {c.sum}  →  <b>+{c.granted}초</b>");
+                };
+                hk.exit = () => ShowTip(null);
+            }
+            lifeLine.gameObject.SetActive(true);
+            lifeLine.text = $"쓰러지면 +{t.granted}초";
+            if (next.granted != t.granted)
+            {
+                string tint = next.granted > t.granted ? "89E7DE" : "FF9D88";
+                lifeLine.text += $"  →  <color=#{tint}>+{next.granted}초</color>";
+            }
+        }
+
+        System.Collections.IEnumerator MemoryNotice()
+        {
+            yield return new WaitForSecondsRealtime(0.6f);                                    // 홈 점등 · 종소리 뒤에 (같은 순간에 띄우지 않음)
+            string msg = MemoryRestore.NoticeText();
+            MemoryRestore.Pending.Clear();
+            if (string.IsNullOrEmpty(msg)) { warnCo = null; yield break; }
+            lockText.text = msg; lockText.color = UIKit.Gold;
+            yield return new WaitForSecondsRealtime(2.2f);
+            for (float a = 1; a > 0; a -= Time.unscaledDeltaTime * 3) { lockText.color = new Color(UIKit.Gold.r, UIKit.Gold.g, UIKit.Gold.b, a); yield return null; }
+            lockText.text = HelpText; lockText.color = UIKit.Muted;
+            warnCo = null;
         }
 
         // ---------- 그리기 ----------
@@ -573,10 +864,7 @@ namespace CatTang
                 w.icon.color = Color.white;
                 var label = w.icon.transform.Find("OpName");
                 if (it.kind == ItemKind.Op)
-                {
-                    var t = label ? label.GetComponent<Text>() : UIKit.Label("OpName", w.icon.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(80, 40), 24, TextAnchor.MiddleCenter, true);
-                    t.text = it.op.Name;
-                }
+                    TuneDial.MarkGear(w.icon.transform,it.op.Name);
                 else if (label) Destroy(label.gameObject);
                 // 총탄 강화 단계 '+n' 배지 (오른쪽 아래, BulletLevel)
                 var lvTag = w.icon.transform.Find("LvTag");
@@ -594,7 +882,7 @@ namespace CatTang
                 var b = rev.slots[s].bullet;
                 bool aw = rev.Awakened(s);
                 // 활성 상태가 바뀌면 연출 (처음 열 때는 그냥 표시)
-                if (awInit && lastAw.TryGetValue(s, out var was) && was != aw && b != null)
+                if (awInit && !GameSettings.ReduceFlash && lastAw.TryGetValue(s, out var was) && was != aw && b != null)
                     StartCoroutine(aw ? Wake(s, 0.02f + stagger++ * 0.05f) : Sleep(s, 0.02f + stagger++ * 0.05f));   // 한 박자 쉬고 시작 (바로 시작하면 첫 칸이 끊김)
                 lastAw[s] = aw;
                 if (!animating.Contains(s)) ApplyAwake(s, aw, b != null);
@@ -610,6 +898,8 @@ namespace CatTang
             }
             awInit = true;
             if (warnCo == null) { lockText.text = HelpText; lockText.color = UIKit.Muted; }   // 전투 중 경고는 옮기려 할 때만 (DenyEdit → Warn)
+            RefreshLifeLine();
+            if (MemoryRestore.Pending.Count > 0 && warnCo == null && !TutLocked && !enhance) warnCo = StartCoroutine(MemoryNotice());
             goldText.text = p.inv.gold.ToString();
             if (tabDesc) { tabDesc.color = statsTab ? UIKit.Muted : UIKit.Gold; tabStats.color = statsTab ? UIKit.Gold : UIKit.Muted; }
             if (statsTab) ShowStats();
@@ -770,18 +1060,31 @@ namespace CatTang
             var b = EnhBullet;
             if (b == null) { CloseEnhance(); return; }
             var ops = EnhOps;
+            if (memoryLink)
+            {
+                bool unlocked = Meta.MemoryRestored(b.Id);
+                memoryLink.gameObject.SetActive(unlocked);
+                memoryLock.gameObject.SetActive(!unlocked);
+                if (unlocked) memoryLink.GetComponentInChildren<Text>(true).text = Meta.MemoryRead(b.Id) ? "추억 보기" : "추억 보기 ●";
+            }
+            enhJudge.resizeTextForBestFit = true;
+            enhJudge.resizeTextMinSize = 15; enhJudge.resizeTextMaxSize = 21;
             if (enhPlace == SlotPlace.Cylinder)
             {
+                // 판정은 실제와 같은 규칙 (ApplyOps → BaseJudge → JudgeTime(이웃 보정) → Meets). 칸 번호와 판정 시각을 따로 (역순 발사가 있어 '몇 번째 발사'라 부르지 않음)
                 int j = p.rev.JudgeTime(enhIndex);
                 bool aw = p.rev.Awakened(enhIndex);
+                if (enhDial) enhDial.Solid(b.Id==1000 ? (int?)null : j, aw);
+                int nb = j - p.rev.BaseJudge(enhIndex);
                 string chain = ops.Count == 0 ? $"{enhIndex}" : $"{enhIndex} " + string.Join(" ", ops.Select(o => o.Name));
-                enhJudge.text = $"{enhIndex}시 칸 · {chain} = 판정 <b>{j}시</b>  {(aw ? "<color=#FFD54A>활성화</color>" : "<color=#9AA0A6>비활성화</color>")}";
+                enhJudge.text = $"{enhIndex}번 칸 · {chain}{(nb != 0 ? $" + 이웃 {nb}" : "")} = 판정 <b>{JudgeText(j)}</b>  {(aw ? "<color=#FFD54A>활성화</color>" : "<color=#9AA0A6>비활성화</color>")}";
             }
-            else enhJudge.text = "보관함의 탄 — 실린더에 넣으면 판정";
+            else enhJudge.text = "보관함 · 먼저 시계에 놓아 주세요";
+            if (b.Id==1000) { enhJudge.text = "기본 탄환은 시간 조율을 사용하지 않습니다"; return; }
             for (int c = enhHours.childCount - 1; c >= 0; c--) Destroy(enhHours.GetChild(c).gameObject);
             for (int h = 1; h <= 12; h++)
             {
-                bool wake = Revolver.Meets(b.CondType, b.CondValue, Revolver.ApplyOps(h, ops));
+                bool wake = SimPlaceMeets(h);                                       // 그 칸에 옮겼을 때 (맞교환 · 양옆 효과 반영)
                 var dot = UIKit.Img("H" + h, enhHours, "slot_round", new Vector2(0.5f, 0.5f), new Vector2((h - 6.5f) * 44, 0), new Vector2(40, 40));
                 dot.color = wake ? new Color(1f, 0.85f, 0.35f) : new Color(1, 1, 1, 0.3f);
                 UIKit.Label("T", dot.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40, 30), 16, TextAnchor.MiddleCenter, true, wake ? Brown : UIKit.Muted).text = h.ToString();
@@ -820,6 +1123,7 @@ namespace CatTang
 
         public void ShowTip(SlotWidget w)
         {
+            HoverOpPredict(w);
             handHover = w && w.place == SlotPlace.GunRight ? 1 : w && w.place == SlotPlace.GunLeft ? 2 : 0;
             if (statsTab && w == null) { ShowStats(); return; }
             if (w) statsTab = false;
@@ -835,7 +1139,7 @@ namespace CatTang
                     string up = it.level > 0 ? $"<color=#C8902A><b>{BulletLevel.UpgradeLine(b, it.level)}</b></color>\n" : "";   // 맨 위 줄 (아래 원문 틀은 그대로 두어 사전에서 찾게)
                     string judge = w.place == SlotPlace.Cylinder ? $"\n판정 <b>{p.rev.JudgeTime(w.index)}시</b> · {(p.rev.Awakened(w.index) ? "<b>활성화</b>" : "비활성화")}" : "";
                     string ops = it.ops.Count > 0 ? $"\n연산: {string.Join(" → ", it.ops.Select(o => o.Name))}" : "";
-                    string body = $"{UIKit.GradeKo(b.Grade)} · 공격 {BulletLevel.Damage(b, it.level)} · 연산 칸 {b.OpSlots}\n조건: <b>{UIKit.CondKo(b)}</b>{judge}{ops}\n특성: {traits}\n\n{(eff == "" ? "효과 없음" : eff)}\n\n<i>{b.Desc}</i>";
+                    string body = $"{UIKit.GradeKo(b.Grade)} · 공격 {BulletLevel.Damage(b, it.level)} · 연산 칸 {b.OpSlots}\n조건: <b>{UIKit.CondKo(b)}</b>{judge}{ops}\n특성: {traits}\n\n{(eff == "" ? "효과 없음" : eff)}\n\n<i>{b.Desc}</i>{MemoryLine(b)}";
                     SetTip(UIKit.BulletIcon(b), BulletLevel.Name(b, it.level), up + body);
                     break;
                 case ItemKind.Gun:
@@ -847,6 +1151,21 @@ namespace CatTang
                     SetTip(UIKit.Spr("op_token"), "연산 " + it.op.Name, $"탄에 끼우면 판정 시각에 {it.op.Name}.\n위 칸부터 계산한다. 12를 넘거나 0 이하가 되어도 값을 그대로 둔다.");
                     break;
             }
+        }
+
+        /// <summary>총탄 상세의 추억 자리: 복원 · 미열람 점 · 첫 복원 안내 (기본 탄에는 아무것도 안 붙임)</summary>
+        string MemoryLine(BulletDef b)
+        {
+            if (!MemoryRestore.Eligible(b)) return "";
+            if (!Meta.MemoryRestored(b.Id)) return "\n\n<color=#8A7F8A>추억 · 미복원</color>";
+            string s = $"\n\n<color=#B8862A><b>추억 복원 · {b.Name}</b></color>{(Meta.MemoryRead(b.Id) ? "" : " <color=#D24A36>●</color>")}\n<size=16>탄을 클릭해 '추억 보기'</size>";
+            if (MemoryRestore.FirstPending || !Meta.StorySeen(MemoryRestore.KeyFirst))
+            {
+                MemoryRestore.FirstPending = false;
+                Meta.MarkStory(MemoryRestore.KeyFirst);
+                s += "\n<size=17>처음 바늘을 맞춘 탄에는 추억이 남습니다.</size>";
+            }
+            return s;
         }
 
         void SetTip(Sprite icon, string title, string body)
