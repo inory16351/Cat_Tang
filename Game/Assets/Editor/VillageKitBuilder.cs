@@ -532,11 +532,14 @@ namespace CatTang.EditorTools
                 else V("Edge_C", edge, p + Quaternion.Euler(0, yaw, 0) * Vector3.forward * 0.6f + Vector3.down * 3.2f, yaw, 0.7f, false);   // 다리 밑받침 (작게, 바닥 아래)
                 var w = Rim(s, a, 1.4f, out _);
                 if (gaps.Exists(g => (g - (s.c + w)).magnitude < 2.6f)) continue;            // 다리 입구는 열어 둠
+                // 2026-12-14 사용자: 보이는 땅 끝까지 걸어갈 수 있게 → 벽을 둘레 쪽으로 0.8m 밀고(안쪽 1.4 → 0.6), 다리에서 먼 벽은 0.6m 넓혀 틈을 막음
+                var wOut = Rim(s, a, 0.6f, out _);
+                bool farGap = !gaps.Exists(g => (g - (s.c + w)).magnitude < 5f);
                 var bc = new GameObject("Bound").AddComponent<BoxCollider>();
                 bc.transform.SetParent(edge, false);
-                bc.transform.localPosition = w + Vector3.up * 2f;
+                bc.transform.localPosition = wOut + Vector3.up * 2f;
                 bc.transform.localRotation = Quaternion.Euler(0, yaw, 0);
-                bc.size = new Vector3(perim / n + 0.8f, 4f, 1f);
+                bc.size = new Vector3(perim / n + (farGap ? 1.4f : 0.8f), 4f, 1f);
             }
             return root;
         }

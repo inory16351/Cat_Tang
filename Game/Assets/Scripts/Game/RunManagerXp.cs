@@ -59,6 +59,8 @@ namespace CatTang
         public int PendingLevels => pendingLevels;
         /// <summary>T로 레벨 업 창을 열 수 있는 때: 쌓인 게 있고 전투가 멈춰 있음</summary>
         public bool LevelUpReady => pendingLevels > 0 && !inCombat && !runOver;
+        /// <summary>레벨 업 창이 열려 있음 (LevelUpHints)</summary>
+        public bool LevelUpOpen => levelUpOpen;
 
         /// <summary>T: 전투가 멈췄으면 레벨 업 창을 엶, 전투 중이면 알림만</summary>
         public void RequestLevelUp()

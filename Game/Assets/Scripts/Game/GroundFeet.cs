@@ -11,6 +11,15 @@ namespace CatTang
     {
         Animator anim;
         int frames;
+        // 2026-12-14 렉: 하수인이 나올 때마다 스킨 메시를 통째로 구워 재던 것 → 같은 메시 · 같은 애니메이터면 처음 잰 값을 그대로 씀
+        static readonly System.Collections.Generic.Dictionary<(int mesh, int ctrl), float> measured = new();
+
+        (int, int) CacheKey()
+        {
+            int mesh = 0;
+            foreach (var smr in GetComponentsInChildren<SkinnedMeshRenderer>(true)) if (smr.sharedMesh) { mesh = smr.sharedMesh.GetInstanceID(); break; }
+            return (mesh, anim && anim.runtimeAnimatorController ? anim.runtimeAnimatorController.GetInstanceID() : 0);
+        }
 
         /// <summary>model = 적의 "Model" 자식. 휴머노이드가 아니거나 이미 발 붙이기(FootGround)가 있으면 안 붙임</summary>
         public static void Add(GameObject model)
@@ -25,6 +34,13 @@ namespace CatTang
         {
             if (++frames < 3) return;                     // 대기 자세가 실제로 돈 뒤
             if (!anim) { enabled = false; return; }
+            var key = CacheKey();
+            if (key.Item1 != 0 && measured.TryGetValue(key, out var known))
+            {
+                enabled = false;
+                anim.transform.localPosition -= Vector3.up * known;
+                return;
+            }
             // 2026-11-23 사용자: 일루시오 · 기로틴이 떠 있음 → 등장 연출이 처음에 몸을 숨기면(Hide) 이 순간 스킨이 다 꺼져 있어 못 재고 끝났음.
             //  보이는 스킨이 하나도 없으면 다시 보일 때까지 기다렸다 잼 (최대 10초)
             bool anyOn = false;
@@ -46,10 +62,11 @@ namespace CatTang
             Destroy(mesh);
             if (low == float.MaxValue) return;
             float gap = low - root.position.y - transform.localPosition.y;   // Model 자체를 들어 올린 연출(도약)은 빼고 잼
-            if (Mathf.Abs(gap) < 0.03f) return;
             var t = anim.transform;
             float ps = t.parent ? t.parent.lossyScale.y : 1f;
-            t.localPosition -= Vector3.up * gap / Mathf.Max(1e-4f, ps);
+            float local = Mathf.Abs(gap) < 0.03f ? 0f : gap / Mathf.Max(1e-4f, ps);
+            if (key.Item1 != 0) measured[key] = local;                     // 부모 배율로 나눈 값이라 강화형(1.12배)에도 그대로 맞음
+            if (local != 0f) t.localPosition -= Vector3.up * local;
         }
     }
 }

@@ -12,7 +12,7 @@ namespace CatTang.EditorTools
         {
             ("glasses", "Memento_Glasses", new Vector3(-12.5f, 0, 1.8f), new[] { new Vector3(0, 0, -10), new Vector3(-5, 0, -8), new Vector3(-9.5f, 0, -4.5f), new Vector3(-12.5f, 0, 1.8f) }),
             ("band", "Memento_Band", new Vector3(-6f, 0, -37f), new[] { new Vector3(0, 0, -10), new Vector3(0, 0, -16), new Vector3(0, 0, -22), new Vector3(-1, 0, -28), new Vector3(-3, 0, -33), new Vector3(-6, 0, -37) }),
-            ("note", "Memento_Note", new Vector3(33f, 0, 26f), new[] { new Vector3(0, 0, -10), new Vector3(6, 0, 3), new Vector3(12, 0, 12), new Vector3(15, 0, 16), new Vector3(20, 0, 20), new Vector3(27, 0, 23.5f), new Vector3(33, 0, 26) }),
+            ("note", "Memento_Note", new Vector3(31f, 0, 26.8f), new[] { new Vector3(0, 0, -10), new Vector3(6, 0, 3), new Vector3(12, 0, 12), new Vector3(15, 0, 16), new Vector3(20, 0, 20), new Vector3(27, 0, 23.5f), new Vector3(31, 0, 26.8f) }),   // 2026-12-14: 섬 가장자리 바위 바깥(33, 26)이라 못 주웠음 → 안쪽으로
         };
 
         [MenuItem("CatTang/마을 시계바늘 퀘스트 배치")]

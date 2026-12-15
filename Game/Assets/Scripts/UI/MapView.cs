@@ -3,6 +3,7 @@
 // - 복도 선 · 막힌 곳(방 모양 깎임) 어둡게 · 술집(중간 보스) · 보스 방 아이콘, 보상 문 위치(map_door)
 // - 들어간 방은 밝게, 안 간 방은 흐리게, 지금 방은 금테. 고양이 머리(map_cat)가 현재 위치를 따라다님
 // - M으로 열고 닫기(Esc로도 닫힘). 게임은 멈추지 않음
+// - 상인(Merchant)이 나와 있으면 그 자리에 동전 아이콘 + '상인' 글씨 (2026-12-14 사용자)
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -26,6 +27,7 @@ namespace CatTang
         Vector2 worldMin;
         readonly List<(RoomBuilder.RoomInfo room, Image plate, Outline line)> plates = new();
         readonly List<RectTransform> doorIcons = new();
+        readonly List<(Merchant m, RectTransform icon)> merchantIcons = new();
         readonly List<(Image bar, RoomBuilder.RoomInfo a, RoomBuilder.RoomInfo b)> links = new();
         // 방 판(map_room) 바닥 가운데 색 — 통로 띠를 방 판과 같은 색으로 이어 붙임 (2026-11-17 사용자: 세피리아처럼 색으로 연결)
         static readonly Color Floor = new(0.918f, 0.467f, 0.149f);
@@ -111,7 +113,7 @@ namespace CatTang
         void Build(RunManager rm)
         {
             foreach (Transform c in content) Destroy(c.gameObject);
-            plates.Clear(); doorIcons.Clear(); links.Clear();
+            plates.Clear(); doorIcons.Clear(); links.Clear(); merchantIcons.Clear();
             var rooms = rm.Layout.rooms;
             if (rooms.Count == 0) return;
             // 전체 범위 → 판 안에 맞춤
@@ -170,6 +172,16 @@ namespace CatTang
             // 보상 문
             foreach (var d in FindObjectsByType<RoomDoor>(FindObjectsSortMode.None))
                 doorIcons.Add(Icon("map_door", content, ToMap(d.transform.position), 54, Color.white).rectTransform);
+            // 상인 (방에 나와 있는 것만) — 동전 + 아래 이름표, 숨쉬듯 커졌다 작아짐 (Refresh)
+            foreach (var m in FindObjectsByType<Merchant>(FindObjectsSortMode.None))
+            {
+                var ic = Icon("merchant", content, ToMap(m.transform.position), 58, Color.white);
+                ic.sprite = UIKit.Spr("coin");
+                var lb = UIKit.Label("Name", ic.rectTransform, new Vector2(0.5f, 0f), new Vector2(0, -16), new Vector2(160, 34), 24, TextAnchor.MiddleCenter, true, new Color(0.35f, 0.2f, 0.12f));
+                lb.text = "상인";
+                lb.raycastTarget = false;
+                merchantIcons.Add((m, ic.rectTransform));
+            }
             // 현재 위치 (맨 위)
             cat = Icon("map_cat", content, Vector2.zero, 74, Color.white).rectTransform;
             title.text = rm.IsBossRoom ? $"{rm.chapter}장 · 보스" : $"{rm.chapter}장 · 스테이지 {rm.stageIndex + 1}/{RunManager.Stages}";
@@ -189,6 +201,13 @@ namespace CatTang
                 bool seen = a.entered || b.entered || a == rm.CurrentRoom || b == rm.CurrentRoom;
                 var t = seen ? Visited : Unvisited;
                 bar.color = new Color(Floor.r * t.r, Floor.g * t.g, Floor.b * t.b, t.a);
+            }
+            for (int i = merchantIcons.Count - 1; i >= 0; i--)
+            {
+                var (m, icon) = merchantIcons[i];
+                if (!m || !icon) { if (icon) Destroy(icon.gameObject); merchantIcons.RemoveAt(i); continue; }
+                icon.anchoredPosition = ToMap(m.transform.position);
+                icon.localScale = Vector3.one * (1f + 0.08f * Mathf.Sin(Time.unscaledTime * 4f));
             }
             var p = PlayerController.Instance;
             if (p && cat)

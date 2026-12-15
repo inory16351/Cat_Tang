@@ -55,23 +55,62 @@ namespace CatTang
         }
 
         /// <summary>일반 적 웨이브 구성: 무법자 = 챕터 사격형 비율 + 10%, 폭탄병 25%, 나머지 깡패</summary>
-        public static Enemy RandomMinion(Vector3 pos, ChapterDef ch, bool elite = false)
+        public static Enemy RandomMinion(Vector3 pos, ChapterDef ch, bool elite = false) => EnemyPool.Take(ch, PickMinion(ch), elite, pos);
+
+        // ---------- 하수인 종류 = (장, 번호). 풀(EnemyPool)이 번호로 미리 지어 두고, 나올 때 자리만 넣어 깨움 (2026-12-14) ----------
+        /// <summary>그 장 하수인 종류 수 (번호 0 ~ 수-1)</summary>
+        public static int MinionKinds(ChapterDef ch) => ch == null || ch.Id <= 2 ? 3 : ch.Id == 3 ? 5 : 6;
+        static int ChId(ChapterDef ch) => ch == null ? 1 : Mathf.Clamp(ch.Id, 1, 5);
+
+        /// <summary>장 · 번호에 맞는 하수인을 지음 (풀이 미리 지을 때 · 풀이 비었을 때)</summary>
+        public static Enemy BuildMinion(ChapterDef ch, int kind, bool elite, Vector3 pos)
         {
-            if (ch != null && ch.Id >= 5) return RandomCh5(pos, ch, elite);
-            if (ch != null && ch.Id == 4) return RandomCh4(pos, ch, elite);
-            if (ch != null && ch.Id == 3) return RandomCh3(pos, ch, elite);
-            if (ch != null && ch.Id == 2)
+            switch (ChId(ch))
             {
-                // 2장: 차장 40% · 짐꾼 30% · 신호수 30% (세 종류가 처음부터 섞여 나옴). 체력은 문서 고정값 × EnemyHpScale (2026-12-07: 1장 대비 ×2.85라 방 시간이 2배 → 0.65)
-                float r2 = Random.value;
-                if (r2 < 0.4f) return Conductor(pos, ch, elite);
-                if (r2 < 0.7f) return Porter(pos, ch, elite);
-                return Signal(pos, ch, elite);
+                case 1: return kind == 0 ? Outlaw(pos, ch, elite) : kind == 1 ? Bomber(pos, ch, elite) : Brute(pos, ch, elite);
+                case 2: return kind == 0 ? Conductor(pos, ch, elite) : kind == 1 ? Porter(pos, ch, elite) : Signal(pos, ch, elite);
+                case 3: return MakeCh3(kind, pos, ch, elite);
+                case 4: return MakeCh4(kind, pos, ch, elite);
+                default: return MakeCh5(kind, pos, ch, elite);
             }
-            float r = Random.value, outlaw = Mathf.Clamp01(ch.ShooterRatio + 0.1f);
-            if (r < outlaw) return Outlaw(pos, ch, elite);
-            if (r < outlaw + 0.25f) return Bomber(pos, ch, elite);
-            return Brute(pos, ch, elite);
+        }
+
+        /// <summary>이번에 나올 하수인 종류 번호 (장마다 섞는 규칙 그대로)</summary>
+        public static int PickMinion(ChapterDef ch)
+        {
+            switch (ChId(ch))
+            {
+                case 1:
+                {
+                    float r = Random.value, outlaw = Mathf.Clamp01((ch != null ? ch.ShooterRatio : 0.3f) + 0.1f);
+                    return r < outlaw ? 0 : r < outlaw + 0.25f ? 1 : 2;
+                }
+                case 2:
+                {
+                    // 2장: 차장 40% · 짐꾼 30% · 신호수 30% (세 종류가 처음부터 섞여 나옴). 체력은 문서 고정값 × EnemyHpScale (2026-12-07: 1장 대비 ×2.85라 방 시간이 2배 → 0.65)
+                    float r2 = Random.value;
+                    return r2 < 0.4f ? 0 : r2 < 0.7f ? 1 : 2;
+                }
+                case 3: return PickCh3();
+                case 4: return PickCh4();
+                default: return PickCh5();
+            }
+        }
+
+        /// <summary>한 웨이브 n마리 중 그 종류가 최대 몇 마리 나올지 어림 (풀을 미리 채울 양)</summary>
+        public static int ExpectedShare(ChapterDef ch, int kind, int n)
+        {
+            switch (ChId(ch))
+            {
+                case 1:
+                {
+                    float outlaw = Mathf.Clamp01((ch != null ? ch.ShooterRatio : 0.3f) + 0.1f);
+                    float w = kind == 0 ? outlaw : kind == 1 ? 0.25f : Mathf.Max(0.1f, 1f - outlaw - 0.25f);
+                    return Mathf.CeilToInt(n * w) + 2;
+                }
+                case 2: return Mathf.CeilToInt(n * (kind == 0 ? 0.4f : 0.3f)) + 2;
+                default: return Mathf.CeilToInt(n / 3f) + 1;   // 방마다 3~4종을 섞음
+            }
         }
 
         /// <summary>강화형 모델(Resources/Enemies/이름_Plus)이 있으면 그걸, 없으면 기본 모델</summary>
@@ -79,6 +118,17 @@ namespace CatTang
         {
             plusModel = elite && AttachModel(e, res + "_Plus");
             return plusModel || AttachModel(e, res);
+        }
+
+        static readonly System.Collections.Generic.Dictionary<(Material, Color), Material> eliteMats = new();
+        static Material EliteMat(Material src, Color mul)
+        {
+            if (!src || !src.HasProperty("_BaseColor")) return src;
+            if (eliteMats.TryGetValue((src, mul), out var m) && m) return m;
+            m = new Material(src) { name = src.name + "_Elite" };
+            m.SetColor("_BaseColor", src.GetColor("_BaseColor") * mul);
+            eliteMats[(src, mul)] = m;
+            return m;
         }
 
         /// <summary>강화형: 체력 1.5배. 전용 모델이 없으면 기본 모델을 조금 크게 · 더 달군 색으로</summary>
@@ -93,14 +143,16 @@ namespace CatTang
             if (col) { col.radius *= 1.15f; col.height *= 1.15f; col.center = new Vector3(0, col.height / 2, 0); }
             if (plusModel || !model) return;
             model.localScale *= 1.12f;
+            // 4장 강화형: 더 녹슨 붉은 기 (md: 더 녹슬고 태엽 · 톱니가 튀어나온 모습, 붉은 눈빛), 3장: 더 밝고 차가운 빛 (md: 더 투명하고 일렁이는 모습), 1 · 2장: 더 달군 색
+            var mul = e.chapter != null && e.chapter.Id >= 4 ? new Color(1.12f, 0.86f, 0.82f)
+                    : e.chapter != null && e.chapter.Id >= 3 ? new Color(0.9f, 1.15f, 1.35f) : new Color(1.15f, 0.82f, 0.68f);
+            // 2026-12-14 렉: 예전엔 강화형마다 r.materials로 재질을 통째로 복제 → 죽어도 복제 재질이 안 지워지고 쌓임(스테이지 3부터 전부 강화형).
+            //  같은 원본 · 같은 색이면 한 벌만 만들어 나눠 씀
             foreach (var r in model.GetComponentsInChildren<Renderer>())
             {
-                var mats = r.materials;
-                // 4장 강화형: 더 녹슨 붉은 기 (md: 더 녹슬고 태엽 · 톱니가 튀어나온 모습, 붉은 눈빛), 3장: 더 밝고 차가운 빛 (md: 더 투명하고 일렁이는 모습), 1 · 2장: 더 달군 색
-                var mul = e.chapter != null && e.chapter.Id >= 4 ? new Color(1.12f, 0.86f, 0.82f)
-                        : e.chapter != null && e.chapter.Id >= 3 ? new Color(0.9f, 1.15f, 1.35f) : new Color(1.15f, 0.82f, 0.68f);
-                foreach (var m in mats) if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", m.GetColor("_BaseColor") * mul);
-                r.materials = mats;
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) mats[i] = EliteMat(mats[i], mul);
+                r.sharedMaterials = mats;
             }
             e.SetModel(model);
         }
@@ -225,7 +277,7 @@ namespace CatTang
         static object ch3MixRoom;
         static readonly System.Collections.Generic.List<int> ch3Mix = new();
 
-        static Enemy RandomCh3(Vector3 pos, ChapterDef ch, bool elite)
+        static int PickCh3()
         {
             var room = RunManager.Instance ? (object)RunManager.Instance.CurrentRoom : null;
             if (room == null || room != ch3MixRoom || ch3Mix.Count == 0)
@@ -236,7 +288,12 @@ namespace CatTang
                 int n = Random.value < 0.5f ? 3 : 4;
                 while (ch3Mix.Count < n) { int i = Random.Range(0, all.Count); ch3Mix.Add(all[i]); all.RemoveAt(i); }
             }
-            return ch3Mix[Random.Range(0, ch3Mix.Count)] switch
+            return ch3Mix[Random.Range(0, ch3Mix.Count)];
+        }
+
+        static Enemy MakeCh3(int kind, Vector3 pos, ChapterDef ch, bool elite)
+        {
+            return kind switch
             {
                 0 => MirrorShooter(pos, ch, elite),
                 1 => LightMage(pos, ch, elite),
@@ -269,7 +326,7 @@ namespace CatTang
         static readonly System.Collections.Generic.List<int> ch4Mix = new();
         static int ch4Repairmen;
 
-        static Enemy RandomCh4(Vector3 pos, ChapterDef ch, bool elite)
+        static int PickCh4()
         {
             var room = RunManager.Instance ? (object)RunManager.Instance.CurrentRoom : null;
             if (room == null || room != ch4MixRoom || ch4Mix.Count == 0)
@@ -289,7 +346,12 @@ namespace CatTang
                 pick = rest.Count > 0 ? rest[Random.Range(0, rest.Count)] : 0;
             }
             if (pick == 5) ch4Repairmen++;
-            return pick switch
+            return pick;
+        }
+
+        static Enemy MakeCh4(int kind, Vector3 pos, ChapterDef ch, bool elite)
+        {
+            return kind switch
             {
                 0 => Make4("Enemy_ClockSoldier", "Ch4_Soldier", pos, ch, elite, 156, Enemy.Kind.ClockSoldier, 0.55f, 2.5f, 2.6f, Enemy.SoldierShotDmg, Enemy.SoldierBayonetDmg),
                 1 => Make4("Enemy_BellRinger", "Ch4_Ringer", pos, ch, elite, 156, Enemy.Kind.BellRinger, 0.55f, 2.4f, 2.4f, Enemy.RingDmg, 0),
@@ -321,7 +383,7 @@ namespace CatTang
         static readonly System.Collections.Generic.List<int> ch5Mix = new();
         static int ch5Casters, ch5Phantoms;
 
-        static Enemy RandomCh5(Vector3 pos, ChapterDef ch, bool elite)
+        static int PickCh5()
         {
             var room = RunManager.Instance ? (object)RunManager.Instance.CurrentRoom : null;
             if (room == null || room != ch5MixRoom || ch5Mix.Count == 0)
@@ -342,7 +404,12 @@ namespace CatTang
             }
             if (pick == 4) ch5Casters++;
             if (pick == 5) ch5Phantoms++;
-            return pick switch
+            return pick;
+        }
+
+        static Enemy MakeCh5(int kind, Vector3 pos, ChapterDef ch, bool elite)
+        {
+            return kind switch
             {
                 0 => Make5("Enemy_ShardGunner", "Ch5_Gunner", pos, ch, elite, 204, Enemy.Kind.ShardGunner, 0.55f, 2.5f, 2.8f, Enemy.ShardDmg, 0),
                 1 => Make5("Enemy_StarWitch", "Ch5_Witch", pos, ch, elite, 204, Enemy.Kind.StarWitch, 0.55f, 2.5f, 2.4f, Enemy.StarDmg, 0),
