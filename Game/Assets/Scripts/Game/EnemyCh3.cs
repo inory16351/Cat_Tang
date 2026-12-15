@@ -360,6 +360,9 @@ namespace CatTang
             Anim("Stagger");                                                        // 거울이 깨지는 충격에 뒤로 휘청
             Sfx.Play("e_glass", 0.7f);
             var shield = model ? model.Find("Mirror") : null;
+            if (!shield && elite && model)
+                foreach (var r in model.GetComponentsInChildren<MeshRenderer>(true))
+                    if (r.name == "Trim_Knight") { shield = r.transform; break; }
             var at = transform.position + Effects.Flat(transform.forward) * 0.8f;
             Fx3("GlassBurst", at + Vector3.up * 1.1f, 1.1f);
             if (shield) shield.gameObject.SetActive(false);

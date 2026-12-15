@@ -569,7 +569,9 @@ def arena():
                 def interp(a,b,t): return (a[0]*(1-t)+b[0]*t,a[1]*(1-t)+b[1]*t)
                 pts=[interp(p,s,t0),interp(q,r,t0),interp(q,r,t1),interp(p,s,t1)]
                 cx=sum(p[0] for p in pts)/4; cy=sum(p[1] for p in pts)/4
-                pts=[(cx+(x-cx)*.994,cy+(y-cy)*.994) for x,y in pts]
+                # Keep centre joints hairline-thin. Preserve the twelve real void gaps.
+                inset=.999 if j<4 else .996
+                pts=[(cx+(x-cx)*inset,cy+(y-cy)*inset) for x,y in pts]
                 role='marble' if (j+k+i)%3!=0 else 'void_stone'
                 if j in (4,5,6,7): role='void_stone' if k==0 else 'marble_dark'
                 poly('Two-tone segmented dial stone face',pts,.025,.044,role,side='marble_dark')
@@ -582,11 +584,12 @@ def arena():
                     t=(radius-rp)/(rq-rp)
                     return math.atan2(p[1]*(1-t)+q[1]*t,p[0]*(1-t)+q[0]*t)
             return math.atan2(path[-1][1],path[-1][0])
-        for r,w,h,role in ((20.86,.24,.060,'gold'),(20.30,.10,.065,'gold_dark'),(16.2,.10,.064,'gold'),
+        for r,w,h,role in ((20.91,.32,.080,'gold'),(20.49,.16,.064,'gold_dark'),(16.2,.12,.064,'gold'),
                            (10.5,.07,.058,'crack_gold'),(4.7,.10,.061,'gold_dark')):
             ar=boundary_angle(left,r-w/2)+.012; br=boundary_angle(right,r-w/2)-.012
             while br<ar: br+=TAU
-            arc('Broken concentric dial rim',r,w,.026,ar,br,role,loc=(0,0,h-.013),n=10)
+            depth=.054 if r>20 else .026
+            arc('Broken concentric dial rim',r,w,depth,ar,br,role,loc=(0,0,h-depth/2),n=10)
         # Roman reliefs set radially; all non-tilted top geometry <= .08m.
         ns=len(PARTS)
         numeral('Large Roman hour relief',ROMANS[i],(0,0,.045),1.52,.16,'dial_mark',.03)
@@ -596,7 +599,7 @@ def arena():
             box('Clock minute relief blocks',(19.95*math.cos(t),19.95*math.sin(t),.060),(.50,.10,.028),
                 'dial_mark',rot=(0,0,t),bevel=False)
         # Lightning-shaped seams visibly branch into the stone, leaving the gaps clear.
-        for radius in (6.5,12.4):
+        for radius in (12.4,):
             path=[]
             for d,da in ((-1.8,-.08),(-.6,.01),(.1,-.03),(.8,.06),(2,.03)):
                 t=a+da; path.append(((radius+d)*math.cos(t),(radius+d)*math.sin(t),.059))
@@ -888,6 +891,12 @@ def main():
     scene.unit_settings.system='METRIC'; scene.unit_settings.scale_length=1
     if scene.world is None: scene.world=bpy.data.worlds.new('Review backdrop')
     materials(); OUT.mkdir(parents=True,exist_ok=True)
+    import sys
+    if '--dial-only' in sys.argv:
+        random.seed(55031+8*7919)
+        arena()
+        finish('BA_DialRing',None,11999)
+        return
     objects=[]
     for i,(name,build,target,budget) in enumerate(SPECS):
         PARTS=[]; random.seed(55031+i*7919)

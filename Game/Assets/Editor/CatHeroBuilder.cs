@@ -15,7 +15,8 @@ namespace CatTang.EditorTools
         public static void Build()
         {
             var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(Dir + "CatHero.fbx");
-            var fixedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(Dir + "CatHero_FixedWeights.asset");
+            var fixedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(Dir + "CatHero_Sheriff.asset");
+            if (!fixedMesh) fixedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(Dir + "CatHero_FixedWeights.asset");
             var mat = AssetDatabase.LoadAssetAtPath<Material>(Dir + "CatHero_Toon.mat");
             var ctrl = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(Dir + "CatHero.controller");
             if (!fbx) { Debug.LogError("[CatHero] FBX 없음"); return; }

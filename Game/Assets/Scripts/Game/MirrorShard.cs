@@ -21,6 +21,31 @@ namespace CatTang
         RoomBuilder.RoomInfo room;
         Renderer[] glass;
         MaterialPropertyBlock mpb;
+        static readonly int ShardFocus = Shader.PropertyToID("_ShardFocus");
+
+        // 반사면 전용 재질. 5장은 앞뒤 유리 사이에 불투명한 뒷판도 들어 있다.
+        static void PrepareGlass(Renderer renderer)
+        {
+            var slots = renderer.sharedMaterials;
+            bool changed = false;
+            for (int i = 0; i < slots.Length; i++)
+            {
+                if (!slots[i]) continue;
+                var resource = slots[i].name switch
+                {
+                    "Glow_Mirror" => "CombatTrim/GlassLake",
+                    "Glow_Mirror5" => "CombatTrim/GlassRift",
+                    "Kit_MirrorShard_Toon_8" => "CombatTrim/GlassBacking",
+                    _ => null
+                };
+                if (resource == null) continue;
+                var mat = Resources.Load<Material>(resource);
+                if (!mat) continue;
+                slots[i] = mat;
+                changed = true;
+            }
+            if (changed) renderer.sharedMaterials = slots;
+        }
 
         void OnEnable() => All.Add(this);
         void OnDisable() => All.Remove(this);
@@ -88,6 +113,7 @@ namespace CatTang
             m.vel = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * Drift;
             m.spinSign = rnd.NextDouble() < 0.5 ? -1f : 1f;
             m.glass = go.GetComponentsInChildren<Renderer>();
+            foreach (var r in m.glass) PrepareGlass(r);
             m.mpb = new MaterialPropertyBlock();
             go.AddComponent<MirrorBob>();
             return m;
@@ -116,8 +142,15 @@ namespace CatTang
                 float k = Mathf.Clamp01(flash / 0.25f);
                 mpb.SetColor("_EmissionColor", Color.white * k * 1.5f);
                 mpb.SetColor("_FlashColor", new Color(1, 1, 1, k));
-                foreach (var r in glass) if (r) r.SetPropertyBlock(mpb);
             }
+        }
+
+        void LateUpdate()
+        {
+            var p = PlayerController.Instance;
+            var focus = p ? p.transform.position + Vector3.up * .95f : Vector3.zero;
+            mpb.SetVector(ShardFocus, new Vector4(focus.x, focus.y, focus.z, p ? 1f : 0f));
+            foreach (var r in glass) if (r) r.SetPropertyBlock(mpb);
         }
 
         /// <summary>판 법선 (수평)</summary>

@@ -117,7 +117,9 @@ namespace CatTang
         static bool AttachModelFor(Enemy e, string res, bool elite, out bool plusModel)
         {
             plusModel = elite && AttachModel(e, res + "_Plus");
-            return plusModel || AttachModel(e, res);
+            if (!plusModel && !AttachModel(e, res)) return false;
+            CombatTrim.Attach(e.transform.Find("Model"), res, elite);
+            return true;
         }
 
         static readonly System.Collections.Generic.Dictionary<(Material, Color), Material> eliteMats = new();
@@ -507,6 +509,9 @@ namespace CatTang
         {
             bool phantom = owner && owner.kind == Enemy.Kind.MirrorPhantom;
             var e = phantom ? MirrorPhantom(pos, ch, owner.elite) : Trickster(pos, ch, false);
+            // 본체의 깃 장식만 복제한다. 분신은 원래의 한 발 소멸 규칙을 유지한다.
+            if (!phantom && owner.elite)
+                CombatTrim.Attach(e.transform.Find("Model"), "Ch3_Trickster", true);
             if (phantom)
                 foreach (var r in e.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             e.name = "Enemy_TricksterClone";
