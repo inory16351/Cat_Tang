@@ -222,12 +222,43 @@ namespace CatTang
         /// <summary>넉백. 보스는 거의 밀리지 않음 (방 밖으로 밀려 나가지 않게)</summary>
         public void Knockback(Vector3 v) => knock += IsBoss ? v * 0.1f : v;
 
+        // ---------- 맞은 적만 멈칫 (2026-12-18 사용자: 캐릭터 행동의 시각 피드백 부족) ----------
+        // 전체 시간(히트스톱)은 그대로 두고 맞은 적의 애니메이션만 잠깐 세우고, 맞은 방향으로 아주 살짝 밀어 '맞았다'를 보여 줌
+        float pauseUntil = -1f;
+        Animator[] pauseAnims;
+        float[] pauseSpeeds;
+
+        public void HitPause(float seconds, Vector3 dir)
+        {
+            if (isPlayer || !Alive || seconds <= 0f) return;
+            if (pauseUntil < 0f)
+            {
+                pauseAnims ??= GetComponentsInChildren<Animator>();
+                if (pauseSpeeds == null || pauseSpeeds.Length != pauseAnims.Length) pauseSpeeds = new float[pauseAnims.Length];
+                for (int i = 0; i < pauseAnims.Length; i++)
+                    if (pauseAnims[i]) { pauseSpeeds[i] = pauseAnims[i].speed; pauseAnims[i].speed = 0f; }
+            }
+            pauseUntil = Mathf.Max(pauseUntil, Time.time + seconds);
+            dir.y = 0;
+            if (dir.sqrMagnitude > 1e-4f) Knockback(dir.normalized * 0.15f);
+        }
+
+        void OnDisable() { if (pauseUntil >= 0f) EndHitPause(); }   // 풀에 들어가도 애니메이션이 멈춘 채 남지 않게
+
+        void EndHitPause()
+        {
+            pauseUntil = -1f;
+            if (pauseAnims == null) return;
+            for (int i = 0; i < pauseAnims.Length; i++) if (pauseAnims[i]) pauseAnims[i].speed = pauseSpeeds[i];
+        }
+
         const float FlashLength = 0.085f, HurtBlinkTime = 0.34f;
         float hurtUntil;
         public bool HurtFlashing => Time.unscaledTime < hurtUntil;
 
         void Update()
         {
+            if (pauseUntil >= 0f && (Time.time >= pauseUntil || !Alive)) EndHitPause();
             if (Alive && Time.time < burnUntil)
             {
                 hp -= burnDps * Time.deltaTime;

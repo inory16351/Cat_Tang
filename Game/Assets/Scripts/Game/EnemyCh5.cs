@@ -82,12 +82,13 @@ namespace CatTang
             var d = ToP(p);
             float end = Time.time + GunnerAim / AtkMul;
             bool ok = true;
+            if (tele) tele.Kill();
+            tele = Telegraph.Lane(transform.position + d * 0.6f, d, 11f, 0.16f, GunnerAim / AtkMul, Ch5Aim).NoGlint().NoLaser();   // 하나로 끝까지 (2026-12-18)
             while (Time.time < end)
             {
                 if (!health.Alive || health.Stunned) { ok = false; break; }
                 d = Vector3.Slerp(d, ToP(p), 4f * Time.deltaTime).normalized;
-                if (tele) tele.Kill();
-                tele = Telegraph.Lane(transform.position + d * 0.6f, d, 11f, 0.16f, 0.05f, Ch5Aim);
+                if (tele) tele.Retarget(transform.position + d * 0.6f, d);
                 Face(d);
                 yield return null;
             }

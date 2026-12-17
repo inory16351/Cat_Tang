@@ -103,15 +103,15 @@ namespace CatTang
             BraceShot(ShooterAim / AtkMul, EnemyShotPose.Style.Cast);
             var d = ToP(p);
             // 손거울로 빛을 모음: 따라오는 조준선
-            tele = Telegraph.Lane(transform.position + d * 0.6f, d, 11f, 0.16f, ShooterAim / AtkMul, Telegraph.Aim);
+            if (tele) tele.Kill();
+            tele = Telegraph.Lane(transform.position + d * 0.6f, d, 11f, 0.16f, ShooterAim / AtkMul, Telegraph.Aim).NoGlint();
             float end = Time.time + ShooterAim / AtkMul;
             bool ok = true;
             while (Time.time < end)
             {
                 if (!health.Alive || health.Stunned) { ok = false; if (tele) tele.Kill(); break; }
                 d = Vector3.Slerp(d, ToP(p), 4f * Time.deltaTime).normalized;
-                if (tele) tele.Kill();
-                tele = Telegraph.Lane(transform.position + d * 0.6f, d, 11f, 0.16f, 0.05f, Telegraph.Aim);
+                if (tele) tele.Retarget(transform.position + d * 0.6f, d);   // 매 프레임 새로 만들지 않음 → 조준선이 차오름 (2026-12-18)
                 Face(d);
                 yield return null;
             }

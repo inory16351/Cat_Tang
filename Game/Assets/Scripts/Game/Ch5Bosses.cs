@@ -417,8 +417,7 @@ namespace CatTang
                 if (t < wind * 0.75f && p)
                 {
                     d = Vector3.Slerp(d, ToPlayer(), 3f * Time.deltaTime).normalized;
-                    if (tele) tele.Kill();
-                    tele = Telegraph.Lane(transform.position, d, GhostDash + 1f, gw, wind - t, Telegraph.Danger).NoLaser();
+                    if (tele) tele.Retarget(transform.position, d);   // 예고 하나로 끝까지 → 처음부터 고르게 차오름 (2026-12-18)
                 }
                 transform.rotation = Quaternion.LookRotation(d);
                 yield return null;
@@ -544,12 +543,13 @@ namespace CatTang
         IEnumerator HandSpear()
         {
             var d = ToPlayer();
-            Telegraph tl = null;
+            // 예고 하나로 끝까지 (2026-12-18): 따라가는 동안 옅은 분홍 → 방향이 굳으면(70%) 위험색
+            var tl = Telegraph.Lane(transform.position + d, d, 22f, 0.5f, T(SpearAim), new Color(1f, 0.5f, 0.86f)).NoGlint().NoLaser();
             for (float t = 0; t < T(SpearAim); t += Time.deltaTime)
             {
-                if (t < T(SpearAim) * 0.7f) d = Vector3.Slerp(d, ToPlayer(), 6f * Time.deltaTime).normalized;
-                if (tl) tl.Kill();
-                tl = Telegraph.Lane(transform.position + d, d, 22f, 0.5f, 0.05f, t < T(SpearAim) * 0.7f ? new Color(1f, 0.5f, 0.86f) : Telegraph.Danger);
+                bool tracking = t < T(SpearAim) * 0.7f;
+                if (tracking) d = Vector3.Slerp(d, ToPlayer(), 6f * Time.deltaTime).normalized;
+                if (tl) { tl.Retarget(transform.position + d, d); if (!tracking) tl.SetColor(Telegraph.Danger); }
                 transform.rotation = Quaternion.LookRotation(d);
                 yield return null;
             }

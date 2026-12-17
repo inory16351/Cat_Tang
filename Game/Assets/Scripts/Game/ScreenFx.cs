@@ -55,6 +55,34 @@ namespace CatTang
             return l;
         }
 
+        // ---------- 전투 색 보정 (2026-12-18 사용자: 채도가 높아 눈이 아픔) ----------
+        // 예전엔 후처리가 첫 피격 · 회피 전까지 꺼져 있고 켜져도 톤 매핑 없음(None) → 밝은 색 · 빛 선이 순색으로 잘림.
+        // 일반 패스(바닥 · 벽 · 적 · 적 예고)에만 톤 매핑(Neutral: 색상은 안 틀고 밝은 쪽만 눌러 줌) + 장마다 채도를 낮춤.
+        // 고양이 · 고양이 이펙트(Vivid 레이어)는 후처리 뒤에 그려 그대로 → 상대적으로 또렷해짐
+        static readonly float[] ChapterSaturation = { 0f, -22f, -12f, -10f, 0f, -14f };   // [장] 0은 안 씀. 4장은 흑백 느와르라 그대로
+        Volume grade;
+        ColorAdjustments gradeColor;
+
+        /// <summary>전투 색 보정을 켬 (스테이지를 지을 때마다, 장이 바뀌면 채도만 바꿈)</summary>
+        public static void EnsureCombatGrade(int chapter)
+        {
+            var s = Get();
+            if (!s.grade)
+            {
+                s.grade = s.gameObject.AddComponent<Volume>();
+                s.grade.isGlobal = true;
+                s.grade.priority = 10;                                       // 회피 · 피격 화면(100 · 101)보다 아래
+                var prof = ScriptableObject.CreateInstance<VolumeProfile>();
+                prof.Add<Tonemapping>(true).mode.Override(TonemappingMode.Neutral);
+                s.gradeColor = prof.Add<ColorAdjustments>(true);
+                s.gradeColor.contrast.Override(6f);                          // 채도를 뺀 만큼 밋밋해지지 않게 살짝
+                s.grade.profile = prof;
+            }
+            s.gradeColor.saturation.Override(chapter >= 0 && chapter < ChapterSaturation.Length ? ChapterSaturation[chapter] : -12f);
+            s.grade.weight = 1f;
+            EnablePost();
+        }
+
         /// <summary>카메라 후처리를 켬 (Run 씬 카메라는 꺼져 있음). 볼륨이 비어 있으면 화면은 그대로</summary>
         static void EnablePost()
         {

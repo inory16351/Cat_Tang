@@ -106,6 +106,7 @@ namespace CatTang
             stageDone = false;
             // 술집 앞 큰길 30×14m: 양옆 건물(긴 벽) = 돌진 태클이 부딪히는 벽
             layout = RoomBuilder.BuildStage(Chapter, 1, chapter * 1000 + 555, true, new Vector2(30, 14));
+            ScreenFx.EnsureCombatGrade(Chapter.Id);                            // 전투 색 보정 (2026-12-18)
             current = null;
             roomIndex = 0;
             var r0 = layout.rooms[0];
@@ -137,6 +138,7 @@ namespace CatTang
             bool saloon = index == 1 && HasMidBoss && !midBossDone;
             layout = RoomBuilder.BuildStage(Chapter, rooms, chapter * 1000 + index * 37 + Random.Range(0, 999), IsBossRoom, null,
                 attachOrigin ?? Vector3.zero, attachOrigin.HasValue, saloon);
+            ScreenFx.EnsureCombatGrade(Chapter.Id);                            // 전투 색 보정 (2026-12-18)
             var hallRoom = layout.rooms.Find(r => r.midBoss);
             if (hallRoom != null) { WoodGate.Close(hallRoom.entranceGate, false); WoodGate.Close(hallRoom.backGate, false); }
             current = null;

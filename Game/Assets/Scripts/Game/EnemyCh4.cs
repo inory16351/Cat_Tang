@@ -129,12 +129,13 @@ namespace CatTang
             var d = ToP(p);
             float end = Time.time + SoldierAim / AtkMul;
             bool ok = true;
+            if (tele) tele.Kill();
+            tele = Telegraph.Lane(transform.position + d * 0.6f, d, 11f, 0.14f, SoldierAim / AtkMul, AimRed).NoGlint().NoLaser();   // 하나로 끝까지 따라감 → 조준선이 차오르며 남은 시간 표시 (2026-12-18)
             while (Time.time < end)
             {
                 if (!health.Alive || health.Stunned) { ok = false; break; }
                 d = Vector3.Slerp(d, ToP(p), 5f * Time.deltaTime).normalized;
-                if (tele) tele.Kill();
-                tele = Telegraph.Lane(transform.position + d * 0.6f, d, 11f, 0.14f, 0.05f, AimRed);
+                if (tele) tele.Retarget(transform.position + d * 0.6f, d);
                 Face(d);
                 yield return null;
             }

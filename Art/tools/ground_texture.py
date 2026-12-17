@@ -42,8 +42,10 @@ edge = d2 - d1
 wobble = periodic_noise([(12, 1.0), (24, 0.5)])
 crack = (edge < 0.0022 + 0.0025 * wobble) & (periodic_noise([(3, 1.0)]) > 0.6)   # 금은 군데군데만
 
-# 툰 색 띠 (밝은 모래 → 주황 흙 → 짙은 흙)
-pal = np.array([[236, 170, 104], [222, 148, 86], [204, 126, 70], [178, 104, 58]], dtype=np.float32)
+# 툰 색 띠 (밝은 모래 → 흙 → 짙은 흙)
+# 2026-12-18 사용자: 채도가 높아 눈이 아픔 → ChatGPT 시안(Art/concepts/readability_20261218/ch1_ground_concept_a.png) 색으로
+# 평균 채도 0.64 → 0.47, 밝기 0.81 → 0.66 (먼지 낀 회갈색 흙). 예전 값: [236,170,104] [222,148,86] [204,126,70] [178,104,58]
+pal = np.array([[186, 142, 102], [172, 127, 90], [160, 115, 80], [146, 102, 72]], dtype=np.float32)
 v = base * 0.8 + 0.2 * (1 - np.clip(edge * 18, 0, 1))      # 셀 가장자리로 갈수록 조금 짙게
 band = np.clip((v * 4).astype(int), 0, 3)
 band = 3 - band
@@ -56,9 +58,9 @@ for _ in range(240):
     dy = np.abs(y - cy); dy = np.minimum(dy, 1 - dy)
     d = np.sqrt(dx * dx + (dy * 1.25) ** 2)
     m = d < r
-    img[m] = [150, 86, 52]
+    img[m] = [124, 84, 58]          # 예전 [150, 86, 52]
     hl = (d < r * 0.55) & m & ((y - cy) < 0)
-    img[hl] = [214, 150, 98]
+    img[hl] = [170, 128, 92]        # 예전 [214, 150, 98]
 for _ in range(30):
     cx, cy = rng.random(2); r = rng.uniform(0.02, 0.05)
     dx = np.abs(x - cx); dx = np.minimum(dx, 1 - dx)
@@ -66,7 +68,7 @@ for _ in range(30):
     m = np.sqrt(dx * dx + dy * dy) < r * (0.8 + 0.4 * wobble)
     img[m] = img[m] * 0.93
 
-img[crack] = [120, 66, 40]
+img[crack] = [98, 60, 42]   # 예전 [120, 66, 40]
 Image.fromarray(img.astype(np.uint8)).save(os.path.join(OUT, 'ground_ch1.png'))
 print('saved', os.path.join(OUT, 'ground_ch1.png'))
 

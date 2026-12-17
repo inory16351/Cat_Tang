@@ -196,6 +196,7 @@ namespace CatTang
                 }
             health.ResetHp(MaxHp);
             LowHpAura.Attach(this);                          // 코스튬 노인의 잠옷
+            PlayerMarker.Attach(this);                       // 발밑 고리 · 조준 쐐기 · 대시 칸 · 장전 호 (2026-12-18)
             rev.next = rev.FirstSlot;
             rev.shotsThisCycle = 0;
             dashCharges = dashMax;
@@ -461,7 +462,7 @@ namespace CatTang
         IEnumerator KeepVivid()
         {
             var wait = new WaitForSecondsRealtime(0.5f);
-            while (model) { VividLayer.SetAll(model.gameObject); yield return wait; }
+            while (model) { VividLayer.SetAll(model.gameObject); PlayerMarker.Outline(model.gameObject); yield return wait; }
         }
 
         // ---------- 피격 피드백 (2026-11-16 사용자: 맞았을 때 확실하게) ----------
@@ -522,6 +523,8 @@ namespace CatTang
                 refund = Shoot(s, AimAssist.Apply(transform.position, aimDir), s % 2 == 1 ? rightMuzzle : leftMuzzle, 1f);   // 명중 보정 (AimAssist)
                 Sfx.Play("shot", 0.75f, 0.08f, 2);
                 if (poser) poser.Recoil(s % 2 == 1);              // 쏜 손 반동
+                // 몸 전체가 조준 반대쪽으로 살짝 밀림 (2026-12-18 사용자: 행동 피드백 부족) — Update가 2m/초로 제자리에 돌려놓음
+                if (model && !ultimateActive) model.localPosition = Vector3.ClampMagnitude(model.localPosition - transform.InverseTransformDirection(aimDir) * 0.07f, 0.12f);
             }
             else
             {
@@ -936,6 +939,7 @@ namespace CatTang
             if (crit) { GunkataFx.CritSkull(target.transform, point); specialCount++; }   // 치명타 = 해골 · 불꽃 (2026-11-18 사용자, 예전 종말 처형 연출)
             else GunkataFx.HitImpact(point, dir, col, false, GunkataFx.HitScale);
             if (crit) CameraFollow.Shake(0.07f);
+            target.HitPause(crit ? 0.08f : 0.045f, dir);                          // 맞은 적만 잠깐 멈칫 + 살짝 밀림 (2026-12-18 사용자: 명중 피드백 부족)
             if (crit)                                                                // 레일 위의 불꽃: 치명타 자리 폭발 (2026-11-25)
                 foreach (var e in Effects.For(this, s, "OnCrit"))
                     if (e.Type == "Explosion" && Effects.Roll(e)) RailSpark(point, dir, e.Value2 > 0 ? e.Value2 : 2f, dmg * e.Value);

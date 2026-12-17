@@ -43,8 +43,16 @@ namespace CatTang
         static readonly Color DangerPink = new(1f, 0.14f, 0.36f);        // 진홍 분홍
         static readonly Color DangerRed = new(1f, 0.06f, 0.08f);         // 4장 느와르: 흑백 위 새빨강 (2026-11-19 사용자)
         static readonly Color DangerMagenta = new(1f, 0.16f, 0.72f);    // 5장: 보라 · 금 우주 위 자홍 (2026-11-19 md 챕터 5 '적 공격 궤적은 자홍 · 마젠타')
-        public static Color Danger => EnemyProjectile.Ch4 ? DangerRed : EnemyProjectile.Ch5 ? DangerMagenta : DangerPink;
-        public static readonly Color Aim = new(0.82f, 0.38f, 1f);      // 보라
+        // 3장 (2026-12-18 사용자: 위험 색 바꾸기): 분홍 · 하늘 파스텔 바닥에 분홍 예고가 묻힘 → 진빨강 (3장 적 탄 진한 주홍과 같은 계열)
+        //   후보 비교 Art/compare/readability_20261218/ch3_danger_candidates.png: 주홍 · 주황은 살구 얼룩 · 금 장식과 섞이고 자주는 분홍과 비슷
+        static Color DangerCh3 = new(0.95f, 0.04f, 0.08f);               // 진빨강 (촬영 스크립트가 후보로 바꿔 봄 → readonly 아님)
+        static readonly Color AimViolet = new(0.82f, 0.38f, 1f);         // 보라
+        static Color AimCh3 = new(1f, 0.55f, 0.08f);                     // 3장 조준선: 라벤더 바닥에 보라가 묻혀 → 주황
+        /// <summary>검수 촬영용: RunManager가 없는 편집 모드에서 쓸 장 번호</summary>
+        public static int PreviewChapter;
+        static int Ch => RunManager.Instance && RunManager.Instance.Chapter != null ? RunManager.Instance.Chapter.Id : PreviewChapter;
+        public static Color Danger => Ch switch { 3 => DangerCh3, 4 => DangerRed, 5 => DangerMagenta, _ => DangerPink };
+        public static Color Aim => Ch == 3 ? AimCh3 : AimViolet;
         static readonly Color Shadow = new(0.06f, 0.02f, 0.08f, 0.34f);
         static readonly Color Ink = new(0.05f, 0.01f, 0.07f, 0.9f);
 
@@ -60,14 +68,17 @@ namespace CatTang
         {
             var go = new GameObject("Telegraph_" + shape);
             var t = go.AddComponent<Telegraph>(); t.shape = shape;
-            t.areaBack = t.NewArea("AreaShadow", out t.backMesh, 0.025f);
-            t.areaFill = t.NewArea("AreaFill", out t.fillMesh, 0.03f);
+            t.areaBack = t.NewArea("AreaShadow", out t.backMesh, 0.025f, ShadowMat());
+            t.areaFill = t.NewArea("AreaFill", out t.fillMesh, 0.03f, FillMat());
             t.back = t.NewDarkLine("OuterInk"); t.outer = NewLine(t.transform, "Outer"); t.fill = NewLine(t.transform, "Fill");
+            // 후처리 뒤(Vivid)에 그림 (2026-12-18): 전투 색 보정(채도 낮춤)에 예고 분홍까지 탁해져 위험 표시가 약해짐 → 고양이처럼 제 색.
+            // 극한 회피 회색 · 피격 붉은 화면에서도 예고가 보임
+            VividLayer.SetAll(go);
             return go;
         }
         public void OnSpawned()
         {
-            follow = null; grow = false; glint = true; glinted = false; laser = true; steady = false; rounded = false; solidDisc = false; converge = false;
+            follow = null; grow = false; glint = true; glinted = false; laser = true; steady = false; rounded = false; solidDisc = false; converge = false; expired = false;
             born = life = radius = len = width = half = innerRadius = 0f; col = Color.white;
             areaOpacity = 1f;
             outer.loop = fill.loop = back.loop = false;
@@ -120,11 +131,22 @@ namespace CatTang
         }
         void OnDestroy() { if (backMesh) Destroy(backMesh); if (fillMesh) Destroy(fillMesh); }
 
-        static Material DarkMat()
+        // 그리기 순서 고정 (2026-12-18): 예전엔 그림자 판 · 채움 판 · 어두운 덧선이 한 재질(같은 순서)이라
+        // 카메라 거리로 순서가 정해져 채움이 자라거나 카메라가 움직일 때 뒤집힘 → 채움이 어두워졌다 밝아졌다 깜빡임.
+        // 이제 모든 예고의 그림자 → 모든 채움 → 모든 덧선 → 빛 선 순으로 그림 (예고끼리 겹쳐도 같음)
+        const int QueueShadow = 2996, QueueFill = 2997, QueueInk = 2998, QueueGlow = 3010;
+        static Material shadowMat, fillMat;
+        static Shader TeleShader() => Shader.Find("CatTang/Telegraph");
+        static Material AlphaMat(int queue)
         {
-            if (!darkMat) darkMat = new Material(Shader.Find("CatTang/Sprite") ?? Shader.Find("Sprites/Default")) { renderQueue = 2999 };
-            return darkMat;
+            var sh = TeleShader();
+            var m = new Material(sh ? sh : (Shader.Find("CatTang/Sprite") ?? Shader.Find("Sprites/Default"))) { renderQueue = queue };
+            if (sh) { m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha); }
+            return m;
         }
+        static Material DarkMat() { if (!darkMat) darkMat = AlphaMat(QueueInk); return darkMat; }
+        static Material ShadowMat() { if (!shadowMat) shadowMat = AlphaMat(QueueShadow); return shadowMat; }
+        static Material FillMat() { if (!fillMat) fillMat = AlphaMat(QueueFill); return fillMat; }
 
         LineRenderer NewDarkLine(string name)
         {
@@ -133,7 +155,7 @@ namespace CatTang
             return lr;
         }
 
-        MeshFilter NewArea(string name, out Mesh mesh, float y)
+        MeshFilter NewArea(string name, out Mesh mesh, float y, Material material)
         {
             var go = new GameObject(name);
             go.transform.SetParent(transform, false);
@@ -143,7 +165,7 @@ namespace CatTang
             mesh.MarkDynamic();
             mf.sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = DarkMat();
+            mr.sharedMaterial = material;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mr.receiveShadows = false;
             return mf;
@@ -206,8 +228,15 @@ namespace CatTang
         {
             if (!mat)
             {
-                var sh = Shader.Find("CatTang/AdditiveGlow") ?? Shader.Find("Sprites/Default");
-                mat = new Material(sh);
+                var tele = TeleShader();
+                if (tele)
+                {
+                    // 빛 더하기 (예전 AdditiveGlow와 같은 결과) + 바닥 장식 위로 당겨 그림
+                    mat = new Material(tele) { renderQueue = QueueGlow };
+                    mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                    mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+                }
+                else mat = new Material(Shader.Find("CatTang/AdditiveGlow") ?? Shader.Find("Sprites/Default"));
                 if (mat.HasProperty("_Intensity")) mat.SetFloat("_Intensity", 1.8f);
             }
             var go = new GameObject(name);
@@ -259,6 +288,11 @@ namespace CatTang
 
         /// <summary>방향 바꾸기 (조준선이 대상을 쫓을 때)</summary>
         public void SetDir(Vector3 dir) { dir.y = 0; if (dir.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(dir.normalized); }
+        /// <summary>
+        /// 시작점 · 방향만 옮김 (2026-12-18): 조준 중 매 프레임 Kill() 후 새로 만들면 시작 시각이 계속 0으로 돌아가
+        /// 채움이 안 차오르다 막판에 몰아 참 → 예고 하나를 끝까지 쓰고 이걸로 따라가게 함
+        /// </summary>
+        public void Retarget(Vector3 from, Vector3 dir) { if (expired) return; transform.position = from; SetDir(dir); }
         public void SetColor(Color c) => col = c;
         // 반경 접촉 판정으로 이동하는 보스의 시작점과 종점까지 표시한다.
         public Telegraph RoundEnds()
@@ -272,7 +306,7 @@ namespace CatTang
             return this;
         }
 
-        bool grow, glint = true, glinted, laser = true, steady, solidDisc, converge;
+        bool grow, glint = true, glinted, laser = true, steady, solidDisc, converge, expired;
         /// <summary>공격이 아닌 '여기 서라' 표시 (시간 제한 없는 안전 칸): 처음부터 꽉 채워 은은하게 숨 쉼, 섬광 없음 (2026-11-30 스토리 맵 피자 칸)</summary>
         public Telegraph Steady() { steady = true; glint = false; Redraw(0.85f); return this; }
         /// <summary>원형 예고를 경계까지 진하게 채운다.</summary>
@@ -347,6 +381,8 @@ namespace CatTang
                 fill.positionCount = 2;
                 fill.widthMultiplier = width;
             }
+            // 직선 예고의 채움 선은 폭 = 길 폭이라 끝을 둥글리면 보스 뒤 · 끝 너머로 반원이 삐져나옴 (2026-12-18)
+            fill.numCapVertices = shape == Shape.Lane ? 0 : 2;
             Redraw(0);
         }
 
@@ -355,6 +391,7 @@ namespace CatTang
 
         void Update()
         {
+            if (expired) return;
             float k = steady ? 0.82f + 0.12f * Mathf.Sin(Time.time * 3.2f) : Mathf.Clamp01((Time.time - born) / Mathf.Max(0.01f, life));
             if (follow) transform.position = follow.position;
             Redraw(k);
@@ -373,15 +410,24 @@ namespace CatTang
                     if (shape == Shape.Sector) LaserFx.Slash(transform.position, transform.forward, radius);
                     else if (shape == Shape.Lane) LaserFx.Streak(transform.position, transform.forward, len, width);
                 }
-                GameObjectPool.Release(gameObject);
+                // 바로 풀에 돌려보내지 않고 숨긴 채 잠깐 둠 (2026-12-18): 같은 시간을 기다린 주인이 곧이어 Kill()을 부를 때
+                // 그 사이 다른 공격이 이 예고를 꺼내 썼으면 남의 예고를 지워 '예고가 안 뜨던' 문제. Kill()이 오면 그때 바로 반환
+                expired = true;
+                Live.Remove(this);
+                outer.enabled = fill.enabled = back.enabled = false;
+                areaBack.GetComponent<MeshRenderer>().enabled = areaFill.GetComponent<MeshRenderer>().enabled = false;
+                GameObjectPool.ReleaseAfter(gameObject, ExpireGrace);
             }
         }
+        const float ExpireGrace = 0.5f;
 
         void Redraw(float k)
         {
             float age = Time.time - born;
-            float pulse = 0.65f + 0.35f * Mathf.Sin(grow ? age * Mathf.Lerp(18f, 60f, k) : age * 28f);
-            var edge = col * (1.0f + 0.5f * k * pulse); edge.a = 1;          // 처음부터 밝게 (가시성)
+            // 점멸 없앰 (2026-12-18 사용자: 점멸하며 깨짐 · 눈 아픔): 예전엔 초당 4.5번(커지는 원은 9.5번까지) 밝기가 깜빡임.
+            // 남은 시간은 차오르기 · 끝 섬광으로만 알림. 폭탄병(Grow)만 느린 맥동(초당 1~3번)을 남기고 번쩍임 줄이기 설정을 따름
+            float pulse = grow ? 1f - 0.2f * GameSettings.FlashScale * (0.5f + 0.5f * Mathf.Sin(age * Mathf.Lerp(6f, 18f, k))) : 1f;
+            var edge = col * (1.0f + 0.4f * k * pulse); edge.a = 1;          // 처음부터 밝게 (가시성), 끝으로 갈수록 조금 더 밝게
             var inner = col * (0.6f + 0.5f * k); inner.a = 1;
             outer.startColor = outer.endColor = edge;
             fill.startColor = fill.endColor = inner;
