@@ -158,6 +158,24 @@ namespace CatTang.EditorTools
             EditorApplication.Exit(playErrors > 0 ? 2 : 0);
         }
 
+        // ---------- 빌드 점검(BuildSmoke)을 에디터 플레이로 (빌드 없이 확인) ----------
+        //   Unity -batchmode -smoke -projectPath Game -executeMethod CatTang.EditorTools.ReadabilityShots.SmokeInEditor -logFile smoke_editor.log
+        //   -smoke 인자가 있으면 BuildSmoke가 플레이 시작 때 붙음. 에디터에선 Application.Quit이 안 먹어 [Smoke] 끝 로그 뒤(최대 60초) 여기서 끝냄
+        public static void SmokeInEditor()
+        {
+            EditorSceneManager.OpenScene("Assets/Scenes/Lobby.unity", OpenSceneMode.Single);
+            double start = -1;
+            bool done = false;
+            Application.logMessageReceived += (msg, stack, type) => { if (msg.StartsWith("[Smoke] 끝")) done = true; };
+            EditorApplication.update += () =>
+            {
+                if (!EditorApplication.isPlaying) return;
+                if (start < 0) start = EditorApplication.timeSinceStartup;
+                if (done || EditorApplication.timeSinceStartup - start > 60) EditorApplication.Exit(0);
+            };
+            EditorApplication.EnterPlaymode();
+        }
+
         static GameObject Spawn(GameObject prefab, Vector3 at, float yaw)
         {
             if (!prefab) return new GameObject("Missing");

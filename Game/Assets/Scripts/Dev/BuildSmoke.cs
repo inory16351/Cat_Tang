@@ -37,13 +37,23 @@ namespace CatTang
                       $"FX셰이더={(Shader.Find("CatTang/FX") != null)} 반전셰이더={(Shader.Find("CatTang/UIInvert") != null)} 오류={errors}");
             var rm = RunManager.Instance;
             if (rm) rm.AddXp(100000);
+            // 2026-12-18: 레벨 업 창은 12-02부터 저절로 안 뜨고 쌓였다가 전투가 멈췄을 때 T로 엶 → 점검도 T와 같은 RequestLevelUp으로 엶
+            //   (예전엔 창이 저절로 뜨길 기다려 늘 False). 판은 첫 방 전투로 시작하니 밸런스 봇처럼 적을 정리해 전투를 끝냄 (웨이브까지)
             bool opened = false;
-            for (float t = 0; t < 5f && !opened; t += 0.25f)
+            var player = FindFirstObjectByType<PlayerController>();
+            for (float t = 0; t < 25f && !opened; t += 0.25f)
             {
                 yield return new WaitForSecondsRealtime(0.25f);
-                opened = ui && ui.ScreenOpen;
+                if (!rm) break;
+                if (!rm.LevelUpReady)
+                    foreach (var e in FindObjectsByType<Enemy>(FindObjectsSortMode.None))
+                        if (e && e.health && e.health.Alive) e.health.TakeDamage(e.health.maxHp * 100f);
+                rm.RequestLevelUp();
+                opened = rm.LevelUpOpen;
             }
-            Debug.Log($"[Smoke] RunManager={(rm != null)} 레벨업창={opened} 오류={errors}");
+            string why = opened || !rm ? "" :
+                $" 쌓인레벨={rm.PendingLevels} 열수있음={rm.LevelUpReady} 입력잠김={(player && player.InputLocked)} 다른창={(ui && ui.ScreenOpen)}";
+            Debug.Log($"[Smoke] RunManager={(rm != null)} 레벨업창={opened} 오류={errors}{why}");
             Debug.Log("[Smoke] 끝");
             Application.Quit();
         }

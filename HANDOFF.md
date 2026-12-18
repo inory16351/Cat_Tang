@@ -20,7 +20,8 @@
   - 맞은 적만 멈칫: `Health.HitPause` — 애니메이션 0.045초(치명타 0.08) 정지 + 0.15m 밀림. 전체 시간은 그대로. 꺼질 때 속도 복구.
 - **검수** `Editor/ReadabilityShots.cs` — 배치 모드로 Run 씬에 1 · 3 · 5장 방을 짓고 게임 카메라로 찍음. `Art/compare/readability_20261218/`: `*_before`(수정 전 코드) · `*_after`(예고만) · `*_after_grade`(+색 보정) · `*_v2_full`(최종), `compare_sheet.png`. `PlayCheck`는 밸런스 봇으로 4분 플레이하며 에러 수를 셈 → 1장 1~4스테이지 17방 진행, 에러 0(`play_check.txt`). 플레이 중 화면 저장은 어둡게만 나와서 지움(배치 모드 플레이 카메라 캡처 문제, 미해결).
 - **3장 예고 색** (사용자: 위험 색 바꾸기) — 위험 분홍 → 진빨강 (0.95, 0.04, 0.08), 조준선 보라 → 주황 (1, 0.55, 0.08). `Telegraph.Danger` · `Aim`이 장 번호로 고름. 후보 4개 비교 `ch3_danger_candidates.png` (주홍 · 주황은 살구 얼룩 · 금 장식과 섞임, 자주는 분홍과 비슷).
-- **남은 것** — 5장 바닥 균열이 하늘색이라 고양이 고리 색과 겹침. 1장 절벽 · 모래 얼룩(크림색)은 손대지 않음. 실제 에디터 플레이 화면 확인은 아직(Unity 에디터가 꺼져 있어 배치 모드로만 확인).
+- **남은 것** — 5장 바닥 균열이 하늘색이라 고양이 고리 색과 겹침.
+- **윈도우 빌드 교체 (2026-12-18)** — 배치 모드 `BuildMenu.BuildWindows` → `Game/Builds/Windows/1159.exe` 2788MB · 36분 · 오류 0, 옛 빌드 지움. 빌드 점검 `-smoke` 오류 0 · GameUI · 커서 · HUD · 셰이더 True. '레벨업창=False'는 12-02부터 레벨 업 창이 T로 열리게 바뀌어 점검 코드가 낡은 것(이번 변경과 무관) → `BuildSmoke`가 밸런스 봇처럼 적을 정리해 전투를 끝낸 뒤 T와 같은 `RequestLevelUp`으로 엶, 못 열면 원인(쌓인 레벨 · 열 수 있음 · 입력 잠김 · 다른 창)을 로그에. 에디터 확인 `ReadabilityShots.SmokeInEditor`(`-smoke` 인자) → 레벨업창 True · 오류 0. 이 수정은 지금 빌드엔 안 들어감(다음 빌드부터). 맥 빌드 · 배포 zip은 다시 안 뽑음. 1장 절벽 · 모래 얼룩(크림색)은 손대지 않음. 실제 에디터 플레이 화면 확인은 아직(Unity 에디터가 꺼져 있어 배치 모드로만 확인).
 ## 2026-12-14 — 공책 줍기 버그 · 지도 상인 · 하수인 풀 · 레벨 업 안내 (Claude, 미커밋)
 
 - **공책(쪽지) 못 줍던 버그** — 원인은 다리 쪽이 아니라 물건 자리. `Memento_note`가 의상실 섬 가장자리 바위 바깥(33, 26)에 있었고, 섬 경계벽(`Edge/Bound`)은 둘레보다 1.4m 안쪽이라 줍기 거리 2.2m 안으로 못 들어감. 고침: 물건 · 반딧불 끝점 → (31, 26.8). 모든 섬 경계벽을 둘레 쪽으로 0.8m 밀고(안쪽 1.4 → 0.6), 다리 끝에서 5m 넘게 떨어진 벽은 0.6m 넓힘(틈 방지). Village.unity를 직접 고쳤고 빌더(`VillageKitBuilder` Bound · `ClockQuestBuilder`)도 같게 맞춤. 마을 실제 걷기 확인은 아직.
@@ -332,7 +333,7 @@
   - **초신성 + 폭풍**: 폭풍 유성은 한 발씩 세서 3발 맞을 때마다 그 자리에서 초신성(흔들림 약하게). 폭풍 중 초신성은 같은 적에게 폭풍 한 번에 이 탄 피해 400%(초신성 2번 몫)까지 — 사용자 확정. 보통 발동은 그대로 발동 3번마다 첫 명중 자리 1번(상한 없음).
   - 초신성 이펙트 = 빛기둥 · 바닥 빛 번짐 · 8갈래 별 2겹 회전 번짐 · 별 자국 · 별가루. 펄서 = 고양이 따라가는 등대 빛살.
   - 메시 `Art/tools/blender_fx_newitems_g2.py`(skyring = 고리 + 점선 + 눈금만, 별빛 살 · 결정 마디는 "별은 별자리 자리에만"이라 뺌 · 별자리 선 굵기 0.02). 안 쓰는 메시: fx_n_met_gate · veil · constel.
-  - 기획 수정안 문서(`docs/Cat_Tang_전체시너지_완성효과_수정안_20261207.md` 유성 절)와 Effect.csv 9526 · 9700 설명 고침.
+  - 기획 수정안 문서(`docs/기획/밸런스/Cat_Tang_전체시너지_완성효과_수정안_20261207.md` 유성 절)와 Effect.csv 9526 · 9700 설명 고침.
 - **G3 단독 — 녹화만 함, 사용자 확인 전.** `Art/compare/fx_newitems_g3_1/*.gif`(eye · orbit · equinox · mark · delay). 데모를 정리해 다시 찍은 프레임은 `fx_newitems_g3_2/`(GIF 아직 안 묶음 → `python Art/tools/fx_newitems_gif.py Art/compare/fx_newitems_g3_2`).
   - 다음에 할 것: **종착역 지연 전이(FX_DelayTransfer)가 작고 짧아 적 사망 연기에 가림** → `PlayerNewItems.DelayedOnDeath`에서 크기 1.5배 · 받는 적 Follow · Tracer 굵기 0.08→0.16 하려던 참(아직 안 고침). 주시자의 눈이 고양이 앞쪽을 돌 때 몸을 가림(높이 2.3 · 반지름 0.9) — 사용자에게 물어볼 것.
 - 이번에 고친 것: 적 체력 바 위 추억 표식 숫자가 분홍(마젠타) 사각형으로 나오던 것(플레이 진입 때 도메인 리로드가 꺼져 있어 static 재질 캐시가 지난 플레이의 파괴된 재질을 들고 있었음 → `MemoryClock` 캐시 다시 만듦). 녹화 데모: `RunManager.DevNoWaves`(데모 중 웨이브 안 부름, 끝나면 끔) · 녹화 중 방 적 지우기(`Purge`) · 적 무리 위치 앞으로(`Cl` z 3.8).
@@ -363,9 +364,9 @@
 
 ## 2026-12-07 / 추가 총탄 및 총 / 전체 시너지 기획 (기획 인계 — 위 (밤) 절이 최신)
 
-- 최신 작업 순서: [밸런스 및 신규 기획 인계 §0](docs/handoff_20261207_밸런스.md).
-- 확정 아이템: [추가 총탄 32종 및 총 8종 기획](docs/Cat_Tang_추가해금_시너지_기획초안_20261207.md).
-- 전체 시너지 수정안: [낮은 단계 및 10단계 완성 효과](docs/Cat_Tang_전체시너지_완성효과_수정안_20261207.md).
+- 최신 작업 순서: [밸런스 및 신규 기획 인계 §0](docs/기획/밸런스/handoff_20261207_밸런스.md).
+- 확정 아이템: [추가 총탄 32종 및 총 8종 기획](docs/기획/밸런스/Cat_Tang_추가해금_시너지_기획초안_20261207.md).
+- 전체 시너지 수정안: [낮은 단계 및 10단계 완성 효과](docs/기획/밸런스/Cat_Tang_전체시너지_완성효과_수정안_20261207.md).
 - 현재 상태: 아이템 개별 사양 및 환각 단계별 공격 패턴 확정 / 유성 패턴 및 시너지 상세 수치 / 기존 9종의 8단계 및 10단계 / 해금 묶음은 확인 대기. 게임 코드 / CSV / Excel 반영 없음.
 - 다음 세션 첫 작업: 유성의 성문 유성우 패턴을 사용자에게 확인한 뒤 나머지 시너지 효과와 수치를 하나씩 확정. 기존 9종의 6단계 효과 유지 / 결정은 사용자 질문으로 확인.
 - 사용자 최신 요청은 Markdown 정리 및 이어서 할 일 인계. 여기서 새 승인 질문이나 구현을 진행하지 않은 상태.
@@ -414,7 +415,7 @@
 - **코드** (Unity 컴파일 오류 0, **플레이 확인 안 함**): 총탄 특성 단계 교체(가장 높은 단계만 적용, 툴팁도 그 단계만 밝게) · NPC 사물 감정(뻐꾸기 깃털 / 문지기 랜턴 / 재봉사 실, 재봉사 · 문지기 대사에 감정 태그) · 첫 전투 시작 총 돌려 뽑기 1초 · 극한 회피 튜토리얼(첫 주황 십자, 판 2 중간 보스부터 또는 판 3 이후) · 쓰러짐 반응 대사(마을 뻐꾸기, 15줄).
 - **기존 기획서 새 버전 (파일명 20261127)**: 총탄 Ver05 / 총 Ver04 / 컨셉 Ver04 / 공통 레벨디자인 Ver04 / 1장 Ver03 / 2장 Ver05 / 3장 Ver02 / 4장 Ver03 / 5장 Ver02 / 코스튬 Ver05 / 마을 Ver02 / 스토리 Ver03(34쪽). 빌더 = `docs/tools/build_*_ppt.js`, 고친 스크립트 `edit_items_ver05.py` · `edit_concept_ver04.py` · `edit_levels_1127.py` · `deck_ops.py`.
 - **인게임 캡처 27장**: `docs/images/ui_cap/` (lobby_ko · slots · village · gate · fac_* · hud3 · inventory · enhance · levelup · shop · map · pause · results · reward_doors · next_room-1 · settings_0~3 · tut_clock · tut_cond1 · tut_op3 · tut_dodge · fac_memory_tut).
-- **성장 시스템 기획서 Ver01**: `docs/tools/build_growth_ppt.js` 실행해 `docs/1159_성장시스템_기획서_20261127_정승운_Ver01.pptx`(14쪽) 생성됨. **아직 고칠 것**:
+- **성장 시스템 기획서 Ver01**: `docs/tools/build_growth_ppt.js` 실행해 `docs/기획/장비·성장/1159_성장시스템_기획서_20261127_정승운_Ver01.pptx`(14쪽) 생성됨. **아직 고칠 것**:
   - 레이아웃 겹침: 6쪽 보상 문 표(7줄)가 아래 글머리와 겹침 → rowH 0.44로 / 9쪽 조각 표가 글머리와 겹침 → rowH 0.56 / 11쪽 노드 표 4층 줄이 각주와 겹침 → rowH 0.9, 각주 y 6.5 / 14쪽 합계 표가 아래 카드와 겹침 → rowH 0.55, 카드 y 6.1. (`D.table`은 줄마다 rowH + 0.05)
   - 3쪽 / 7쪽 카드 아래가 텅 빔 → 카드 높이 줄이고 요약 한 줄.
   - 5쪽 글머리 소제목이 안 굵어짐: 스크립트가 `{ t, head: true }`를 쓰는데 `D.bullets`는 `b: true`를 봄 → `b`로.
@@ -429,8 +430,8 @@
 6. 따로 발견한 것: 로비 설정 창 제목 "설정"이 탭과 겹침(안 고침).
 
 ### 참고
-- **보스 등장 연출 기획서 자료는 조사 끝**: `docs/research_boss_intro_1127.md` (보스 10명 이름 / 칭호 / 카드 10종 / 샷 목록과 초 / 공통 흐름 / 건너뛰기 / 설정 연동). 크로노 / 템포 이름은 사용자 확인 전이니 기획서 만들 때 질문. `docs/images/boss_intro`는 비어 있음 → `git show 9dfecfe4^:docs/images/boss_intro/<파일>`로 GIF 복구하거나 카드 그림 `Resources/UI/BossIntro/*.png` 사용.
-- **튜토리얼 / UI 환경설정 자료도 조사 끝**: `docs/research_tutorial_1127.md` · `docs/research_ui_settings_1127.md` (안내 문구 원문 / 키 / 해금 시점 / 설정 항목과 기본값 / 키 바인딩 / 화면 크기 / 맞는 캡처 그림).
+- **보스 등장 연출 기획서 자료는 조사 끝**: `docs/기획/UI·연출/research_boss_intro_1127.md` (보스 10명 이름 / 칭호 / 카드 10종 / 샷 목록과 초 / 공통 흐름 / 건너뛰기 / 설정 연동). 크로노 / 템포 이름은 사용자 확인 전이니 기획서 만들 때 질문. `docs/images/boss_intro`는 비어 있음 → `git show 9dfecfe4^:docs/images/boss_intro/<파일>`로 GIF 복구하거나 카드 그림 `Resources/UI/BossIntro/*.png` 사용.
+- **튜토리얼 / UI 환경설정 자료도 조사 끝**: `docs/기획/UI·연출/research_tutorial_1127.md` · `docs/기획/UI·연출/research_ui_settings_1127.md` (안내 문구 원문 / 키 / 해금 시점 / 설정 항목과 기본값 / 키 바인딩 / 화면 크기 / 맞는 캡처 그림).
 - **조사 중 나온 코드 문제 (사용자에게 알릴 것)**: ① 보스 패턴 연습 설정이 연결 안 됨 — `StoryPractice.Pending()` / `Play()`를 아무도 호출하지 않음(`RunManager.EnterDoor`는 `StoryMap.Pending`만 봄) ② HUD 도움말 줄 · "E" 상호작용 표시가 키 바인딩을 무시하고 기본 키로 박혀 있음 + "Esc 포기" 문구 남음 ③ 언어 목록 8개 중 사전은 en / zh만 있음 ④ 판 1에서 Esc 포기하면 튜토리얼 전체를 건너뜀 ⑤ 시너지 안내 문구 "한 단계씩 강해져요"가 특성 '교체' 규칙과 맞는지 확인.
 - 슬라이드 렌더(PowerPoint COM): `render.ps1 -pptx <파일> -out <폴더> [-slides "3,4"]` → `$p.Slides.Item(i).Export(..., "PNG", 1600, 900)`. 스크래치패드에 있던 스크립트라 새로 만들어야 함(10줄짜리).
 - Unity가 DX12 드라이버 크래시로 한 번 꺼져 D3D11로 다시 켰음(재시작 전까지 D3D11). 게임 언어 설정은 한국어로 되돌려 둠. 시험 슬롯 3 삭제, 활성 슬롯 1.
@@ -442,7 +443,7 @@
 - **`GameSettings` 새 값**: `WindowMode`(0 전체 · 1 창 · 2 테두리 없음, 예전 fullscreen 이어받음, `Fullscreen`은 호환용) · `ShakeScale` · `ReduceFlash`/`FlashScale`(0.3) · `UiScale` · `DialogueAuto` · `TextSpeed`/`TextDelayScale` · `CursorStyle`/`CursorSize` · `MuteUnfocused` · `BossPracticeCh(ch)`/`SetBossPracticeCh`(예전 `BossPractice` 하나 → 장별, 처음엔 예전 값 이어받음) · `Changed` 이벤트.
 - **게임 연결**(서브에이전트): 흔들림 = `CameraFollow.Shake` · `BossIntro.Shake` · `BossIntroCards.Quake` · `StoryMontage` · `StoryOverlay` 흔들림 · 로비 도장. 번쩍임 = `BossIntro.Flash` · `StoryMontage` 흰/반전 번쩍 · 글리치 빈도 · `ScreenFx` 피격 · 극한 회피 · `Health`(플레이어만) · `Afterimage.Spawn` · 4장 장식 글리치(**예고 잔상 `Glitch.Ghost`는 그대로** — 읽혀야 함). UI 크기 = 새 `UI/UiScaleFollow.cs`(게임 · 로비 · 지도 · 가장자리 표시 · 길 안내 · 연습 표시 캔버스, 연출 캔버스는 뺌). 대사 = `GameUI` 글자 속도 42자/초 ÷ 배율, 자동 넘김 1.2초 + 0.05초/자. 조준선 = `AimCursor`(1 = 가는 십자, 2 = 빨간 마름모만). 창 밖 소리 = 새 `Core/FocusMute.cs`. **안 함**: 대화 초상화 흔들림(`sl.shake`)은 흔들림 설정 미적용.
 - **5장 스토리 맵 연습 모드**: `StoryWard.Play(rm, done, practice)` 추가(이전 세션부터 컴파일 오류였음) — 대사 · 침대/사신 연출 · 끝(벽시계 쏘기) 건너뛰고 ①②③ 기믹만 → 보스 방, 기록 안 함.
-- **번역**: 표정 토큰 10개 `loc_extract.py` KEEP로 뺌. 새 설정 문구 27개 번역. **안티 그라비티(`agy` CLI, Gemini 4 Neon) 전체 검토** 1,707개 → 지적 76건, 72건 반영(4건은 용어 통일로 이미 같음, '한 번 더 = 지움'은 "Click again to delete"로 직접). 용어 통일: 열기 칸 = bars · Effect proc chance · 꿈 제목 '마지막 장' = The Final Chapter · 4장 '그 사람' = she(4장 기획 '그녀') → `docs/loc_glossary.md` 끝 표. `--check` = 오류 0 · 빠짐 0 · 남음 0.
+- **번역**: 표정 토큰 10개 `loc_extract.py` KEEP로 뺌. 새 설정 문구 27개 번역. **안티 그라비티(`agy` CLI, Gemini 4 Neon) 전체 검토** 1,707개 → 지적 76건, 72건 반영(4건은 용어 통일로 이미 같음, '한 번 더 = 지움'은 "Click again to delete"로 직접). 용어 통일: 열기 칸 = bars · Effect proc chance · 꿈 제목 '마지막 장' = The Final Chapter · 4장 '그 사람' = she(4장 기획 '그녀') → `docs/현지화/loc_glossary.md` 끝 표. `--check` = 오류 0 · 빠짐 0 · 남음 0.
   - 검토 스크립트: `Art/tools/loc_agy_review.py <round> <entries.json> [batch] [workers]` (entries = en.json의 entries 목록) → 스크립트 옆 `review/<round>/result_*.json` (지적 id · 종류 · 제안 영어). 결과는 스크립트 옆에 쌓이니 스크래치패드로 복사해 돌릴 것.
 
 ### ▶ 다음 작업
@@ -453,7 +454,7 @@
 ## 2026-11-26 (5) — 환경설정 · 영어 번역 (→ 위 (6)에서 이어서 끝냄)
 
 ### 지금 된 것
-- **번역 틀** (이전 세션에서 만듦): `Scripts/Core/Loc.cs`(`Loc.T` — 통째로 → 줄마다 → ' · ' 조각 → {n} 틀 → 숫자 틀, 못 찾으면 `Loc.Misses`) · `Scripts/UI/LText.cs`(Text 대신 붙여 언어 바뀌면 다시 번역, `UIKit.Label` 등이 씀) · `Editor/LocMenu.cs` 메뉴 `CatTang/번역/못 찾은 문구 저장 · 언어: 한국어/English`. 추출기 `Art/tools/loc_extract.py` → `Art/tools/specs/loc_sources.json`(1,717개), 용어집 `docs/loc_glossary.md`.
+- **번역 틀** (이전 세션에서 만듦): `Scripts/Core/Loc.cs`(`Loc.T` — 통째로 → 줄마다 → ' · ' 조각 → {n} 틀 → 숫자 틀, 못 찾으면 `Loc.Misses`) · `Scripts/UI/LText.cs`(Text 대신 붙여 언어 바뀌면 다시 번역, `UIKit.Label` 등이 씀) · `Editor/LocMenu.cs` 메뉴 `CatTang/번역/못 찾은 문구 저장 · 언어: 한국어/English`. 추출기 `Art/tools/loc_extract.py` → `Art/tools/specs/loc_sources.json`(1,717개), 용어집 `docs/현지화/loc_glossary.md`.
 - **영어 사전 새로 만듦**: `Game/Assets/Resources/Lang/en.json` 1,707개 — 서브에이전트 5개가 용어집 따라 나눠 번역 → 합침. `python Art/tools/loc_extract.py --check` = **오류 0 · 빠짐 10 · 남음 0**. 빠진 10개(기본 · 두통 · 결의 · 의문 · 씩 · 놀람 · 쓸쓸 · 다정 · 엄숙 · 의미심장)는 `GameUI.cs:484` `ExprId`의 표정 토큰(화면에 안 나옴)이라 일부러 뺌 → **loc_extract.py의 KEEP/제외에 넣어 빠짐 0으로 만들 것**.
 - 조각별 원본 · 번역 스크립트는 스크래치패드(임시, 재부팅 시 사라짐): `.../scratchpad/loc/en0~4.json` · `chunk0~4.json`. 사전은 이미 프로젝트에 있으므로 필요 없음.
 - **환경설정 그림**: Codex가 만든 원본 `Art/tools/specs/ui_settings_raw/*_raw.png` → 후처리 `Art/tools/ui_settings_post.py` → `Game/Assets/Resources/UI/Settings/` 12장(tab · tab_on · keycap · keycap_listen · row · settings_frame · icon_sound/display/game/keys · arrow_left/right). 9-slice 테두리 `Art/tools/specs/ui_settings_borders.json`(L,B,R,T: tab 64,36,64,64 · keycap 48 · row 48,47,48,47 · frame 96). **아직 안 함**: 최종 그림 눈으로 확인(접촉 시트 만들다 멈춤), Unity 임포트 설정(Sprite · 9-slice border 적용 — .meta 없음).
@@ -571,7 +572,7 @@
   - 표: `Data/Tables` Bullet(1047~1052) · Gun(2009 · 2010) · Skill(6009 · 6010) · Effect(9181~9184 미련 개편, 9263~9271) · TraitTier(31036 · 31037) · Trait(미련 설명) · Unlock(8001 · 8002 · 8101 · 8102). CSV를 직접 고침 (`docs/tools/build_tables.py`는 코스튬 등이 CSV와 이미 어긋나 있어 돌리면 덮어씀 — 돌리지 말 것).
   - 코드: `Game/PlayerSkills.cs`(새 partial: 총 스킬 랜턴 던지기 · 증기 돌진, 공명 강화 `Resonance` · 원혼, 기차 탄 · 환승 · 레일 · 연기, `LanternField`, 개발용 `DevFire` · `DevSkill`) · `PlayerController.cs`(partial로 바꿈, 우클릭 → `UseSkill`, 사격에 기차 · 공명 · OnCrit · LockTransfer · SmokeRing · OnKill 다음 탄) · `Revolver.DevAllAwake` · `Tables.Skills` · 미련 색(Effects · GunkataFx) · `GameUI.GroupContent` 묶음 카드 2열 레이아웃 · `UIKit.ItemTip` 총 스킬 줄 · `Dev/Ch2UnlockDemo.cs`(시연 녹화 8장면).
   - 총 스킬은 원래 모든 총이 백스텝 샷 하나였음 → 새 총 두 자루만 표 스킬, 나머지 그대로.
-- **다른 세션 결과 (안 커밋):** 아이콘 8 `Resources/Icons/bullets/bullet_1047~1052.png` · `guns/gun_2009 · 2010.png` (미리보기 `Art/ui_src/ch2_icons_preview.png`) · 기획서 `docs/1159_총탄_기획서_20261125_정승운_Ver04.pptx` · `총_..._Ver03` · `2장_..._Ver04`. 이펙트 9종(ch2-vfx 세션)은 블렌더 메시 · 빌더 `Editor/Ch2UnlockFxBuilder.cs` 준비, Unity 프리팹 만드는 중.
+- **다른 세션 결과 (안 커밋):** 아이콘 8 `Resources/Icons/bullets/bullet_1047~1052.png` · `guns/gun_2009 · 2010.png` (미리보기 `Art/ui_src/ch2_icons_preview.png`) · 기획서 `docs/기획/장비·성장/1159_총탄_기획서_20261125_정승운_Ver04.pptx` · `총_..._Ver03` · `2장_..._Ver04`. 이펙트 9종(ch2-vfx 세션)은 블렌더 메시 · 빌더 `Editor/Ch2UnlockFxBuilder.cs` 준비, Unity 프리팹 만드는 중.
 - **Unity MCP 주의:** Claude의 unityMCP 도구가 "No Unity Editor instances"로 실패하면 8080에 직접 JSON-RPC (scratchpad `u.sh <도구> <인자.json>` + `ex.py`: initialize → mcp-session-id → tools/call). 서버 · Unity는 정상.
 - **시연 완료 (2026-11-25 오후):** 이펙트 프리팹 9개 다 들어옴 → Run 씬에서 `Ch2UnlockDemo.All` 녹화, GIF 8개 `Art/fx/ch2_unlock/demo/<장면>.gif` + 구매 화면 `demo/shop.gif` (테스트 슬롯 3에서 촬영 후 `DeleteSlot(3)` · `ActiveSlot = 1` 복구). 콘솔 에러 없음.
 - **피드백 반영 (2026-11-25 오후):** ① 망각 6단계 얼음 꽃: 바닥 별 그림 · 꽃잎 16장 → 블렌더로 구운 별 모양 얼음 수정 무더기 `Resources/FX/IceBloom/fx_icebloom_0~2` (`Art/tools/blender_fx_icebloom.py`, 땅 솟음 Upheaval처럼 솟음) · 반투명(몸 알파 0.42 · 끝 0.62 · 서리판 0.3), 깨짐 그림은 그대로 (`OblivionFx.IceBloom`). ② 증기 돌진 6 → 8m (Skill.csv 6010 · 속도 그대로). ③ 미련 원혼: Hyper3D Rodin 유령(`Art/models/fx_wraith_h3d/wraith_h3d.glb` → `Art/tools/blender_fx_ghost.py` → `fx_c2_ghost`) + 오라 껍데기 2겹(새 셰이더 `CatTang/GhostAura`, 재질 FxC2WraithAuraIn/Out) + 오라 알갱이. GIF 다시 뽑음.
@@ -608,7 +609,7 @@
 - **코드**: `Game/CostumeFx.cs`(ExecuteHeal · ShadowStrike · SandVortex · LowHpAura, 플립북 `Resources/FX/anim/bk_cos_*` 108장 = 포크가 `Art/tools/blender_fx_costume.py`로 구움, GIF `docs/images/costume_fx/`) · PlayerController(LowHpDamageBonus · ReloadTimeAdd · ShadowStrike · Heal · SandVortex · 처치 카운터 · `WearCostumeModel`) · Effects.CondOk(처형 범위) · Enemy.Die(스카프 카운터) · Meta(FacilityUnlockChapter 의상실 1, 카운터 2종) · Tables(CostumeDef.ModelKey).
 - **스토리**: `StoryRun.FaintLines/WakeLines` 장별(1장만 대사, 2~5장 빈칸 = 사용자가 줄 예정). VillageStory ch1 = 기억의 방 해금 → 뻐꾸기 "아 그러고보니 손님이…" → 의상실 다리(`Bridge_Wardrobe` reqChapter 2→1, 씬 직접 수정) · 해금 → 화살표 둘(`GuideArrow` 여러 개 지원, `keep`). ch2_tailor 대화 삭제. 의상실 문 첫 사용 = `VillageStory.TailorMeet`(사용자 대사 4줄) → 의상실. 시설 첫 진입 안내 `GameUI.FacilityTutorial`(기억의 방 · 의상실 각 1회).
 - 컴파일: Unity 없이 dotnet으로 확인(오류 0). 새 파일이 Unity csproj에 아직 없어서 임시 csproj로 검사(스크래치 `mkcheck.py`) — Unity 열면 자동 해결.
-- **기획서**: `docs/1159_코스튬_기획서_20261124_정승운_Ver04.pptx` (생성기 `docs/tools/build_costume_ppt.js`, 섹션 5개 11장). 시안 `docs/images/costume/lineup_a/b.png` · `cos_400X.png`(크롬 ChatGPT, 받기 = 페이지에 원본 크기 오버레이 → 줌 캡처 조각 → `docs/tools/stitch_tiles.py`).
+- **기획서**: `docs/기획/장비·성장/1159_코스튬_기획서_20261124_정승운_Ver04.pptx` (생성기 `docs/tools/build_costume_ppt.js`, 섹션 5개 11장). 시안 `docs/images/costume/lineup_a/b.png` · `cos_400X.png`(크롬 ChatGPT, 받기 = 페이지에 원본 크기 오버레이 → 줌 캡처 조각 → `docs/tools/stitch_tiles.py`).
 - **Hyper3D 코스튬 모델**: A자세 원화 `Art/tripo_input/costume/cos_400X_apose.png` → Rodin Gen-2.5 Medium 3만 → rigging human FBX → `Art/models/incoming/hyper3d_costume/<Id>/` (+ `preview.png`, 비교 시트 `docs/images/costume/model_compare.png`). 4002~4007 리깅 완료, 4008(잠옷)은 형태만(`base_unrigged.fbx`) — 이전 계정 크레딧 소진.
   Unity용 복사: `Assets/Art/Characters/CatHero/Costumes/<ModelKey>/` (4002~4007) + 빌더 메뉴 `Cat_Tang/코스튬 모델 프리팹 만들기`(`Editor/CostumeModelBuilder.cs` → `Resources/Costumes/<ModelKey>.prefab`, 머리 뼈 높이 맞춤, 아직 안 돌림).
 - **▶ 다음 작업 (사용자 마지막 요청)**: "비율이 원본이랑 너무 다름 → 원본 비율에 맞춰 새로 넣은 아이디(Hyper3D 새 계정)로 다시 만들기". 측정 도구 `Art/tools/blender_measure_rig.py`(원본 `CatHero.fbx` vs `4002/base.fbx` 뼈 높이 출력) 만들어 둠, 결과 아직 안 봄. 원본은 머리 · 모자 크고 다리 짧은 땅딸한 체형, 새 모델은 몸이 길고 머리가 작음.
@@ -941,7 +942,7 @@
 - 이미지는 크롬 ChatGPT, 복잡한 모델링은 크롬 Tripo, 간단한 오브젝트 · 맵은 Codex + 블렌더.
 
 ### 만든 것
-- **4장 기획서** `docs/1159_4장_기획서_20261119_정승운_Ver01.pptx` (21장, 생성기 `docs/tools/build_ch4_ppt.js`, 실행 `NODE_PATH=<pptxgenjs@3.12 · image-size@1> node build_ch4_ppt.js`). 컨셉 시안 5장 `docs/images/ch4/` (크롬 ChatGPT, 원본 `src/`): 배경 · 전투방 · 일반 적 6종 · 진자 집행관 · 쌍둥이. 같은 채팅에서 이어 요청하면 느와르 화풍이 유지됨.
+- **4장 기획서** `docs/기획/레벨디자인/1159_4장_기획서_20261119_정승운_Ver01.pptx` (21장, 생성기 `docs/tools/build_ch4_ppt.js`, 실행 `NODE_PATH=<pptxgenjs@3.12 · image-size@1> node build_ch4_ppt.js`). 컨셉 시안 5장 `docs/images/ch4/` (크롬 ChatGPT, 원본 `src/`): 배경 · 전투방 · 일반 적 6종 · 진자 집행관 · 쌍둥이. 같은 채팅에서 이어 요청하면 느와르 화풍이 유지됨.
 - **크롬 ChatGPT 그림 받기**: 페이지에서 `fetch(img.src)` → blob → `<a download>` 클릭 → `~/Downloads`에 바로 저장됨(이번엔 막히지 않음).
 - **4장 키트 (Codex + 블렌더)**: 명세 `Art/tools/specs/_ch4_common.md` · `kit_ch4_{props,walls,gates}_spec.md` → `Art/tools/blender_kit_ch4_*.py` → `Game/Assets/Art/Characters/Ch4/Kit_*.fbx` 31개 → 메뉴 **`CatTang/4장 키트 만들기 (블렌더)`**(문 · 복도도 같이) → `Resources/Kit/Ch4/` (벽 7 · 소품 11 · 문/복도 13). 배색 `ModelPalette.Ch4`(느와르).
 - **`Ch4Kit.cs`**: 스테이지별 벽면(창고 → 기관실 → 종루 → 문자판 뒤), 바닥 조각, **돌아가는 톱니 바닥 `GearFloor`**(맞물려 반대 방향 · 실어 나름 · 맞물림 피해 10 + 밀침 · 축 쏘면 반대로 · 이웃도 같이), **태엽 스프링 `WindSpring`**(0.4초 뒤 3m 폭발 60/20), **굴러가는 톱니바퀴 `GearWheel`**(맞은 방향 14m/초, 한 번 튕김), **낡은 종 `OldBell`**(5m 링 · 적 30 · 적 탄 지움 · 쿨 8), 엄폐물 3종 내구 50, 보스 방 원형 경계 20m. `Kit.cs` · `RoomBuilder.cs` · `RunManager.cs`에 연결. `Chapter.csv` 4장 = 시계 장치 속 · 바닥 34343A / 벽 18181C · 보스 체력 9180.
@@ -1014,9 +1015,9 @@
 ## 2026-11-19 (오후) — 4장 기획 확정 · 방 크기 장/스테이지별 · 스테이지별 문 · 복도
 
 ### 4장 기획 (질문으로 전부 확정, 기획서 PPT는 아직 — 다른 세션에서)
-- 전부 `docs/Cat_Tang_레벨_디자인.md`에 씀: '챕터 4' · '수치 기준 (챕터 4)' · '방 크기 규칙' · 보스 상세 '진자 집행관' · '시침 · 분침 쌍둥이'. 말투는 기존 기획서처럼 명사형 개조식.
+- 전부 `docs/기획/레벨디자인/Cat_Tang_레벨_디자인.md`에 씀: '챕터 4' · '수치 기준 (챕터 4)' · '방 크기 규칙' · 보스 상세 '진자 집행관' · '시침 · 분침 쌍둥이'. 말투는 기존 기획서처럼 명사형 개조식.
 - 요약: 테마 **시계 장치 속**(모티브 '맞물림', 파풀라투스 시계탑 분위기, 느와르 흑백 대비 · 붉은 포인트(적 공격 궤적은 빨간 계열), 현실 흔적은 나중에 스토리로 — 지금은 몽환적 시계 공간에 집중) · 스테이지 아래 → 위(태엽 창고 → 톱니 기관실 → 진자 홀(중간 보스) → 종루 → 문자판 뒤 회랑 → 꼭대기 문자판(보스, 원형 40m)) · 방 기믹 **돌아가는 톱니 바닥** · 오브젝트 태엽 스프링 · 톱니바퀴 · 낡은 종 · 상인 **태엽 오르골 인형** · 일반 적 6종(태엽 병정 · 종지기 · 오르골 무희 · 초침 자객 · 진자 기사 · 시계 수리공) · 중간 보스 **진자 집행관**(기믹 틱-톡 박자 · 판결의 수 · 끊어진 추 재기) · 보스 **시침 · 분침 쌍둥이**(체력 따로, 남은 쪽 분노, 상시 별빛 낙하, 기믹 3종 쿨 무작위: 순서대로 연속 명중 · 뒤섞인 문자판 · 멈춘 톱니 돌리기, 패턴 기본 번갈아 + 한쪽 50% 이하면 약한 패턴 가끔 겹침).
-- **4장 기획서 PPT 만들 때**: 3장 생성기 `docs/tools/build_ch3_ppt.js`를 본떠 `build_ch4_ppt.js` → `docs/1159_4장_기획서_20261119_정승운_Ver01.pptx`. 규칙은 메모리 deck-style-prefs(확정만 · Noto Sans KR · 비율 유지 · 명사형 개조식 · 나열은 " / " → `slash_dots.py`). 컨셉 시안은 3장처럼 Codex 이미지 생성(`docs/images/ch4/`). 공통 레벨 디자인 기획서에도 '방 크기 규칙' 표 반영 필요.
+- **4장 기획서 PPT 만들 때**: 3장 생성기 `docs/tools/build_ch3_ppt.js`를 본떠 `build_ch4_ppt.js` → `docs/기획/레벨디자인/1159_4장_기획서_20261119_정승운_Ver01.pptx`. 규칙은 메모리 deck-style-prefs(확정만 · Noto Sans KR · 비율 유지 · 명사형 개조식 · 나열은 " / " → `slash_dots.py`). 컨셉 시안은 3장처럼 Codex 이미지 생성(`docs/images/ch4/`). 공통 레벨 디자인 기획서에도 '방 크기 규칙' 표 반영 필요.
 - **4장 구현 할 일(제안 순서)**: ① `build_tables.py` 챕터 · 적 · 보스 표에 4장(체력 중간 보스 5400 · 보스 시침 5000 / 분침 4180) → CSV · xlsx ② 4장 키트(톱니 바닥 · 태엽 스프링 · 톱니바퀴 · 종 · 엄폐물 · 벽면 · 오르골 상자) 블렌더 + Codex ③ 적 6종 · 집행관 · 쌍둥이 · 오르골 인형 원화(ChatGPT) → Tripo(크레딧 확인, 3장 때 잔액 25) ④ `EnemyCh4.cs` · `Ch4Bosses.cs` · `Ch4Kit.cs`(3장 파일 구조 그대로) ⑤ `RunManager.HasMidBoss`(지금 `chapter <= 3`) · `MidBossName`에 4장 추가.
 
 ### 방 크기 = 장 · 스테이지별 (사용자: 몬스터 수에 비해 방이 작음, 스테이지 2부터)
@@ -1440,7 +1441,7 @@ Tripo 웹 요령: 직접 URL로 열면 고면수 모델 로딩에 20초쯤 걸�
 
 ## 2026-11-18 — 3장 레벨 디자인 확정 · 3장 기획서 Ver01 (구현 전, 기획만)
 
-사용자와 질문으로 전부 확정 (1 · 2장 때와 같은 방식). **코드는 아직 하나도 안 건드림.** 정본은 `docs/Cat_Tang_레벨_디자인.md`의 '챕터 3' · '수치 기준 (챕터 3)' · '상인 공통 규칙' · '신기루 마술사' · '거울 고래' 절.
+사용자와 질문으로 전부 확정 (1 · 2장 때와 같은 방식). **코드는 아직 하나도 안 건드림.** 정본은 `docs/기획/레벨디자인/Cat_Tang_레벨_디자인.md`의 '챕터 3' · '수치 기준 (챕터 3)' · '상인 공통 규칙' · '신기루 마술사' · '거울 고래' 절.
 
 - **테마**: 3장 = **신기루 사막 = 거울 세계** (사용자: 거울 세계로 본격적으로 몽환적으로, 메이플 소멸의 여로 · 에스페라 참고). 모티브 '반사'. 원래 4장 '거울 미궁'은 빠지고 **4장 테마 미정**.
 - **흐름**: 거울 호수 기슭 → 거울 속 서부 마을(1 · 2장 장소 좌우 반전 + 빛가루) → 중간 보스 거울 극장 → 떠도는 섬 → 뒤집힌 하늘 → 보스 거울 제단(원형 지름 40m).
@@ -1450,7 +1451,7 @@ Tripo 웹 요령: 직접 URL로 열면 고면수 모델 로딩에 20초쯤 걸�
 - **보스 거울 고래**: 기믹 4종(거울에 비친 시각 · 고래의 노래 · 흩어진 기억 조각 · 기억 삼키기)을 **20초 쿨로 무작위 반복**, 쿨이 차면 기믹 우선, 기믹 중엔 쿨 정지 (1 · 2장의 체력 75/50/25% 확정과 다름). 2페이즈(50%) 거울이 깨지고 공중 비행 → 일반 패턴 묶음 교체(1페이즈 수면형 4 · 2페이즈 공중형 4). 상시 탄막: 반사 빛줄기(내내) + 물결 링(1페이즈) / 기억 비(2페이즈).
 - **수치**: 2장보다 피해 +25%, 중간 보스 3960 · 보스 7020, 웨이브 6~8 → 8~11.
 - **세부 수치 중 사용자가 직접 고르지 않은 값**(Claude가 2장 비율로 채움, 기획서에는 확정으로 들어감 — 사용자가 보고 고칠 수 있게): 일반 적 이속 · 사거리 · 탄속, 강화형 수치, 마술사 패턴 수치 · 진짜 찾기 쿨 25초 · 제한 6초 · 반격 탄, 고래 패턴 수치 · 기믹 제한 시간(8 · 4 · 10초) · 실패 피해(40% · 조각당 7%) · 기억 삼키기 3칸 · 12초, 기억 수정 · 분수 샘 수치.
-- **기획서**: `docs/1159_3장_기획서_20261118_정승운_Ver01.pptx` (20장, 생성기 `docs/tools/build_ch3_ppt.js`, 실행은 `NODE_PATH=<pptxgenjs@3.12 · image-size@1 있는 node_modules> node build_ch3_ppt.js`). 컨셉 시안 5장 `docs/images/ch3/` (Codex 이미지 생성, 명세 `Art/tools/specs/ch3_concept_spec.md`).
+- **기획서**: `docs/기획/레벨디자인/1159_3장_기획서_20261118_정승운_Ver01.pptx` (20장, 생성기 `docs/tools/build_ch3_ppt.js`, 실행은 `NODE_PATH=<pptxgenjs@3.12 · image-size@1 있는 node_modules> node build_ch3_ppt.js`). 컨셉 시안 5장 `docs/images/ch3/` (Codex 이미지 생성, 명세 `Art/tools/specs/ch3_concept_spec.md`).
 
 ### 같이 정한 공통 변경 (코드 수정 필요)
 - **상인 등장 (모든 챕터)**: 지금 코드는 스테이지 보상 뒤에만 15%(`RunManager.AfterReward`), 보장은 `stageIndex == Stages - 2`(스테이지 3 끝)이라 사용자가 한 번도 못 봄. → **방을 비울 때마다 15%**(`RoomCleared`), 스테이지 1 · 2에서 못 만났으면 **스테이지 2 마지막 방(중간 보스 직전)에 확정**, 고양이 · 카메라에서 보이는 쪽에 솟고 화면 밖이면 **가장자리 화살표** + 토스트. 지금은 사람 모델 없이 카운터만 솟음(`RoomBuilder.MerchantNpc`).
@@ -1478,7 +1479,7 @@ Tripo 웹 요령: 직접 URL로 열면 고면수 모델 로딩에 20초쯤 걸�
 
 ## 2026-11-18 (밤 늦게) — 아웃게임 개편 · 메인 로비(11:59) · 저장 슬롯 · 키트 마을 · 깨어남 연출 (커밋 안 함)
 
-- **게임 이름 = 11:59** (캣탕은 작업명). 정본 기획: `docs/Cat_Tang_컨셉_기획서.md` 5.2 · 9 · 결정 기록.
+- **게임 이름 = 11:59** (캣탕은 작업명). 정본 기획: `docs/기획/컨셉·스토리/Cat_Tang_컨셉_기획서.md` 5.2 · 9 · 결정 기록.
 - **저장 슬롯 3개** `Core/Meta.cs`: 키 = `cattang.s{슬롯}g{세대}.*` (지우기 = 세대 +1, PlayerPrefs는 키 목록을 못 얻어서). `Meta.ActiveSlot` · `BeginSlot` · `DeleteSlot` · `SlotChapters/Shards/Runs/LastPlayed`. **예전 `cattang.*` 저장은 안 읽음** (개발 중 데이터라 옮기지 않음).
 - **시설 레벨 삭제**: `FacilityLevel` · `TryUpgradeFacility` · `GradeInPool` · `StartWithOp`(공방 3단계 시작 연산) 없앰. 시설 열림 = 기억의 방 · 탄약 공방 처음부터, 총포상 1장, 의상실 2장(`FacilityUnlockChapter`). 기억 노드 = 처음 3개, 장마다 +2(`MemoryNodesOpen`).
 - **해금 묶음** 새 표 `Data/Tables/Unlock.csv`(`Tables.UnlockGroups`, Items = `|`로 구분): 탄 10묶음(6001 낡은 탄띠 = 일반 15발 무료) · 총 4묶음. `Meta.BulletUnlocked/GunUnlocked` → `RunManager.RandomBullet/RandomGun/BossOptions`가 해금한 것만 냄 (하나도 없으면 일반으로 대체). **`docs/tools/build_tables.py`엔 아직 Unlock 표가 없음** — 표 생성기를 다시 돌려도 Unlock.csv는 따로 남지만 xlsx엔 없음.
@@ -1500,7 +1501,7 @@ Tripo 웹 요령: 직접 URL로 열면 고면수 모델 로딩에 20초쯤 걸�
 
 ## 2026-11-18 (밤 2) 새 마을 — 다리로 이어진 섬 5개 · 장 해금 · NPC 5 · 첫 흐름 (커밋 안 함)
 
-사용자: 1장 키트 재활용 X, '소멸의 여로' 느낌(분위기만) → 새벽 별밤 허공의 섬 여러 개를 다리로 잇고, 장을 넘을 때마다 섬 · 컨텐츠가 열림. 기획서 `docs/1159_마을_기획서_20261118_정승운_Ver01.pptx` (14장, 생성기 `docs/tools/build_village_ppt.js`, 그림 `docs/images/village/`).
+사용자: 1장 키트 재활용 X, '소멸의 여로' 느낌(분위기만) → 새벽 별밤 허공의 섬 여러 개를 다리로 잇고, 장을 넘을 때마다 섬 · 컨텐츠가 열림. 기획서 `docs/기획/레벨디자인/1159_마을_기획서_20261118_정승운_Ver01.pptx` (14장, 생성기 `docs/tools/build_village_ppt.js`, 그림 `docs/images/village/`).
 - **흐름**: 새 슬롯 = 마을 없이 바로 1장 전투(`Meta.FirstRunPending` → `LobbyScreen.EnterCo`가 Run 로드) → 판이 끝나면 마을에서 깨어나 뻐꾸기 첫 대화. 판은 상시 1장부터(기존 그대로). **해금** `Meta.FacilityUnlockChapter = {1,3,2,2}`: 1장 = 기억의 방(노드), 2장 = 탄약 공방 · 의상실 섬, 3장 = 총포상 섬.
 - **총탄 · 총**: 지금 있는 건 전부 기본 해금 — `Data/Tables/Unlock.csv`를 머리글만 남김(어느 묶음에도 없는 아이템 = 해금, `Meta.ItemUnlocked`). 묶음이 없으면 상점에 '새 탄/총은 아직 만드는 중' 문구. 새 총탄 · 총을 만들면 Unlock.csv에 묶음 추가. (예전 묶음 10 + 4는 git 기록에 있음)
 - **마을 씬** `Editor/VillageKitBuilder.cs` `BuildVillage` (메뉴 `Cat_Tang/Build Village (Kit)`): 섬 5(`Isle` 가운데 34×30 · 문 섬 남 · 동 탄약 공방 · 북동 의상실 · 서 총포상), 섬 윗면 = 타원 메시(`Art/Env/Village/Island_*.asset`) + 마을 흙 텍스처, 가장자리 = 바스러지는 절벽 조각 둘레 배치 + 안쪽 보이지 않는 벽(다리 입구는 비움), 다리 4(`IslandBridge`: 잠김 = 끊긴 다리 + 양 끝 막음 + 건너편 NPC 숨김, 처음 열린 귀환 때 `Reconnect` 연출), 허공 판(`void_village.png`, 새벽 별밤 · 은하수), 떠 있는 조각 섬 · 부스러기, 새벽 조명(복숭아빛 해 + 3색 환경광). 텍스처 `Art/tools/ground_texture_village.py`.
