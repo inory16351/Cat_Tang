@@ -59,6 +59,7 @@ namespace CatTang.EditorTools
             Object.DestroyImmediate(root);
             AssetDatabase.SaveAssets();
             Debug.Log("[CatHero] 프리팹 저장: " + PrefabPath);
+            CatHeroFlexBuilder.Build();                 // 꼬리 · 귀 · 목도리 · 코트 자락 뼈 (2026-12-21)
         }
 
         // Tripo 리볼버 (보안관의 리볼버): 원본 메시는 총구 = -X, 윗면 = +Y, 손잡이 = +X 아래쪽

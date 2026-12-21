@@ -16,6 +16,26 @@ namespace CatTang
         Transform loaderR, loaderL;
         float finaleStart = -1, finaleSpin;
 
+        // 불릿 파티 마무리용 스피드 장전 (동작만, 실제 실린더는 안 건드림). 총을 쏘면 바로 끊김
+        float quickStart = -1, quickDur;
+        bool Quick => quickStart >= 0;
+
+        /// <summary>장전 동작 전체를 dur 초로 압축해 한 번. 철컥은 dur의 ClackAt 지점</summary>
+        public const float ClackAt = 0.53f;
+        public void PlayQuick(float dur)
+        {
+            if (!poser) return;
+            Begin(dur);
+            quickStart = Time.time; quickDur = Mathf.Max(0.1f, dur);
+        }
+
+        void EndQuick(float release)
+        {
+            quickStart = -1; phase = applied = -1;
+            if (loadersOut && !tossed) DropLoaders(true);
+            ResetGuns(); poser.Release(release);
+        }
+
         static Material brass, steel, copper;
         static Mesh cyl, sph;
 
@@ -31,6 +51,10 @@ namespace CatTang
         static readonly KataPose Snap = new KataPose { rArm = V(-0.15f, 0.45f, 1f), lArm = V(0.15f, 0.45f, 1f), lean = -3 };
         // 돌려 쥐기: 낮게 앞으로
         static readonly KataPose Twirl = new KataPose { rArm = V(0.3f, -0.35f, 1f), lArm = V(-0.3f, -0.35f, 1f) };
+
+        // 궁 마무리용: 위에서 내려다봐도 모자에 안 가리게 팔을 바깥으로 벌린 찍기 · 돌려 쥐기
+        static readonly KataPose DipWide = new KataPose { rArm = V(0.9f, -0.3f, 0.55f), lArm = V(-0.9f, -0.3f, 0.55f), lean = 12 };
+        static readonly KataPose TwirlWide = new KataPose { rArm = V(0.95f, 0.1f, 0.5f), lArm = V(-0.95f, 0.1f, 0.5f), lean = -5 };
 
         void Awake()
         {
@@ -58,6 +82,7 @@ namespace CatTang
 
         void End()
         {
+            if (Quick) return;                                       // 불릿 파티 마무리 장전 중엔 그 동작이 우선
             if (!poser || pc.UltimateActive) { Clear(); return; }
             if (phase < 0 && !pc.rev.reloading) { return; }          // 장전 없이 실린더만 초기화된 경우
             if (loadersOut && !tossed) DropLoaders(true);
@@ -70,6 +95,7 @@ namespace CatTang
 
         void Fired(int slot, bool ok)
         {
+            if (Quick) { EndQuick(0.05f); return; }
             if (finaleStart < 0) return;
             finaleStart = -1;
             ResetGuns();
@@ -92,10 +118,11 @@ namespace CatTang
         void Update()
         {
             if (!poser || !pc) return;
-            if (pc.UltimateActive) { applied = -1; ResetGuns(); return; }
+            if (Quick && Time.time - quickStart >= quickDur) { EndQuick(0.1f); return; }
+            if (pc.UltimateActive && !Quick) { applied = -1; ResetGuns(); return; }
 
             // 끝난 뒤 돌려 쥐기
-            if (finaleStart >= 0)
+            if (finaleStart >= 0 && !Quick)
             {
                 float f = (Time.time - finaleStart) / 0.24f;
                 if (f >= 1) { finaleStart = -1; ResetGuns(); poser.Release(0.1f); return; }
@@ -103,9 +130,9 @@ namespace CatTang
                 poser.gunExtraR = poser.gunExtraL = q;
                 return;
             }
-            if (!pc.rev.reloading) return;
+            if (!Quick && !pc.rev.reloading) return;
 
-            float p = pc.ReloadProgress;
+            float p = Quick ? Mathf.Clamp01((Time.time - quickStart) / quickDur) : pc.ReloadProgress;
             phase = p < 0.2f ? 0 : p < 0.42f ? 1 : p < 0.5f ? 2 : p < 0.6f ? 3 : 4;
             if (phase != applied)
             {
@@ -113,10 +140,10 @@ namespace CatTang
                 switch (phase)
                 {
                     case 0: poser.Pose(Flick, 0.07f); break;
-                    case 1: poser.Pose(Dip, 0.08f); break;
+                    case 1: poser.Pose(Quick ? DipWide : Dip, 0.08f); break;
                     case 2: poser.Pose(Toss, 0.05f); break;
                     case 3: poser.Pose(Snap, 0.05f); break;
-                    case 4: poser.Pose(Twirl, 0.08f); break;
+                    case 4: poser.Pose(Quick ? TwirlWide : Twirl, 0.08f); break;
                 }
             }
 
@@ -170,7 +197,7 @@ namespace CatTang
                 {
                     // 두 바퀴 돌려 쥠
                     float k = Mathf.InverseLerp(0.6f, 0.97f, p);
-                    var q = Quaternion.Euler(-720f * EaseInOut(k), 0, 0);
+                    var q = Quaternion.Euler((Quick ? -360f : -720f) * EaseInOut(k), 0, 0);
                     poser.gunExtraR = poser.gunExtraL = q;
                     break;
                 }
@@ -197,7 +224,7 @@ namespace CatTang
             if (!gun) return;
             EnsureMats();
             var c = Cylinder(gun, muzzle);
-            float k = GunLen(gun, muzzle) / 0.3f;
+            float k = GunLen(gun, muzzle) / 0.3f * (Quick ? 1.7f : 1f);      // 궁 마무리는 탄피를 크게 · 선명하게
             float ground = transform.position.y;
             for (int i = 0; i < 6; i++)
             {
@@ -208,18 +235,19 @@ namespace CatTang
                 go.transform.rotation = gun.rotation * Quaternion.Euler(90, 0, 0);
                 var body = Part(go.transform, cyl, brass, Vector3.zero, new Vector3(0.022f, 0.026f, 0.022f) * k);
                 body.localRotation = Quaternion.identity;
+                if (Quick) VividLayer.Set(body.gameObject);
                 // 총구가 하늘 → 실린더 뒤(-forward)는 아래: 쏟아지듯 떨어지고 옆으로 흩어짐
                 var v = -gun.forward * Random.Range(1.5f, 3f) + (ring.normalized + Random.insideUnitSphere * 0.6f) * Random.Range(1.2f, 2.6f);
                 Tumble.Add(go, v, Random.insideUnitSphere * 900f, ground + 0.02f, Random.Range(0.9f, 1.3f), 0.35f, 0.55f);
             }
-            GunkataFx.Smoke(c, 0.6f * k, 0.5f);
+            if (!Quick) GunkataFx.Smoke(c, 0.6f * k, 0.5f);          // 궁 마무리에선 연기가 얼굴을 가려 뺌
         }
 
         // ---------- 스피드로더 ----------
         Transform MakeLoader()
         {
             EnsureMats();
-            float k = GunLen(poser.gunR, poser.muzzleR) / 0.3f * 1.25f;     // 위에서 내려다봐도 보이게 조금 크게
+            float k = GunLen(poser.gunR, poser.muzzleR) / 0.3f * (Quick ? 1.7f : 1.25f);     // 위에서 내려다봐도 보이게 조금 크게
             var root = new GameObject("Speedloader").transform;
             var model = Resources.Load<GameObject>("Props/Speedloader");
             if (model)
@@ -241,6 +269,7 @@ namespace CatTang
                 }
             }
             root.position = transform.position + Vector3.up * 0.8f;
+            if (Quick) foreach (var r in root.GetComponentsInChildren<Renderer>()) VividLayer.Set(r.gameObject);
             return root;
         }
 

@@ -333,7 +333,7 @@ namespace CatTang
             bool skL = bot ? botSkill && Time.time < nextSkillR : KeyBinds.Down(Act.Skill2);
             if (skR && Time.time >= nextSkillR && TutorialGate.Open(TutFeature.Skill)) StartCoroutine(UseHandSkill(true));
             else if (skL && Time.time >= nextSkillL && TutorialGate.Open(TutFeature.Skill)) StartCoroutine(UseHandSkill(false));
-            if ((bot ? BotInput.TakeParty() : KeyBinds.Down(Act.BulletParty)) && rev.heat >= Revolver.HeatMax && TutorialGate.Open(TutFeature.Ultimate)) StartCoroutine(BulletParty());
+            if ((bot ? BotInput.TakeParty() : KeyBinds.Down(Act.BulletParty)) && rev.heat >= Revolver.HeatMax && TutorialGate.Open(TutFeature.Ultimate)) StartCoroutine(KataPartyFx.Enabled && poser ? BulletPartyV2() : BulletParty());
         }
 
         // 안내를 닫은 프레임의 입력은 Update가 이미 지나갔다. 일반 조작과 동일한 코루틴으로 넘긴다.
@@ -348,7 +348,7 @@ namespace CatTang
             else if (action == Act.Skill && !ultimateActive && Time.time >= nextSkillR && TutorialGate.Open(TutFeature.Skill))
                 StartCoroutine(UseHandSkill(true));
             else if (action == Act.BulletParty && !ultimateActive && rev.heat >= Revolver.HeatMax && TutorialGate.Open(TutFeature.Ultimate))
-                StartCoroutine(BulletParty());
+                StartCoroutine(KataPartyFx.Enabled && poser ? BulletPartyV2() : BulletParty());
         }
 
         void UpdateFocus()
@@ -1296,6 +1296,8 @@ namespace CatTang
             nextShotDamageAdd = 0;
 
             if (zone) zone.Pulse(s);
+            if (kataBank != null) KataVolleyFx(i, foes);
+            else {
             ultDirs.Clear();                              // 이번 타의 총구 방향은 모두 제각각 (ClaimDir)
             // 본체: 오른손 → 왼손 연사 (탕-탕). 쏠 때마다 팔이 튀고 상체가 뒤로 젖혀짐
             BodyBlast(true, 1f, i % 2 == 0);
@@ -1308,6 +1310,7 @@ namespace CatTang
             GunkataFx.Smoke(mid + UnityEngine.Random.insideUnitSphere * 0.7f, UnityEngine.Random.Range(1.6f, 2.4f));
             for (int k = 0; k < 2; k++)
                 GunkataFx.Swirl(mid + Vector3.up * UnityEngine.Random.Range(-0.4f, 0.4f), UnityEngine.Random.Range(1.0f, 1.9f), -UltSpinSpeed * 0.9f);
+            }
             // 총알 비(하늘 줄)는 뺌 (2026-11-17 사용자: 특성도 없는데 비가 내림) — 바닥 탄자국 · 흙먼지만 원 안 아무 데나 (범위가 보임)
             if (zone)
                 for (int k = 0; k < UltHolesPerTick; k++)
@@ -1326,7 +1329,7 @@ namespace CatTang
                     FxBurst.Spawn(to + UnityEngine.Random.insideUnitSphere * 0.5f, 0.8f, FxBurst.Kind.Spark, col);
                 if (i % 3 == 0) FxBurst.Spawn(to, 1.4f, FxBurst.Kind.Slash, UltGold);
             }
-            CameraFollow.Shake(foes.Count > 0 ? 0.1f : 0.06f);
+            CameraFollow.Shake(kataBank != null ? 0.02f : foes.Count > 0 ? 0.1f : 0.06f);      // V2는 매 프레임 떨림이 동작을 끊어 보이게 해 줄임
         }
 
         IEnumerator UltLeftTap(bool smoke)
@@ -1458,6 +1461,7 @@ namespace CatTang
         void OnDestroy()
         {
             if (ultSpin) Sfx.StopLoop(ultSpin, 0.2f);
+            if (kataBank != null) { kataBank.Dispose(); kataBank = null; }    // 불릿 파티 도중 씬이 바뀌면 구운 실루엣 메시 정리
             if (Instance == this) Instance = null;
             Time.timeScale = 1f;
         }

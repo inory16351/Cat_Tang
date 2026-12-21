@@ -127,6 +127,28 @@ namespace CatTang
             weight = weightTarget = aimWeight;
         }
 
+        /// <summary>자세 k를 지금 뼈에 바로 입힌 채 act를 부르고 원래대로 되돌림 (분신 실루엣 8자세 굽기, KataBank)</summary>
+        public void WithPose(int k, System.Action act)
+        {
+            if (!hips || !anim) return;
+            var bones = anim.GetComponentsInChildren<Transform>(true);
+            var lp = new Vector3[bones.Length]; var lr = new Quaternion[bones.Length];
+            for (int i = 0; i < bones.Length; i++) { lp[i] = bones[i].localPosition; lr[i] = bones[i].localRotation; }
+            var gr = gunR ? (gunR.position, gunR.rotation) : default; var gl = gunL ? (gunL.position, gunL.rotation) : default;
+            var keep = (from, to, cur, t, weight, weightTarget, recoilR, recoilL, bodyKick, gunExtraR, gunExtraL);
+            from = to = cur = Kata[Mathf.Clamp(k, 0, Kata.Length - 1)]; t = 1; weight = weightTarget = 1; recoilR = recoilL = bodyKick = 0;
+            gunExtraR = gunExtraL = Quaternion.identity;
+            LateUpdate();
+            try { act(); }
+            finally
+            {
+                (from, to, cur, t, weight, weightTarget, recoilR, recoilL, bodyKick, gunExtraR, gunExtraL) = keep;
+                for (int i = 0; i < bones.Length; i++) { bones[i].localPosition = lp[i]; bones[i].localRotation = lr[i]; }
+                if (gunR) gunR.SetPositionAndRotation(gr.Item1, gr.Item2);
+                if (gunL) gunL.SetPositionAndRotation(gl.Item1, gl.Item2);
+            }
+        }
+
         /// <summary>건카타 자세로 홱 (snap 초 동안)</summary>
         public void Snap(int kata, float snap = -1)
         {
@@ -186,7 +208,7 @@ namespace CatTang
         void LateUpdate()
         {
             if (!hips) return;
-            float dt = Time.unscaledDeltaTime;
+            float dt = Time.captureDeltaTime > 0 ? Time.captureDeltaTime : Time.unscaledDeltaTime;      // 녹화 중엔 고정 간격
             if (t < 1) t = Mathf.Min(1, t + dt / Mathf.Max(0.01f, snapTime));
             float e = 1 - (1 - t) * (1 - t) * (1 - t);                  // 끝에서 딱 멈추는 감속
             cur = KataPose.Lerp(from, to, e);

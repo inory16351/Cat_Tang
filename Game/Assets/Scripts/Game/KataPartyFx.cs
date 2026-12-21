@@ -1,0 +1,433 @@
+// 건카타 V2 연출 (시안 Art/concepts/gunkata_20261220 · 참고: 랫키호테 쌍총 사냥꾼 난사 + 메이플 캡틴 불릿 파티)
+// - 폭염 Blast: 총구에서 바깥으로 피는 양배추꽃 불덩이(블렌더 fx_kata_blast_*) → 흰 심지 → 주황 → 녹슨 갈색 연기 → 부서짐
+// - 별 섬광 Star · 탄줄기 Lance(폭염을 꿰뚫고 멀리) · 놋쇠 탄두 Slug · 연기 Puff · 발밑 소용돌이 Swirl · 바닥 그을음 Scorch
+// - 실루엣 KataSil: 건카타 8자세를 궁 시작 때 한 번 구워(KataBank) 분신마다 다른 자세로
+// - Dim: 바닥 · 벽 · 적만 어둡게(고양이와 이펙트는 Vivid 레이어라 그대로) → 불빛과 실루엣이 떠 보임
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace CatTang
+{
+    public static class KataPartyFx
+    {
+        /// <summary>false = 예전 불릿 파티 연출</summary>
+        public static bool Enabled = true;
+
+        internal static Material blastMat, fireMat, slugMat, scorchMat, silMat;
+        static readonly int CoreId = Shader.PropertyToID("_Core"), MidId = Shader.PropertyToID("_Mid"), EdgeId = Shader.PropertyToID("_Edge"),
+            RimId = Shader.PropertyToID("_Rim"), SmokeAId = Shader.PropertyToID("_SmokeA"), SmokeBId = Shader.PropertyToID("_SmokeB"),
+            SandId = Shader.PropertyToID("_Sand"), InkId = Shader.PropertyToID("_InkCol"), OutlineId = Shader.PropertyToID("_Outline");
+
+        internal static bool Init()
+        {
+            if (blastMat && fireMat && slugMat && scorchMat && silMat) return true;
+            var b = Resources.Load<Material>("FX/Mats/ToonBlast");
+            var f = Resources.Load<Material>("FX/ToonFire");
+            var silRef = Resources.Load<Material>("FX/Mats/KataSil");       // 재질로 참조해야 빌드에 셰이더가 들어감
+            var sil = silRef ? silRef.shader : Shader.Find("CatTang/KataSilhouette");
+            var spr = Shader.Find("CatTang/Sprite") ?? Shader.Find("Sprites/Default");
+            if (!b || !f || !sil) return false;
+            blastMat = new Material(b) { name = "KataBlast" };
+            blastMat.SetColor(CoreId, new Color(2.15f, 2.0f, 1.55f));
+            blastMat.SetColor(MidId, new Color(1.85f, 1.1f, 0.2f));
+            blastMat.SetColor(EdgeId, new Color(1.45f, 0.44f, 0.07f));
+            blastMat.SetColor(RimId, new Color(0.66f, 0.13f, 0.05f));
+            blastMat.SetColor(SmokeAId, new Color(0.42f, 0.24f, 0.2f));
+            blastMat.SetColor(SmokeBId, new Color(0.24f, 0.14f, 0.14f));
+            blastMat.SetColor(InkId, new Color(0.13f, 0.045f, 0.04f));
+            blastMat.SetColor(SandId, new Color(1.1f, 0.4f, 0.1f));
+            blastMat.SetFloat(OutlineId, 0.03f);
+            fireMat = new Material(f) { name = "KataFire" };
+            fireMat.SetFloat("_OutlineWidth", 1.6f);
+            fireMat.SetFloat("_Intensity", 2.1f);
+            slugMat = new Material(f) { name = "KataSlug" };
+            slugMat.SetFloat("_OutlineWidth", 2f); slugMat.SetFloat("_Intensity", 1.3f);
+            slugMat.SetColor("_ColCore", new Color(1f, 0.93f, 0.66f)); slugMat.SetColor("_ColHot", new Color(1f, 0.74f, 0.26f));
+            slugMat.SetColor("_ColMid", new Color(0.86f, 0.5f, 0.13f)); slugMat.SetColor("_ColEdge", new Color(0.55f, 0.27f, 0.08f));
+            scorchMat = new Material(spr) { name = "KataScorch", renderQueue = 2990 };
+            silMat = new Material(sil) { name = "KataSil", renderQueue = 3040 };
+            return true;
+        }
+
+        static float R(float a, float b) => Random.Range(a, b);
+        static bool Calm => GameSettings.FlashScale < 0.99f;                 // 환경설정 '번쩍임 줄이기'
+
+        /// <summary>총구 한 발: 별 섬광 + (big이면) 폭염 + 탄줄기 · 탄두. d = 바깥 수평 방향, reach = 탄줄기가 닿는 거리</summary>
+        public static void Shot(Vector3 p, Vector3 d, float scale, bool big, float reach = 9f)
+        {
+            if (!Init()) return;
+            d.y = 0; d = d.sqrMagnitude > 1e-4f ? d.normalized : Vector3.forward;
+            var look = Quaternion.LookRotation(d, Vector3.up);
+            // 별 섬광: 총구에 바로 (매번 다른 굴림 · 길이)
+            float sl = R(1.0f, 1.5f) * scale;
+            KataPiece.Spawn(KataPiece.Kind.Star, "fx_kata_star_" + Random.Range(0, 2), fireMat, p, look * Quaternion.Euler(0, 0, R(0, 360)),
+                new Vector3(sl * R(0.8f, 1.1f), sl * R(0.8f, 1.1f), sl), 0.17f, 0, d * 1.5f);
+            // 탄줄기 + 탄두
+            var ld = Quaternion.AngleAxis(R(-3f, 3f), Vector3.up) * d;
+            var lr = Quaternion.LookRotation(ld, Vector3.up);
+            float rr = reach * R(0.85f, 1.15f);
+            KataPiece.Spawn(KataPiece.Kind.Lance, "fx_kata_lance", fireMat, p, lr, new Vector3(0.3f * scale, 0.3f * scale, rr), 0.34f, 0, ld);
+            KataPiece.Spawn(KataPiece.Kind.Slug, "fx_kata_slug", slugMat, p, lr, new Vector3(0.62f, 0.62f, 0.5f) * scale, 0.3f, 0, ld * rr);
+            if (!big) return;
+            // 폭염: 총구 앞에서 바깥으로 피어남
+            float len = R(1.75f, 2.35f) * scale, wid = len * R(0.85f, 1.05f), gap = R(0.35f, 0.65f) * Mathf.Max(0.8f, scale);   // gap: 총구와 띄워 자세가 가려지지 않게
+            // blast_2는 한 갈래가 C자로 말려 새우처럼 보여 안 씀 (2026-12-21)
+            KataPiece.Spawn(KataPiece.Kind.Blast, "fx_kata_blast_" + Random.Range(0, 2), blastMat, p + d * gap,
+                look * Quaternion.Euler(0, 0, R(0, 360)), new Vector3(wid, wid, len), R(0.5f, 0.62f), R(0, 0.02f), d * R(2.2f, 3.4f) + Vector3.up * 0.4f);
+            // 식은 연기 한 덩이가 뒤에 남음
+            if (Random.value < (Calm ? 0.25f : 0.5f))
+                KataPiece.Spawn(KataPiece.Kind.Puff, "fx_kata_puff", blastMat, p + d * (gap + len * 0.8f) + Vector3.up * 0.1f, Random.rotation,
+                    Vector3.one * R(0.35f, 0.52f) * scale, R(0.45f, 0.65f), 0.16f, d * 0.9f + Vector3.up * 1.1f);
+        }
+
+        /// <summary>철컥: 총에서 작은 별 반짝</summary>
+        public static void Glint(Vector3 p, float scale = 1)
+        {
+            if (!Init()) return;
+            for (int i = 0; i < 2; i++)
+                KataPiece.Spawn(KataPiece.Kind.Star, "fx_kata_star_" + i, fireMat, p, Quaternion.Euler(R(-20f, 20f), i * 180f + R(-30f, 30f), R(0, 360)), Vector3.one * R(0.55f, 0.75f) * scale, 0.16f, 0, default);
+        }
+
+        // 첫 궁 멈칫 방지용: 메시 · 재질 짝을 아주 작게 한 번씩 그림 (PlayerController.KataPrewarm)
+        static readonly (KataPiece.Kind k, string m)[] warm = {
+            (KataPiece.Kind.Star, "star_0"), (KataPiece.Kind.Star, "star_1"), (KataPiece.Kind.Blast, "blast_0"), (KataPiece.Kind.Blast, "blast_1"), (KataPiece.Kind.Lance, "lance"),
+            (KataPiece.Kind.Slug, "slug"), (KataPiece.Kind.Puff, "puff"), (KataPiece.Kind.Wind, "swirl_0"), (KataPiece.Kind.Swirl, "swirl_1"), (KataPiece.Kind.Scorch, "scorch") };
+        public static int WarmCount => warm.Length;
+        public static void WarmDraw(int i, Vector3 at)
+        {
+            if (!Init()) return;
+            var (k, m) = warm[i];
+            var mat = k == KataPiece.Kind.Slug ? slugMat : k == KataPiece.Kind.Scorch ? scorchMat : k is KataPiece.Kind.Star or KataPiece.Kind.Lance or KataPiece.Kind.Wind ? fireMat : blastMat;
+            KataPiece.Spawn(k, "fx_kata_" + m, mat, at, Quaternion.identity, Vector3.one * 0.05f, 0.1f, 0, default);
+        }
+
+        /// <summary>발밑 소용돌이: 짙은 연기 자락 · 금빛 바람 자락</summary>
+        public static void Swirl(Vector3 center, float radius, bool gold, float spin, float yaw = -1)
+        {
+            if (!Init()) return;
+            KataPiece.Spawn(gold ? KataPiece.Kind.Wind : KataPiece.Kind.Swirl, "fx_kata_swirl_" + Random.Range(0, 2), gold ? fireMat : blastMat,
+                center, Quaternion.Euler(R(-6f, 6f), yaw >= 0 ? yaw : R(0, 360), R(-6f, 6f)), new Vector3(radius, radius * (gold ? 0.35f : 1.2f), radius), gold ? 0.16f : 0.36f, 0, new Vector3(0, spin, 0));
+        }
+
+        public static void Puff(Vector3 at, float size, float life, Vector3 drift, float delay = 0)
+        {
+            if (Init()) KataPiece.Spawn(KataPiece.Kind.Puff, "fx_kata_puff", blastMat, at, Random.rotation, Vector3.one * size, life, delay, drift);
+        }
+
+        /// <summary>바닥 방사 그을음</summary>
+        public static void Scorch(Vector3 ground, float radius, float life)
+        {
+            if (!Init()) return;
+            ground.y = 0.035f;
+            KataPiece.Spawn(KataPiece.Kind.Scorch, "fx_kata_scorch", scorchMat, ground, Quaternion.Euler(0, R(0, 360), 0), new Vector3(radius, 1, radius * R(0.8f, 1f)), life, 0, default);
+        }
+
+        // ---------- 배경 어둡게 ----------
+        static KataDim dim;
+        public static void Dim(float target, float speed = 9f)
+        {
+            if (!dim)
+            {
+                if (target <= 0) return;
+                dim = new GameObject("KataDim").AddComponent<KataDim>();
+            }
+            dim.Set(target, speed);
+        }
+    }
+
+    /// <summary>불릿 파티 동안만 켜지는 배경 어둡기 (후처리: 고양이 · 이펙트는 후처리 뒤에 그려 그대로)</summary>
+    public class KataDim : MonoBehaviour
+    {
+        Volume vol; float target, speed;
+        void Awake()
+        {
+            vol = gameObject.AddComponent<Volume>();
+            vol.isGlobal = true; vol.priority = 40; vol.weight = 0;
+            var p = ScriptableObject.CreateInstance<VolumeProfile>();
+            var c = p.Add<ColorAdjustments>(false);
+            c.postExposure.Override(-0.85f);
+            c.colorFilter.Override(new Color(0.94f, 0.8f, 0.78f));
+            var v = p.Add<Vignette>(false);
+            v.color.Override(new Color(0.07f, 0.03f, 0.05f)); v.intensity.Override(0.36f); v.smoothness.Override(0.5f);
+            vol.profile = p;
+        }
+        public void Set(float t, float s) { target = t; speed = s; }
+        void Update()
+        {
+            vol.weight = Mathf.MoveTowards(vol.weight, target, Time.deltaTime * speed);
+            if (target <= 0 && vol.weight <= 0) Destroy(gameObject);
+        }
+        void OnDestroy() { if (vol && vol.profile) Destroy(vol.profile); }
+    }
+
+    /// <summary>건카타 V2 이펙트 조각 하나 (메시 한 장 + 수명 곡선). 풀링</summary>
+    public class KataPiece : MonoBehaviour
+    {
+        public enum Kind { Star, Blast, Lance, Slug, Puff, Swirl, Wind, Scorch }
+        static readonly int HeatId = Shader.PropertyToID("_Heat"), BurnId = Shader.PropertyToID("_Burn"), DisId = Shader.PropertyToID("_Dissolve"),
+            SeedId = Shader.PropertyToID("_Seed"), ColId = Shader.PropertyToID("_Color");
+        MeshFilter mf; MeshRenderer mr; MaterialPropertyBlock mpb;
+        Kind kind; Vector3 pos, size, drift; Quaternion rot; float born, life, delay, yaw, rush;
+        static readonly List<KataPiece> live = new();
+        void OnEnable() => live.Add(this);
+        void OnDisable() => live.Remove(this);
+        /// <summary>c 둘레 r 안의 폭염 · 연기를 빨리 태워 없앰 (모이는 동안 고양이가 안 가리게)</summary>
+        public static void Hush(Vector3 c, float r)
+        {
+            foreach (var k in live) if ((k.kind == Kind.Blast || k.kind == Kind.Puff) && Effects.Flat(k.pos - c).magnitude < r) k.rush = 2.5f;
+        }
+
+        static readonly System.Func<GameObject> factory = () =>
+        {
+            var go = new GameObject("KataPiece");
+            var k = go.AddComponent<KataPiece>();
+            k.mf = go.AddComponent<MeshFilter>(); k.mr = go.AddComponent<MeshRenderer>();
+            k.mr.shadowCastingMode = ShadowCastingMode.Off; k.mr.receiveShadows = false;
+            k.mpb = new MaterialPropertyBlock();
+            return go;
+        };
+
+        public static void Spawn(Kind kind, string mesh, Material mat, Vector3 pos, Quaternion rot, Vector3 size, float life, float delay, Vector3 drift)
+        {
+            var m = DashFx.M(mesh);
+            if (!m || !mat) return;
+            var go = GameObjectPool.Get("KataPiece", factory);
+            go.layer = kind == Kind.Scorch ? 0 : VividLayer.Id;
+            var k = go.GetComponent<KataPiece>();
+            k.mf.sharedMesh = m; k.mr.sharedMaterial = mat; k.kind = kind; k.pos = pos; k.rot = rot; k.size = size; k.life = life; k.delay = delay; k.drift = drift;
+            k.born = Time.time; k.yaw = 0; k.rush = 0;
+            k.mpb.Clear(); k.mpb.SetFloat(SeedId, Random.Range(0f, 50f));
+            k.Pose(-1);
+        }
+
+        static float S(float a, float b, float t) => Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - a) / (b - a)));
+
+        void LateUpdate()
+        {
+            if (rush > 0) born -= Time.deltaTime * rush;
+            float t = (Time.time - born - delay) / life;
+            if (t >= 1) { GameObjectPool.Release(gameObject); return; }
+            if (t >= 0)
+            {
+                if (kind == Kind.Swirl || kind == Kind.Wind) yaw += drift.y * Time.deltaTime * (1 - 0.6f * t);
+                else if (kind != Kind.Lance && kind != Kind.Slug) { pos += drift * Time.deltaTime; drift *= Mathf.Exp(-5f * Time.deltaTime); }
+            }
+            Pose(t);
+        }
+
+        /// <summary>화면 자리는 그대로 두고 카메라 쪽으로 당김 → 탄줄기가 폭염을 꿰뚫고 앞에 보임</summary>
+        internal static Vector3 Lift(Vector3 p, float m, out float k)
+        {
+            var cam = Camera.main; k = 1;
+            if (!cam) return p;
+            var c = cam.transform.position; float dist = Vector3.Distance(c, p);
+            k = 1 - m / Mathf.Max(m + 1, dist);
+            return c + (p - c) * k;
+        }
+
+        void Pose(float t)
+        {
+            mr.enabled = t >= 0;
+            if (t < 0) return;
+            var p = pos; var r = rot; var s = size;
+            float heat = 1, burn = 0, dis = 0;
+            switch (kind)
+            {
+                case Kind.Star:
+                {
+                    float e = S(0, 0.3f, t);
+                    s *= Mathf.Lerp(0.55f, 1f, e) * (1 - 0.25f * S(0.6f, 1, t));
+                    heat = 1 - 0.75f * S(0.35f, 1, t); dis = S(0.6f, 1, t) * 0.8f;
+                    break;
+                }
+                case Kind.Blast:
+                {
+                    // 0.13초쯤에 펑(살짝 넘침) → 천천히 더 부풀며 식음. 예전 0.07초는 50프레임에 3장 만에 다 커져 툭 튀어 보였음 (2026-12-21)
+                    float e = Mathf.Clamp01(t / 0.24f), o = 1 + 2.4f * Mathf.Pow(e - 1, 3) + 1.4f * Mathf.Pow(e - 1, 2);
+                    s *= Mathf.Lerp(0.42f, 1f, o) * (1 + 0.2f * t);
+                    heat = 0.5f * (1 - S(0.02f, 0.34f, t)); burn = S(0.3f, 0.85f, t); dis = S(0.5f, 0.98f, t) * 0.97f;
+                    break;
+                }
+                case Kind.Lance:
+                {
+                    // size.z = 닿는 거리. 머리가 먼저 쏜살같이 나가고 꼬리가 뒤쫓음
+                    float head = Mathf.Clamp01(t / 0.5f); head = 1 - (1 - head) * (1 - head);
+                    float tail = Mathf.Clamp01((t - 0.2f) / 0.8f); tail *= tail;
+                    float z0 = size.z * tail, z1 = Mathf.Max(z0 + 0.05f, size.z * head);
+                    var a = Lift(pos + drift * z0, 1.7f, out float ka); var b = Lift(pos + drift * z1, 1.7f, out _);
+                    p = a; var dir = b - a; r = Quaternion.LookRotation(dir.sqrMagnitude > 1e-6f ? dir : drift, Vector3.up);
+                    float w = size.x * ka * (1 - 0.72f * t);
+                    s = new Vector3(w, w, dir.magnitude);
+                    heat = 1 - 0.4f * t; dis = S(0.72f, 1, t) * 0.9f;
+                    break;
+                }
+                case Kind.Slug:
+                {
+                    float head = Mathf.Clamp01(t / 0.5f); head = 1 - (1 - head) * (1 - head);
+                    p = Lift(pos + drift * head * 0.98f, 1.75f, out float k);
+                    s *= k * (1 - S(0.75f, 1, t));
+                    heat = 0.75f;
+                    break;
+                }
+                case Kind.Puff:
+                    s *= Mathf.Lerp(0.5f, 1.15f, 1 - (1 - t) * (1 - t));
+                    heat = 0; burn = 0.62f + 0.38f * S(0, 0.3f, t); dis = S(0.3f, 1, t) * 0.95f;
+                    break;
+                case Kind.Swirl:
+                    r = Quaternion.AngleAxis(yaw, Vector3.up) * rot;
+                    s = new Vector3(size.x * (1 + 0.35f * t), size.y, size.z * (1 + 0.35f * t)) * Mathf.Lerp(0.75f, 1f, S(0, 0.2f, t));
+                    heat = 0; burn = 1; dis = S(0.25f, 1, t) * 0.95f;
+                    break;
+                case Kind.Wind:
+                    r = Quaternion.AngleAxis(yaw, Vector3.up) * rot;
+                    s = new Vector3(size.x * (1 + 0.3f * t), size.y * (1 - 0.7f * t), size.z * (1 + 0.3f * t));
+                    heat = 1 - 0.4f * t; dis = S(0.3f, 1, t) * 0.95f;
+                    break;
+                case Kind.Scorch:
+                    s = new Vector3(size.x, 1, size.z) * Mathf.Lerp(0.55f, 1f, S(0, 0.08f, t));
+                    mpb.SetColor(ColId, new Color(0.14f, 0.075f, 0.06f, 0.62f * (1 - S(0.35f, 1, t))));
+                    break;
+            }
+            if (kind != Kind.Scorch)
+            {
+                mpb.SetFloat(HeatId, heat * (kind == Kind.Blast ? Mathf.Lerp(0.6f, 1, GameSettings.FlashScale) : 1));
+                mpb.SetFloat(BurnId, burn); mpb.SetFloat(DisId, dis);
+            }
+            transform.SetPositionAndRotation(p, r); transform.localScale = s;
+            mr.SetPropertyBlock(mpb);
+        }
+    }
+
+    /// <summary>건카타 8자세를 구운 묶음 (궁 한 번에 한 번 굽고, 끝나면 버림)</summary>
+    public class KataBank
+    {
+        public struct Part { public Mesh mesh; public Vector3 pos; public Quaternion rot; public Vector3 scale; }
+        public class Shape { public readonly List<Part> parts = new(); public Vector3 muzR, muzL, dirR, dirL; }
+        public readonly Shape[] shapes = new Shape[KataPoser.Kata.Length];
+        readonly List<Mesh> owned = new();
+
+        public static KataBank Bake(KataPoser poser, Transform model, Transform muzR, Transform muzL)
+        {
+            var bank = new KataBank();
+            if (!poser || !model) return null;
+            var inv = Quaternion.Inverse(model.rotation); var at = model.position;
+            for (int k = 0; k < bank.shapes.Length; k++)
+            {
+                int kk = k;
+                poser.WithPose(k, () =>
+                {
+                    var s = bank.shapes[kk] = new Shape();
+                    void Add(Mesh m, Transform t) => s.parts.Add(new Part { mesh = m, pos = inv * (t.position - at), rot = inv * t.rotation, scale = t.lossyScale });
+                    foreach (var mf in model.GetComponentsInChildren<MeshFilter>())
+                    {
+                        var mr = mf.GetComponent<MeshRenderer>();
+                        if (mr && mr.enabled && mf.sharedMesh) Add(mf.sharedMesh, mf.transform);
+                    }
+                    foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>())
+                    {
+                        if (!smr.enabled || !smr.sharedMesh) continue;
+                        var m = new Mesh(); smr.BakeMesh(m, true); bank.owned.Add(m); Add(m, smr.transform);
+                    }
+                    if (muzR) { s.muzR = inv * (muzR.position - at); s.dirR = inv * poser.gunR.forward; }
+                    if (muzL) { s.muzL = inv * (muzL.position - at); s.dirL = inv * poser.gunL.forward; }
+                });
+            }
+            return bank;
+        }
+
+        public void Dispose() { foreach (var m in owned) if (m) Object.Destroy(m); owned.Clear(); }
+    }
+
+    /// <summary>실루엣 분신 하나: from → to 로 미끄러져 들어와 딱 멈추고, 쏠 때 번쩍, 서서히 사라짐. 지나간 길에 옅은 꼬리 2장</summary>
+    public class KataSil : MonoBehaviour
+    {
+        static readonly int FadeId = Shader.PropertyToID("_Fade"), FlashId = Shader.PropertyToID("_Flash"), WidthId = Shader.PropertyToID("_Width");
+        readonly List<MeshRenderer> rs = new(); readonly List<MeshFilter> fs = new();
+        MaterialPropertyBlock mpb; Vector3 from, to, glide; float born, dash, life, alpha, flashAt, lift, hold, dropAt; int used, kataNo; bool pull; Transform body; Vector3 off; KataBank src; Quaternion face;
+
+        static readonly System.Func<GameObject> factory = () => { var go = new GameObject("KataSil"); var s = go.AddComponent<KataSil>(); s.mpb = new MaterialPropertyBlock(); return go; };
+
+        /// <param name="dash">도착까지 시간</param><param name="life">도착 뒤 남는 시간</param><param name="flashAt">번쩍이는 때(초), 음수 = 없음</param>
+        public static void Spawn(KataBank bank, int kata, Vector3 from, Vector3 to, Quaternion rot, float dash, float life, float alpha = 1, float flashAt = -1, bool trail = true, float lift = 0.7f)
+        {
+            if (bank == null || !KataPartyFx.Init()) return;
+            var sh = bank.shapes[Mathf.Clamp(kata, 0, bank.shapes.Length - 1)];
+            if (sh == null) return;
+            var s = GameObjectPool.Get("KataSil", factory).GetComponent<KataSil>();
+            while (s.rs.Count < sh.parts.Count)
+            {
+                var g = new GameObject("Part"); g.transform.SetParent(s.transform, false); VividLayer.Set(g);
+                s.fs.Add(g.AddComponent<MeshFilter>());
+                var r = g.AddComponent<MeshRenderer>(); r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; s.rs.Add(r);
+            }
+            s.used = sh.parts.Count;
+            for (int i = 0; i < s.rs.Count; i++)
+            {
+                bool on = i < s.used; s.rs[i].gameObject.SetActive(on);
+                if (!on) continue;
+                var p = sh.parts[i]; var t = s.rs[i].transform;
+                s.fs[i].sharedMesh = p.mesh;
+                var mats = new Material[p.mesh.subMeshCount]; for (int m = 0; m < mats.Length; m++) mats[m] = KataPartyFx.silMat;
+                s.rs[i].sharedMaterials = mats;
+                t.localPosition = p.pos; t.localRotation = p.rot; t.localScale = p.scale;
+            }
+            s.transform.SetPositionAndRotation(from, rot); s.transform.localScale = Vector3.one;
+            // 도착 뒤에도 같은 쪽으로 조금 더 흘러감 → 딱 멈춰 굳어 보이지 않게 (2026-12-21)
+            var run = to - from; s.glide = run.sqrMagnitude > 0.01f ? Vector3.ClampMagnitude(run * 0.16f, 0.4f) : Vector3.zero;
+            s.from = from; s.to = to; s.dash = Mathf.Max(0.001f, dash); s.life = life; s.alpha = alpha; s.flashAt = flashAt; s.born = Time.time; s.lift = lift; s.pull = false;
+            s.Place(from); s.Apply(0); last = s;
+            if (trail && (to - from).sqrMagnitude > 0.2f)
+                for (int i = 0; i < 2; i++) { var q = Vector3.Lerp(from, to, 0.3f + 0.35f * i); Spawn(bank, kata, q, q, rot, 0.001f, 0.1f + 0.05f * i, alpha * (0.2f + 0.14f * i), -1, false, lift - 0.3f); }
+        }
+
+        /// <summary>장전 전 모임: 둘레에 hold 초 서 있다가 점점 빨라지며 to로 빨려 듦. 지나간 길에 0.03초마다 옅은 잔상 (2026-12-21 사용자: 모이는 연출이 안 보임)</summary>
+        public static void Gather(KataBank bank, int kata, Transform body, Vector3 bodyHop, Vector3 off, Quaternion rot, float hold, float dash)
+        {
+            if (bank == null || !KataPartyFx.Init()) return;
+            var c = body.position - bodyHop; last = null; Spawn(bank, kata, c + off, c, rot, dash, 0.02f, 1f, -1, false);
+            var s = last; if (!s) return;
+            s.pull = true; s.body = body; s.off = off; s.hold = hold; s.src = bank; s.kataNo = kata; s.face = rot; s.glide = Vector3.zero; s.dropAt = Time.time + hold;
+            s.Apply(0);
+        }
+        static KataSil last;
+
+        /// <summary>lift > 0 = 화면 자리는 그대로, 카메라 쪽으로 (폭염 · 연기에 안 묻힘), < 0 = 본체 뒤로</summary>
+        void Place(Vector3 p)
+        {
+            // 본체 가까이에선 본체 뒤로, 멀어질수록 앞으로 → 실루엣이 고양이를 덮지 않음
+            var pc = PlayerController.Instance; float l = lift;
+            if (pc && pc.model) l = Mathf.Lerp(Mathf.Min(lift, -0.6f), lift, Mathf.InverseLerp(0.9f, 1.9f, Effects.Flat(p - pc.model.position).magnitude));
+            p = KataPiece.Lift(p, l, out float k); transform.position = p; transform.localScale = Vector3.one * k; }
+
+        void Apply(float age)
+        {
+            float k = age < dash ? 1 : 1 - Mathf.Pow(Mathf.Clamp01((age - dash) / life), 2.2f);
+            // 번쩍: 예전엔 0.09초 통째 밝은 판(50프레임 2~3장) → 낮고 길게 오르내림 (2026-12-21)
+            float fl = flashAt >= 0 ? Mathf.SmoothStep(0, 1, Mathf.Clamp01(1 - Mathf.Abs(age - flashAt - 0.02f) / 0.075f)) * 0.55f * GameSettings.FlashScale : 0;
+            if (pull) fl = 0.4f * GameSettings.FlashScale;                       // 난사 때 분신보다 밝게
+            mpb.SetFloat(FadeId, k * alpha); mpb.SetFloat(FlashId, fl); mpb.SetFloat(WidthId, alpha < 0.9f ? 2f : 4.5f);
+            for (int i = 0; i < used; i++) rs[i].SetPropertyBlock(mpb);
+        }
+
+        void Update()
+        {
+            float age = Time.time - born;
+            if (pull)
+            {
+                age = Mathf.Max(0, age - hold);
+                float q = Mathf.Clamp01(age / dash); q *= q;                       // 천천히 떼였다가 점점 빨라짐
+                var at = (body ? body.position : to) + off * (1 - q);      // 걷는 고양이를 따라가며 모임
+                if (age < dash && Time.time >= dropAt && q > 0.02f) { dropAt = Time.time + 0.03f; Spawn(src, kataNo, at, at, face, 0.001f, 0.1f, 0.4f, -1, false, 0.3f); }
+                if (age >= dash) { GameObjectPool.Release(gameObject); return; }
+                Place(at); Apply(age); return;
+            }
+            if (age >= dash + life) { GameObjectPool.Release(gameObject); return; }
+            float m = Mathf.Clamp01(age / dash); float e = 1 - (1 - m) * (1 - m) * (1 - m);
+            float g = age > dash ? 1 - Mathf.Exp(-4.5f * (age - dash)) : 0;
+            Place(Vector3.LerpUnclamped(from, to, e) + glide * g);
+            Apply(age);
+        }
+    }
+}

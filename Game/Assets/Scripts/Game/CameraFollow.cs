@@ -79,6 +79,9 @@ namespace CatTang
         public static void Shake(float amount) { amount *= GameSettings.ShakeScale;   // 환경설정 흔들림 세기 (2026-11-26)
             shake = Mathf.Max(amount, Time.unscaledTime < shakeUntil ? shake : 0); shakeUntil = Time.unscaledTime + 0.15f; }
 
+        // 녹화(captureDeltaTime) 중엔 고정 간격
+        static float Dt => Time.captureDeltaTime > 0 ? Time.captureDeltaTime : Time.unscaledDeltaTime;
+
         void LateUpdate()
         {
             var p = PlayerController.Instance;
@@ -87,10 +90,10 @@ namespace CatTang
                 ClearImpactZoom();
                 return;
             }
-            zoom = Mathf.Lerp(zoom, zoomTarget, 1 - Mathf.Exp(-10f * Time.unscaledDeltaTime));
+            zoom = Mathf.Lerp(zoom, zoomTarget, 1 - Mathf.Exp(-10f * Dt));
             var look = focus ?? p.transform.position;
             var target = look + offset * zoom;
-            var position = Vector3.Lerp(FollowPosition(), target, 1 - Mathf.Exp(-(focus.HasValue ? 3f : smooth) * Time.unscaledDeltaTime));
+            var position = Vector3.Lerp(FollowPosition(), target, 1 - Mathf.Exp(-(focus.HasValue ? 3f : smooth) * Dt));
             transform.rotation = Quaternion.LookRotation(look + Vector3.up * 0.5f - target, Vector3.up);
             if (Time.unscaledTime < shakeUntil) position += Random.insideUnitSphere * shake;
             impactOffset = transform.forward * (offset.magnitude * zoom * ImpactZoomAt(Time.unscaledTime));
