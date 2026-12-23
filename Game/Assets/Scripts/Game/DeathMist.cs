@@ -32,7 +32,11 @@ namespace CatTang
             d.born = Time.time;
             d.life = 0.55f + 0.15f * size;
             var b = new Bounds(model.position, Vector3.zero);
-            foreach (var r in d.rends) b.Encapsulate(r.bounds);
+            foreach (var r in d.rends)
+            {
+                b.Encapsulate(r.bounds);
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // 안개로 흩어지는 몸은 그림자 X (여러 마리가 한꺼번에 죽을 때 부담)
+            }
             d.height = Mathf.Max(1f, b.size.y);
             // 첫 안개: 몸 전체를 덮는 큰 뭉치
             d.Puff(0.5f, 1.25f * size);

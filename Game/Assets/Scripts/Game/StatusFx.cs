@@ -8,6 +8,7 @@ namespace CatTang
     public class StatusFx : MonoBehaviour
     {
         static Material mat;
+        static Mesh quad;
         static readonly int ProgressId = Shader.PropertyToID("_Progress");
         static readonly int ModeId = Shader.PropertyToID("_Mode");
         static readonly int TintId = Shader.PropertyToID("_Tint");
@@ -21,6 +22,7 @@ namespace CatTang
 
         class Layer
         {
+            public string name; public Vector3 local; public float size;
             public Transform t; public MeshRenderer r; public MaterialPropertyBlock mpb; public float speed; public bool flat; public float phase;
         }
 
@@ -35,20 +37,26 @@ namespace CatTang
         Layer Make(string name, float mode, float size, Vector3 local, float speed, Color tint, bool flat = false)
         {
             if (!mat) { var sh = Shader.Find("CatTang/FX"); if (!sh) return null; mat = new Material(sh) { renderQueue = 3050 }; }
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Destroy(q.GetComponent<Collider>());
-            q.name = "Status_" + name;
-            q.transform.SetParent(transform, false);
-            q.transform.localPosition = local;
-            q.transform.localScale = Vector3.one * size;
-            var l = new Layer { t = q.transform, r = q.GetComponent<MeshRenderer>(), mpb = new MaterialPropertyBlock(), speed = speed, flat = flat, phase = Random.value };
-            l.r.sharedMaterial = mat;
-            l.r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var l = new Layer { name = name, local = local, size = size, mpb = new MaterialPropertyBlock(), speed = speed, flat = flat, phase = Random.value };
             l.mpb.SetFloat(ModeId, mode);
             l.mpb.SetColor(TintId, tint);
             l.mpb.SetFloat(SeedId, Random.Range(0f, 50f));
-            q.SetActive(false);
             return l;
+        }
+
+        // 판은 그 상태에 처음 걸릴 때 만듦 (2026-12-24 최적화: 적마다 등장할 때 다섯 개씩 미리 만들던 것)
+        void Build(Layer l)
+        {
+            var q = new GameObject("Status_" + l.name);
+            q.transform.SetParent(transform, false);
+            q.transform.localPosition = l.local;
+            q.transform.localScale = Vector3.one * l.size;
+            q.AddComponent<MeshFilter>().sharedMesh = quad ? quad : quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            l.t = q.transform;
+            l.r = q.AddComponent<MeshRenderer>();
+            l.r.sharedMaterial = mat;
+            l.r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            q.SetActive(false);
         }
 
         void Start()
@@ -60,6 +68,14 @@ namespace CatTang
             slowFx = null;
             // 화상 (2026-11-30 사용자: 머리 위에 큰 불꽃 판때기가 떠 있는 게 이상함) → 몸에서 피어오르는 불씨(Resources/FX/Prefabs/FX_BurnEmbers, MCP로 만든 파티클)
             //  + 몸이 주황빛으로 일렁임(Health). 예전 불꽃 판(CatTang/FX 6번)은 안 씀
+            markFx = Make("Mark", 7, 0.45f, new Vector3(0, hh + 0.95f, 0), 0.8f, Color.white);
+            defFx = Make("DefDown", 8, 0.7f, new Vector3(0.7f, hh + 0.35f, 0), 0.5f, Color.white);
+            atkFx = Make("AtkDown", 3, 0.6f, new Vector3(-0.7f, hh + 0.35f, 0), 1.2f, new Color(0.7f, 0.7f, 0.72f));
+        }
+
+        void BuildEmbers()
+        {
+            float hh = height;
             var pf = Resources.Load<GameObject>("FX/Prefabs/FX_BurnEmbers");
             if (pf)
             {
@@ -69,14 +85,13 @@ namespace CatTang
                 embers = go.GetComponentsInChildren<ParticleSystem>(true);
                 foreach (var ps in embers) { var sh = ps.shape; sh.scale = new Vector3(sh.scale.x * Mathf.Max(0.8f, hh / 2.4f), sh.scale.y * hh / 2.4f, sh.scale.z * Mathf.Max(0.8f, hh / 2.4f)); }
             }
-            markFx = Make("Mark", 7, 0.45f, new Vector3(0, hh + 0.95f, 0), 0.8f, Color.white);
-            defFx = Make("DefDown", 8, 0.7f, new Vector3(0.7f, hh + 0.35f, 0), 0.5f, Color.white);
-            atkFx = Make("AtkDown", 3, 0.6f, new Vector3(-0.7f, hh + 0.35f, 0), 1.2f, new Color(0.7f, 0.7f, 0.72f));
+            else embers = System.Array.Empty<ParticleSystem>();
         }
 
         void Run(Layer l, bool on, float scaleMul = 1f)
         {
             if (l == null) return;
+            if (!l.t) { if (!on) return; Build(l); }
             if (l.t.gameObject.activeSelf != on) l.t.gameObject.SetActive(on);
             if (!on) return;
             l.phase = (l.phase + Time.deltaTime * l.speed) % 1f;
@@ -97,6 +112,7 @@ namespace CatTang
             Run(stunFx, alive && h.Stunned && !h.TimeLocked);
             Run(slowFx, alive && h.Slowed);
             bool burn = alive && h.Burning;
+            if (burn && embers == null) BuildEmbers();
             if (embers != null && burn != embersOn)
             {
                 embersOn = burn;

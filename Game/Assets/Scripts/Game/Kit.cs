@@ -309,6 +309,7 @@ namespace CatTang
                 var p = new Vector3(((float)rnd.NextDouble() - 0.5f) * (size.x - 1.5f), 0.02f, ((float)rnd.NextDouble() - 0.5f) * (size.y - 1.5f));
                 Place(ch, bits[k], holder, p, rnd.Next(360), 0.75f + (float)rnd.NextDouble() * 0.5f, false);
             }
+            StaticMerge.Merge(holder, true);
         }
     }
 

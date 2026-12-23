@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CatTang
 {
-    public class Afterimage : MonoBehaviour
+    public class Afterimage : MonoBehaviour, IPooled
     {
         static Material baseMat;
         readonly List<MeshRenderer> rends = new();
@@ -87,54 +87,84 @@ namespace CatTang
         {
             if (!model) return;
             if (!baseMat) { var sh = Shader.Find("CatTang/Silhouette") ?? Shader.Find("Sprites/Default"); baseMat = new Material(sh) { renderQueue = 3050 }; }
-            var root = new GameObject("Afterimage");
-            root.transform.SetPositionAndRotation(pos, rot);
-            var a = root.AddComponent<Afterimage>();
-            a.mpb = new MaterialPropertyBlock();
-            a.born = Time.time;
+            var a = Take(pos, rot, vivid);
             a.life = life;
             a.color = c;
-            a.vivid = vivid;
             if (!vivid) { a.counted = true; enemyGhosts++; }
-            foreach (var mf in model.GetComponentsInChildren<MeshFilter>())
+            model.GetComponentsInChildren(false, meshFilters);
+            foreach (var mf in meshFilters)
             {
-                var mr = mf.GetComponent<MeshRenderer>();
-                if (!mr || !mr.enabled) continue;
-                var g = new GameObject("Part");
-                g.transform.SetParent(root.transform, false);
-                var local = model.InverseTransformPoint(mf.transform.position);
-                g.transform.localPosition = local;
-                g.transform.localRotation = Quaternion.Inverse(model.rotation) * mf.transform.rotation;
-                g.transform.localScale = mf.transform.lossyScale;
-                g.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
-                var r = g.AddComponent<MeshRenderer>();
-                r.sharedMaterial = baseMat;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                a.rends.Add(r);
+                if (!mf.TryGetComponent<MeshRenderer>(out var mr) || !mr.enabled) continue;
+                a.AddPart(mf.sharedMesh, model.InverseTransformPoint(mf.transform.position), Quaternion.Inverse(model.rotation) * mf.transform.rotation, mf.transform.lossyScale);
             }
             // 스킨 메시(고양이 모델): 지금 자세를 그대로 구워서 복제
-            foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>())
+            model.GetComponentsInChildren(false, skins);
+            foreach (var smr in skins)
             {
                 if (!smr.enabled || !smr.sharedMesh) continue;
                 var baked = TakeBake(smr, !vivid);
-                var g = new GameObject("Skin");
-                g.transform.SetParent(root.transform, false);
-                g.transform.localPosition = model.InverseTransformPoint(smr.transform.position);
-                g.transform.localRotation = Quaternion.Inverse(model.rotation) * smr.transform.rotation;
                 // 구운 메시는 스킨 메시 자기 단위(부모 배율 뺀 크기)로 나옴 → 부모 배율(고양이 Body 1.8배)을 다시 곱함.
                 // (2026-11-17 전엔 이게 빠져 몸이 0.55배로 발 쪽으로 쪼그라들고, 제 위치에 놓인 총만 팔에서 떨어져 보였음)
-                g.transform.localScale = smr.transform.lossyScale;
-                g.AddComponent<MeshFilter>().sharedMesh = baked.mesh;
-                var r = g.AddComponent<MeshRenderer>();
-                r.sharedMaterial = baseMat;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                a.rends.Add(r);
+                a.AddPart(baked.mesh, model.InverseTransformPoint(smr.transform.position), Quaternion.Inverse(model.rotation) * smr.transform.rotation, smr.transform.lossyScale);
                 a.baked.Add(baked);
             }
             // 모델이 플레이어 발밑 기준이면 위치 보정
-            root.transform.position = pos + (model.position - model.root.position);
-            if (a.vivid) VividLayer.SetAll(a.gameObject); a.Apply(1);
+            a.transform.position = pos + (model.position - model.root.position);
+            a.Apply(1);
             last = a;
+        }
+
+        // ---------- 풀링 (2026-12-24): 잔상 하나 = 껍데기 + 부품 칸. 다 쓰면 끄고 돌려놓았다가 메시만 바꿔 다시 씀 ----------
+        static readonly List<MeshFilter> meshFilters = new();
+        static readonly List<SkinnedMeshRenderer> skins = new();
+        readonly List<MeshFilter> filters = new();
+        int used;
+        static readonly System.Func<GameObject> factory = () =>
+        {
+            var go = new GameObject("Afterimage");
+            go.AddComponent<Afterimage>().mpb = new MaterialPropertyBlock();
+            return go;
+        };
+
+        static Afterimage Take(Vector3 pos, Quaternion rot, bool vivid)
+        {
+            var a = GameObjectPool.Get("Afterimage", factory).GetComponent<Afterimage>();
+            a.transform.SetPositionAndRotation(pos, rot);
+            a.born = Time.time; a.vivid = vivid; a.baseScale = 1f; a.trailT = a.popIn = a.moveTime = 0f; a.moving = false; a.used = 0;
+            return a;
+        }
+
+        void AddPart(Mesh mesh, Vector3 at, Quaternion rot, Vector3 scale)
+        {
+            if (used == rends.Count)
+            {
+                var g = new GameObject("Part");
+                g.transform.SetParent(transform, false);
+                filters.Add(g.AddComponent<MeshFilter>());
+                var r = g.AddComponent<MeshRenderer>();
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+                rends.Add(r);
+            }
+            var part = rends[used].gameObject;
+            part.layer = vivid && VividLayer.Id >= 0 ? VividLayer.Id : 0;
+            part.transform.localPosition = at; part.transform.localRotation = rot; part.transform.localScale = scale;
+            filters[used].sharedMesh = mesh;
+            rends[used].sharedMaterial = baseMat;
+            part.SetActive(true);
+            used++;
+        }
+
+        public void OnSpawned() { }
+        public void OnDespawned() => Cleanup();
+        void OnDestroy() => Cleanup();
+
+        void Cleanup()
+        {
+            if (counted) { counted = false; enemyGhosts--; }
+            foreach (var b in baked) Release(b);
+            baked.Clear();
+            for (int i = 0; i < used; i++) if (filters[i]) { filters[i].sharedMesh = null; rends[i].gameObject.SetActive(false); }
+            used = 0;
         }
 
         /// <summary>분신 대시: 지금 자세 그대로 from에 나타나 to로 moveTime 동안 미끄러져 들어옴. 이동 중 꼬리 잔상, 도착 후 life 동안 사라짐</summary>
@@ -156,40 +186,29 @@ namespace CatTang
         /// <summary>같은 메시를 공유하는 정지 복제 (꼬리용)</summary>
         void SpawnCopy(Color c, float life)
         {
-            var root = new GameObject("AfterimageTrail");
-            root.transform.SetPositionAndRotation(transform.position, transform.rotation);
-            root.transform.localScale = transform.localScale;
-            var a = root.AddComponent<Afterimage>();
-            a.mpb = new MaterialPropertyBlock(); a.born = Time.time; a.life = life; a.color = c; a.baseScale = baseScale; a.vivid = vivid;
+            var a = Take(transform.position, transform.rotation, vivid);
+            a.transform.localScale = transform.localScale;
+            a.life = life; a.color = c; a.baseScale = baseScale;
             foreach (var b in baked) { b.refs++; a.baked.Add(b); }      // 꼬리가 살아 있는 동안 메시를 되돌리지 않게
-            foreach (var r in rends)
+            for (int i = 0; i < used; i++)
             {
-                if (!r) continue;
-                var g = new GameObject("Part");
-                g.transform.SetParent(root.transform, false);
-                g.transform.localPosition = r.transform.localPosition;
-                g.transform.localRotation = r.transform.localRotation;
-                g.transform.localScale = r.transform.localScale;
-                g.AddComponent<MeshFilter>().sharedMesh = r.GetComponent<MeshFilter>().sharedMesh;
-                var rr = g.AddComponent<MeshRenderer>();
-                rr.sharedMaterial = baseMat;
-                rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                a.rends.Add(rr);
+                var p = rends[i].transform;
+                a.AddPart(filters[i].sharedMesh, p.localPosition, p.localRotation, p.localScale);
             }
-            if (a.vivid) VividLayer.SetAll(a.gameObject); a.Apply(1);
+            a.Apply(1);
         }
 
         void Apply(float k)
         {
             mpb.SetColor("_Color", new Color(color.r, color.g, color.b, color.a * k));
-            foreach (var r in rends) if (r) r.SetPropertyBlock(mpb);
+            for (int i = 0; i < used; i++) if (rends[i]) rends[i].SetPropertyBlock(mpb);
         }
 
         void Update()
         {
             float age = Time.time - born;
             float t = age / life;
-            if (t >= 1) { Destroy(gameObject); return; }
+            if (t >= 1) { GameObjectPool.Release(gameObject); return; }
             if (moving)
             {
                 float m = Mathf.Clamp01(age / moveTime);
@@ -208,12 +227,6 @@ namespace CatTang
             }
             Apply(1 - t);
             transform.localScale = Vector3.one * (1 + 0.08f * t) * baseScale;
-        }
-
-        void OnDestroy()
-        {
-            if (counted) enemyGhosts--;
-            foreach (var b in baked) Release(b);
         }
     }
 }

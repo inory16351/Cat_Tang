@@ -96,10 +96,7 @@ namespace CatTang
         /// <summary>하늘 줄 없이 바닥 탄자국 + 흙먼지 + 불똥만 (불릿 파티: 2026-11-17 사용자 — 총알 비는 빼고 바닥 탄 자국은 남김)</summary>
         public static void GroundHit(Vector3 ground, Color col)
         {
-            var go = new GameObject("FX_GroundHit");
-            go.transform.position = ground;
-            var r = go.AddComponent<RainDropFx>();
-            r.col = col; r.groundOnly = true;
+            RainDropFx.Land(ground, col);
         }
 
         // ---------- 14. 관통 · 튕김 ----------
@@ -148,10 +145,10 @@ namespace CatTang
     public class RainDropFx : MonoBehaviour
     {
         public Color col;
-        public bool groundOnly;                       // 하늘 줄 없이 바로 탄자국 (ExtraFx.GroundHit)
         const float Fall = 0.09f, Fade = 0.12f;
         static Texture2D holeTex;
         static Material holeMat;
+        static GameObject holePrefab;
         LineRenderer line;
         Vector3 top;
         float t;
@@ -159,7 +156,6 @@ namespace CatTang
 
         void Start()
         {
-            if (groundOnly) { Land(); Destroy(gameObject); return; }
             // 하늘 비스듬한 자리에서 (카메라 쪽 · 옆으로 조금씩 흔들어)
             top = transform.position + new Vector3(Random.Range(-1.2f, 1.2f), 7f, Random.Range(-1.6f, -0.6f));
             line = ExtraFx.Line(transform, 2, col, 0.09f);
@@ -181,7 +177,7 @@ namespace CatTang
                 float k = Mathf.Clamp01(t / Fall);
                 line.SetPosition(0, Vector3.Lerp(top, ground, Mathf.Max(0, k - 0.55f)));
                 line.SetPosition(1, Vector3.Lerp(top, ground, k));
-                if (k >= 1) { landed = true; Land(); }
+                if (k >= 1) { landed = true; Land(ground, col); }
                 return;
             }
             float f = Mathf.Clamp01((t - Fall) / Fade);
@@ -190,43 +186,22 @@ namespace CatTang
             if (f >= 1) Destroy(gameObject);
         }
 
-        void Land()
+        /// <summary>바닥에 닿음: 불똥 + 흙먼지 + 탄자국 (ExtraFx.GroundHit도 바로 씀)</summary>
+        public static void Land(Vector3 p, Color col)
         {
-            var p = transform.position;
             FxBurst.Spawn(p + Vector3.up * 0.2f, Random.Range(0.6f, 0.9f), FxBurst.Kind.Spark, col, 0.14f);
             FxBurst.Spawn(p + Vector3.up * 0.15f, Random.Range(0.9f, 1.2f), FxBurst.Kind.Dust, FxBurst.MistDust, 0.45f);
             // 작은 탄자국 (바닥에 눕힌 판, 1.4초 뒤 사라짐)
             if (!holeTex) holeTex = Resources.Load<Texture2D>("FX/bullet_hole");
             if (!holeTex) return;
             if (!holeMat) holeMat = new Material(Shader.Find("CatTang/Sprite") ?? Shader.Find("Sprites/Default")) { mainTexture = holeTex, renderQueue = 2985 };
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Object.Destroy(q.GetComponent<Collider>());
-            q.name = "BulletHole";
+            if (!holePrefab) holePrefab = Resources.Load<GameObject>("FX/Pooled/BulletHole");
+            if (!holePrefab) return;
+            var q = GameObjectPool.Get(holePrefab);
             q.transform.position = p + Vector3.up * 0.02f;
             q.transform.rotation = Quaternion.Euler(90, Random.Range(0f, 360f), 0);
             q.transform.localScale = Vector3.one * Random.Range(0.45f, 0.65f);
-            var r = q.GetComponent<Renderer>();
-            r.sharedMaterial = holeMat;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            q.AddComponent<FadeOut>().life = 1.4f;
-        }
-    }
-
-    /// <summary>life 초 뒤 0.4초에 걸쳐 투명해지며 사라짐 (_Color 알파)</summary>
-    public class FadeOut : MonoBehaviour
-    {
-        public float life = 1f;
-        float t;
-        Renderer r;
-        MaterialPropertyBlock mpb;
-        void Start() { r = GetComponent<Renderer>(); mpb = new MaterialPropertyBlock(); }
-        void Update()
-        {
-            t += Time.deltaTime;
-            float a = 1f - Mathf.Clamp01((t - life) / 0.4f);
-            if (a <= 0) { Destroy(gameObject); return; }
-            mpb.SetColor("_Color", new Color(1, 1, 1, a));
-            r.SetPropertyBlock(mpb);
+            q.GetComponent<FadeOut>().Begin(holeMat, 1.4f);
         }
     }
 

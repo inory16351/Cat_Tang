@@ -514,8 +514,8 @@ namespace CatTang
             var kind = rot == Quaternion.LookRotation((b - a).normalized, Vector3.up) ? FxMesh.Kind.Spike : FxMesh.Kind.Ball;
             var f = FxMesh.Spawn(m, spikeMat, a, rot, size, T * 2.6f, 0, Vector3.zero, kind)?.Tint(tc);
             if (!f) return;
-            var bolt = f.gameObject.AddComponent<TraitBoltMove>();
-            bolt.a = a; bolt.b = b; bolt.T = T; bolt.trait = crumbTrait; bolt.col = crumbCol; bolt.crumbs = crumbs; bolt.size = size.x;
+            if (!f.TryGetComponent<TraitBoltMove>(out var bolt)) bolt = f.gameObject.AddComponent<TraitBoltMove>();   // 조각이 풀에서 다시 나오면 있던 것을 씀
+            bolt.Restart(); bolt.a = a; bolt.b = b; bolt.T = T; bolt.trait = crumbTrait; bolt.col = crumbCol; bolt.crumbs = crumbs; bolt.size = size.x;
             string mn = m.name;
             bolt.spin = mn == "fx_hand" ? -1500f : mn == "fx_charge" ? 900f : mn == "fx_star" || mn == "fx_flower" ? 700f : 0f;
         }
@@ -1141,17 +1141,24 @@ namespace CatTang
         Style style;
         Vector3 dir;
 
-        public static void Spawn(Material mat, Vector3 pos, float size, float life, float delay, Vector3 drift, Style style, Vector3 dir = default)
+        static readonly System.Func<GameObject> factory = () =>
         {
-            var go = new GameObject(style == Style.Smoke ? "Smoke" : style == Style.Flash ? "Flash" : "FirePuff"); VividLayer.Set(go);
-            go.transform.position = pos;
+            var go = new GameObject("FxSprite"); VividLayer.Set(go);
             go.AddComponent<MeshFilter>().sharedMesh = GunkataFx.quad;
             var s = go.AddComponent<FxSprite>();
             s.mr = go.AddComponent<MeshRenderer>();
-            s.mr.sharedMaterial = mat;
             s.mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             s.mr.receiveShadows = false;
             s.mpb = new MaterialPropertyBlock();
+            return go;
+        };
+
+        public static void Spawn(Material mat, Vector3 pos, float size, float life, float delay, Vector3 drift, Style style, Vector3 dir = default)
+        {
+            var go = GameObjectPool.Get("FxSprite", factory);
+            go.transform.position = pos;
+            var s = go.GetComponent<FxSprite>();
+            s.mr.sharedMaterial = mat;
             s.born = Time.time; s.life = life; s.delay = delay; s.size = size; s.drift = drift; s.style = style;
             s.dir = dir;
             s.roll = style == Style.Flash ? 0 : Random.Range(0f, 360f);
@@ -1162,7 +1169,7 @@ namespace CatTang
         void LateUpdate()
         {
             float t = (Time.time - born - delay) / life;
-            if (t >= 1) { Destroy(gameObject); return; }
+            if (t >= 1) { GameObjectPool.Release(gameObject); return; }
             transform.position += drift * Time.deltaTime;
             drift *= Mathf.Exp(-4f * Time.deltaTime);
             roll += rollSpeed * Time.deltaTime;
@@ -1222,16 +1229,23 @@ namespace CatTang
         bool arc;
         const int ArcPts = 18;
 
-        static FxLine Make(Color c, float life, int points)
+        static readonly System.Func<GameObject> factory = () =>
         {
             var go = new GameObject("FxLine"); VividLayer.Set(go);
             var f = go.AddComponent<FxLine>();
             f.lr = go.AddComponent<LineRenderer>();
-            f.lr.sharedMaterial = GunkataFx.LineMat;
-            f.lr.positionCount = points;
             f.lr.numCapVertices = 2;
             f.lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             f.lr.receiveShadows = false;
+            return go;
+        };
+
+        static FxLine Make(Color c, float life, int points)
+        {
+            var f = GameObjectPool.Get("FxLine", factory).GetComponent<FxLine>();
+            f.lr.sharedMaterial = GunkataFx.LineMat;
+            f.lr.positionCount = points;
+            f.arc = false;
             f.col = c; f.life = life; f.born = Time.time;
             return f;
         }
@@ -1259,7 +1273,7 @@ namespace CatTang
         void LateUpdate()
         {
             float t = (Time.time - born) / life;
-            if (t >= 1) { Destroy(gameObject); return; }
+            if (t >= 1) { GameObjectPool.Release(gameObject); return; }
             Pose(t);
         }
 
@@ -1297,11 +1311,13 @@ namespace CatTang
     {
         public Vector3 a, b; public float T, spin, size; public int trait; public Color col; public bool crumbs;
         float born = -1, nextCrumb;
+        internal void Restart() { born = -1; nextCrumb = 0; enabled = true; }
+        void OnDisable() => enabled = false;         // 풀로 돌아간 조각이 다른 이펙트로 다시 나올 때 움직이지 않게
         void LateUpdate()
         {
             if (born < 0) born = Time.time;
             float u = (Time.time - born) / T;
-            if (u >= 1) { Destroy(gameObject); return; }
+            if (u >= 1) { enabled = false; GameObjectPool.Release(gameObject); return; }   // 예전엔 풀에서 꺼낸 조각을 지워 버려 매번 새로 만들었음
             transform.position = Vector3.Lerp(a, b, u);
             if (spin != 0) transform.rotation = Quaternion.AngleAxis(spin * Time.deltaTime, (b - a).normalized) * transform.rotation;
             if (crumbs && Time.time >= nextCrumb)

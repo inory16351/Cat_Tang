@@ -184,7 +184,7 @@ namespace CatTang
         {
             dashing = true;
             wakeIdx = (wakeIdx + 1) % wakes.Length;
-            wakes[wakeIdx] ??= Wake.Make(transform, st, size);
+            if (!wakes[wakeIdx]) wakes[wakeIdx] = Wake.Take(st, size);
             // 거울 고양이 돌진 길은 빛줄기(ActionFx.BossGhostCut)가 대신함. 자국은 만들어만 둠 (게임 난수 순서 유지)
             wake = style == "mirror" && ActionFx.Enabled ? null : wakes[wakeIdx];
             wake?.Restart(p, Time.time);
@@ -249,7 +249,7 @@ namespace CatTang
             foreach (var w in wakes)
             {
                 if (!w) continue;
-                if (w.gameObject.activeSelf) w.Orphan(); else Destroy(w.gameObject);   // 꺼져 쉬던 자국은 바로 지움
+                w.Orphan();                                    // 꺼져 쉬던 자국은 바로 풀로 돌아감 (다음 적이 이어 씀)
             }
         }
 
@@ -276,7 +276,24 @@ namespace CatTang
                 public readonly List<int> tri = new(MaxPts * 6);
             }
 
-            public static Wake Make(Transform owner, Style st, float size)
+            static readonly Dictionary<Style, Stack<Wake>> idle = new();
+
+            // 적마다 새로 만들던 자국 띠(오브젝트 셋 + 메시 둘)를 스타일별로 돌려 씀 (2026-12-24 최적화)
+            public static Wake Take(Style st, float size)
+            {
+                if (idle.TryGetValue(st, out var s))
+                    while (s.Count > 0) { var old = s.Pop(); if (old) { old.size = size; old.orphan = false; return old; } }
+                return Make(st, size);
+            }
+
+            void Give()
+            {
+                gameObject.SetActive(false);
+                if (!idle.TryGetValue(st, out var s)) idle[st] = s = new Stack<Wake>();
+                s.Push(this);
+            }
+
+            static Wake Make(Style st, float size)
             {
                 var go = new GameObject("DashWake");
                 var w = go.AddComponent<Wake>();
@@ -339,7 +356,7 @@ namespace CatTang
             }
 
             public void Stop() { live = false; }
-            public void Orphan() { live = false; orphan = true; }
+            public void Orphan() { live = false; orphan = true; if (!gameObject.activeSelf) Give(); }
 
             void LateUpdate()
             {
@@ -351,7 +368,7 @@ namespace CatTang
                 bool any = count > 0 && now - (live ? now : time[count - 1]) < L;
                 if (!any)
                 {
-                    if (orphan) Destroy(gameObject); else gameObject.SetActive(false);
+                    if (orphan) Give(); else gameObject.SetActive(false);
                     return;
                 }
                 var cam = Camera.main;

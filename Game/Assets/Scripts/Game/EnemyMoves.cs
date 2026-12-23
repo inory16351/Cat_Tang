@@ -343,7 +343,11 @@ namespace CatTang
             GameObject bomb = null;
             var sb = Kit.Prefab(chapter, "SandBomb");
             var kit = sb ? sb : Kit.Prefab(chapter, "Keg");
-            if (kit) { bomb = Instantiate(kit); if (!sb) bomb.transform.localScale *= 0.35f; else bomb.transform.localScale *= 1.25f; foreach (var c in bomb.GetComponentsInChildren<Collider>()) Destroy(c); }
+            if (kit)
+            {
+                bomb = GameObjectPool.Get(kit, () => { var g = Instantiate(kit); foreach (var c in g.GetComponentsInChildren<Collider>()) DestroyImmediate(c); return g; });
+                bomb.transform.localScale = kit.transform.localScale * (sb ? 1.25f : 0.35f);
+            }
             else { bomb = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(bomb.GetComponent<Collider>()); bomb.transform.localScale = Vector3.one * 0.35f; bomb.GetComponent<Renderer>().sharedMaterial = RoomBuilder.Mat(new Color(0.85f, 0.6f, 0.3f), 2f); }   // 최후 대비: 회색 기본 재질 말고 모래색
             var from = transform.position + Vector3.up * 1.4f + transform.forward * 0.3f;   // 손이 앞으로 휘둘러진 자리
             ReleaseShot(at - transform.position, EnemyShotPose.Style.Throw);
@@ -371,7 +375,8 @@ namespace CatTang
         public static void Launch(GameObject bomb, Vector3 from, Vector3 to, float flight, float radius, float damage, bool softBag = false)
         {
             if (!bomb) return;
-            var b = bomb.AddComponent<ThrownBomb>();
+            if (!bomb.TryGetComponent<ThrownBomb>(out var b)) b = bomb.AddComponent<ThrownBomb>();
+            b.t = 0f; b.enabled = true;
             b.from = from; b.to = to; b.flight = Mathf.Max(0.05f, flight); b.radius = radius; b.damage = damage;
             b.originalScale = bomb.transform.localScale;
             b.softBag = softBag;
@@ -398,7 +403,8 @@ namespace CatTang
             if (p && p.health.Alive && Effects.Flat(p.transform.position - to).magnitude <= radius) p.health.TakeDamage(damage);
             MobFx.Explosion(to, radius);
             PropHit.Area(to, radius, damage);
-            Destroy(gameObject);
+            enabled = false;
+            GameObjectPool.Release(gameObject);
         }
     }
 }

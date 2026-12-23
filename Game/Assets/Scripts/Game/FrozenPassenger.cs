@@ -43,6 +43,7 @@ namespace CatTang
                 body.Add(r);
                 if (first) { b = r.bounds; first = false; } else b.Encapsulate(r.bounds);
             }
+            Join();
             // 금은 머리 → 발 순으로 번지게 (위에서부터 갈라짐)
             cracks.Sort((x, y) => y.bounds.center.y.CompareTo(x.bounds.center.y));
             // 돌이라 막힘: 팔 · 소품은 빼고 몸통 굵기만 (받침대 발자국의 60%)
@@ -54,6 +55,55 @@ namespace CatTang
                 c.center = new Vector3(lc.x, b.size.y / 2 / ls.y, lc.z);
                 c.size = new Vector3(Mathf.Clamp(b.size.x * 0.6f, 0.6f, 1.4f) / ls.x, b.size.y / ls.y, Mathf.Clamp(b.size.z * 0.6f, 0.6f, 1.4f) / ls.z);
             }
+        }
+
+        // 깨지기 전까지는 조각(18개 안팎)을 하나로 합친 메시로 그림 (2026-12-24 최적화: 방마다 석상 조각만 1000개 넘게 따로 그리던 것). 같은 자세끼리 메시를 같이 씀
+        static readonly Dictionary<Mesh, (Mesh mesh, Material[] mats)> wholes = new();
+        Renderer whole;
+
+        void Join()
+        {
+            if (body.Count < 2) return;
+            var key = body[0].GetComponent<MeshFilter>()?.sharedMesh;
+            if (!key) return;
+            if (!wholes.TryGetValue(key, out var w) || !w.mesh)
+            {
+                var groups = new Dictionary<Material, List<CombineInstance>>();
+                var inv = visual.worldToLocalMatrix;
+                foreach (var r in body)
+                {
+                    var mesh = r.GetComponent<MeshFilter>()?.sharedMesh;
+                    if (!mesh || !mesh.isReadable) return;                      // 못 읽으면 예전처럼 조각째 그림
+                    var mats = r.sharedMaterials;
+                    for (int i = 0; i < mesh.subMeshCount && i < mats.Length; i++)
+                    {
+                        if (!mats[i]) return;
+                        if (!groups.TryGetValue(mats[i], out var l)) groups[mats[i]] = l = new List<CombineInstance>();
+                        l.Add(new CombineInstance { mesh = mesh, subMeshIndex = i, transform = inv * r.transform.localToWorldMatrix });
+                    }
+                }
+                var parts = new List<CombineInstance>();
+                foreach (var g in groups.Values)
+                {
+                    var one = new Mesh();
+                    one.CombineMeshes(g.ToArray(), true, true, false);
+                    parts.Add(new CombineInstance { mesh = one });
+                }
+                w.mesh = new Mesh { name = "StatueWhole" };
+                w.mesh.CombineMeshes(parts.ToArray(), false, false, false);
+                foreach (var p in parts) Destroy(p.mesh);
+                w.mats = new List<Material>(groups.Keys).ToArray();
+                wholes[key] = w;
+            }
+            var go = new GameObject("Whole") { layer = body[0].gameObject.layer };
+            go.transform.SetParent(visual, false);
+            go.AddComponent<MeshFilter>().sharedMesh = w.mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterials = w.mats;
+            mr.shadowCastingMode = body[0].shadowCastingMode;
+            mr.renderingLayerMask = body[0].renderingLayerMask;
+            whole = mr;
+            foreach (var r in body) r.enabled = false;
         }
 
         void OnEnable() { if (!All.Contains(this)) All.Add(this); }
@@ -125,7 +175,7 @@ namespace CatTang
             var parent = transform.parent;
             foreach (var r in body)
             {
-                if (!r || !r.enabled) continue;
+                if (!r || !whole && !r.enabled) continue;
                 var mf = r.GetComponent<MeshFilter>();
                 if (!mf || !mf.sharedMesh) continue;
                 var rt = r.transform;

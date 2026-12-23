@@ -12,7 +12,7 @@ namespace CatTang
         PlayerController pc;
         KataPoser poser;
         int phase = -1, applied = -1;
-        bool ejected, loadersOut, tossed, snapped;
+        bool ejected, loadersOut, tossed, snapped, seated;
         Transform loaderR, loaderL;
         float finaleStart = -1, finaleSpin;
 
@@ -36,8 +36,7 @@ namespace CatTang
             ResetGuns(); poser.Release(release);
         }
 
-        static Material brass, steel, copper;
-        static Mesh cyl, sph;
+        static GameObject casing, loader;                            // Resources/FX/Pooled (풀에서 꺼내 씀)
 
         // ---------- 자세 (캐릭터 기준 방향, z = 앞, x = 오른쪽) ----------
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z).normalized;
@@ -76,7 +75,7 @@ namespace CatTang
         void Begin(float dur)
         {
             phase = applied = -1;
-            ejected = loadersOut = tossed = snapped = false;
+            ejected = loadersOut = tossed = snapped = seated = false;
             finaleStart = -1;
         }
 
@@ -165,12 +164,12 @@ namespace CatTang
                     // 벨트에서 로더가 올라와 실린더 뒤에 꽂힘 (0.22 → 0.34)
                     if (!loadersOut && p > 0.22f) { loadersOut = true; loaderR = MakeLoader(); loaderL = MakeLoader(); }
                     float k = Mathf.InverseLerp(0.22f, 0.34f, p);
-                    bool justSeated = k >= 1 && loaderR && loaderR.name != "Seated";
+                    bool justSeated = k >= 1 && loaderR && !seated;
                     FollowGun(loaderR, poser.gunR, poser.muzzleR, true, k);
                     FollowGun(loaderL, poser.gunL, poser.muzzleL, false, k);
                     if (justSeated)
                     {
-                        loaderR.name = "Seated";
+                        seated = true;
                         GunkataFx.Spark(Cylinder(poser.gunR, poser.muzzleR), 0.18f);
                         GunkataFx.Spark(Cylinder(poser.gunL, poser.muzzleL), 0.18f);
                     }
@@ -222,7 +221,7 @@ namespace CatTang
         void Eject(Transform gun, Transform muzzle)
         {
             if (!gun) return;
-            EnsureMats();
+            if (!casing) casing = Resources.Load<GameObject>("FX/Pooled/SpentCasing");
             var c = Cylinder(gun, muzzle);
             float k = GunLen(gun, muzzle) / 0.3f * (Quick ? 1.7f : 1f);      // 궁 마무리는 탄피를 크게 · 선명하게
             float ground = transform.position.y;
@@ -230,11 +229,12 @@ namespace CatTang
             {
                 var a = i * 60f * Mathf.Deg2Rad;
                 var ring = (gun.right * Mathf.Cos(a) + gun.up * Mathf.Sin(a)) * 0.03f * k;
-                var go = new GameObject("SpentCasing");
+                var go = GameObjectPool.Get(casing);
+                if (!go) break;
                 go.transform.position = c + ring;
                 go.transform.rotation = gun.rotation * Quaternion.Euler(90, 0, 0);
-                var body = Part(go.transform, cyl, brass, Vector3.zero, new Vector3(0.022f, 0.026f, 0.022f) * k);
-                body.localRotation = Quaternion.identity;
+                var body = go.transform.GetChild(0);
+                body.localScale *= k;
                 if (Quick) VividLayer.Set(body.gameObject);
                 // 총구가 하늘 → 실린더 뒤(-forward)는 아래: 쏟아지듯 떨어지고 옆으로 흩어짐
                 var v = -gun.forward * Random.Range(1.5f, 3f) + (ring.normalized + Random.insideUnitSphere * 0.6f) * Random.Range(1.2f, 2.6f);
@@ -246,28 +246,12 @@ namespace CatTang
         // ---------- 스피드로더 ----------
         Transform MakeLoader()
         {
-            EnsureMats();
+            if (!loader) loader = Resources.Load<GameObject>("FX/Pooled/Speedloader");
+            var made = GameObjectPool.Get(loader);
+            if (!made) return null;
             float k = GunLen(poser.gunR, poser.muzzleR) / 0.3f * (Quick ? 1.7f : 1.25f);     // 위에서 내려다봐도 보이게 조금 크게
-            var root = new GameObject("Speedloader").transform;
-            var model = Resources.Load<GameObject>("Props/Speedloader");
-            if (model)
-            {
-                var m = Instantiate(model, root);
-                m.transform.localScale *= k;
-            }
-            else
-            {
-                // 남색 쇠 원판 + 손잡이 꼭지 + 아래로 6발 (탄두가 -y)
-                Part(root, cyl, steel, new Vector3(0, 0.012f, 0) * k, new Vector3(0.1f, 0.012f, 0.1f) * k);
-                Part(root, cyl, steel, new Vector3(0, 0.035f, 0) * k, new Vector3(0.04f, 0.018f, 0.04f) * k);
-                for (int i = 0; i < 6; i++)
-                {
-                    float a = i * 60f * Mathf.Deg2Rad;
-                    var o = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 0.032f * k;
-                    Part(root, cyl, brass, o + new Vector3(0, -0.03f, 0) * k, new Vector3(0.026f, 0.03f, 0.026f) * k).name = "Round";
-                    Part(root, sph, copper, o + new Vector3(0, -0.062f, 0) * k, new Vector3(0.024f, 0.03f, 0.024f) * k).name = "Round";
-                }
-            }
+            var root = made.transform;                                // 남색 쇠 원판 + 손잡이 꼭지 + 아래로 6발 (탄두가 -y)
+            foreach (Transform part in root) part.localScale *= k;
             root.position = transform.position + Vector3.up * 0.8f;
             if (Quick) foreach (var r in root.GetComponentsInChildren<Renderer>()) VividLayer.Set(r.gameObject);
             return root;
@@ -293,9 +277,9 @@ namespace CatTang
             foreach (var l in new[] { loaderR, loaderL })
             {
                 if (!l) continue;
-                if (!fling) { Destroy(l.gameObject); continue; }
+                if (!fling) { GameObjectPool.Release(l.gameObject); continue; }
                 // 탄은 실린더에 남기고 빈 로더만 던짐
-                foreach (Transform c in l) if (c.name == "Round") Destroy(c.gameObject);
+                l.Find("Rounds").gameObject.SetActive(false);
                 var model = pc && pc.model ? pc.model : transform;
                 var side = l == loaderR ? model.right : -model.right;
                 var v = side * Random.Range(3.5f, 5f) + Vector3.up * Random.Range(2.5f, 3.5f) - model.forward * 0.8f;
@@ -313,72 +297,6 @@ namespace CatTang
                 GunkataFx.Flash(c + g.up * 0.05f, g.forward, 0.55f, 0.09f);
             }
             CameraFollow.Shake(0.03f);
-        }
-
-        // ---------- 재질 · 조각 ----------
-        static void EnsureMats()
-        {
-            if (brass) return;
-            var sh = Shader.Find("CatTang/Toon");
-            Material M(Color c, Color shade)
-            {
-                var m = new Material(sh ? sh : Shader.Find("Universal Render Pipeline/Lit"));
-                m.SetColor("_BaseColor", c);
-                if (m.HasProperty("_ShadeColor")) m.SetColor("_ShadeColor", shade);
-                if (m.HasProperty("_SecondShadeColor")) m.SetColor("_SecondShadeColor", shade * 0.7f);
-                if (m.HasProperty("_OutlineWidth")) m.SetFloat("_OutlineWidth", 1.6f);
-                if (m.HasProperty("_RimStrength")) m.SetFloat("_RimStrength", 0.9f);
-                return m;
-            }
-            brass = M(new Color(1f, 0.78f, 0.32f), new Color(0.78f, 0.55f, 0.35f));
-            copper = M(new Color(0.85f, 0.45f, 0.25f), new Color(0.7f, 0.5f, 0.45f));
-            steel = M(new Color(0.24f, 0.22f, 0.32f), new Color(0.6f, 0.58f, 0.75f));
-            cyl = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx");
-            sph = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
-        }
-
-        static Transform Part(Transform parent, Mesh mesh, Material mat, Vector3 pos, Vector3 scale)
-        {
-            var go = new GameObject("Part");
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = pos;
-            go.transform.localScale = scale;
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = mat;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            return go.transform;
-        }
-    }
-
-    /// <summary>던져진 작은 물건: 중력 · 바닥에서 통통 튐 · 돌기 · 끝에 작아지며 사라짐</summary>
-    public class Tumble : MonoBehaviour
-    {
-        Vector3 v, spin;
-        float ground, life, bounce, born, fric;
-
-        public static void Add(GameObject go, Vector3 v, Vector3 spin, float ground, float life, float bounce, float friction)
-        {
-            var t = go.AddComponent<Tumble>();
-            t.v = v; t.spin = spin; t.ground = ground; t.life = life; t.bounce = bounce; t.fric = friction; t.born = Time.time;
-        }
-
-        void Update()
-        {
-            float dt = Time.deltaTime, age = Time.time - born;
-            if (age > life) { Destroy(gameObject); return; }
-            v += Vector3.down * 22f * dt;
-            var p = transform.position + v * dt;
-            if (p.y < ground)
-            {
-                p.y = ground;
-                if (v.y < -1.5f) { v.y = -v.y * bounce; v.x *= fric; v.z *= fric; spin *= 0.6f; }
-                else { v.y = 0; v.x *= 0.9f; v.z *= 0.9f; spin *= 0.9f; }
-            }
-            transform.position = p;
-            transform.rotation = Quaternion.Euler(spin * dt) * transform.rotation;
-            float fade = Mathf.Clamp01((life - age) / 0.25f);
-            if (fade < 1) transform.localScale = Vector3.one * fade;
         }
     }
 }

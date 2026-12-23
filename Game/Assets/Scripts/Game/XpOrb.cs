@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CatTang
 {
-    public class XpOrb : MonoBehaviour
+    public class XpOrb : MonoBehaviour, IPooled
     {
         public const float Scatter = 0.35f, PickR = 0.7f;
         static readonly Color Teal = new(0.45f, 0.95f, 1f);
@@ -13,28 +13,45 @@ namespace CatTang
         bool spinning;
         Vector3 vel;
         float born, speed;
-        Transform look;
+        [SerializeField] Transform look;              // 프리팹(FX/Pooled/XpOrb)에 보석 · 꼬리까지 다 묶여 있음
+        [SerializeField] TrailRenderer trail;
+        static GameObject prefab; static bool looked;
         static Sprite spr;
         static Material sphereMat;
 
         public static void Spawn(Vector3 at, int value)
         {
-            var go = new GameObject("XpOrb");
+            if (!looked || !prefab) { looked = true; prefab = Resources.Load<GameObject>("FX/Pooled/XpOrb"); }
+            var go = prefab ? GameObjectPool.Get(prefab) : GameObjectPool.Get("XpOrb", factory);
             go.transform.position = at;
-            var o = go.AddComponent<XpOrb>();
+            var o = go.GetComponent<XpOrb>();
+            if (o.trail) o.trail.Clear();                                 // 지난번 자리에서 꼬리가 이어지지 않게
             o.value = value;
+            o.speed = 0f;
+            if (prefab) o.spinning = true;
             o.born = Time.time;
             // 위 · 옆으로 톡 튀어나옴
             var side = Random.insideUnitCircle.normalized * Random.Range(1.5f, 3.2f);
             o.vel = new Vector3(side.x, Random.Range(3.5f, 5.5f), side.y);
-            o.Build();
+            o.look.localRotation = Quaternion.Euler(0, Random.Range(0f, 360f), Random.Range(-15f, 15f));
         }
+
+        public static void Prewarm(int count, int maxCreate)
+        {
+            if (!prefab) prefab = Resources.Load<GameObject>("FX/Pooled/XpOrb");
+            if (prefab) GameObjectPool.Prewarm(prefab, count, maxCreate);
+        }
+
+        public void OnSpawned() { }
+        public void OnDespawned() { if (trail) trail.Clear(); }
+
+        /// <summary>프리팹이 없을 때만 코드로 조립</summary>
+        static readonly System.Func<GameObject> factory = () => { var g = new GameObject("XpOrb"); g.AddComponent<XpOrb>().Build(); return g; };
 
         void Build()
         {
             look = new GameObject("Look").transform;
             look.SetParent(transform, false);
-            look.localRotation = Quaternion.Euler(0, Random.Range(0f, 360f), Random.Range(-15f, 15f));
             // 3D 보석 모델 (블렌더 + Codex: Art/tools/blender_kit_xpgem.py → Resources/Kit/Ch1/XpGem). 없으면 Codex 그림, 그것도 없으면 구
             var gem = Kit.Shared(RunManager.Instance ? RunManager.Instance.Chapter : null, "XpGem");
             if (!spr && !gem) spr = UIKit.Spr("xp_orb");
@@ -65,7 +82,7 @@ namespace CatTang
                 if (!sphereMat) sphereMat = RoomBuilder.Mat(Teal, 1f);
                 g.GetComponent<Renderer>().sharedMaterial = sphereMat;
             }
-            var tr = gameObject.AddComponent<TrailRenderer>();
+            var tr = trail = gameObject.AddComponent<TrailRenderer>();
             tr.time = 0.18f;
             tr.widthMultiplier = 0.14f;
             tr.widthCurve = AnimationCurve.Linear(0, 1, 1, 0);
@@ -102,7 +119,7 @@ namespace CatTang
                 {
                     RunManager.Instance?.AddXp(value);
                     FxBurst.Spawn(target, 0.6f, FxBurst.Kind.Spark, Teal);
-                    Destroy(gameObject);
+                    GameObjectPool.Release(gameObject);
                     return;
                 }
             }
@@ -111,7 +128,7 @@ namespace CatTang
                 look.localPosition = Vector3.up * Mathf.Sin((Time.time - born) * 9f) * 0.06f;
                 if (spinning) look.Rotate(0, 360f * Time.deltaTime, 0, Space.World);   // 3D 보석은 빙글빙글 (면마다 빛이 달라 반짝임)
             }
-            if (age > 8f) { RunManager.Instance?.AddXp(value); Destroy(gameObject); }       // 혹시 못 따라오면 그냥 지급
+            if (age > 8f) { RunManager.Instance?.AddXp(value); GameObjectPool.Release(gameObject); }       // 혹시 못 따라오면 그냥 지급
         }
     }
 }
