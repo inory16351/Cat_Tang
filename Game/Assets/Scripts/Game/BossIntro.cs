@@ -482,7 +482,15 @@ namespace CatTang
             if (groundPos.Count >= 2) { groundPos[0] = ea; groundPos[1] = eb; }
         }
         public void Act(int idx, string anim) { if (idx < targets.Count && targets[idx]) targets[idx].Anim(anim); }
-        public void Snd(string n, float vol = 0.9f) => Sfx.Play(n, vol, 0f);
+        public void Snd(string n, float vol = 0.9f) => Sfx.Play(n, vol * Soften(n), 0f);
+        /// <summary>등장 연출에서만 줄이는 날카로운 소리 (2026-12-24: 보스 등장 음이 귀 아프다는 의견). 전투 중 크기는 그대로</summary>
+        static float Soften(string n) => n switch
+        {
+            "e_whistle" => 0.4f,
+            "e_steam" or "e5b_time_cut" or "e5b_summon" or "e4m_blink_1" or "e4m_blink_2" or "e3b_song" => 0.55f,
+            "e5b_bell" or "e4_bell_1" or "e4_bell_2" or "e_bow" or "e5_phantom_split" or "shot_1" or "shot_2" => 0.7f,
+            _ => 1f
+        };
         public void Shake(float a) => shakeAmt = Mathf.Max(shakeAmt, a * GameSettings.ShakeScale);   // 환경설정 흔들림 세기 (2026-11-26)
         public void Slow(float s) => Time.timeScale = s;
         public void Flash(Color c, float a = 0.9f) { if (flash) StartCoroutine(FadeImg(flash, a * GameSettings.FlashScale, 0f, 0.18f, c)); }   // 번쩍임 줄이기 (2026-11-26)
