@@ -838,7 +838,10 @@ namespace CatTang
                 // 범위 피해 연출은 다른 특수 이펙트를 안 가리게 (2026-11-18 사용자): 폭발 · 연기 대신 작고 짧은 섬광,
                 // 이번 사격에서 다른 특수 효과(관통 폭발 · 가둠 · 처형 · 치명타 · 지연 피해 등)가 터졌으면 연출 · 흔들림은 빼고 피해만
                 bool special = specialCount != specialMark;
+                // 2026-12-24 사용자: 총에 동그랗게 붙던 섬광 대신 특성 색 화약 폭발(ActionFx.Shot)로 합침. 그리지만 않고 게임 난수는 그대로 소비
+                FxMesh.Mute = ActionFx.Enabled && !ultimateActive;
                 GunkataFx.Flare(origin + dir * 0.5f, 1.8f, col);
+                FxMesh.Mute = false;
                 // 2026-11-25: 반경 · 피해는 미련 특성 · 탄 · 랜턴 장판으로 늘고 둔화 · 원혼이 붙음 (PlayerSkills.Resonance)
                 if (train != null)
                 {

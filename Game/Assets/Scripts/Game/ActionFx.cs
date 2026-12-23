@@ -363,10 +363,11 @@ namespace CatTang
             float len = Vector3.Distance(end, barrel);
             // 저섬광에서도 총구와 탄도는 남기고 탄두와 잔재만 생략한다.
             if (Calm) stride = 1;
-            Star(origin, aim, resonance ? .82f : 1.45f, c);
+            // 2026-12-24 사용자: 총구 화약 폭발을 특성 탄에도 특성 색으로 (활성화된 탄은 조금 더 크게). 불릿 파티는 전용 폭발이라 여기로 안 옴
+            Star(origin, aim, 1.45f, c);
             Lance(barrel, aim, len, .4f, c, .018f, .28f);
             if (Calm) return;
-            if (!resonance) Blast(origin + aim * .2f, aim, 1.3f, c, .012f, .25f, .74f);
+            Blast(origin + aim * .2f, aim, resonance ? 1.5f : 1.3f, c, .012f, .25f, .74f);
             Kata(K.Slug, "fx_kata_slug", Brass, barrel, Look(aim), new Vector3(.52f, .52f, .44f), .27f, .018f, aim * len);
             if (silhouette)
             {
