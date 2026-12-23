@@ -1,4 +1,32 @@
 # 핸드오프 — 1장 적 · 보스 · Tripo 모델 · 리깅 · 적 탄 이펙트
+## 2026-12-23 — ▶ 브랜치를 main 하나로 통합 (커밋함) · 원격 브랜치 3개 삭제는 로컬에서
+
+- 세 브랜치의 커밋을 모두 `main`에 합쳐 푸시함 (충돌 없음, 통합 커밋 `b5a75203`). 앞으로 `main` 하나로 관리.
+- 아래 12-21 · 12-22 항목에 "미커밋"으로 적힌 이펙트 작업은 `ca5edb8a`로 커밋되어 `main`에 들어 있음.
+- **남은 일**: 클라우드 세션에서 원격 브랜치 삭제가 403으로 거절됨 → 사용자가 로컬에서 지우기로 함.
+
+| 지울 원격 브랜치 | 마지막 커밋 | `main`에 포함 |
+|---|---|---|
+| `feat/action-fx-polish` | `ca5edb8a` | 확인함 |
+| `feat/combat-trim-heavy-shot` | `3dbd387e` | 확인함 |
+| `claude/gallant-edison-i3g3ga` | `e5316484` | 확인함 |
+
+지우기 전에 위 표의 커밋 뒤로 새로 올라온 것이 없는지 먼저 확인 (아무것도 안 나오면 지워도 됨):
+
+```bash
+git fetch origin && git log --oneline origin/main..origin/feat/action-fx-polish && git log --oneline origin/main..origin/feat/combat-trim-heavy-shot && git log --oneline origin/main..origin/claude/gallant-edison-i3g3ga
+```
+
+```bash
+git push origin --delete feat/action-fx-polish feat/combat-trim-heavy-shot claude/gallant-edison-i3g3ga
+```
+
+로컬 정리 (`-d`는 합쳐지지 않은 브랜치면 지우지 않고 멈춤. 없는 브랜치는 오류만 나고 넘어감):
+
+```bash
+git switch main && git pull && git fetch --prune && git branch -d feat/action-fx-polish feat/combat-trim-heavy-shot
+```
+
 ## 2026-12-22 — ▶ 비교 페이지 피드백 21가지 반영 (미커밋, 사용자 검수 대기)
 
 ### 바꾼 것
