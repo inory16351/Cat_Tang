@@ -171,7 +171,9 @@ namespace CatTang.EditorTools
             {
                 if (!EditorApplication.isPlaying) return;
                 if (start < 0) start = EditorApplication.timeSinceStartup;
-                if (done || EditorApplication.timeSinceStartup - start > 60) EditorApplication.Exit(0);
+                // 테스트 패널 점검(-panelCheck)은 보스 패턴까지 돌아 더 오래 걸림
+                double limit = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-panelCheck") >= 0 ? 240 : 60;
+                if (done || EditorApplication.timeSinceStartup - start > limit) EditorApplication.Exit(0);
             };
             EditorApplication.EnterPlaymode();
         }

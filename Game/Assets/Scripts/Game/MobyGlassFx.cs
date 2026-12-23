@@ -18,8 +18,13 @@ namespace CatTang
                 MeleeReachFx.Impact(root, direction, radius, 60f, Ch3Fx.Light * 1.55f);
                 return;
             }
-            Crest(crest, root, direction, radius, 2.9f, 0.53f, 0f);
-            FoamRing(contact, 3.4f, 0.48f);
+            // 입체 파도로 바꿀 때도 Crest · FoamRing가 쓰던 게임 난수 여섯 개는 그대로 소비한다.
+            if (ActionFx.VolTail(root, direction, radius, contact)) for (int i = 0; i < 6; i++) _ = Random.value;
+            else
+            {
+                Crest(crest, root, direction, radius, 2.9f, 0.53f, 0f);
+                FoamRing(contact, 3.4f, 0.48f);
+            }
             Shards(contact, direction, 110f, 1.4f, 24);
             GunkataFx.Flare(contact + Vector3.up * 0.42f, 2.4f, Foam, false);
         }
@@ -33,9 +38,13 @@ namespace CatTang
                 return;
             }
             // Spin in the same direction as the whale, with a second, lower wake.
-            Crest(crest, root, direction, radius, 2.65f, 0.68f, 520f);
-            Crest(crest, root, Quaternion.AngleAxis(-75f, Vector3.up) * direction, radius * 0.77f, 1.36f, 0.58f, 440f);
-            FoamRing(root, radius, 0.63f);
+            if (ActionFx.VolSweep(root, direction, radius)) for (int i = 0; i < 10; i++) _ = Random.value;
+            else
+            {
+                Crest(crest, root, direction, radius, 2.65f, 0.68f, 520f);
+                Crest(crest, root, Quaternion.AngleAxis(-75f, Vector3.up) * direction, radius * 0.77f, 1.36f, 0.58f, 440f);
+                FoamRing(root, radius, 0.63f);
+            }
             Shards(root, direction, 360f, radius * 0.72f, 30, true);
         }
 

@@ -121,6 +121,32 @@ namespace CatTang.EditorTools
             neutralLegs ? new Dictionary<string, float> { { "Left Upper Leg Front-Back", 0.62f }, { "Right Upper Leg Front-Back", 0.62f } } : null);
         }
 
+        /// <summary>무거운 갑옷 걸음 (집행관): 두 다리의 벌림 · 비틀림 · 발 각도를 좌우 똑같이 고정. 바탕이 되는 고양이 대기 자세는 한 다리가 바깥으로 틀어져 있어
+        /// 그대로 쓰면 한쪽 발만 벌어진 채 걷는다 (2026-12-22 사용자: "4장 중간 보스 걷는 모션 이상해서")</summary>
+        internal static void HeavyWalk(AnimationClip idle, string name, float W)
+        {
+            float q = W / 4, a = 0.62f + 0.34f, b = 0.62f - 0.30f;
+            var keys = new Dictionary<string, float[][]>
+            {
+                { "Left Upper Leg Front-Back", K(0, a, q, 0.62f, 2 * q, b, 3 * q, 0.80f, W, a) },
+                { "Right Upper Leg Front-Back", K(0, b, q, 0.80f, 2 * q, a, 3 * q, 0.62f, W, b) },
+                { "Left Lower Leg Stretch", K(0, 0.88f, q, 0.86f, 2 * q, 0.70f, 3 * q, 0.12f, W, 0.88f) },
+                { "Right Lower Leg Stretch", K(0, 0.70f, q, 0.12f, 2 * q, 0.88f, 3 * q, 0.86f, W, 0.70f) },
+                { "+Left Arm Front-Back", K(0, -0.34f, 2 * q, 0.34f, W, -0.34f) },
+                { "+Right Arm Front-Back", K(0, 0.34f, 2 * q, -0.34f, W, 0.34f) },
+                { "Spine Left-Right", K(0, 0.05f, q, 0.12f, 2 * q, -0.05f, 3 * q, -0.12f, W, 0.05f) },
+                { "Spine Twist Left-Right", K(0, 0.12f, 2 * q, -0.12f, W, 0.12f) },
+                { "+Spine Front-Back", K(0, 0.18f, q, 0.12f, 2 * q, 0.18f, 3 * q, 0.12f, W, 0.18f) },
+            };
+            foreach (var s in new[] { "Left ", "Right " })
+            {
+                keys[s + "Upper Leg In-Out"] = K(0, 0.06f, W, 0.06f);
+                foreach (var m in new[] { "Upper Leg Twist In-Out", "Lower Leg Twist In-Out", "Foot Twist In-Out", "Foot Up-Down" }) keys[s + m] = K(0, 0, W, 0);
+            }
+            Make(idle, name, W, true, keys, K(0, -0.06f, q, 0.02f, 2 * q, -0.06f, 3 * q, 0.02f, W, -0.06f),
+                new Dictionary<string, float> { { "Left Upper Leg Front-Back", 0.62f }, { "Right Upper Leg Front-Back", 0.62f } });
+        }
+
         internal static AnimationClip CatIdle()
         {
             foreach (var o in AssetDatabase.LoadAllAssetsAtPath("Assets/Art/Characters/CatHero/CatHero.fbx"))

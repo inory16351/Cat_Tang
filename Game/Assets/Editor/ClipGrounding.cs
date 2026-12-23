@@ -77,6 +77,28 @@ namespace CatTang.EditorTools
             return res;
         }
 
+        /// <summary>적 하나의 클립 몇 개만 바닥에 맞춤 (첫 클립 = 대기 자세 = 바닥 기준)</summary>
+        internal static void One(string enemy, params string[] names)
+        {
+            var go = Object.Instantiate(Resources.Load<GameObject>("Enemies/" + enemy));
+            go.hideFlags = HideFlags.HideAndDontSave;
+            try
+            {
+                var an = go.GetComponentInChildren<Animator>(); var smrs = go.GetComponentsInChildren<SkinnedMeshRenderer>(); var legs = LegBones(an);
+                float floor = 0; bool first = true;
+                foreach (var n in names)
+                {
+                    var guid = AssetDatabase.FindAssets(n + " t:AnimationClip", new[] { "Assets/Art/Characters" });
+                    var clip = guid.Length > 0 ? AssetDatabase.LoadAssetAtPath<AnimationClip>(AssetDatabase.GUIDToAssetPath(guid[0])) : null;
+                    if (!clip) { Debug.LogWarning("[ClipGrounding] 없음 " + n); continue; }
+                    if (first) { clip.SampleAnimation(an.gameObject, 0); floor = Low(smrs, legs); first = false; continue; }
+                    if (Ground(clip, an, smrs, legs, floor, out var what)) Debug.Log($"[ClipGrounding] {enemy} {n}: {what}");
+                }
+            }
+            finally { Object.DestroyImmediate(go); }
+            AssetDatabase.SaveAssets();
+        }
+
         static HashSet<Transform> LegBones(Animator an)
         {
             var set = new HashSet<Transform>();

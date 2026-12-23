@@ -158,6 +158,15 @@ namespace CatTang
     /// <summary>거울 고래 조각 움직임: 꼬리 흔들기 · 지느러미 · 입 벌리기 · 높이(잠수 · 비행) · 기울기</summary>
     public class WhaleAnim : MonoBehaviour
     {
+        // 2026-12-21 사용자: "모션 자체가 없는거 같음 … 리깅 모션 만들어서 이펙트에 어울리게" · "레이저도 쏘기 전에 입쪽을 들어올린다던가 하는 사전 모션".
+        // 뼈 11개(Art/tools/blender_kit_ch3_whale_rig.py)를 고래 몸 기준 축으로 돌린다: X+ = 머리 숙임 / 꼬리 올림 / 턱 벌림, Y = 옆으로, Z = 옆으로 기울임.
+        // 뼈가 없는 예전 모델이면 이름 붙은 조각만 예전처럼 돌린다.
+        public enum Move { None, Breath, Vortex, Dive, Breach, Plunge, Slice }
+        const int Body = 0, Head = 1, Jaw = 2, Tail1 = 3, Tail2 = 4, Tail3 = 5, Fluke = 6, FinL = 7, FinL2 = 8, FinR = 9, FinR2 = 10;
+        static readonly string[] BoneNames = { "Body", "Head", "Jaw", "Tail1", "Tail2", "Tail3", "Fluke", "FinL", "FinL2", "FinR", "FinR2" };
+        readonly Transform[] bone = new Transform[11];
+        readonly Quaternion[] rest = new Quaternion[11], rel = new Quaternion[11];
+        bool rigged;
         Transform tail, finL, finR, jaw;
         Quaternion tailR, finLR, finRR, jawR;
         public float height, heightTarget, jawOpen, jawTarget, swim = 1f, roll, rollTarget;
@@ -165,17 +174,41 @@ namespace CatTang
         // 현재 고래는 한 덩어리 메시. 이동 루트와 판정은 그대로 두고 몸의 무게 이동만 연출한다.
         float windStart, windDuration;
         bool finWind;
+        Move move;
+        float moveStart, moveDur, moveEnd = -1;
         public void WindUp(float duration, bool fin)
         {
             windStart = Time.time;
             windDuration = duration;
             finWind = fin;
         }
+
+        /// <summary>패턴 동작. duration = 예고(들어 올리기) 길이. Breath는 턱이 닫힐 때(jawTarget 0)까지 쏘는 자세를 유지</summary>
+        public void Play(Move m, float duration)
+        {
+            move = m;
+            moveStart = Time.time;
+            moveDur = Mathf.Max(.05f, duration);
+            moveEnd = -1;
+        }
         Vector3 basePos; Quaternion baseRot;     // 빌더가 Mesh에 넣어 둔 180° (머리가 +Z 앞) — 2026-11-23 사용자: 자꾸 뒷모습 → 매 프레임 덮어써서 사라지던 걸 지킴
 
         void Start()
         {
             basePos = transform.localPosition; baseRot = transform.localRotation;
+            foreach (var x in GetComponentsInChildren<Transform>(true))
+            {
+                int k = System.Array.IndexOf(BoneNames, x.name);
+                if (k >= 0 && !bone[k]) bone[k] = x;
+            }
+            rigged = bone[Head] && bone[Jaw] && bone[Tail1] && bone[FinL] && bone[FinR];
+            if (rigged)
+            {
+                var inv = Quaternion.Inverse(transform.rotation);
+                for (int k = 0; k < bone.Length; k++)
+                    if (bone[k]) { rest[k] = bone[k].localRotation; rel[k] = inv * bone[k].rotation; }
+                return;
+            }
             foreach (var x in GetComponentsInChildren<Transform>(true))
             {
                 if (x.name.StartsWith("Tail")) tail = x;
@@ -189,6 +222,17 @@ namespace CatTang
             if (jaw) jawR = jaw.localRotation;
         }
 
+        // 몸 기준 축의 회전을 뼈의 원래 자세 위에 얹는다(부모 뼈의 회전은 자식에게 그대로 이어짐).
+        void Turn(int k, float x, float y, float z)
+        {
+            var b = bone[k];
+            if (!b) return;
+            var q = Quaternion.Euler(x, y, z);
+            b.localRotation = rest[k] * (Quaternion.Inverse(rel[k]) * q * rel[k]);
+        }
+
+        static float S(float a, float b, float x) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(a, b, x));
+
         void LateUpdate()
         {
             t += Time.deltaTime * swim;
@@ -196,6 +240,9 @@ namespace CatTang
             jawOpen = Mathf.MoveTowards(jawOpen, jawTarget, 3f * Time.deltaTime);
             roll = Mathf.MoveTowards(roll, rollTarget, 60f * Time.deltaTime);
             float lift = 0, pitch = 0, yaw = 0, bank = 0;
+            // 뼈 자세 (몸 기준 각도)
+            float headP = 0, jawA = jawOpen * 17,   // 위에서 보면 입 안(어두운 면)이 크게 드러나 검은 구멍처럼 보임 → 얕게
+                  tailP = 0, tailY = 0, tailCurl = 0, finUp = 0, finBack = 0, beat = 1, beatAmp = 1;
             if (windDuration > 0)
             {
                 float age = Time.time - windStart;
@@ -207,20 +254,137 @@ namespace CatTang
                 {
                     yaw = -36f * (load - strike);
                     bank = -21f * load + 38f * strike - 17f * recover;
+                    // 지느러미를 뒤로 접어 모았다가 휘두를 때 활짝 편다.
+                    finBack = 38f * load * (1 - strike) - 12f * strike * (1 - recover);
+                    finUp = 18f * load * (1 - strike) - 26f * strike * (1 - recover);
+                    tailY = 24f * (load - strike) * (1 - recover);
                 }
                 else
                 {
                     pitch = 16f * load - 23f * strike + 7f * recover;
                     lift = 0.75f * (load - strike);
+                    // 꼬리를 높이 말아 올렸다가 채찍처럼 내려친다.
+                    tailCurl = 15f * load * (1 - strike) - 13f * strike * (1 - recover);
+                    headP = 7f * load * (1 - strike);
+                    beatAmp = 1 - load * (1 - recover);
                 }
                 if (recover >= 1) windDuration = 0;
             }
+            if (move != Move.None)
+            {
+                float a = Time.time - moveStart, u = a / moveDur;
+                float back = moveEnd < 0 ? 0 : S(0, .45f, Time.time - moveEnd);
+                float on = 1 - back;
+                switch (move)
+                {
+                    case Move.Breath:
+                    {
+                        // 예고 동안 입을 높이 들고 몸을 띄운다 → 쏘는 순간 머리를 앞으로 내밀며 턱을 크게 벌림 → 쏘는 동안 떨림.
+                        float load = S(0, 1, u), fire = S(1, 1.1f, u);
+                        float shake = fire * Mathf.Sin(a * 47) * 1.6f;
+                        pitch += on * (-15f * load + 11f * fire);
+                        lift += on * (.85f * load - .3f * fire);
+                        headP += on * (-17f * load + 15f * fire + shake);
+                        jawA = Mathf.Max(jawA, on * (12f * load + 9f * fire));
+                        tailCurl += on * (-11f * load + 6f * fire);
+                        finUp += on * (-22f * load + 10f * fire);
+                        beat = 1 + 1.4f * fire * on;
+                        if (moveEnd < 0 && u > 1.2f && jawTarget <= 0) moveEnd = Time.time;
+                        break;
+                    }
+                    case Move.Vortex:
+                    {
+                        // 꼬리를 옆으로 크게 휘저어 물을 감아 돌린다. 끝에 꼬리를 한 번 내려친다.
+                        float spin = S(0, .35f, u) * (1 - S(.9f, 1, u));
+                        float slam = S(.9f, .97f, u) * (1 - S(.97f, 1.15f, u));
+                        tailY += on * spin * 34f * Mathf.Sin(a * 7.5f);
+                        bank += on * spin * 11f * Mathf.Sin(a * 7.5f - 1.1f);
+                        finUp += on * spin * -24f;
+                        headP += on * (spin * 6f - slam * 8f);
+                        tailCurl += on * (-slam * 16f + spin * 4f);
+                        pitch += on * slam * -6f;
+                        beatAmp *= 1 - spin * on * .7f;
+                        if (moveEnd < 0 && u >= 1.15f) moveEnd = Time.time;
+                        break;
+                    }
+                    case Move.Dive:
+                    {
+                        // 머리부터 가라앉고 꼬리 지느러미가 하늘로 들린다.
+                        float d = S(0, 1, u);
+                        pitch += on * 34f * d;
+                        headP += on * 10f * d;
+                        tailCurl += on * 16f * d;
+                        finBack += on * 30f * d;
+                        if (moveEnd < 0 && u >= 1.4f) moveEnd = Time.time;
+                        break;
+                    }
+                    case Move.Breach:
+                    {
+                        // 코부터 튀어 오르며 몸을 젖혔다가 수평으로.
+                        float up = S(0, .3f, u) * (1 - S(.45f, 1, u));
+                        pitch -= on * 36f * up;
+                        headP -= on * 12f * up;
+                        tailCurl -= on * 14f * up;
+                        finUp -= on * 30f * up;
+                        jawA = Mathf.Max(jawA, on * 18f * up);
+                        if (moveEnd < 0 && u >= 1) moveEnd = Time.time;
+                        break;
+                    }
+                    case Move.Plunge:
+                    {
+                        // 높이 떠서 몸을 웅크렸다가 머리부터 내리꽂는다.
+                        float load = S(0, .85f, u), dive = S(.86f, 1, u), rec = S(1.1f, 1.6f, u);
+                        pitch += on * (-12f * load * (1 - dive) + 44f * dive * (1 - rec));
+                        headP += on * (-8f * load * (1 - dive) + 12f * dive * (1 - rec));
+                        tailCurl += on * (-10f * load * (1 - dive) + 20f * dive * (1 - rec));
+                        finBack += on * 40f * dive * (1 - rec);
+                        finUp += on * -16f * load * (1 - dive);
+                        if (moveEnd < 0 && u >= 1.6f) moveEnd = Time.time;
+                        break;
+                    }
+                    case Move.Slice:
+                    {
+                        // 날개처럼 지느러미를 뒤로 젖히고 꼬리를 빠르게 쳐서 낮게 가른다.
+                        float go = S(0, .25f, u) * (1 - S(.9f, 1, u));
+                        pitch += on * 9f * go;
+                        finBack += on * 42f * go;
+                        finUp += on * 12f * go;
+                        headP += on * 6f * go;
+                        beat = 1 + 2.2f * go * on;
+                        beatAmp *= 1 + .5f * go * on;
+                        if (moveEnd < 0 && u >= 1) moveEnd = Time.time;
+                        break;
+                    }
+                }
+                if (moveEnd >= 0 && back >= 1) move = Move.None;
+            }
+            // 노래 · 파편 뿌리기처럼 입만 벌리는 패턴은 고개를 살짝 든다.
+            headP -= jawOpen * 6f;
             transform.localPosition = basePos + Vector3.up * (height + lift + Mathf.Sin(t * 1.4f) * 0.25f);
             transform.localRotation = Quaternion.Euler(pitch + Mathf.Sin(t * 1.4f + 0.6f) * 3f, yaw, roll + bank) * baseRot;
-            if (tail) tail.localRotation = tailR * Quaternion.Euler(Mathf.Sin(t * 2.6f) * 16f, 0, 0);
-            if (finL) finL.localRotation = finLR * Quaternion.Euler(0, 0, Mathf.Sin(t * 2.2f) * 14f);
-            if (finR) finR.localRotation = finRR * Quaternion.Euler(0, 0, -Mathf.Sin(t * 2.2f) * 14f);
-            if (jaw) jaw.localRotation = jawR * Quaternion.Euler(jawOpen * 28f, 0, 0);
+            if (!rigged)
+            {
+                if (tail) tail.localRotation = tailR * Quaternion.Euler(Mathf.Sin(t * 2.6f) * 16f, 0, 0);
+                if (finL) finL.localRotation = finLR * Quaternion.Euler(0, 0, Mathf.Sin(t * 2.2f) * 14f);
+                if (finR) finR.localRotation = finRR * Quaternion.Euler(0, 0, -Mathf.Sin(t * 2.2f) * 14f);
+                if (jaw) jaw.localRotation = jawR * Quaternion.Euler(jawOpen * 28f, 0, 0);
+                return;
+            }
+            // 헤엄: 꼬리 마디가 늦게 따라오며 위아래로 친다.
+            float w = t * 2.6f * beat;
+            Turn(Body, 0, 0, 0);
+            Turn(Head, headP + Mathf.Sin(t * 1.4f + 1.4f) * 2f, 0, 0);
+            Turn(Jaw, jawA, 0, 0);
+            Turn(Tail1, tailCurl * .6f + 6f * beatAmp * Mathf.Sin(w), tailY * .5f, 0);
+            Turn(Tail2, tailCurl * .9f + 8f * beatAmp * Mathf.Sin(w - .7f), tailY * .7f, 0);
+            Turn(Tail3, tailCurl + 10f * beatAmp * Mathf.Sin(w - 1.4f), tailY, 0);
+            Turn(Fluke, tailCurl * 1.2f + 13f * beatAmp * Mathf.Sin(w - 2.1f), tailY * .6f, 0);
+            float flap = Mathf.Sin(t * 2.2f * beat) * 12f;
+            // 지느러미 (왼쪽 = 몸의 -X): Z = 위아래로 퍼덕임(+ = 아래, 좌우 반대 부호), Y = 뒤로 젖힘(왼쪽은 -).
+            Turn(FinL, 0, -finBack, flap + finUp);
+            Turn(FinL2, 0, -finBack * .4f, flap * .6f + finUp * .5f);
+            Turn(FinR, 0, finBack, -flap - finUp);
+            Turn(FinR2, 0, finBack * .4f, -flap * .6f - finUp * .5f);
         }
     }
 
@@ -231,9 +395,10 @@ namespace CatTang
         bool hit;
         LineRenderer lr;
         Color col;
+        RippleWater water;                                                     // 고래 하늘색 링: 파도와 같은 입체 물결로 (ActionFx 꺼지면 원래 선)
         const int Seg = 64;
 
-        public static void Spawn(Vector3 at, float speed, float dmg, float maxR, float width, Color c, float startR = 0.8f)
+        public static void Spawn(Vector3 at, float speed, float dmg, float maxR, float width, Color c, float startR = 0.8f, bool wave = false)
         {
             var go = new GameObject("RippleRing");
             go.transform.position = new Vector3(at.x, 0.08f, at.z);
@@ -246,6 +411,8 @@ namespace CatTang
             s.lr.widthMultiplier = width;
             s.lr.positionCount = Seg;
             s.lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (c == Ch3Fx.Teal || wave) s.water = RippleWater.Attach(go, width, wave);
+            if (s.water) s.lr.enabled = false;
         }
 
         void Update()
@@ -259,6 +426,7 @@ namespace CatTang
             }
             var c = col; c.a = Mathf.Clamp01((maxR - r) / 3f) * 0.9f;
             lr.startColor = lr.endColor = c;
+            if (water) water.Draw(r, width, water.Big ? Mathf.Clamp01((maxR - r) / 1.2f) * 0.9f : c.a);   // 큰 파도는 끝(maxR)까지 그대로 밀려남
             if (hit || dmg <= 0) return;                                           // 피해 0 = 겉모습만 (물결 연출)
             var p = PlayerController.Instance;
             if (!p || !p.health.Alive || p.health.dashing) return;
@@ -467,6 +635,7 @@ namespace CatTang
             Cast(T(0.8f), "CardFan");
             float end = Time.time + T(0.6f);
             while (Time.time < end) { Face(d, 14f); yield return null; }
+            ActionFx.BossCardFan(transform.position, d);
             for (int i = 0; i < 7; i++)
                 Shoot(Quaternion.Euler(0, -30f + i * 10f, 0) * d, 8f, 18f, 1.6f, 14f, EnemyProjectile.Style.Ticket);
             Enemy.Fx3("MirrorFlash", transform.position + Vector3.up * 2.2f + d, 0.8f);
@@ -493,9 +662,11 @@ namespace CatTang
             foreach (var d in dirs) Telegraph.Lane(at, d, 6f, 0.9f, T(0.5f), Telegraph.Danger).NoGlint();
             yield return Wait(T(0.5f));
             var swords = new List<GameObject>();
+            ActionFx.BossSwordBox(at);
             foreach (var d in dirs)
             {
-                MeleeReachFx.Thrust(at + Vector3.up * 0.7f, d, 0.3f, 6f, 0.9f, 0.045f, Ch3Fx.Light * 1.4f);
+                if (!ActionFx.ReplaceReach(6f, .9f))
+                    MeleeReachFx.Thrust(at + Vector3.up * 0.7f, d, 0.3f, 6f, 0.9f, 0.045f, Ch3Fx.Light * 1.4f);
                 var s = Ch3Fx.Model("MagicSword", null) ?? Ch3Fx.Prim(PrimitiveType.Cube, "Sword", null, Vector3.zero, new Vector3(0.15f, 0.06f, 1.8f), new Color(1f, 0.96f, 0.86f));
                 s.transform.rotation = Quaternion.LookRotation(d);
                 swords.Add(s);
@@ -503,7 +674,7 @@ namespace CatTang
             var hit = false;
             for (float t = 0; t < 0.15f; t += Time.deltaTime)
             {
-                for (int i = 0; i < 4; i++) swords[i].transform.position = at + Vector3.up * 0.7f + dirs[i] * Mathf.Lerp(0.3f, 4.6f, t / 0.15f);
+                for (int i = 0; i < 4; i++) swords[i].transform.position = at + Vector3.up * 0.7f + dirs[i] * Mathf.Lerp(0.3f, 4.7f, t / 0.15f);
                 if (!hit) foreach (var d in dirs) if (Ch2Fx.PlayerInLane(at, d, 6f, 0.9f)) { hit = true; p.health.TakeDamage(20f); break; }
                 yield return null;
             }
@@ -1069,6 +1240,11 @@ namespace CatTang
             {
                 if (p) Face(ToPlayer(), 20f);
                 RippleRing.Spawn(c, 0f, 0f, 1f, 0.25f, Ch3Fx.Pink, ArenaR - 0.6f);   // 둘레에 물결 한 줄 (피해 없음, 금방 사라짐)
+                if (ActionFx.Enabled)   // 2026-12-22 사용자 "울 때마다 확실히 보이게": 입에서 음파 · 몸 전체 빛 · 경기장 둘레 빛 · 음표 + 입을 크게 벌렸다 다묾
+                {
+                    ActionFx.WhaleCry(transform.position + transform.forward * 5f + Vector3.up * 2.5f, transform.position, transform.forward, i, c, ArenaR);
+                    StartCoroutine(CryJaw());
+                }
                 FxBurst.Spawn(transform.position + transform.forward * 5f + Vector3.up * 2.5f, 1.4f, FxBurst.Kind.Spark, Ch3Fx.Pink);
                 CameraFollow.Shake(0.04f);
                 yield return Wait(0.5f);
@@ -1102,6 +1278,14 @@ namespace CatTang
                 if (p) p.health.TakeDamage(p.health.maxHp * GimmickFail);
                 yield return Wait(T(0.8f));
             }
+        }
+
+        IEnumerator CryJaw()
+        {
+            if (!anim) yield break;
+            anim.jawTarget = 1.3f;
+            yield return new WaitForSeconds(0.24f);
+            if (anim) anim.jawTarget = 0.1f;
         }
 
         // ③ 흩어진 기억 조각: 숫자 조각 6개(서로 다른 1~12, 고양이에서 4~14m), 자기 숫자 시각 탄에만 깨짐.
@@ -1272,18 +1456,22 @@ namespace CatTang
         IEnumerator Vortex()
         {
             var c = transform.position;
+            if (anim) anim.Play(WhaleAnim.Move.Vortex, T(0.8f) + 1.5f);
             Telegraph.Ring(c, 8f, T(0.8f), Telegraph.Aim, transform).NoGlint();
             yield return Wait(T(0.8f));
             Sfx.Play("e3b_dive", 0.7f, 0.1f, 2);
             Telegraph.Ring(c, 4f, 1.5f, Telegraph.Danger, transform);
             float end = Time.time + 1.5f;
+            float nextCrest = Time.time;
             while (Time.time < end)
             {
+                ActionFx.BossVortex(transform.position, ref nextCrest);
                 var p = P;
                 if (p && Effects.Flat(p.transform.position - transform.position).magnitude <= 8f) Ch3Fx.PullPlayer(transform.position, 2.5f);
                 if (Random.value < 0.3f) Enemy.Fx3("Stardust", transform.position + Quaternion.Euler(0, Random.Range(0, 360f), 0) * Vector3.forward * 7f + Vector3.up * 0.5f, 0.4f);
                 yield return null;
             }
+            ActionFx.BossVortexEnd(transform.position, 4f);
             HitCircle(transform.position, 4f, 26f);
             CameraFollow.Shake(0.2f);
             Enemy.Fx3("GlassBurst", transform.position + Vector3.up * 1.5f, 1.6f);
@@ -1296,6 +1484,7 @@ namespace CatTang
         {
             Sfx.Play("e3b_song", 0.6f, 0.05f, 1);
             hp.invulnerable = true;
+            if (anim) anim.Play(WhaleAnim.Move.Dive, 0.45f);
             Height(-6f);
             Ripple(transform.position);
             yield return Wait(0.5f);
@@ -1308,17 +1497,21 @@ namespace CatTang
             yield return Wait(1f);
             Sfx.Play("e3b_dive", 0.9f, 0.05f, 2);
             bool hit = false;
+            float nextWake = 0;
             for (float moved = 0; moved < len;)
             {
                 float step = 18f * Time.deltaTime;
                 transform.position += dir * step; moved += step;
+                ActionFx.BossWake(laneFrom, dir, len, 4f, moved, ref nextWake);
                 if (!hit && p && Telegraph.InLane(p.transform.position, laneFrom, dir, len, 4f, moved - 3f, moved + 2f)) { hit = true; p.health.TakeDamage(28f); }
                 yield return null;
             }
+            if (anim) anim.Play(WhaleAnim.Move.Breach, 0.75f);
             Height(1.5f);
             hp.invulnerable = false;
             yield return Wait(0.25f);
             Height(FlyH);
+            ActionFx.BossBreach(transform.position, dir, 3f);
             HitCircle(transform.position, 3f, 22f);
             CameraFollow.Shake(0.2f);
             Ripple(transform.position);
@@ -1393,6 +1586,7 @@ namespace CatTang
         IEnumerator LightBreath()
         {
             Sfx.Play("e3b_beam", 0.9f, 0.03f, 1);
+            if (anim) anim.Play(WhaleAnim.Move.Breath, 1f);
             var d = ToPlayer();
             Telegraph.Sector(transform.position, d, 16f, 45f, 1f, Telegraph.Danger);
             float tEnd = Time.time + 1f;
@@ -1403,6 +1597,7 @@ namespace CatTang
             lr.widthMultiplier = 1.5f;
             lr.positionCount = 2;
             lr.startColor = new Color(1f, 0.95f, 0.8f, 0.95f); lr.endColor = new Color(1f, 0.7f, 0.9f, 0.5f);
+            ActionFx.BossBreath(lr, transform);
             float sign = Random.value < 0.5f ? -1 : 1, nextTick = 0;
             for (float t = 0; t < 2f && hp.Alive; t += Time.deltaTime)
             {
@@ -1423,6 +1618,7 @@ namespace CatTang
             var p = P;
             if (!p) yield break;
             var at = Effects.Flat(p.transform.position);
+            if (anim) anim.Play(WhaleAnim.Move.Plunge, 1.35f);
             Height(12f);
             Telegraph.Ring(at, 3.5f, 1.2f, Telegraph.Danger);
             yield return Wait(1.2f);
@@ -1430,9 +1626,10 @@ namespace CatTang
             transform.position = new Vector3(at.x, transform.position.y, at.z);
             Height(0f);
             yield return Wait(0.15f);
+            ActionFx.BossBreach(at, transform.forward, 3.5f);
             HitCircle(at, 3.5f, 30f);
             CameraFollow.Shake(0.3f);
-            RippleRing.Spawn(at, 6f, 18f, 18f, 0.6f, Ch3Fx.Pink, 3.5f);
+            RippleRing.Spawn(at, 6f, 18f, 18f, 0.6f, Ch3Fx.Pink, 3.5f, wave: true);   // 2026-12-22 사용자: 분홍 고리 대신 끝까지 밀려나는 파도 (판정 그대로)
             Enemy.Fx3("GlassBurst", at + Vector3.up, 1.6f);
             yield return Wait(T(0.4f));
             Height(FlyH);
@@ -1457,11 +1654,14 @@ namespace CatTang
             transform.position = new Vector3(from.x, transform.position.y, from.z);
             transform.rotation = Quaternion.LookRotation(dir);
             Height(1.2f);
+            if (anim) anim.Play(WhaleAnim.Move.Slice, len / 30f + 0.3f);
             bool hit = false;
+            float nextWake = 0;
             for (float moved = 0; moved < len;)
             {
                 float step = 30f * Time.deltaTime;
                 transform.position += dir * step; moved += step;
+                ActionFx.BossWake(from, dir, len, 5f, moved, ref nextWake);
                 if (!hit && p && Telegraph.InLane(p.transform.position, from, dir, len, 5f, moved - 4f, moved + 4f)) { hit = true; p.health.TakeDamage(28f); }
                 yield return null;
             }

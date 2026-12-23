@@ -185,8 +185,9 @@ namespace CatTang
             dashing = true;
             wakeIdx = (wakeIdx + 1) % wakes.Length;
             wakes[wakeIdx] ??= Wake.Make(transform, st, size);
-            wake = wakes[wakeIdx];
-            wake.Restart(p, Time.time);
+            // 거울 고양이 돌진 길은 빛줄기(ActionFx.BossGhostCut)가 대신함. 자국은 만들어만 둠 (게임 난수 순서 유지)
+            wake = style == "mirror" && ActionFx.Enabled ? null : wakes[wakeIdx];
+            wake?.Restart(p, Time.time);
             lastEmit = p;
             // 박차고 나가는 순간: 발밑에서 사방으로 한 번 크게
             var side = Vector3.Cross(Vector3.up, dir);

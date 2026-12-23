@@ -1,4 +1,127 @@
 # 핸드오프 — 1장 적 · 보스 · Tripo 모델 · 리깅 · 적 탄 이펙트
+## 2026-12-22 — ▶ 비교 페이지 피드백 21가지 반영 (미커밋, 사용자 검수 대기)
+
+### 바꾼 것
+- **무기 길이 = 이펙트 길이**: 휘두르는 순간 무기가 판정 끝까지 뻗음. `WeaponReach.cs`(분침 · 4장 자객 단검 · 균열 자객 · 붕괴 거인 망치), `ActionFx.SweepBlade`(검객 · 집행관).
+- **집행관(4장 중간 보스)**: Tripo 자동 리깅이 왼 칼날을 아래팔에 묶어 놓아 휘었음 → `Editor/ExecutionerWeights.cs`가 칼날 정점을 손 뼈에 100% 묶은 `Ch4_Executioner_Skin.asset`을 만들어 프리팹에 씌움 (FBX는 그대로). 걷기 · 대기 · 십자 베기 · 내려찍기 전용 클립(`EnemyMotions.Executioner`, `Ch2Motion.HeavyWalk`), 손목 고정 `ExecutionerArms.cs`. 십자 베기 때 팔 칼날 자체가 커짐(`GrowRodFx.Flesh`). 다시 만들기 = 메뉴 "CatTang/집행관 모션 다시 만들기".
+- **4장**: 레이저를 이전 크기로, 붉은 막(`ActionFx.RedFilm`)을 되살림.
+- **5장**: 참격 = 보라 · 자홍 · 흰 빛 세 겹. **감시 빔 버그**: `StarLink` 점이 8개로 늘면서 빔 끝 1/7만 그려지던 것 고침 + 예고 폭을 실제 맞는 폭(1.9m)에 맞춤(판정은 그대로).
+- **거울 고양이 건카타**: `Ch5MidBoss.Kata.cs`. 건카타 V2 방식 + 반대편 거울 쌍둥이. 뭉게구름 폭염 대신 유리 · 빛.
+- 확률 회피 · 극한 회피 거울 · 되감기 · 유성 · 개찰 펀치(세 방향) · 증기 분출 · 빛구슬 · 급강하 파도 · 고래의 노래.
+- 새 빛 부품: `LightBeam.cs`(긴 빛기둥 — 감시 빔 · 별 선 · 조준 사격 · 돌진 길. 한 번짜리는 `Flash`), `LightWeb.cs`(이어진 빛 금 — 극한 회피 거울). `LightFx.Ray`는 둥근 빛을 늘린 것이라 긴 선 · 이은 선에 쓰면 중간이 끊겨 보임.
+- 2차 피드백: 십자 베기 양 끝을 바늘처럼(`LaserStroke` sharp · `MeleeReachFx.Pointed` · `LightArc` crescent). 개찰 펀치 = `ActionFx.LightCut`(초승달 + 광효과).
+- 3차 피드백: **단두대** = 기둥 없이 거대한 기요틴 칼날 하나가 빛으로 생겨 예고 칸 전체(앞뒤 8m씩)를 덮으며 꽂힘(`ForgedFx.cs` `GuillotineFx`, 셰이더 `CatTang/ForgeBlade`, 메시는 코드로 만듦. 화면에 넓은 면이 보이게 눕힘). **60초 찌르기** = 쥔 바늘을 숨기고 송곳 같은 시침이 박자마다 꿰뚫음(`HourLanceFx`). 시각 낙인 · 진자 기사 참격 끝 뾰족(`WeaponSwingRig.Swing.pointed` · `BladeStreak.pointed` · `LaserArc`).
+- **테스트 패널 (T + 0)**: `Scripts/Dev/TestPanel.cs`, 빌드에도 들어감. 로비 · 마을 · 판 어디서나. 이동(장 · 스테이지 · 보스) / 보스 패턴 하나씩 / 적 소환 / 특성 · 총 / 총탄 + 무적 · 대기 없음 · 적 멈춤 · 배속 · 이펙트 이전/지금 등. 닫고 0 = 방금 패턴 다시. 저장은 `Meta.Sandbox = "cattang.testpanel."`로 따로 쓰고, 판을 떠나면 원래 저장으로. 보스는 `BossBrain.DevHold` · `DevRun`, 이동은 `RunManager.DevGoto`. 새 보스 기믹(추첨 표에 없는 것)을 만들면 `TestPanel.Gimmicks`에 한 줄 추가.
+  - 점검: `1159.exe -panelCheck <폴더> [-panelPart2] [-panelCh 4]` (이동 · 소환 / 보스 패턴 전부, 화면 저장). 에디터는 `ReadabilityShots.SmokeInEditor` + 같은 인자(`-panelUi` = 화면만 · `-panelKeys` = T+0 단축키).
+- 빌드 점검은 `-batchmode`로 창 없이, 한 번에 둘까지만(여러 개를 전체 화면으로 띄우면 서로 꼬임). 창으로 띄우면 `Screenmanager` 창 설정이 바뀌니 되돌릴 것.
+- 빌드를 다른 폴더에: `BuildMenu.BuildWindowsTo -buildOut <exe>`. 2026-12-22 빌드 = `Builds/Windows_20261222/`(점검 통과: 보스 패턴 72 · 이동 · 소환 · 단축키).
+- 판정 · 피해 · 시간 · 게임 난수 순서는 안 건드림. `ActionFx.Enabled = false` → 예전 연출.
+
+### 비교 페이지
+- `Art/compare/action_20261221/gif/review/index.html`. 설명은 `work/catalog_feedback.py`, 최종 녹화는 `fbfin/` · `boss_fbfin/`. 집행관 걷기 비교는 `Editor/ExecutionerWalkShots.cs`(`-walkOut <이전> <지금>`).
+
+## 2026-12-21 — ▶ 이펙트 전체를 건카타만큼 화려하게 · 총 스킬 슬롯 · 하늘색 원 (미커밋, 사용자 검수 중)
+
+### 사용자 요구 (원문)
+- "이펙트를 전체적으로 심심한 것들 건 카타 액션처럼 좀 화려하게 … 아스트라 사용해서" · "확정냈던 것도 … 건카타만큼 화려하지 않으면 다 수정"
+- "현재 장착되어진 스킬 아이콘 다 만들어서 슬롯 형태로 … 기본 총 스킬은 없애"
+- "주인공 표시하는 하늘색 원이 너무 작아서 좀 더 여유롭게 … 콜라이더랑 겹치지 않도록"
+- 진혼곡: "유령들이 선명해서 눈만 아프고 이상" · "꼬리가 중앙에 고정되어 있어서 메달린 느낌" / "거울표적도 반투명하게"
+- 처형 "이펙트로 바꿀거면 좀 더 제대로" · 모래 소용돌이 "좀 이상" · 얼음 깨짐 "효과를 줄이고 광효과를 함께" · 종말 10단계 "광효과 좀 주고, 남은 궤적이 선처럼 보이는 문제 … 리본꼬리형 제대로 된 타격 이펙트"
+
+### 바꾼 것
+- 이펙트: `ActionFx.cs`(기본 동작) · `ActionFx.Skills.cs`(특성 · 시너지 · 스킬) · `ActionPiece.cs`(움직임). 기존 이펙트 위에 얹는 방식. `ActionFx.Enabled = false` → 예전 연출. 피해 · 범위 · 시간 · 쿨타임은 안 건드림. 건카타 V2도 그대로.
+- 1차 = 아스트라(Codex `gpt-6.3-astra`), 2차 보강 · 색 · 반투명 = Claude (아스트라가 사용 한도에 걸림).
+- 금색 덩이가 올리브색으로 식던 것 → 호박색(`Deepen`), 식은 덩이도 제 색 유지.
+- 반투명 재질 `CatTang/Spirit`(`Art/Shaders/CatTangSpirit.shader`, 빌드 포함용 `Resources/FX/Mats/Spirit.mat`): 진혼곡 유령 6 · 혼불 꼬리(길이 고정, 늦게 따라와 흩어짐), 거울 표적 유리 조각.
+- 하늘색 원(`PlayerMarker`): 반지름 0.8 → 1.4, 대시 칸 1.0 → 1.62, 장전 호 0.6 → 1.22 (콜라이더 0.45), 안쪽 원판은 옅게.
+- 스킬 슬롯 `UI/SkillSlotHud.cs` + 아이콘 `Resources/Icons/skills/skill_6009~6018.png`. 기본 스킬(백스텝 샷) 없앰 → 총 2001~2008은 스킬 없음.
+- `BlastFx`: 분홍 파편 버그 고침, 연기 작고 짧게.
+- 광효과 `LightFx.cs`(둥근 빛 `Glow` · 빛줄기 `Ray`) + `CatTang/LightFx`(`Art/Shaders/CatTangLightFx.shader`, `Resources/FX/Mats/LightFx.mat`). Vivid 레이어는 블룸이 안 먹어 판으로 그림. `under: true` = 그림 뒤에 깔림.
+- 처형: X자 이미지(`cx_rend`)는 그대로 재생. 이미지를 덮던 빨간 칼날을 빼고 박자에 맞춘 빛 베기 + X가 완성될 때 뒤에서 터지는 빛. 장의사 정장 회복은 X자 대신 혼이 빠져나와 고양이에게 빨려 듦.
+- 모래 소용돌이: `SandSwirl.cs` 깔때기 띠(가시 뺌). 얼음 깨짐: 조각 줄이고 반투명 얼음 + 푸른 빛, 바닥 흰 고리 뺌.
+- 종말 10단계 낫 = 초승달 참격 `SlashArc.cs` + `CatTang/SlashArc`(`Art/Shaders/CatTangSlashArc.shader`, `Resources/FX/Mats/SlashArc.mat`). 사용자 "다른 게임 타격 이펙트들 검토해보고 … 참격 느낌이 나도록". 기준(할로우 나이트 그레이트 슬래시 · 하데스 검격 · Slash FX 강좌): 속이 찬 초승달, 배는 두껍고 끝은 뾰족, 바깥 날만 흰색, 휘두를 때 가장 크고 0.34초 만에 찢겨 사라짐. 네온 줄(`BakedSlash`) · 리본 · 바닥 고리(`CleavePressure`)는 `ActionFx.Enabled`일 때 끔. 피해 순간은 그대로. 적마다 베인 선 길이 2.3 → 3.5.
+- 스텐실 64: `SlashArc`가 한 픽셀을 한 번만 칠하는 데 씀 (띠를 나눈 칸 경계가 두 번 칠해져 그물 선으로 보이던 것). 엇갈리는 참격은 `_StBit` 64 · 32 · 16으로 나눔.
+- 종말 10단계 등장: 진흙 낫 3장 → `SlashArc.Cut` 초승달 세 획(진홍 · 보라 · 진홍), 그 틈에서 사신이 나옴. 사용자 "등장 참격에도 같은 효과로".
+- 진혼곡 (사용자 순서: "음표들이랑 유령 같이 주변에 퍼트리는 느낌" → "유령이 안 보이는데" → "바닥 장판 효과도 남겨"): 한 파 = 흰 반투명 유령 5 + 작은 음표 7(`ActionFx.Notes.cs`, 코드로 만든 메시) + 바닥 안개(`SoulFront`) 원래대로. 흰 고리(`SoulFrontPressure`) · 가는 살(`SoulFrontLight`)만 끔.
+- 보스 · 일반 몬스터 공격 예고(Telegraph)는 반드시 그대로 (사용자 "당연히 남겨야").
+- 보스 패턴 녹화기: `Editor/BossFxRecorder.cs` + `IntroDemo.FixedSeconds`. `bash Art/compare/action_20261221/boss.sh <이름> - [1b:Sweep,…]` (중간에 끊겨도 이어서 찍음). 원래 모습 = `boss_cur/`. 지시서 `Art/tools/specs/fx_boss_action_20261221_spec.md`.
+- 히트스톱 중 이펙트 시계: `LightFx.RealDelta(태어난 프레임)`. 태어난 프레임은 0으로 침 (안 그러면 수백 ms 건너뛰어 처형 빛이 안 나왔음).
+
+### 보스 · 일반 적 공격 이펙트 (2026-12-21, 아스트라 + 녹화 검수)
+- 사용자: "참격 사용하는 얘들 다 종말 10단계 참고해서" · "4스테이지는 좀 간결하고 스피디한 느낌 / 궤적 바깥쪽에 선명한 선이 남는 느낌 광효과도" (4장만) · "색상이나 디테일은 스테이지 컨셉 따라가는 느낌" · "다른 적 공격 이펙트들도 … 통일감" · "광효과 … 어울리게 적절하게" · 모델 재생성 허용(시안 보고 직접 판단).
+- 규칙 표(장별 색 · 재료 · 빛): `Art/tools/specs/fx_stage_theme_20261221.md`. 빛은 맞는 순간 한 번 한 곳, 흰 심지는 날 폭의 1/4 이하.
+- 코드: 1 · 2장 보스 `ActionFx.Boss.cs`, 3 · 5장 보스 `ActionFx.Boss35.cs`, 4장 `ActionFx.Laser.cs`, 일반 적 `ActionFx.Mob.cs`(장별 표 하나 + `MobSlash/Slam/Muzzle/Hit/Blink/Burst`). 초승달 = `SlashArc.Ground`(셰이더 `_Rim` 흰 날 폭 0.24, 사신은 0.42 그대로). 4장 = `_Line`(반투명 막 + 바깥 선).
+- 모델 다시 만듦(`Art/tools/blender_kit_boss_blades.py`, 메뉴 `CatTang/보스 칼날 만들기`): 4장 거대 진자 `Kit/Ch4/SwingBlade`(`SwingBlade.cs`), 3장 마술사 칼 `Kit/Ch3/MagicSword`.
+- 버그: 5장 최종 보스 방 바닥 문자판이 0.89m 높이 떠서 예고 · 발밑 이펙트를 가렸음 → `Ch5Kit.DialTop`.
+- 버그: 4장 초침 자객이 정각과 똑같은 프레임에만 움직여 사실상 멈춰 있었음(60fps 600초 계산 0회) → `EnemyCh4.AssassinUpdate`. 이제 기획서대로 1초마다 2.5m 점멸 → 4장이 전보다 어려워짐, 밸런스 확인 필요.
+- 4장 눈 레이저 꼬리: 굵기가 1~2픽셀이라 안 보였음 → `EyeTrail` 최소 0.11m, Vivid 레이어.
+- 일반 적 녹화: `bash Art/compare/action_20261221/boss.sh <이름> - 4m:#3,4m:#3+` (#번호 = 그 장 적 순서, + = 강화형).
+
+### ▶ 이어서 할 일 (2026-12-21 밤, 사용자: "토큰이 다 소진될거 같으면 핸드오프 남기고 인계해")
+- **사용자 새 요청**: "고래 빛줄기 분출 이런거는 블렌더 이펙트로 만들어서 광효과 줘야 할듯" · "전체적으로 모션이 이펙트랑 안 어울리는것들이 너무 많아. 모션 자체가 없는거 같음 분석해보고 리깅 모션 만들어서 이펙트에 어울리게 넣어줘".
+- **사용자 추가 요청**: "이미지처럼 보이는 이펙트들이 꽤 있네 검수해보고 확실하게 이펙트 효과로 보이게 해봐 시간정지 해제나 소용돌이, 잠수돌진 이런것들" → 납작한 그림판 같은 이펙트를 골라 블렌더 입체 메시 + 흐름 + 빛으로.
+- **고래 리깅**: `Art/tools/blender_kit_ch3_whale_rig.py` (한 덩어리 메시 → 척추 · 꼬리 3 · 꼬리지느러미 · 가슴지느러미 2×2 · 벌어지는 턱).
+- **원인 1 (확인)**: 보스 동작은 `BossBrain.Tick`이 `self.Anim(pick.anim)`으로 재생하는데, 녹화기(`IntroDemo.cs`의 보스 패턴 실행)는 이걸 안 불러 GIF에만 동작이 빠졌음. 먼저 보낸 GIF `boss_ch1/2/3/5`가 이 상태.
+- **원인 2 (확인)**: 동작 하나를 여러 패턴이 같이 씀 — 4장 집행관 4패턴 모두 `Attack`(진자 기사 오른 휘두르기), 쌍둥이 낙인 · 돌진 · 부채 · 협공도 `Attack`. 고래는 뼈 애니메이션이 아니라 `WhaleAnim` 코드 움직임. 동작 호출 없음: 거울 허상(`PhantomShot/Split`), 신호수 `SignalPair/Crossing/Flee`, 검표원 `ConductorHop`.
+- 패턴별 동작 표 뽑기: `python Art/compare/action_20261221/work/motion.py`. 동작 클립은 `Editor/EnemyMotions.cs`(근육값 문자열) → 상태 등록 `EnemyModelBuilder.Moves` → 메뉴 `CatTang/적 전용 모션 다시 만들기 (클립 + 컨트롤러)`.
+- f2(5장 별 마녀 선 = 칼날, 균열 터짐 = 초승달)는 게임에 합쳐져 있음(라이브 = f2 확인).
+- **입체 이펙트 (step7) 게임 적용 — 2026-12-21 23시, Claude** (아스트라는 메시 · 셰이더까지 만들고 사용 한도로 멈춤):
+  - 메시 29종 `Art/tools/blender_fx_boss_volume.py` → `Assets/Art/FX/Meshes/fx_bv_*.fbx` → `Resources/FX/Meshes/fx_bv_*.asset`. 배치로 가져오기: `-executeMethod CatTang.EditorTools.FxMeshImporter.ImportPrefix -fxPrefix fx_bv_ -quit`.
+  - 셰이더 `CatTang/BossVolume`(`Art/Shaders/CatTangBossVolume.shader`, `Resources/FX/Mats/BossVolume.mat`). `_Motion.x` 종류: 0 물 · 1 심지 · 2 겉껍질 · 3 나선날 · 4 바닥 빛 · 5 돔 · 6 깨진 조각 · 7 시계 파편. 고양이 둘레는 셰이더가 비움(`_Cat`).
+  - 코드 `ActionFx.Volume.cs`(`BossVolume` 조각 · `BossBreathVolume`). Vivid 레이어(기본 레이어는 후처리로 색이 바램). 메시가 없으면 예전 이펙트로.
+  - 빛 브레스 = 흰 심지 + 감아 도는 물결날 3 + 옅은 겉껍질(폭 1.5m 안) + 입 앞 유리 왕관 + 끝 물보라 · 바닥 빛. 쏠 때 0.12초 굵게, 끝나면 0.15초 가늘어짐.
+  - 소용돌이 = 물날 5가닥이 8m → 4m 조이며 돎 + 끌려 드는 물방울 + 끝 폭발 `BossVortexEnd`(`Ch3Bosses.Vortex`의 `HitCircle` 앞). 끝 폭발은 고래 몸에 많이 가림.
+  - 잠수 돌진 · 하늘 가르기 = 좌우 말린 물결(뒤로 갈수록 높이 ~1.8m) + 물방울. 솟구침 · 급강하 = 물 왕관 2 + 양옆 물마루 + 갈라진 바닥 빛.
+  - 시간 정지 = `ActionFx.BossTimeDome`(`Ch5Bosses.TimeStop`): 옅은 유리 돔 조각 16 + 떠 있는 톱니 2 · 바늘 2 → 해제 때 조각이 깨져 날아감 + 자홍 빛줄기 3. 원래 돔이 쓰던 게임 난수 4개는 그대로 소비.
+  - 녹화 `boss_v1~v3`, 모음 `boss_vol`, 비교 영상 `gif/volume_3b5b.mp4`(5.6MB) · `.gif`(15.7MB). **사용자 검수 전.**
+  - 하늘 가르기의 큰 파란 칼날은 이전 녹화에도 있는 것(고래 모델 쪽) → 손 안 댐.
+  - 안 한 것: 6번(Boss35 다른 판 부품). (4번 꼬리 · 지느러미는 아래에서 함)
+- **이어서 (2026-12-21 밤, Claude, 사용자 "둘다 해" = 꼬리 · 지느러미 입체 + 리깅 모션)**:
+  - 사용자 "파도 같지가 않아" → 원인 = 따로 붙은 흰 톱니 거품 · 잎 모양 조각이 이어져 깃털 · 생선뼈처럼 보임. `blender_fx_boss_volume.py` 물결 단면을 통(barrel) 모양 + 바깥면 위로 말리는 입술로(소용돌이는 안쪽으로 `curl=-1`), 톱니 삭제 · 부드러운 면. 셰이더 물(kind 0) = 입술 끝 가는 거품 띠(끊김) · 줄무늬 없앰 · 바닥 쪽 흐림. 자취 조각 더 길게 겹침(`VolWake` 간격 width×1.05, 길이 3.4→8.2). v4 녹화에선 아직 흰 면이 넓어 날개처럼 보여 거품을 줄인 상태 → v5로 확인 중. **ChatGPT 시안은 사용 한도(12-22 01:46)로 못 만듦 → 시안 먼저 규칙 아직 빚짐.**
+  - 꼬리 내려치기 `ActionFx.VolTail` · 지느러미 휩쓸기 `VolSweep`(`MobyGlassFx`). 원래 `StylizedFx.Spawn` 난수(각 2개)는 그대로 소비.
+  - 고래 리깅: `blender_kit_ch3_whale_rig.py` 결과를 `Kit_Ch3_WhaleH.fbx`에 덮어씀(.meta 유지, 원본 = `Art/models/ch3_whale/Kit_Ch3_WhaleH_static.fbx`). 프리팹만 다시: `-executeMethod CatTang.EditorTools.EnemyModelBuilder.BuildCh3Whale -quit`.
+  - `WhaleAnim`(`Ch3Bosses.cs`) 뼈 11개를 코드로 움직임(뼈 없는 옛 모델은 예전 방식). 패턴별 `Play(Move, 초)`: 브레스(사용자 "쏘기 전에 입쪽을 들어올린다던가") = 예고 동안 머리 들고 몸 뒤로 젖힘 · 턱 벌림 · 꼬리 말림 → 쏠 때 머리 앞으로 · 턱 크게 · 떨림. 소용돌이 = 꼬리 옆으로 쓸기 · 몸 기울임 → 마지막 꼬리 내려침. 잠수 = 코 숙임 · 꼬리 듦, 솟구침 = 코 들고 입 벌림, 급강하 = 웅크렸다 곤두박질, 하늘 가르기 = 지느러미 뒤로 · 빠른 꼬리. 꼬리 내려치기 · 지느러미 휩쓸기 준비 동작도 뼈로.
+  - 같은 `Attack`을 같이 쓰던 패턴 → `Enemy.AnimLead(상태, 판정까지 초, 클립의 칼 지나는 초)`: 클립의 휘두름이 판정 순간에 오게 늦게 시작하거나 중간부터. 4장 집행관 십자 베기 = SwingR · 단두대 = SwingL(숨은 동안 들어 올림) · 원반 = Whirl. 쌍둥이 찌르기 = Stab · 부채 = BackStab · 돌진/협공 = 분침 Blink(웅크렸다 튐) · 시침 SwingR. 5장 중간 보스 반사 탄 = 양손 벌려 동시 사격 + 반동.
+  - 입 속 색: 리깅 스크립트 `DARK_UV`를 거의 검정 → 바탕 텍스처의 짙은 보라(87,46,121)로. 턱 각도도 절반쯤(`jawOpen*17`, 브레스 최대 ~21°). 위에서 보면 입 속이 검은 구멍처럼 보였음.
+  - 녹화 `boss_v4`(파도 1차) · `boss_v5`(리깅 + 4장 · 5장 중간) · `boss_v7`(입 색) → 모음 `boss_mo`. 비교 영상 `gif/motion_3b4b4m5m.mp4`(7.2MB, 13개). **사용자 검수 전.** 5장 중간 보스 반사 탄은 보스가 화면 밖이라 녹화로 확인 못 함.
+  - 남은 동작 없음 목록: 1장 중간 보스 샷건, 2장 GatePunch · RailCharge, 5장 중간 보스 잔상 돌진 이외, 적 `StompDust · ConductorHop · ShowTrunk · TrunkFlight · Signal* · BladeEmerge · AssassinLunge · GiantChain · RiftEmerge · PhantomShot/Split`.
+- **2026-12-22 새벽 (Claude) — 물 링 · 용오름 · 몸 밖 파도 · 파도 여러 모양 · 쌍둥이 / 집행관 동작**:
+  - 사용자 "물 잔영도 파도랑 비슷한 색 … 광효과 처리도 비슷하게" = 꼬리 내려치기 등의 **하늘색 원형 선**(`RippleRing`, `Ch3Fx.Teal`)이지 대시 자취(`DashTrail`) 아님. → `ActionFx.Volume.cs` 끝 `RippleWater`: 낮게 말린 입체 물 고리(96칸 × 10점 단면, `BossVolume` 재질, Vivid 층). `RippleRing.Spawn`이 Teal일 때만 붙이고 선(LineRenderer)을 끔. 반지름 · 폭 · 판정 그대로.
+  - "파도가 밀려나는 이펙트들 콜라이더 바깥까지" → 고래 판정 반경 3.2 → `BossVolume.BodyR = 3.6`. `VolWake` 양옆 조각을 `Shift()`로 몸 밖으로, 솟구침 · 급강하는 몸 둘레 작은 물 왕관 고리 `RingCrowns`, 꼬리 · 휩쓸기 · 소용돌이 끝 파도 시작 반지름 = BodyR 이상.
+  - "소용돌이 → 물이 모이는 용오름" → `VolVortex`: 바닥 물날 5가닥 조임 + 물기둥 `fx_bv_spout`(셰이더 kind 8 = 위로 감아 오르는 물줄기 · 거품 치마 · 위로 옅어짐) + 나선 물줄기 `fx_bv_spout_arm` 3~5가닥 + 솟는 물방울.
+  - 파도 여러 모양: `blender_fx_boss_volume.py` `wave2` + 단면 PLUNGE · SPILL · DOUBLE → `breaker/port/starboard` `_b/_c/_d`. 코드 `Wv(이름)`이 있는 것 중 무작위(이펙트 난수, 게임 난수 소비 안 함). 녹화에서 위에서 보면 아직 파란 칼날 같음 → **아스트라 `stage/stepW.md`(01:47 이후 실행, 로그 `stepW.log`)로 `_e/_f/_g` 사실적 파도 모델링 중**. 시안도 아스트라 imagegen으로(`stage/fx3/wave_concept.png`).
+  - 쌍둥이 시각 낙인(`Ch4Twins.BrandChops`): 동작 없던 것 → 낙인 터질 때마다 그쪽을 보고 대검 내리찍기(`Rig.Play`). 집행관 판결의 수 유죄 → 단두대 떨어질 때 `AnimLead("SwingL")`.
+  - 녹화: `boss_now`(지금 전 패턴) · `boss_orig`(같은 코드 `-fxBefore`) · `now`(이펙트 전부). **비교 모음 페이지 `gif/all/index.html`** (131개, 이펙트 = before2 ↔ now, 보스 = boss_orig ↔ boss_now, 카드마다 설명 · 이번에 바꾼 것). 만드는 스크립트 `work/gallery.py` + 설명 `work/catalog_fx.py` · `work/catalog_boss.py`(보스는 `Add("이름")` · 함수 위 주석에서 뽑음).
+- **2026-12-22 새벽 (Claude) — 무기 끝 궤적 · 시침 무기 (미커밋)**:
+  - 사용자 "이펙트의 궤적이 무기 끝이랑 안 맞는디" → `ActionFx.SweepRod`(ActionFx.Weapon.cs): 막대가 판정 부채꼴을 그대로 쓸고 칼빛은 막대 끝에서. 바닥 호(`BossSweep/BossBaton/BossRods`의 tipTrail)는 막대가 있으면 뺌. 1장 쓸기 270° · 2장 막대 양쪽 ±50° · 중간 보스 지휘봉은 실제로 늘어남(`BatonExtend`).
+  - 사용자 "늘어난 무기 선을 레이저로 생각해서 자세나 액션을 그렇게 (아이언맨 2 손목 레이저 한 바퀴)" → `SweepRod(armLock, turnBody, coil, otherArm)`: 위팔 · 아래팔을 막대 방향으로 고정, 1장은 왼팔도 반대로 뻗고 몸통째 돎(`Enemy.HoldYaw`), 쏘기 전 반대로 35° 감았다 튕김. 2장은 두 팔 고정 · 감기 20°. 레이저 그림(손 빛 모으기 · 바닥 탄 금)은 사용자 거절로 뺌.
+  - 사용자 "생성해서 확장된 무기는 시계의 시침처럼 … 아스트라로" → 아스트라 `stage/stepH.md` → `Art/tools/blender_fx_hourhand_astra.py` → `fx_hh_hub/shaft/tip` (브레게 시침: 축 고리 + 꼬리, 몸대, 사과 고리 + 화살촉). `GrowRodFx`가 몸대만 늘리고 양 끝은 배율 그대로(끝 장식 ≤ 길이 55%). 메시 없으면 팔각 막대. 시안 `stage/fx3/hourhand_concept.png`.
+  - 사용자 "텔레그래프가 나오고 궤적과 액션이 나와야지 같이 나오는게 아니라" → 막대를 쓸 수 있으면(`ActionFx.CanRod`) 예고가 휘두름 시작에 사라지고(1장 T(0.8) · 2장 T(0.8)−0.24), 그 뒤에 시침 생성(0.1초) → 휘두름. 예고 동안 보스는 가만히. **피해 시각은 그대로**, 예고 표시만 1장 0.3초 · 2장 0.24초 짧아짐. 중간 보스 지휘봉 · 게이트 펀치는 아직 예고 중에 감는 동작이 있음.
+  - 사용자 "데미지가 텔레그래프 이후에 들어가는거면 텔레그래프가 나올 때 준비 모션은 괜찮음" → 예고 끝 0.45초 전부터 준비 동작(짧은 시침 생성 · 팔 뻗기 · 반대로 감기), 예고가 끝나면 0.1초(`SweepRod extend`)에 쭉 뻗고 휘두름. 기절로 준비를 못 했으면 예고 끝에 바로.
+  - 사용자 "로코모스 양옆 때리는거 앞에서 뒤로 타격하지 말고 뒤에서 앞으로" → 양쪽 모두 뒤 50°에서 시작해 앞으로 100° 쓸기 (판정 부채꼴 그대로).
+  - 그 밖: 랜턴 장판 = 플립북 `bk_c2lanternpool` 프레임 재질 renderQueue 2460(FxPart가 매 프레임 재질을 바꿔서) · 백일몽 레이저 `Body/Trace` 끔(초록 깃털) · 얼음 꽃 6단계 풀릴 때 `IceBloomBurst`(크게 피었다 깨짐). 셋 다 아직 녹화 확인 전.
+  - GIF: `Art/compare/action_20261221/gif/trail/` (ch1_sweep_hourhand · ch2_rods_hourhand · ch2mid_baton · ch2mid_punch).
+- **2026-12-22 낮 (Claude) — 사용자 피드백 묶음 반영 (미커밋, 녹화 검수 중)**:
+  - 아스트라 파도 `fx_bv_{breaker,port,starboard}_{e,f,g}` 넣음(`Wv`가 e/f/g 먼저). 급강하 · 하늘 가르기 양옆 자취가 아직 칼날 같아 `VolWake` 폭 `WakeX 1.75`.
+  - 잔상(실루엣) 사격: 고양이와 같은 색 · 굵기 + `LightFx` 빛줄기 · 번짐(사용자 "그림 같은 느낌"). 멀리 쏘는 확인 장면 `NewItemsDemo` `farshot` · `farsil`.
+  - 바닥 입체 시계 `ActionFx.Dial.cs`(셰이더 `CatTangBossVolume` kind 9 = 색 입힌 금속): 11시 59분 = 발밑 시계 11:59 정지 + 회색 파동 + 적마다 멈춘 시계(원래 `GunkataFx.Flare`는 `FxMesh.Mute`로 난수만 소비). 범위 둔화 = 반경만 한 푸른 시계가 느려짐. 지연 이전 = 프리팹 원 그림 끄고(`FxEffect.MuteParts`) 조여 드는 호박색 시계. 끝나지 않는 여정 공명 둔화 = 그림 고리 대신 같은 푸른 시계(`ResonanceSlow`, FxBurst 난수 1개 대신 소비).
+  - 백일몽: 초록 불꽃 잎(`Curl` · 프리팹 `Lick` 18장 · `Crown` · `Seep`) 없애고 빛 · 별. 유성: 발사 · 착탄 빛, 유성 폭풍 동안 착탄마다 불꽃놀이(`Firework`). `LightFx.MaxLive` 56 → 120.
+  - 가스등 랜턴: 장판 `Pool`을 보통 층 + 재질 복사본 그리기 순서 2460(불투명 뒤 · 적 앞) → 적 아래에 깔림. 미련 10단계 원혼 = 큰 유령 + 두 번 울부짖는 빛(`GiantGhost`). 되감기 10단계 = 고양이 1.3m 뒤 '조금 전의 나' 실루엣이 표적을 보고 총구 섬광 · 빛줄기(`RewindGhost` · `RewindMuzzle`), 큰 청록 쐐기 뺌.
+  - 에퀴녹스 폭발 = 금환 일식 플레어(불 고리 20 · 코로나 빛살 14 · 다이아몬드 반지 + 가로 렌즈 줄 · 렌즈 고스트). 그림자 일격 = 처형과 같은 `ReaperCutFx` 획 2줄 + 빛(그림 `mirror_slash`는 꺼짐). 극한회피(완벽) = 지그재그 금이 뻗고 조각이 떨어짐(`MirrorCrack`). 얼음 꽃(모래바람 6단계) = 바깥 6 · 안 5 꽃잎 + 결정 꽃술 얼음 연꽃(`IceFlower`).
+  - 조기도착 보라색 = 공통 적 처치 이펙트(`ActionFx.Kill`)라 그대로 둠(사용자 "다른 효과였으면 냅둬도 됨").
+  - 동작: 1장 시곗바늘 = 예고 동안 바늘 · 몸을 안전 칸 경계 뒤로 감고 0.3초 동안 바늘 · 몸(`SpinBody`) · 쓸기 호가 함께 돌고 끝에 판정(`SweepSynced`, 대기는 `Wait`와 같게 기절 반영). 2장 중간 보스 = 클립 근육 곡선으로 잰 닿는 초로 `AnimLead`(신호봉 0.6 · 펀치 0.42 매 타 · 시간표 0.55 + 0.6초마다 = 줄 4개), 빨간불 · 노란불 = 호루라기, 빨간불에 신호봉 내리꽂음, 열차 출발 신호. 2장 보스 연결봉 = 0.8.
+  - 무기 늘리기(사용자 "무기가 이펙트보다 짧을경우 … 생성되거나 확장되는 느낌"): `ActionFx.Weapon.cs` `GrowRod` = 손 뼈에 빛 막대(팔꿈치→손 방향)가 생겨 닿는 순간 이펙트 길이로 뻗고 줄어듦. 1장 시곗바늘 7.6m · 2장 보스 양손 연결봉 5.6m (2장 중간 보스는 진짜 신호봉 + 늘어나는 칼빛으로 바꿈).
+  - 바닥 시계 · 막대 메시는 양면(셰이더 뒷면 컬링).
+  - 사용자 "2장 중간 보스가 무기를 휘두르는 느낌이 아닌게 가장 큰 문제": 모델에 든 무기가 없었음 → `Ch2MidBoss.EnsureBaton` 오른손 뼈에 신호봉(손잡이 · 흰 봉 · 빨간 띠 2 · 끝 등, 1.5m). 신호봉 휘두르기 = `WeaponSwingRig`(4장 검사와 같은 조종기)로 오른쪽 뒤 감기 → 앞 반원 가로 휘두름 · 칼빛 3.5m. 개찰 펀치 3타 = 위에서 주먹이 몸에 가려 안 보여 매 타 신호봉 내리찍기로. 조종기는 휘두를 때만 켜고(`BatonRigOff`) 평소엔 손 뼈 자식이라 시간표 · 호루라기 동작 그대로. 끝 등 색: 빨간불 = 빨강 · 열차 출발 = 초록. 칼빛의 게임 난수 1개는 `WeaponSwingRig.keepGameRandom`으로 되돌림.
+
+### 녹화 · 비교
+- `Art/compare/action_20261221/`(git 제외): `before2` = 원래 이펙트, `after4` = 지금 이펙트, `after5` = 진혼곡 · 거울 반투명, `after6` = 진혼곡 유령 조금 더 진하게(사용자 "조금 더 보이게"), `after11` = 처형 · 종말 10단계 · 얼음 · 모래 · 장의사 정장 다시 만든 것 (종말 10단계는 `s3`가 최신). `bash rec.sh <이름> <-fxAfter|-> 4:mirror,7:shot` → 배치 녹화. GIF: `python Art/tools/fx_ab_video.py <이전> <이후> <out.gif> "4/mirror=거울 표적"`.
+
+### 안 한 것
+- 사람이 직접 조작한 플레이, 성능 측정, 다른 언어 화면, 윈도우 빌드.
+- 튜토리얼의 스킬 안내 문구를 바꿈 → 사용자 확인 필요.
+
 ## 2026-12-21 — 건카타 V2 본편 적용 (사용자 승인: run17 `22~24_snap_trail_*` → "본편에 교체해줘") · 커밋함 (`feat/gunkata-v2`)
 
 - 궁(불릿 파티) = `PlayerKataParty.cs`의 `BulletPartyV2()`. 피해 12타 · 배율 · 범위는 예전 그대로. 되돌리기: `KataPartyFx.Enabled = false` → 예전 `BulletParty()`.

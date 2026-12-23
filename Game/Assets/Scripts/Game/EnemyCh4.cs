@@ -71,9 +71,12 @@ namespace CatTang
         /// <summary>무기에 붙은 칼빛을 swing초 동안 (휘두르는 박자에 맞춰 부름)</summary>
         void Streak(string weapon, float swing, float extend = 1.3f)
         {
+            bool glowOnly = ActionFx.Enabled && weapon != "Hammer";
             var w = WeaponT(weapon + "Plus");          // 강화형 전용 무기(예: 강화 기사의 큰 양날 낫)가 있으면 그것
             if (w) weapon += "Plus"; else w = WeaponT(weapon);
-            if (w && BladePts.TryGetValue(weapon, out var bp)) BladeStreak.Begin(w, bp.tip, bp.grip, swing, BladeStreak.Ch4Base, extend);
+            if (!w || !BladePts.TryGetValue(weapon, out var bp)) return;
+            if (glowOnly) BladeStreak.Begin(w, bp.tip, bp.grip, swing, BladeStreak.Ch4Base, extend, drawRibbon: false);
+            else BladeStreak.Begin(w, bp.tip, bp.grip, swing, BladeStreak.Ch4Base, extend);
         }
 
         /// <summary>진자 기사 낫을 코드로 쥐는 조종기 (2026-11-20 사용자: 낫 휘두르는 애들도 크게 · 가감속). 칼빛 자리는 BladePts 그대로</summary>
@@ -210,7 +213,9 @@ namespace CatTang
                 var to = from + d * BayonetDist;
                 var rm = RunManager.Instance; if (rm) to = rm.ClampToRoom(to, 1.2f);
                 float visualReach = Mathf.Min(BayonetDist + 0.8f, Vector3.Dot(to - from, d) + 0.9f);
-                MeleeReachFx.Lane(from, d, visualReach, 1.2f, BayonetTime, BladeStreak.Ch4Base);
+                if (ActionFx.ReplaceReach(visualReach, 1.2f))
+                    ActionFx.LaserThrust(from + Vector3.up * 0.95f, d, 0f, visualReach, 0.4f, 1.2f);
+                else MeleeReachFx.Lane(from, d, visualReach, 1.2f, BayonetTime, BladeStreak.Ch4Base);
                 bool hit = false;
                 for (float t = 0; t < 1f; t += Time.deltaTime / BayonetTime)
                 {
@@ -339,8 +344,8 @@ namespace CatTang
         {
             if (busy) return;
             Face(dir);
-            // 모든 자객이 같은 박자: 매 정수 초가 '째깍'. 0.18초 전에 웅크림
-            if (nextTick < Time.time) { nextTick = Mathf.Ceil(Time.time + 0.05f); tickReady = false; }
+            // 모든 자객이 같은 박자: 매 정수 초가 '째깍'. 0.18초 전에 웅크림 (정각을 막 지난 프레임에 움직이므로, 오래 지난 박자만 다시 잡음)
+            if (nextTick < Time.time - 0.5f) { nextTick = Mathf.Ceil(Time.time + 0.05f); tickReady = false; }
             if (!tickReady && Time.time >= nextTick - TickCrouch / AtkMul) { tickReady = true; Anim("Blink"); }
             if (Time.time < nextTick) return;
             nextTick = Mathf.Ceil(Time.time + 0.05f);
@@ -357,6 +362,7 @@ namespace CatTang
             if (model) Afterimage.Spawn(model, new Color(1f, 0.15f, 0.2f, 0.7f), 0.3f, false);
             Sfx.Play("e4_tick", 0.4f, 0.03f, 2);                                   // 째깍 (모든 자객이 같은 박자라 한 번에 겹쳐 울림 → 최대 2)
             Spark(transform.position + Vector3.up * 1.2f, 0.6f);
+            ActionFx.LaserBlink(transform.position, to);
             transform.position = new Vector3(to.x, transform.position.y, to.z);   // 한 프레임에 옮김 → 눈빛 꼬리가 곧은 레이저 줄로 남음
         }
 
@@ -432,7 +438,11 @@ namespace CatTang
             var effectOrigin = new Vector3(origin.x, grip.y, origin.z)
                 + side * Mathf.Clamp(Vector3.Dot(grip - origin, side), -StabWidth * 0.24f, StabWidth * 0.24f);
             var red = BladeStreak.Ch4Base;
-            MeleeReachFx.Thrust(effectOrigin, direction, start, StabRange, StabWidth * 0.56f, duration, red * 1.35f);
+            if (ActionFx.ReplaceReach(StabRange, StabWidth * 0.56f))
+                ActionFx.LaserThrust(effectOrigin, direction, start * 0.5f, StabRange, 0.55f, StabWidth * 0.56f);
+            if (ActionFx.Enabled && dagger)   // 단검 끝 = 찌르기 끝
+                WeaponReach.Play(dagger, points.tip, _ => effectOrigin + direction * StabRange, 0.03f, duration, red);
+            else MeleeReachFx.Thrust(effectOrigin, direction, start, StabRange, StabWidth * 0.56f, duration, red * 1.35f);
             if (dagger) BladeStreak.Begin(dagger, points.tip, points.grip, duration + 0.10f, red, drawRibbon: false);
 
             var room = RunManager.Instance;
@@ -504,11 +514,15 @@ namespace CatTang
             {
                 axis = Vector3.up, from = new Vector3(right ? -0.77f : 0.77f, -0.03f, 0.64f), sweep = right ? 200f : -200f,   // 낫을 눕혀 수평으로 (사용자)
                 wind = Mathf.Max(0.08f, wu - act - wh), windHold = wh, act = act, actPow = 2.2f, hold = 0.12f, rec = 0.45f,
-                bodyFollow = 0.1f, leanBack = 9f, leanFwd = 15f, lunge = 0.35f, streak = 1f, reachDrive = 0.86f,
+                bodyFollow = 0.1f, leanBack = 9f, leanFwd = 15f, lunge = 0.35f, streak = 1f, reachDrive = 0.86f, pointed = true,
             };
             var center = Quaternion.Euler(0, right ? PKHalf : -PKHalf, 0) * fwd;
             float half = PKHalf, range = PKRange;
-            if (rig) { (center, half, range) = rig.Sector(sw, fwd); rig.Play(sw); }
+            if (rig)
+            {
+                (center, half, range) = rig.Sector(sw, fwd);
+                rig.Play(sw);
+            }
             tele = Telegraph.Sector(transform.position, center, range, half, PKWindup / AtkMul, Telegraph.Danger, transform).NoLaser();
             float end = Time.time + PKWindup / AtkMul;
             bool ok = true;
@@ -520,7 +534,8 @@ namespace CatTang
             }
             if (ok)
             {
-                MeleeReachFx.Sweep(transform.position, center, range, half, BladeStreak.Ch4Base, reverse: !right);
+                if (ActionFx.ReplaceReach(range, half)) ActionFx.LaserArc(transform.position, center, range, half, !right);
+                else MeleeReachFx.Sweep(transform.position, center, range, half, BladeStreak.Ch4Base, reverse: !right);
                 Sfx.Play("e4_scythe", 0.6f, 0.06f, 2);
                 if (!rig) Streak("PendulumScythe", 0.2f);
             }
@@ -549,14 +564,15 @@ namespace CatTang
             if (rig) rig.Play(new WeaponSwingRig.Swing
             {
                 axis = Vector3.up, from = new Vector3(0.85f, -0.1f, -0.5f), sweep = 80f,
-                wind = WhirlWindup / AtkMul - 0.1f, windHold = 0.1f, act = 0.32f, actPow = 2f, hold = 0.1f, rec = 0.4f, leanBack = 13f, leanFwd = 11f, streak = 1f, pivotTurn = true, reachDrive = 0.65f,
+                wind = WhirlWindup / AtkMul - 0.1f, windHold = 0.1f, act = 0.32f, actPow = 2f, hold = 0.1f, rec = 0.4f, leanBack = 13f, leanFwd = 11f, streak = 1f, pivotTurn = true, reachDrive = 0.65f, pointed = true,
             });
             bool ok = false;
             yield return Hold(WhirlWindup, r => ok = r);
             if (ok)
             {
                 StartCoroutine(SpinBody(0.32f, 1f, heavy: true));
-                MeleeReachFx.Impact(transform.position, transform.forward, WhirlRadius, 180f, BladeStreak.Ch4Base);
+                if (ActionFx.ReplaceReach(WhirlRadius, 180f)) { ActionFx.LaserSpin(transform, rig, WhirlRadius, 0.32f, 360f, 0.43f); ActionFx.LaserImpact(transform.position, transform.forward, WhirlRadius); }
+                else MeleeReachFx.Impact(transform.position, transform.forward, WhirlRadius, 180f, BladeStreak.Ch4Base);
                 Sfx.Play("e4_whirl", 0.7f);
                 var trail = GetComponent<EyeTrail>(); if (trail) trail.Hot(0.4f);
                 if (p && p.health.Alive && Effects.Flat(p.transform.position - transform.position).magnitude <= WhirlRadius) p.health.TakeDamage(WhirlDmg, hitStop: 0.047f);

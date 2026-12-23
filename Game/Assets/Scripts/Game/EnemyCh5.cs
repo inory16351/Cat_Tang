@@ -102,15 +102,23 @@ namespace CatTang
                 ReleaseShot(d, EnemyShotPose.Style.Rifle, 1.05f);
                 var pr = ShardBullet(muzzle, d, 24f);
                 pr.LaunchVisualFrom(visibleMuzzle);
-                StylizedFx.Spawn("spike_burst", visibleMuzzle, Quaternion.LookRotation(d), Vector3.one * 0.25f, Vector3.one * 0.8f, 0.16f, StylizedFx.Magenta.With(taperV: 0f));   // 총구 유리 가시
+                if (ActionFx.Enabled)
+                {
+                    ActionFx.MobMuzzle(5, visibleMuzzle, d);
+                }
+                else
+                {
+                    StylizedFx.Spawn("spike_burst", visibleMuzzle, Quaternion.LookRotation(d), Vector3.one * 0.25f, Vector3.one * 0.8f, 0.16f, StylizedFx.Magenta.With(taperV: 0f));   // 총구 유리 가시
+                }
                 Sfx.Play("e5_shard_shot", 0.5f, 0.06f, 3);
-                Fx5("c5spark", visibleMuzzle, 0.6f, 0.2f);
+                if (!ActionFx.Enabled) Fx5("c5spark", visibleMuzzle, 0.6f, 0.2f);
                 if (elite)
                     LaserFx.Later(GunnerMidSplit / AtkMul, () =>
                     {
                         if (!pr || !pr.enabled) return;
                         SplitShard(pr.transform.position, pr.Dir, 10f);
-                        Fx5("c5spark", pr.transform.position, 0.7f, 0.22f);
+                        if (ActionFx.Enabled) ActionFx.MobHit(5, pr.transform.position, pr.Dir, .76f);
+                        else Fx5("c5spark", pr.transform.position, 0.7f, 0.22f);
                     });
             }
             nextAttack = Time.time + GunnerInterval * Random.Range(0.85f, 1.15f) / AtkMul;
@@ -127,7 +135,7 @@ namespace CatTang
             {
                 SplitShard(hitAt + Vector3.up * 1.0f, b.Dir, 12f, false);
                 Sfx.Play("e5_shard_split", 0.45f, 0.05f, 3);
-                Fx5("c5spark", hitAt + Vector3.up * 1.0f, 0.8f, 0.25f);
+                if (!ActionFx.Enabled) Fx5("c5spark", hitAt + Vector3.up * 1.0f, 0.8f, 0.25f);
             };
             return pr;
         }
@@ -210,8 +218,15 @@ namespace CatTang
                 var p = PlayerController.Instance;
                 if (p && p.health.Alive && Effects.Flat(p.transform.position - mid).magnitude <= WitchBurstR) p.health.TakeDamage(StarBurstDmg);
                 PropHit.Area(mid, WitchBurstR, StarBurstDmg);
-                Fx5("c5starburst", mid + Vector3.up * 0.8f, 2.2f, 0.45f);
-                StylizedFx.Shockwave(mid, WitchBurstR, StylizedFx.Magenta, 0.4f);
+                if (ActionFx.Enabled)
+                {
+                    ActionFx.MobBurst(5, mid, WitchBurstR);
+                }
+                else
+                {
+                    Fx5("c5starburst", mid + Vector3.up * 0.8f, 2.2f, 0.45f);
+                    StylizedFx.Shockwave(mid, WitchBurstR, StylizedFx.Magenta, 0.4f);
+                }
                 Sfx.Play("e5_star_burst", 0.6f);
                 CameraFollow.Shake(0.06f);
             });
@@ -238,7 +253,21 @@ namespace CatTang
                 light: () => Streak5("RuinMaul", 0.27f), amplitude: 1.26f);
             tele = Telegraph.Sector(transform.position, d, GiantSlamRange, GiantSlamHalf, GiantSlamWindup / AtkMul, Telegraph.Danger, transform);
             bool ok = false;
+            WeaponReach maul = null;
+            if (ActionFx.Enabled)   // 2026-12-22: 망치가 머리 위에서 커지며 내려와 판정 끝(3m)을 찍는다
+            {
+                string mn = WeaponT("RuinMaulPlus") ? "RuinMaulPlus" : "RuinMaul";
+                var mw = WeaponT(mn);
+                float hitIn = GiantSlamWindup / AtkMul, t0 = Time.time, fall = Mathf.Min(0.12f, hitIn * 0.4f);
+                if (mw) maul = WeaponReach.Play(mw, BladePts5[mn].tip, _ =>
+                {
+                    float u = Mathf.Clamp01((Time.time - t0 - (hitIn - fall)) / fall);
+                    float a = Mathf.Lerp(78f, 4f, u * u) * Mathf.Deg2Rad;
+                    return transform.position + d * (Mathf.Cos(a) * GiantSlamRange) + Vector3.up * (0.25f + Mathf.Sin(a) * GiantSlamRange);
+                }, hitIn, 0.24f, Ch5Magenta, 0.2f, 0.3f);
+            }
             yield return Hold(GiantSlamWindup, r => ok = r);
+            if (!ok && maul) maul.Stop();
             if (ok)
             {
                 if (!braced) Streak5("RuinMaul", 0.27f);
@@ -250,8 +279,10 @@ namespace CatTang
                 }
                 PropHit.Area(at, GiantSlamRange * 0.6f, contactDamage);
                 RiftScarZone.Spawn(at, GiantCrackR, GiantCrackLife, GiantCrackSlow);   // 5장 전용 균열 장판 (깨진 금이 갈라지며 퍼짐)
-                Fx5("c5voidburst", at + Vector3.up * 0.3f, 1.8f, 0.4f);
-                MeleeReachFx.Impact(transform.position, d, GiantSlamRange, GiantSlamHalf, Ch5Magenta);
+                if (ActionFx.Enabled) ActionFx.MobSlam(5, at, 1.14f, compact: true);
+                else Fx5("c5voidburst", at + Vector3.up * 0.3f, 1.8f, 0.4f);
+                if (ActionFx.ReplaceReach(GiantSlamRange, GiantSlamHalf)) ActionFx.MobSlash(5, transform.position, d, GiantSlamRange, GiantSlamHalf);
+                else MeleeReachFx.Impact(transform.position, d, GiantSlamRange, GiantSlamHalf, Ch5Magenta);
                 Sfx.Play("e5_giant_slam", 0.7f, 0.05f, 2);
                 CameraFollow.Shake(0.12f);
                 if (elite) StartCoroutine(GiantChain(at));
@@ -275,7 +306,8 @@ namespace CatTang
                 var p = PlayerController.Instance;
                 if (p && p.health.Alive && Effects.Flat(p.transform.position - next).magnitude <= GiantChainR) p.health.TakeDamage(ChainDmg);
                 PropHit.Area(next, GiantChainR, ChainDmg);
-                Fx5("c5rift", next + Vector3.up * 1f, 1.6f, 0.35f);
+                if (ActionFx.Enabled) ActionFx.MobBurst(5, next, GiantChainR);
+                else Fx5("c5rift", next + Vector3.up * 1f, 1.6f, 0.35f);
                 Sfx.Play("e5_rift_shatter", 0.5f, 0.06f, 3);
                 visited.Add(next);
                 cur = next;
@@ -296,6 +328,7 @@ namespace CatTang
             if (ok)
             {
                 Dashing = true;
+                ActionFx.MobBlink(5, from + Vector3.up * .22f, d);
                 Sfx.Play("e5_giant_dash", 0.6f);
                 var to = from + d * GiantDashDist;
                 var rm = RunManager.Instance; if (rm) to = rm.ClampToRoom(to, 1.4f);
@@ -310,7 +343,8 @@ namespace CatTang
                 }
                 Dashing = false;
                 PropHit.Area(transform.position + d, 1.4f, GiantDashDmg);
-                Fx5("c5voidburst", transform.position + d * 0.8f + Vector3.up * 0.2f, 1.6f, 0.35f);
+                if (ActionFx.Enabled) ActionFx.MobSlam(5, transform.position + d * .8f, 1.15f);
+                else Fx5("c5voidburst", transform.position + d * 0.8f + Vector3.up * 0.2f, 1.6f, 0.35f);
                 yield return new WaitForSeconds(0.5f);
             }
             nextAttack = Mathf.Max(nextAttack, Time.time + 0.8f);
@@ -335,7 +369,8 @@ namespace CatTang
             Sfx.Play("e5_rift_dive", 0.55f);
             yield return Hold(0.35f, _ => { });
             var from = transform.position;
-            Fx5("c5rift", from + Vector3.up, 1.1f, 0.3f);
+            if (ActionFx.Enabled) ActionFx.MobBlink(5, from + Vector3.up);
+            else Fx5("c5rift", from + Vector3.up, 1.1f, 0.3f);
             SetHidden(true);
             yield return Hold(RiftHide, _ => { });
             if (p && RiftSpots.Nearest(p.transform.position, RiftReach, null, out var spot))
@@ -346,7 +381,8 @@ namespace CatTang
                     var used = new List<Vector3> { spot };
                     if (RiftSpots.Nearest(p.transform.position, RiftReach + 2f, used, out var spot2))
                     {
-                        Fx5("c5rift", transform.position + Vector3.up, 0.9f, 0.3f);
+                        if (ActionFx.Enabled) ActionFx.MobBlink(5, transform.position + Vector3.up);
+                        else Fx5("c5rift", transform.position + Vector3.up, 0.9f, 0.3f);
                         SetHidden(true);
                         yield return RiftEmerge(p, spot2, RiftWarn2);
                     }
@@ -356,7 +392,8 @@ namespace CatTang
             {
                 // 근처에 균열이 없으면 들어간 자리에서 다시 나와 걸어감
                 SetHidden(false);
-                Fx5("c5rift", from + Vector3.up, 0.9f, 0.3f);
+                if (ActionFx.Enabled) ActionFx.MobBlink(5, from + Vector3.up);
+                else Fx5("c5rift", from + Vector3.up, 0.9f, 0.3f);
             }
             busy = false;
         }
@@ -376,7 +413,8 @@ namespace CatTang
             transform.rotation = Quaternion.LookRotation(d);
             SetHidden(false);
             Sfx.Play("e5_rift_emerge", 0.6f);
-            Fx5("c5rift", exit + Vector3.up, 1.2f, 0.3f);
+            if (ActionFx.Enabled) ActionFx.MobBlink(5, exit + Vector3.up);
+            else Fx5("c5rift", exit + Vector3.up, 1.2f, 0.3f);
             yield return RiftSlash(p, d, true);
         }
 
@@ -390,6 +428,7 @@ namespace CatTang
             bool braced = BraceSwing(instant ? 0f : RiftWindup, 0.36f, twist: instant ? 12f : -21f,
                 light: ownsBlades ? RiftBladeSwingGlow : null, amplitude: 1.23f);
             bool ok = true;
+            ReachRift(instant ? 0.03f : RiftWindup / AtkMul, d, instant);
             if (!instant)
             {
                 transform.rotation = Quaternion.LookRotation(d);
@@ -400,7 +439,8 @@ namespace CatTang
             {
                 Sfx.Play("e5_slash", 0.55f, 0.06f, 3);
                 if (ownsBlades && !braced) RiftBladeSwingGlow();
-                MeleeReachFx.Sweep(transform.position, d, RiftRange, RiftHalf, Ch5Magenta, reverse: instant);
+                if (ActionFx.ReplaceReach(RiftRange, RiftHalf)) ActionFx.MobSlash(5, transform.position, d, RiftRange, RiftHalf, instant);
+                else MeleeReachFx.Sweep(transform.position, d, RiftRange, RiftHalf, Ch5Magenta, reverse: instant);
                 if (p && p.health.Alive)
                 {
                     var to = Effects.Flat(p.transform.position - transform.position);
@@ -419,9 +459,23 @@ namespace CatTang
             if (!fixedDir.HasValue) busy = false;
         }
 
+        /// <summary>두 단검이 베는 순간 2.5m까지 뻗어 끝이 판정 부채꼴을 쓸고 감 (한 자루는 반대쪽에서 → 가위처럼 엇갈림)</summary>
+        void ReachRift(float strikeIn, Vector3 d, bool reverse)
+        {
+            if (!ActionFx.Enabled || !model) return;
+            int n = 0;
+            foreach (var t in model.GetComponentsInChildren<Transform>())
+            {
+                if (!t.name.StartsWith("Weapon_RiftBlade") || !BladePts5.TryGetValue(t.name.Substring(7), out var edge)) continue;
+                float side = (reverse ? -1f : 1f) * (n++ % 2 == 0 ? 1f : -1f);
+                WeaponReach.Play(t, edge.tip, WeaponReach.Arc(transform, d, RiftRange, -RiftHalf * side, 2f * RiftHalf * side, 0.8f), strikeIn, 0.17f, Ch5Magenta);
+            }
+        }
+
         void RiftBladeSwingGlow()
         {
             if (!model) return;
+            if (ActionFx.Enabled) return;
             foreach (var t in model.GetComponentsInChildren<Transform>())
             {
                 if (!t.name.StartsWith("Weapon_RiftBlade") || !BladePts5.TryGetValue(t.name.Substring(7), out var edge))
@@ -442,7 +496,8 @@ namespace CatTang
         {
             var w = WeaponT(weapon + "Plus");
             if (w) weapon += "Plus"; else w = WeaponT(weapon);
-            if (w && BladePts5.TryGetValue(weapon, out var bp)) BladeStreak.Begin(w, bp.tip, bp.grip, swing, Ch5Magenta);
+            if (!w || !BladePts5.TryGetValue(weapon, out var bp)) return;
+            if (!ActionFx.Enabled) BladeStreak.Begin(w, bp.tip, bp.grip, swing, Ch5Magenta);
         }
 
         // ================= 균열술사 =================
@@ -525,7 +580,8 @@ namespace CatTang
             {
                 phFiredAt = Time.time;
                 EnemyProjectile.Spawn(transform.position + Vector3.up * 1.0f + d * 0.7f, ToP(p), PhShotSpeed, projectileDamage, 18f, EnemyProjectile.Style.Orb);
-                Fx5("c5spark", transform.position + Vector3.up * 1.0f + d * 0.7f, 0.5f, 0.18f);
+                if (ActionFx.Enabled) ActionFx.MobMuzzle(5, transform.position + Vector3.up + d * .7f, ToP(p), .8f);
+                else Fx5("c5spark", transform.position + Vector3.up * 1.0f + d * 0.7f, 0.5f, 0.18f);
             }
             nextAttack = Time.time + PhShotEvery * Random.Range(0.85f, 1.15f) / AtkMul;
             busy = false;
@@ -551,8 +607,15 @@ namespace CatTang
             while (clones.Count < max)
             {
                 var at = Reflected(p, k++ % 3);
-                Fx5("c5starburst", at + Vector3.up * 1.0f, 1.1f, 0.35f);
-                StylizedFx.Spawn("spiral_ball", at + Vector3.up * 1.1f, Quaternion.identity, Vector3.one * 0.3f, Vector3.one * 1.1f, 0.45f, StylizedFx.Glass.With(pattern: 2, scale: new Vector2(3, 1), scroll: new Vector2(-6f, 0), fresnel: 1.2f), 600f);   // 거울 조각이 소용돌이치며 모여 분신이 됨
+                if (ActionFx.Enabled)
+                {
+                    ActionFx.MobBlink(5, at + Vector3.up);
+                }
+                else
+                {
+                    Fx5("c5starburst", at + Vector3.up * 1.0f, 1.1f, 0.35f);
+                    StylizedFx.Spawn("spiral_ball", at + Vector3.up * 1.1f, Quaternion.identity, Vector3.one * 0.3f, Vector3.one * 1.1f, 0.45f, StylizedFx.Glass.With(pattern: 2, scale: new Vector2(3, 1), scroll: new Vector2(-6f, 0), fresnel: 1.2f), 600f);   // 거울 조각이 소용돌이치며 모여 분신이 됨
+                }
                 var c = EnemyFactory.TricksterClone(at, chapter, this);
                 clones.Add(c);
             }
@@ -563,10 +626,21 @@ namespace CatTang
             foreach (var g in group) spots.Add(g.transform.position);
             for (int i = spots.Count - 1; i > 0; i--) { int j = Random.Range(0, i + 1); (spots[i], spots[j]) = (spots[j], spots[i]); }
             if (spots.Count > 1 && Effects.Flat(spots[0] - transform.position).sqrMagnitude < 0.01f) (spots[0], spots[1]) = (spots[1], spots[0]);
-            foreach (var g in group) if (g) { g.busy = true; Fx5("c5spark", g.transform.position + Vector3.up * 1.0f, 1.3f, 0.3f); g.ShowBody(false); }
+            foreach (var g in group) if (g)
+            {
+                g.busy = true;
+                if (ActionFx.Enabled) ActionFx.MobBlink(5, g.transform.position + Vector3.up);
+                else Fx5("c5spark", g.transform.position + Vector3.up * 1.0f, 1.3f, 0.3f);
+                g.ShowBody(false);
+            }
             yield return new WaitForSeconds(PhShatter);
             for (int i = 0; i < group.Count; i++)
-                if (group[i]) { group[i].transform.position = spots[i]; Fx5("c5rift", spots[i] + Vector3.up * 1.0f, 1.0f, PhReform); }
+                if (group[i])
+                {
+                    group[i].transform.position = spots[i];
+                    if (ActionFx.Enabled) ActionFx.MobBlink(5, spots[i] + Vector3.up);
+                    else Fx5("c5rift", spots[i] + Vector3.up * 1.0f, 1.0f, PhReform);
+                }
             yield return new WaitForSeconds(PhReform);
             foreach (var g in group) if (g) { g.ShowBody(true); if (g != this) { g.busy = false; g.nextAttack = Time.time + Random.Range(0.5f, PhShotEvery); } }
             nextAttack = Time.time + Random.Range(0.6f, 1.4f);
@@ -595,7 +669,11 @@ namespace CatTang
     /// <summary>별자리 선: a에서 b로 speed m/초로 뻗는 빛 선. 뻗은 구간에 고양이가 닿으면 한 번 피해, 다 뻗으면 0.35초 머물다 사라짐</summary>
     public class StarLink : MonoBehaviour
     {
-        Vector3 a, b; float speed, width, dmg, t0, len; bool hit; LineRenderer lr;
+        /// <summary>실제로 맞는 폭 (중심선에서 width/2 + 고양이 0.35m씩)</summary>
+        public static float HitWidth(float width) => width + 0.7f;
+        float width0, nextLight; LightBeam beam;
+        public float Width => HitWidth(width0);
+        Vector3 a, b; float speed, width, shown, dmg, t0, len; bool hit, landed; LineRenderer lr;
 
         public static StarLink Make(Vector3 a, Vector3 b, float speed, float width, float dmg)
         {
@@ -605,10 +683,22 @@ namespace CatTang
             s.speed = speed; s.width = width; s.dmg = dmg; s.t0 = Time.time; s.len = Vector3.Distance(s.a, s.b);
             s.lr = go.AddComponent<LineRenderer>();
             s.lr.sharedMaterial = LaserFx.StripMat5();
+            s.lr.positionCount = 2;
             s.lr.textureMode = LineTextureMode.Stretch;
             s.lr.colorGradient = LaserFx.TailGradient(Enemy.Ch5Magenta);
-            s.lr.widthMultiplier = width * 1.4f;
-            s.lr.positionCount = 2;
+            s.shown = width * 1.4f;
+            s.width0 = width;
+            if (ActionFx.Enabled)
+            {
+                // 별빛 칼날: 실제 맞는 폭(width + 0.7)보다 좁게, 머리는 뾰족하고 꼬리는 가늘게
+                s.shown = width * 2f;
+                s.lr.sharedMaterial = EyeTrail.CoreMat();
+                s.lr.widthCurve = new AnimationCurve(new Keyframe(0, .1f), new Keyframe(.14f, 1), new Keyframe(1, .3f));
+                s.lr.positionCount = 8;                                 // 폭 곡선이 살도록 점을 나눔
+                for (int i = 0; i < 8; i++) s.lr.SetPosition(i, s.a);
+                VividLayer.Set(go);
+            }
+            s.lr.widthMultiplier = s.shown;
             s.lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             s.lr.receiveShadows = false;
             s.lr.SetPosition(0, s.a); s.lr.SetPosition(1, s.a);
@@ -618,9 +708,22 @@ namespace CatTang
         void Update()
         {
             float grown = Mathf.Min(len, (Time.time - t0) * speed);
+            if (ActionFx.Enabled && lr.enabled && Time.time >= nextLight && grown > .2f && Time.time - t0 < len / Mathf.Max(.01f, speed) + .2f)
+            {
+                // 선을 감싸는 자홍 빛 + 흰 심지 (2026-12-22 사용자 "5장 이펙트들 광효과 좀 넣어서")
+                nextLight = Time.time + .07f;
+                var run = (b - a).normalized;
+                LightFx.Glow(a + run * grown, 1.5f, Color.white, 1.1f, .12f);
+            }
             var head = Vector3.Lerp(a, b, len > 0.01f ? grown / len : 1f);
+            if (ActionFx.Enabled && lr.enabled)   // 감시 빔은 선을 끄고 제 빛기둥을 씀 (BossPrismBeam)
+            {
+                if (!beam) beam = LightBeam.Attach(transform, new Color(.62f, .12f, 1f), Enemy.Ch5Magenta);
+                if (beam) beam.Set(a, head, width * 1.3f, Mathf.Clamp01(lr.widthMultiplier / shown));
+            }
             lr.SetPosition(0, head);                                    // 머리(흰 심지) = 뻗어 가는 끝
-            lr.SetPosition(1, a);
+            for (int i = 1, n = lr.positionCount - 1; i <= n; i++) lr.SetPosition(i, Vector3.Lerp(head, a, (float)i / n));
+            if (!landed && grown >= len) { landed = true; if (ActionFx.Enabled) ActionFx.MobHit(5, b, b - a, .7f); }
             var p = PlayerController.Instance;
             if (!hit && p && p.health.Alive)
             {
@@ -635,7 +738,7 @@ namespace CatTang
             }
             float done = len / Mathf.Max(0.01f, speed);
             if (Time.time - t0 > done + 0.35f) Destroy(gameObject);
-            else if (Time.time - t0 > done) lr.widthMultiplier = width * 1.4f * (1f - (Time.time - t0 - done) / 0.35f);
+            else if (Time.time - t0 > done) lr.widthMultiplier = shown * (1f - (Time.time - t0 - done) / 0.35f);
         }
     }
 
@@ -690,8 +793,15 @@ namespace CatTang
             }
             var p = PlayerController.Instance;
             if (p && p.health.Alive && Effects.Flat(p.transform.position - to).magnitude <= radius) p.health.TakeDamage(damage);
-            Enemy.Fx5("c5voidburst", to + Vector3.up * 0.3f, 1.6f, 0.35f);
-            StylizedFx.Shockwave(to, radius, StylizedFx.Void, 0.35f);
+            if (ActionFx.Enabled)
+            {
+                ActionFx.MobBurst(5, to, radius);
+            }
+            else
+            {
+                Enemy.Fx5("c5voidburst", to + Vector3.up * 0.3f, 1.6f, 0.35f);
+                StylizedFx.Shockwave(to, radius, StylizedFx.Void, 0.35f);
+            }
             Sfx.Play("e5_void_land", 0.55f);
             PropHit.Area(to, radius, damage);
             CameraFollow.Shake(0.04f);

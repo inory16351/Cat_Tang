@@ -17,6 +17,7 @@ namespace CatTang
         public Transform weapon;
         public Vector3 bladeTip, bladeHeel;
         BladeStreak bladeStreak;
+        SlashArc arc;   // ActionFx.Enabled: 네온 줄 · 리본 대신 초승달 참격 (2026-12-21 사용자: 참격 느낌이 나도록)
         public ParticleSystem bladeSparks;
         public Vector3[] cutPath = System.Array.Empty<Vector3>();
         ParticleSystemRenderer sweepRenderer;
@@ -53,7 +54,7 @@ namespace CatTang
             if (orbitGrains) orbitGrains.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
             foreach (var ps in flareSystems) ps.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (bladeStreak) bladeStreak.Finish();
-            bladeStreak = null;
+            bladeStreak = null; arc = null;
             if (bladeSparks) bladeSparks.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (sweepParticle) sweepParticle.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (model) model.localScale = Vector3.one;
@@ -69,6 +70,10 @@ namespace CatTang
             if (style == Style.Reaper) direction.y = 0;
             facing = Quaternion.LookRotation(direction.normalized, Vector3.up);
             if (sweepParticle) sweepParticle.TryGetComponent(out sweepRenderer);
+            // 바닥에 퍼지던 얇은 고리는 참격 모양을 흐려서 새 연출에서는 끔
+            if (style == Style.Reaper)
+                foreach (var r in GetComponentsInChildren<ParticleSystemRenderer>(true))
+                    if (r.name == "CleavePressure") r.enabled = !ActionFx.Enabled;
             moteBudget = 0f;
             if (bladeSparks) { var sm = bladeSparks.main; sm.maxParticles = Mathf.Max(sm.maxParticles, 220); }
             Pose(0);
@@ -111,13 +116,14 @@ namespace CatTang
                 }
             }
             const float ribbonStart = SwingStart - RibbonLead;   // 준비 동작부터 그어 가늘고 긴 리본 꼬리
-            if (!ribbonStarted && weapon && age >= ribbonStart && age < SwingStart + SwingTime)
+            if (!ActionFx.Enabled && !ribbonStarted && weapon && age >= ribbonStart && age < SwingStart + SwingTime)
             {
                 ribbonStarted = true;
                 // 휘두른 뒤 따라 도는 구간까지 그어 호를 길게, 참격은 RibbonLinger초 동안 남아 리본 꼬리로 흩어짐
                 float remaining = SwingStart + SwingTime + RibbonFollow - age;
                 bladeStreak = BladeStreak.BeginGrand(weapon, bladeTip, bladeHeel, remaining,
-                    new Color(1f, 0.07f, 0.15f), RibbonExtend, RibbonLinger, RibbonWidth);
+                    new Color(1f, 0.07f, 0.15f), RibbonExtend,
+                    RibbonLinger, RibbonWidth, 0.35f);
             }
             EmitDissolveMotes(age);
             StrikeCuts(age);
@@ -132,14 +138,25 @@ namespace CatTang
                 if (!sweepStarted)
                 {
                     sweepStarted = true;
-                    sweepParticle.Play(false);
-                    sweepParticle.Emit(1);
+                    if (ActionFx.Enabled) SpawnArc();
+                    else { sweepParticle.Play(false); sweepParticle.Emit(1); }
+                    // 큰 베기 순간: 땅까지 번지는 진홍 빛
+                    float lit = transform.lossyScale.x;
+                    LightFx.Glow(transform.position + Vector3.up * 0.6f, 11f * lit, CutRed, 0.5f, 0.5f, SwingTime * 0.35f);
                 }
                 trailProperties ??= new MaterialPropertyBlock();
                 trailProperties.SetFloat(AgeId, age - SwingStart);
                 sweepRenderer.SetPropertyBlock(trailProperties);
             }
         }
+        void SpawnArc()
+        {
+            if (cutPath.Length < 3) return;
+            var path = new Vector3[cutPath.Length];
+            for (int i = 0; i < path.Length; i++) path[i] = model.TransformPoint(cutPath[i]);
+            arc = SlashArc.Spawn(path, transform.position, SwingTime);
+        }
+
         void EmitBladeSparks(float sample, int last)
         {
             if (!bladeSparks) return;
@@ -235,6 +252,9 @@ namespace CatTang
                 }
                 ReaperCutFx.Spawn(at, swing, CutRed, c.size);
                 CutSparks(at, swing.normalized, c.size);
+                LightFx.Glow(at, 3.4f * c.size, new Color(1f, 0.2f, 0.24f), 0.85f, 0.3f);
+                LightFx.Glow(at, 1.3f * c.size, new Color(1f, 0.9f, 0.86f), 0.9f, 0.14f);
+                LightFx.Ray(at, swing, 4.4f * c.size, 0.42f, new Color(1f, 0.38f, 0.36f), 1f, 0.24f);
                 CameraFollow.Shake(0.05f);
             }
         }
@@ -266,7 +286,7 @@ namespace CatTang
         float moteBudget;
         void EmitDissolveMotes(float age)
         {
-            if (!bladeSparks || !bladeStreak) return;
+            if (!bladeSparks || !(bladeStreak || arc)) return;
             float since = age - (SwingStart + SwingTime + RibbonFollow) + 0.06f;
             if (since < 0f || since > 0.85f) return;
             moteBudget += Time.deltaTime * 150f;
@@ -277,8 +297,10 @@ namespace CatTang
                 float front = Mathf.Clamp01(since / 0.75f);
                 float q = Mathf.Clamp01(front - Random.value * 0.35f);
                 float across = Random.value * Random.value * 0.75f;
-                if (!bladeStreak.BandPoint(q, across, out var pos, out var inward, out _)) return;
-                var outward = -inward.normalized;
+                Vector3 pos, outward;
+                if (arc) pos = arc.Point(q, across, out outward);
+                else if (bladeStreak.BandPoint(q, across, out pos, out var inward, out _)) outward = -inward.normalized;
+                else return;
                 var vel = outward * Random.Range(0.6f, 2.2f) + Vector3.up * Random.Range(1.2f, 3f) + Random.insideUnitSphere * 0.7f;
                 float pick = Random.value;
                 var mote = new ParticleSystem.EmitParams

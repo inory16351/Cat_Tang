@@ -211,6 +211,46 @@ namespace CatTang.Dev
         public static void RunPattern(string folder, int ch, string method, float seconds = 8f, float interval = 0.05f, bool mid = false) =>
             new GameObject("RealDemoRunner").AddComponent<IntroDemo>().StartCoroutine(PatternSeq(folder, ch, method, seconds, interval, mid));
 
+        /// <summary>0보다 크면 RunPattern이 고정 간격(게임 30프레임, 두 장에 한 장 저장 = 15fps)으로 이 초만큼 찍음 → f_000.jpg (배치 녹화 BossFxRecorder)</summary>
+        public static float FixedSeconds;
+        public static bool PatternBusy;
+
+        static IEnumerator FixedCapture(string dir, float seconds, System.Func<bool> ended)
+        {
+            Time.captureFramerate = 30;
+            int n = 0, tail = 0;
+            for (int i = 0; i < seconds * 30 && tail < 30; i++)
+            {
+                yield return Application.isBatchMode ? null : new WaitForEndOfFrame();   // 배치 모드엔 WaitForEndOfFrame이 안 옴
+                if (ended()) tail++;                                             // 패턴이 끝나면 1초만 더
+                if (i % 2 != 0) continue;
+                var tex = Application.isBatchMode ? FxRecorder.Grab() : ScreenCapture.CaptureScreenshotAsTexture();
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, $"f_{n++:000}.jpg"), tex.EncodeToJPG(88));
+                Destroy(tex);
+            }
+            Time.captureFramerate = 0;
+        }
+        static IEnumerator MobSeq(string folder, int ch, string what, Vector3 at)
+        {
+            bool plus = what.EndsWith("+");
+            var e = EnemyFactory.BuildMinion(Tables.Chapter(ch), int.Parse(what.Trim('#', '+')), plus, at);
+            string dir = System.IO.Path.Combine(folder, "mob_" + e.kind + (plus ? "_Plus" : ""));
+            System.IO.Directory.CreateDirectory(dir);
+            Debug.Log("MobDemo " + e.kind);
+            var pl = PlayerController.Instance;
+            var feet = pl.transform.position;
+            yield return FixedCapture(dir, FixedSeconds, () =>
+            {
+                // 밀려나 문밖으로 나가면 공격이 안 보임 → 제자리로. 앞 방에서 남은 적은 치움 (신기루 분신은 둠)
+                if (Effects.Flat(pl.transform.position - feet).magnitude > 1f) pl.Teleport(feet);
+                foreach (var o in Enemy.All.ToArray()) if (o && o != e && !o.noReward) Destroy(o.gameObject);
+                return !e;
+            });
+            foreach (var o in FindObjectsByType<Enemy>(FindObjectsSortMode.None)) Destroy(o.gameObject);
+            PatternBusy = false;
+        }
+        static IEnumerator Flagged(IEnumerator inner, System.Action done) { yield return inner; done(); }
+
         static IEnumerator PatternSeq(string folder, int ch, string method, float seconds, float interval, bool mid)
         {
             Time.timeScale = 1;
@@ -234,6 +274,12 @@ namespace CatTang.Dev
             foreach (var r in rm.Layout.rooms) r.entered = true;
             foreach (var old in FindObjectsByType<Enemy>(FindObjectsSortMode.None)) Destroy(old.gameObject);
             yield return new WaitForSeconds(0.5f);
+            if (method[0] == '#')
+            {
+                // "#2" = 그 장의 일반 적 2번, "#2+" = 강화형. 두뇌를 켠 채 스스로 다가와 공격하게 두고 찍음
+                yield return MobSeq(folder, ch, method, rm.ClampToRoom(arena.center + arena.farSide * 1.5f, 1f));
+                yield break;
+            }
             var at = arena.center + arena.farSide * (method.Contains("Stab") ? -0.8f : 2.5f);
             var e = mid ? EnemyFactory.MidBoss(rm.ClampToRoom(at, 2f), Tables.Chapter(ch))
                         : EnemyFactory.Boss(rm.ClampToRoom(at, 4f), Tables.Chapter(ch));
@@ -252,20 +298,34 @@ namespace CatTang.Dev
             }
             e.transform.rotation = Quaternion.LookRotation(Effects.Flat(player.transform.position - e.transform.position));
             if (method == "TailSlam") e.transform.Rotate(0, 180, 0);
-            if (method == "Stab") e.Anim("Attack");
+            // 실제 전투(BossBrain.Tick)처럼 패턴 시작 동작도 재생. Dash는 람다로 등록돼 이름이 안 맞으므로 기본 동작
+            string move = method == "Dash" ? "Attack" : null;
+            var list = (IEnumerable)typeof(BossBrain).GetField("patterns", flags).GetValue(brain);
+            foreach (BossPattern bp in list) if (bp.run.Method.Name == method) move = bp.anim;
+            if (move != null) e.Anim(move);
             Debug.Log("PatternDemo " + method + " @ " + arena.root.name);
             string dir = System.IO.Path.Combine(folder, "pattern_" + brain.GetType().Name + "_" + method);
             System.IO.Directory.CreateDirectory(dir);
             var cap = new GameObject("IntroCap").AddComponent<IntroDemo>();
-            cap.StartCoroutine(Capture(dir, interval));
+            if (FixedSeconds <= 0) cap.StartCoroutine(Capture(dir, interval));
             System.Reflection.MethodInfo m = null;   // 부모 클래스(Ch4TwinBrain 등)의 비공개 패턴도 찾게 위로 올라가며
             for (var ty = brain.GetType(); m == null && ty != null; ty = ty.BaseType) m = ty.GetMethod(method, flags | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly);
-            if (m == null) { Debug.LogWarning("PatternDemo: 패턴 없음 " + method); Destroy(cap.gameObject); yield break; }
-            brain.StartCoroutine((IEnumerator)m.Invoke(brain, args));
-            yield return new WaitForSecondsRealtime(seconds);
+            if (m == null) { Debug.LogWarning("PatternDemo: 패턴 없음 " + method); Destroy(cap.gameObject); PatternBusy = false; yield break; }
+            if (FixedSeconds > 0)
+            {
+                bool over = false;
+                brain.StartCoroutine(Flagged((IEnumerator)m.Invoke(brain, args), () => over = true));
+                yield return FixedCapture(dir, FixedSeconds, () => over);
+            }
+            else
+            {
+                brain.StartCoroutine((IEnumerator)m.Invoke(brain, args));
+                yield return new WaitForSecondsRealtime(seconds);
+            }
             Destroy(cap.gameObject);
             foreach (var td in FindObjectsByType<TwinDirector>(FindObjectsSortMode.None)) Destroy(td.gameObject);
             foreach (var o in FindObjectsByType<Enemy>(FindObjectsSortMode.None)) Destroy(o.gameObject);
+            PatternBusy = false;
             Debug.Log("PatternDemo DONE");
         }
 

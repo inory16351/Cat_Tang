@@ -11,7 +11,8 @@ namespace CatTang
         public static void BigSlash(Vector3 at, Vector3 dir, float radius, float halfAngle, bool cw)
         {
             dir.y = 0; if (dir.sqrMagnitude < 1e-4f) dir = Vector3.forward; dir.Normalize();
-            MeleeReachFx.Sweep(at, dir, radius, halfAngle, Enemy.Ch5Magenta, reverse: cw);
+            if (ActionFx.ReplaceReach(radius, halfAngle)) ActionFx.BossReap(at, dir, radius, halfAngle, cw);
+            else MeleeReachFx.Sweep(at, dir, radius, halfAngle, Enemy.Ch5Magenta, reverse: cw);
             // ⑤ 불티: 호를 따라 고르게, 날아가는 방향 = 호의 접선(휘두른 쪽) + 바깥
             var side = Vector3.Cross(Vector3.up, dir) * (cw ? 1f : -1f);
             for (int i = 0; i < 26; i++)
@@ -45,7 +46,8 @@ namespace CatTang
         public static void DashEnd(Vector3 at, Vector3 dir)
         {
             dir.y = 0; if (dir.sqrMagnitude < 1e-4f) dir = Vector3.forward; dir.Normalize();
-            StylizedFx.Slash(at, -dir, 4.2f, StylizedFx.Void.With(sweepTime: 0.3f, tailFade: 1.2f, opacity: 0.85f), 1.6f, false, 0.6f);
+            if (ActionFx.Enabled) ActionFx.BossSkipScythe(null);
+            else StylizedFx.Slash(at, -dir, 4.2f, StylizedFx.Void.With(sweepTime: 0.3f, tailFade: 1.2f, opacity: 0.85f), 1.6f, false, 0.6f);
             StylizedFx.Shockwave(at + Vector3.up * 0.05f, 4.5f, StylizedFx.Magenta, 0.4f);
             StylizedFx.Burst(at + Vector3.up * 1.2f, 2.2f, StylizedFx.Void);
             for (int i = 0; i < 18; i++)

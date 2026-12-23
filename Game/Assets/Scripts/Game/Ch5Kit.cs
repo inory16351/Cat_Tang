@@ -207,6 +207,8 @@ namespace CatTang
             }
         }
 
+        const float DialTop = 0.02f;   // 보스 방 문자판 윗면 높이
+
         /// <summary>보스 방: 사각 바닥 · 바닥 판을 숨기고 깨진 거대 문자판(반지름 21m) + 아래 허공 + 바늘 첨탑 3 + 떠 있는 숫자 조각 · 잔해 (경계 밖)</summary>
         static void BossArena(ChapterDef ch, RoomBuilder.RoomInfo info, System.Random rnd)
         {
@@ -214,7 +216,8 @@ namespace CatTang
             if (!Kit.Has(ch, "BA_DialRing")) return;
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
                 if (r.name == "Floor" || r.name == "Ground" || r.transform.parent && r.transform.parent.name == "GroundBits") r.enabled = false;
-            Kit.Place(ch, "BA_DialRing", root, new Vector3(0, 0.02f, 0), 0f, 1f, false);
+            // 모델 원점 = 조각 밑면(윗면은 0.89m 위) → 윗면을 발 높이에 맞춤 (전엔 판이 떠서 공격 예고 · 바닥 이펙트 · 발이 가려짐)
+            Kit.Place(ch, "BA_DialRing", root, new Vector3(0, DialTop - 0.894f, 0), 0f, 1f, false);
             // 아래 허공 (짙은 남보라 판 + 별가루)
             var voidPlane = GameObject.CreatePrimitive(PrimitiveType.Plane);
             Object.Destroy(voidPlane.GetComponent<Collider>());
@@ -423,10 +426,14 @@ namespace CatTang
             foreach (var en in Enemy.All.ToArray())
                 if (en && en.health.Alive && en.kind != Enemy.Kind.Boss && Effects.Flat(en.transform.position - at).magnitude < Radius) en.health.TakeDamage(EnemyDmg);
             PropHit.Area(at, Radius, EnemyDmg);
-            Enemy.Fx5("c5rift", at + Vector3.up * 1.1f, 3.2f, 0.45f);             // Codex 균열 깨짐 + 블렌더 균열
-            Enemy.Fx5("c5spark", at + Vector3.up * 0.9f, 2.2f, 0.35f);
-            StylizedFx.Shockwave(at, Radius, StylizedFx.Glass, 0.4f);              // 스타일 VFX: 유리 금 그물 충격파 + 자홍 가시 폭발
-            StylizedFx.Burst(at + Vector3.up * 1.1f, 2.4f, StylizedFx.Magenta);
+            if (ActionFx.Enabled) ActionFx.MobSlam(5, at, Radius);
+            else
+            {
+                Enemy.Fx5("c5rift", at + Vector3.up * 1.1f, 3.2f, 0.45f);             // Codex 균열 깨짐 + 블렌더 균열
+                Enemy.Fx5("c5spark", at + Vector3.up * 0.9f, 2.2f, 0.35f);
+                StylizedFx.Shockwave(at, Radius, StylizedFx.Glass, 0.4f);              // 스타일 VFX: 유리 금 그물 충격파 + 자홍 가시 폭발
+                StylizedFx.Burst(at + Vector3.up * 1.1f, 2.4f, StylizedFx.Magenta);
+            }
             Sfx.Play("e5_rift_shatter", 0.6f, 0.06f, 3);
             CameraFollow.Shake(0.07f);
             Scar(at, ScarLife);

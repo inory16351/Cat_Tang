@@ -141,7 +141,7 @@ namespace CatTang.EditorTools
             { "Ch4_Assassin", ("ch4m_assassinstab", 0.9f, null, 0, false) },
             { "Ch4_Knight", ("ch4m_knightswingr", 1.2f, null, 0, false) },
             // 4장 보스 (Hyper3D, 2026-11-20): 집행관 · 시침 = 진자 기사 모션, 분침 = 초침 자객 모션을 빌려 씀
-            { "Ch4_Executioner", ("ch4m_knightswingr", 1.2f, null, 0, false) },
+            { "Ch4_Executioner", ("ch4m_execcrossslash", 1.25f, null, 0, false) },
             { "Ch4_HourHand", ("ch4m_knightswingr", 1.2f, null, 0, false) },
             { "Ch4_MinuteHand", ("ch4m_assassinstab", 0.9f, null, 0, false) },
             { "Ch4_Repairman", ("ch4m_repairtoss", 0.65f, null, 0, false) },
@@ -189,7 +189,7 @@ namespace CatTang.EditorTools
             { "Ch4_Assassin", new[] { ("Blink", "ch4m_assassinblink", 0.35f, false), ("Stab", "ch4m_assassinstab", 0.9f, false), ("Breath", "ch4m_assassinbreath", 1.0f, false), ("BackStab", "ch4m_assassinbackstab", 1.0f, false) } },
             { "Ch4_Knight", new[] { ("SwingL", "ch4m_knightswingl", 1.2f, false), ("SwingR", "ch4m_knightswingr", 1.2f, false), ("Whirl", "ch4m_knightwhirl", 1.4f, false) } },
             // 4장 보스 (Hyper3D, 2026-11-20): 집행관 · 시침 = 진자 기사 모션, 분침 = 초침 자객 모션을 빌려 씀
-            { "Ch4_Executioner", new[] { ("Intro", "ch4m_execintro", 0, false), ("SwingL", "ch4m_knightswingl", 1.2f, false), ("SwingR", "ch4m_knightswingr", 1.2f, false), ("Whirl", "ch4m_knightwhirl", 1.4f, false) } },
+            { "Ch4_Executioner", new[] { ("Intro", "ch4m_execintro", 0, false), ("Cross", "ch4m_execcrossslash", 1.25f, false), ("Drop", "ch4m_execdropslam", 1.3f, false), ("SwingL", "ch4m_knightswingl", 1.2f, false), ("SwingR", "ch4m_knightswingr", 1.2f, false), ("Whirl", "ch4m_knightwhirl", 1.4f, false) } },
             { "Ch4_HourHand", new[] { ("Intro", "ch4m_hourintro", 0, false), ("IntroPose", "ch4m_hourpose", 0, false), ("SwingL", "ch4m_knightswingl", 1.2f, false), ("SwingR", "ch4m_knightswingr", 1.2f, false), ("Whirl", "ch4m_knightwhirl", 1.4f, false) } },
             { "Ch4_MinuteHand", new[] { ("Intro", "ch4m_minuteintro", 0, false), ("IntroPose", "ch4m_minutepose", 0, false), ("Blink", "ch4m_assassinblink", 0.35f, false), ("Stab", "ch4m_assassinstab", 0.9f, false), ("Breath", "ch4m_assassinbreath", 1.0f, false), ("BackStab", "ch4m_assassinbackstab", 1.0f, false) } },
             { "Ch4_Repairman", new[] { ("Wind", "ch4m_repairwind", 0.95f, false), ("Toss", "ch4m_repairtoss", 0.65f, false) } },
@@ -209,7 +209,7 @@ namespace CatTang.EditorTools
             { "Ch4_Assassin", "ch4m_assassinrun" },
             { "Ch4_Knight", "ch4m_knightwalk" },
             // 4장 보스 (Hyper3D, 2026-11-20): 집행관 · 시침 = 진자 기사 모션, 분침 = 초침 자객 모션을 빌려 씀
-            { "Ch4_Executioner", "ch4m_knightwalk" },
+            { "Ch4_Executioner", "ch4m_execwalk" },
             { "Ch4_HourHand", "ch4m_knightwalk" },
             { "Ch4_MinuteHand", "ch4m_assassinrun" },
             { "Ch4_Repairman", "ch4m_repairscurry" },
@@ -230,7 +230,7 @@ namespace CatTang.EditorTools
             { "Ch4_Assassin", "ch4m_assassinidle" },
             { "Ch4_Knight", "ch4m_knightidle" },
             // 4장 보스 (Hyper3D, 2026-11-20): 집행관 · 시침 = 진자 기사 모션, 분침 = 초침 자객 모션을 빌려 씀
-            { "Ch4_Executioner", "ch4m_knightidle" },
+            { "Ch4_Executioner", "ch4m_execidle" },
             { "Ch4_HourHand", "ch4m_knightidle" },
             { "Ch4_MinuteHand", "ch4m_assassinidle" },
             { "Ch4_Repairman", "ch4m_repairidle" },
@@ -273,6 +273,19 @@ namespace CatTang.EditorTools
             AssetDatabase.SaveAssets();
             foreach (var cp in touched) AssetDatabase.ImportAsset(cp, ImportAssetOptions.ForceUpdate);
             Debug.Log($"[EnemyModelBuilder] 적 컨트롤러 {touched.Count}개 다시 만듦");
+        }
+
+        /// <summary>적 하나의 컨트롤러만 다시 채움 (다른 적 에셋은 그대로)</summary>
+        internal static void RebuildOne(string n)
+        {
+            try
+            {
+                SrcDir = n.StartsWith("Ch2_") ? Ch2Src : n.StartsWith("Ch3_") ? Ch3Src : n.StartsWith("Ch4_") ? Ch4Src : n.StartsWith("Ch5_") ? Ch5Src : Ch1Src;
+                MakeController(n, Anims[n]);
+                AssetDatabase.SaveAssets();
+                AssetDatabase.ImportAsset(SrcDir + n + ".controller", ImportAssetOptions.ForceUpdate);
+            }
+            finally { SrcDir = Ch1Src; }
         }
 
         // ---------- 2장 (멈춘 기차역, 2026-11-17) ----------
@@ -525,7 +538,7 @@ namespace CatTang.EditorTools
             // 보스 소품 (blender_kit_ch3_bossprops.py): 상인 가면 · 마술사 소품 · 거울 극장 벽 · 거울 제단
             ("Kit_MerchantMask", 0.62f, 'w', "MerchantMask"),
             ("Kit_SwordBox", 1.6f, 'w', "SwordBox"),
-            ("Kit_MagicSword", 1.8f, 'd', "MagicSword"),
+            ("Kit_MagicSword", 2.6f, 'd', "MagicSword"),   // 2026-12-21 blender_kit_boss_blades.py
             ("Kit_MirrorPanel", 6f, 'w', "MirrorPanel"),
             ("Kit_Dove", 0.9f, 'w', "Dove"),
             ("Kit_NumberCard", 1.3f, 'h', "NumberCard"),
@@ -536,7 +549,7 @@ namespace CatTang.EditorTools
             // 보스 (blender_kit_ch3_bosses.py, 리깅 없음 — 이름 붙은 조각을 코드가 돌림): 신기루 마술사 4m · 거울 고래 길이 14m
             ("Kit_Ch3_Magician", 4.0f, 'h', "Ch3_Magician"),
             // 거울 고래 (2026-11-23 사용자: 블렌더 티가 많이 남 → Hyper3D로 다시): Codex 원화 Art/tripo_input/ch3_boss/whale_concept.png → Hyper3D Gen-2.5 High
-            //  한 덩어리 메시라 꼬리 · 지느러미 · 턱 조각은 없음 (WhaleAnim은 몸 전체 출렁임 · 기울기만). 머리가 이미 +Z라 돌리지 않음 (WhaleH = 0°)
+            //  2026-12-21 뼈 11개 리깅(Body · Head · Jaw · Tail1~3 · Fluke · FinL/R · FinL2/R2, 스크립트 Art/tools/blender_kit_ch3_whale_rig.py) → WhaleAnim이 뼈로 움직임. 머리가 이미 +Z라 돌리지 않음 (WhaleH = 0°)
             ("Kit_Ch3_WhaleH", 14f, 'd', "Ch3_Whale"),
         };
 
@@ -567,6 +580,25 @@ namespace CatTang.EditorTools
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 Debug.Log($"[EnemyModelBuilder] 스테이지 문 · 복도 {made}개");
+            }
+            finally
+            {
+                SrcDir = Ch1Src;
+                ModelPalette.Active = ModelPalette.Ch1;
+            }
+        }
+
+        /// <summary>고래 보스만 다시 만들기 (2026-12-21 뼈 11개 리깅 → Art/tools/blender_kit_ch3_whale_rig.py). 배치: -executeMethod CatTang.EditorTools.EnemyModelBuilder.BuildCh3Whale -quit</summary>
+        [MenuItem("CatTang/3장 고래만 다시 만들기")]
+        public static void BuildCh3Whale()
+        {
+            SrcDir = Ch3Src;
+            ModelPalette.Active = ModelPalette.Ch3;
+            try
+            {
+                foreach (var k in Kit3)
+                    if (k.name == "Kit_Ch3_WhaleH") Debug.Log($"[EnemyModelBuilder] 고래 {Build(k.name, k.size, 0f, k.fit, Kit3Dir, k.outName)}");
+                AssetDatabase.SaveAssets();
             }
             finally
             {
@@ -650,6 +682,8 @@ namespace CatTang.EditorTools
             ("Kit_FloatGear", 1.8f, 'h', "FloatGear"),
             // 중간 보스 기로틴 '끊어진 추' (2026-12-09, blender_kit_ch4_weight.py): 흑백 추 + 위로 끊어진 쇠사슬, 원점 = 추 아래 끝
             ("Kit_BrokenWeight", 4.19f, 'h', "BrokenWeight"),
+            // 중간 보스 '진자 운동' 거대 진자 (2026-12-21, blender_kit_boss_blades.py): 폭 10m, 원점 = 날 아래 끝
+            ("Kit_SwingBlade", 10.09f, 'w', "SwingBlade"),
         };
 
         [MenuItem("CatTang/4장 보스 바닥만 만들기")]
@@ -676,6 +710,21 @@ namespace CatTang.EditorTools
             SrcDir = Ch4Src;
             ModelPalette.Active = ModelPalette.Ch4;
             try { Build("Kit_FloatGear", 1.8f, 180f, 'h', Kit4Dir, "FloatGear"); AssetDatabase.SaveAssets(); }
+            finally { SrcDir = Ch1Src; ModelPalette.Active = ModelPalette.Ch1; }
+        }
+
+        /// <summary>4장 거대 진자 + 3장 마술사 칼 (2026-12-21, Art/tools/blender_kit_boss_blades.py)</summary>
+        [MenuItem("CatTang/보스 칼날 만들기")]
+        public static void BuildBossBlades()
+        {
+            try
+            {
+                SrcDir = Ch4Src; ModelPalette.Active = ModelPalette.Ch4;
+                Build("Kit_SwingBlade", 10.09f, 180f, 'w', Kit4Dir, "SwingBlade");
+                SrcDir = Ch3Src; ModelPalette.Active = ModelPalette.Ch3;
+                Build("Kit_MagicSword", 2.6f, 180f, 'd', Kit3Dir, "MagicSword");
+                AssetDatabase.SaveAssets();
+            }
             finally { SrcDir = Ch1Src; ModelPalette.Active = ModelPalette.Ch1; }
         }
 
@@ -884,6 +933,7 @@ namespace CatTang.EditorTools
                     if (!Build(n, h, 0f, 'h', OutDir, n)) continue;
                     if (Weapons4.TryGetValue(n, out var ws) || Weapons4.TryGetValue(Base4(n), out ws)) AttachWeapons(OutDir + n + ".prefab", ws, h);
                     if (Armor4.TryGetValue(n, out var ar)) AttachArmor(OutDir + n + ".prefab", ar, h);
+                    if (n == "Ch4_Executioner") ExecutionerWeights.Fix();   // 칼날 정점을 손에 다시 묶음 (프리팹을 새로 만들면 풀리므로)
                 }
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();

@@ -85,8 +85,8 @@ def main():
             return k, "cached"
         work = os.path.join(out_dir, "ws_%02d" % k)
         os.makedirs(work, exist_ok=True)
-        shutil.copy(os.path.join(ROOT, "docs", "loc_glossary.md"), os.path.join(work, "loc_glossary.md"))
-        shutil.copy(os.path.join(ROOT, "docs", "loc_glossary_%s.md" % code), os.path.join(work, "loc_glossary_%s.md" % code))
+        shutil.copy(os.path.join(ROOT, "docs", "현지화", "loc_glossary.md"), os.path.join(work, "loc_glossary.md"))
+        shutil.copy(os.path.join(ROOT, "docs", "현지화", "loc_glossary_%s.md" % code), os.path.join(work, "loc_glossary_%s.md" % code))
         name = "batch_%02d.json" % k
         json.dump(batch, io.open(os.path.join(work, name), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         prompt = prompt_t.format(lang=NAMES[code], code=code, batch=name)

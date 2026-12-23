@@ -181,7 +181,7 @@ namespace CatTang
         {
             var pl = PlayerController.Instance;
             if (pl) dmg *= 1 + GlobalPassive(pl, "AreaDamageAdd");
-            GunkataFx.Explosion(at, radius, false, tint);   // 3D 탄 색 폭발
+            GunkataFx.Explosion(at, radius, false, tint, ActionFx.Enabled && !ActionFx.Party);
             foreach (var en in Enemy.All.ToArray())
                 if (en && en.health.Alive && Flat(en.transform.position - at).magnitude < radius) en.health.TakeDamage(dmg);
         }
@@ -191,10 +191,12 @@ namespace CatTang
             // 2026-11-17 사용자: 바닥을 쓸고 가는 금빛 흙먼지 띠 + 닿은 적마다 짧은 번쩍
             var gold = new Color(1f, 0.82f, 0.4f);
             ExtraFx.GroundWave(at, radius, gold);
+            if (ActionFx.Enabled) ActionFx.Stun(at, radius);
             foreach (var en in Enemy.All)
                 if (en && Flat(en.transform.position - at).magnitude < radius)
                 {
                     en.health.ApplyStun(dur);
+                    if (ActionFx.Enabled) ActionFx.StunStar(en.transform.position);
                     FxBurst.Spawn(en.transform.position + Vector3.up * 1.2f, 1.6f, FxBurst.Kind.Spark, gold);
                 }
         }
@@ -202,6 +204,7 @@ namespace CatTang
         public static void AreaSlow(Vector3 at, float radius, float amount, float dur)
         {
             ExtraFx.SandSwirl(at, radius, new Color(0.45f, 0.65f, 1f));   // 2026-11-17 사용자: 바닥 푸른 모래 소용돌이
+            if (ActionFx.Enabled) ActionFx.Slow(at, radius, dur);
             foreach (var en in Enemy.All) if (en && Flat(en.transform.position - at).magnitude < radius) en.health.ApplySlow(amount, dur);
         }
 

@@ -292,6 +292,21 @@ namespace CatTang.EditorTools
             }
         }
 
+        /// <summary>집행관 (4장 중간 보스): 양팔이 통째로 칼날. 기사 클립(오른팔 낫 고정)을 빌려 써서 한 팔만 굳고 걸음이 어색하던 것 → 두 팔이 같은 무게로 (2026-12-22 사용자)</summary>
+        internal static void Executioner(AnimationClip idle)
+        {
+            const string EX_REST = "RS.DU=0 RS.FB=0 LS.DU=0 LS.FB=0 RA.DU=.42 RA.FB=.12 RA.TW=-.2 RF=-.3 RF.TW=.1 LA.DU=.42 LA.FB=.12 LA.TW=-.2 LF=-.3 LF.TW=.1";
+            const string WIDE = "SP.FB=-.25 CH.FB=-.2 HD.ND=.15 LL.FB=.2 LK=-.25 RL.FB=-.15 RK=-.15 ROOT=-.03 RS.DU=.15 LS.DU=.15 RA.DU=.95 LA.DU=.95 RA.FB=-.45 LA.FB=-.45 RA.TW=-.1 LA.TW=-.1 RF=.1 LF=.1 RF.TW=.1 LF.TW=.1";
+            const string XCUT = "SP.FB=.42 CH.FB=.1 HD.ND=-.15 LL.FB=.45 LK=-.45 RL.FB=-.3 RK=-.1 ROOT=-.12 RS.DU=0 LS.DU=0 RA.DU=.2 LA.DU=.2 RA.FB=.9 LA.FB=.9 RA.TW=.35 LA.TW=.35 RF=.35 LF=.35 RF.TW=.1 LF.TW=.1";
+            const string HIGH = "SP.FB=-.35 CH.FB=-.25 HD.ND=.2 LL.FB=.25 LK=-.3 RL.FB=.05 RK=-.2 ROOT=-.02 RS.DU=.4 LS.DU=.4 RA.DU=1.5 LA.DU=1.5 RA.FB=.25 LA.FB=.25 RA.TW=0 LA.TW=0 RF=.1 LF=.1 RF.TW=.1 LF.TW=.1";
+            const string CHOP = "SP.FB=.7 CH.FB=.3 HD.ND=.1 LL.FB=.6 LK=-.75 RL.FB=.4 RK=-.75 ROOT=-.28 RS.DU=0 LS.DU=0 RA.DU=.15 LA.DU=.15 RA.FB=.75 LA.FB=.75 RA.TW=.1 LA.TW=.1 RF=.45 LF=.45 RF.TW=.1 LF.TW=.1";
+            Ch2Motion.HeavyWalk(idle, D4 + "Ch4M_BaseExecStep", 1.25f);
+            HoldArm(AssetDatabase.LoadAssetAtPath<AnimationClip>(D4 + "Ch4M_BaseExecStep.anim"), D4 + "Ch4M_ExecWalk", EX_REST, 0.45f);   // 두 칼날이 걸음과 엇갈려 흔들림
+            HoldArm(idle, D4 + "Ch4M_ExecIdle", EX_REST);
+            Clip(idle, D4 + "Ch4M_ExecCrossSlash", false, (0, EX_REST), (.4f, WIDE), (.5f, WIDE + " SP.FB=-.3"), (.62f, XCUT), (.86f, XCUT + " SP.FB=.36"), (1.25f, EX_REST));
+            Clip(idle, D4 + "Ch4M_ExecDropSlam", false, (0, EX_REST), (.38f, HIGH), (.48f, HIGH + " SP.FB=-.4"), (.58f, CHOP), (.9f, CHOP + " SP.FB=.62"), (1.3f, EX_REST));
+        }
+
         [MenuItem("CatTang/적 전용 모션 클립 만들기 (1 ~ 5장)")]
         public static void MakeAll()
         {
@@ -557,6 +572,8 @@ namespace CatTang.EditorTools
             Ch2Motion.Walk(idle, D4 + "Ch4M_BaseKnightStep", 1.1f, 0.3f, 0.14f, 0.12f, neutralLegs: true);   // 무거운 쇠 걸음 (바탕). 다리는 똑바로 선 값 기준 (대기 자세 기준이면 왼발이 뒤에 남아 안 걷는 것처럼 보임)
             HoldArm(AssetDatabase.LoadAssetAtPath<AnimationClip>(D4 + "Ch4M_BaseKnightStep.anim"), D4 + "Ch4M_KnightWalk", KN_REST);   // + 낫 든 팔 고정
             HoldArm(idle, D4 + "Ch4M_KnightIdle", KN_REST);
+
+            Executioner(idle);
 
             // ---- 시계 수리공 ----
             const string REA = "LA.FB=-.1 LA.DU=-.05 LF=-.8 LH.IO=.3 SP.FB=.15 HD.ND=-.05 " + RP_REACH + " RF.TW=.6";   // 손목을 감았다

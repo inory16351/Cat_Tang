@@ -54,7 +54,7 @@ namespace CatTang
         {
             ReleaseShot(d, EnemyShotPose.Style.Sidearm, dmgMul < 1f ? 0.86f : 1.10f);
             EnemyProjectile.Spawn(transform.position + Vector3.up * 0.9f + d * 0.7f, d, OutlawBulletSpeed, projectileDamage * dmgMul, 0, EnemyProjectile.Style.Revolver);
-            GunkataFx.MuzzleFlash(transform.position + Vector3.up * 0.9f + d * 0.8f, d, 0.6f);
+            MobFx.Muzzle(1, transform.position + Vector3.up * 0.9f + d * 0.8f, d, 0.6f);
         }
 
         // ---------- 무법자 ----------
@@ -147,7 +147,14 @@ namespace CatTang
             var from = transform.position;
             var to = from + side * RollDist;
             var rm = RunManager.Instance; if (rm) to = rm.ClampToRoom(to, 1.2f);
-            FxBurst.Spawn(from + Vector3.up * 0.15f, 1.1f, FxBurst.Kind.Dust, FxBurst.MistDust);
+            if (ActionFx.Enabled)
+            {
+                ActionFx.MobBlink(1, from + Vector3.up * .15f, side);
+            }
+            else
+            {
+                FxBurst.Spawn(from + Vector3.up * 0.15f, 1.1f, FxBurst.Kind.Dust, FxBurst.MistDust);
+            }
             // 고양이 대시처럼 실루엣: 출발 자리 진한 잔상 → 지나가며 옅은 잔상 → 도착 자리 밝은 잔상 (몬스터 색 = 보랏빛, 일반 레이어)
             if (model) Afterimage.Spawn(model, DashSil, 0.35f, false);
             float t = 0, ghost = 0;
@@ -237,15 +244,25 @@ namespace CatTang
                 var scale = transform.lossyScale;
                 float bodyRadius = capsule ? capsule.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z)) : 0f;
                 bodyRadius = Mathf.Min(bodyRadius, SlamRadius);
-                MeleeReachFx.SlamShockwave(center, bodyRadius, SlamRadius, BruteSlamColor, elite);
+                if (ActionFx.Enabled)
+                {
+                    ActionFx.MobSlam(1, center, SlamRadius);
+                }
+                else
+                {
+                    MeleeReachFx.SlamShockwave(center, bodyRadius, SlamRadius, BruteSlamColor, elite);
+                }
                 BruteGroundSparks(center, bodyRadius);
                 if (swingPose) yield return null;  // Read the contact pose after the hand has finished its arc.
                 var contact = center + transform.forward * 0.9f;
                 if (swingPose && swingPose.PendulumWeapon(out var hand, out _, out var end))
                     contact = center + Vector3.ClampMagnitude(Effects.Flat(hand.TransformPoint(end) - center), SlamRadius * 0.82f);
-                EffectShadowLight.Flash(contact + Vector3.up * 0.85f, BruteSlamColor, 4.9f, elite ? 10f : 8f, 0.27f);
-                FxBurst.Spawn(contact + Vector3.up * 0.10f, SlamRadius * 1.08f, FxBurst.Kind.Dust, FxBurst.MistDust);
-                GunkataFx.HitImpact(contact + Vector3.up * 0.22f, Vector3.down, BruteSlamColor, false, 1.3f);
+                if (!ActionFx.Enabled)   // 켜졌을 땐 같은 자리의 장별 이펙트 하나로 충분
+                {
+                    EffectShadowLight.Flash(contact + Vector3.up * 0.85f, BruteSlamColor, 4.9f, elite ? 10f : 8f, 0.27f);
+                    FxBurst.Spawn(contact + Vector3.up * 0.10f, SlamRadius * 1.08f, FxBurst.Kind.Dust, FxBurst.MistDust);
+                    GunkataFx.HitImpact(contact + Vector3.up * 0.22f, Vector3.down, BruteSlamColor, false, 1.3f);
+                }
                 CameraFollow.Shake(0.18f);
             }
             yield return new WaitForSeconds(0.55f);
@@ -267,6 +284,7 @@ namespace CatTang
                 var velocity = ray * (SlamRadius - radius) * Random.Range(2.5f, 3.8f) + Vector3.up * Random.Range(0.45f, 1.0f);
                 var size = new Vector3(0.067f, 0.067f, Random.Range(0.25f, 0.46f));
                 float delay = MeleeReachFx.SlamWaveTravel * (1f - Mathf.Sqrt(1f - along));
+                if (ActionFx.Enabled) continue;
                 DashFx.Emit(spike, FxMesh.Kind.Spike, at, velocity, size, 0.23f, BruteSlamColor,
                     gravity: true, drag: 3.1f, delay: delay, rot: Quaternion.LookRotation(velocity));
             }
@@ -275,6 +293,7 @@ namespace CatTang
         void PendulumSwingGlow()
         {
             if (!model || !swingPose || !swingPose.PendulumWeapon(out var hand, out var grip, out var end)) return;
+            if (ActionFx.Enabled) return;
             var skin = model.GetComponentInChildren<SkinnedMeshRenderer>();
             BladeStreak.Begin(hand, end, grip, 0.24f, BruteSlamColor, 1.09f, skin);
         }
@@ -377,7 +396,7 @@ namespace CatTang
             }
             var p = PlayerController.Instance;
             if (p && p.health.Alive && Effects.Flat(p.transform.position - to).magnitude <= radius) p.health.TakeDamage(damage);
-            GunkataFx.Explosion(to, radius, true);
+            MobFx.Explosion(to, radius);
             PropHit.Area(to, radius, damage);
             Destroy(gameObject);
         }

@@ -61,7 +61,14 @@ namespace CatTang
                 var rel = Effects.Flat(p.transform.position - from);
                 float along = Vector3.Dot(rel, d);
                 if (along < -0.3f || along > len + 0.3f || (rel - d * along).magnitude > radius) continue;
-                FxBurst.Spawn(p.transform.position, 1.3f, FxBurst.Kind.Spark, new Color(1f, 0.85f, 0.5f));
+                if (ActionFx.Enabled)
+                {
+                    ActionFx.MobHit(ImpactChapter, p.transform.position, d);
+                }
+                else
+                {
+                    FxBurst.Spawn(p.transform.position, 1.3f, FxBurst.Kind.Spark, new Color(1f, 0.85f, 0.5f));
+                }
                 p.Pop(p.transform.position, true);
                 n++;
             }
@@ -93,9 +100,18 @@ namespace CatTang
         public static bool Ch4 => RunManager.Instance && RunManager.Instance.Chapter != null && RunManager.Instance.Chapter.Id == 4;
         public static bool Ch5 => RunManager.Instance && RunManager.Instance.Chapter != null && RunManager.Instance.Chapter.Id == 5;
 
-        /// <summary>탄 맞음 · 튕김 불똥: 3장은 구운 유리 섬광, 그 밖엔 2D 불똥</summary>
-        static void Spark(Vector3 at, float size, Color c)
+        // 탄의 모양과 별도로 현재 장의 명중 색을 고른다.
+        static int ImpactChapter => RunManager.Instance && RunManager.Instance.Chapter != null
+            ? Mathf.Clamp(RunManager.Instance.Chapter.Id, 1, 5) : 1;
+
+        void Spark(Vector3 at, float size, Color c)
         {
+            if (ActionFx.Enabled)
+            {
+                int ch = ImpactChapter;
+                ActionFx.MobHit(ch, at, dir, size);
+                return;
+            }
             if (Ch3 && FxFlipbook.Spawn("bk_c3spark", at, Vector3.zero, size * 1.3f, 0.4f, false)) return;
             if (Ch4 && FxFlipbook.Spawn("bk_c4spark", at, Vector3.zero, size * 1.3f, 0.4f, false)) return;
             if (Ch5) { Enemy.Fx5("c5spark", at, size * 1.2f, 0.35f); return; }
@@ -265,7 +281,10 @@ namespace CatTang
             if (frozenUntil == float.MaxValue) Enemy.ForgetPooledProjectile(this);
             OnHitPlayer = null; OnBounced = null;
             trail.emitting = false; trail.Clear();
+            if (light) light.End();
+            light = null;
         }
+        LightTrail light;   // 3장 구슬 빛 꼬리
         /// <summary>밸런스 봇: 이 탄을 쏜 보스 패턴 · 탄 종류 (DamageTag)</summary>
         [System.NonSerialized] public string srcTag;
         public static EnemyProjectile Spawn(Vector3 pos, Vector3 dir, float speed, float damage, float range = 0, Style style = Style.Orb, int hour = 0)
@@ -412,6 +431,11 @@ namespace CatTang
 
         void Update()
         {
+            if (ActionFx.Enabled && style == Style.Orb && Ch3)
+            {
+                if (!light) light = LightTrail.Begin(transform.position, tint, 0.8f, 1.9f, 0.95f, 0.3f);
+                else light.Move(transform.position);
+            }
             if (Time.time < frozenUntil)
             {
                 // 정지 구역: 제자리에서 살짝 떨림, 사라지는 시각도 멈춘 만큼 미룸
@@ -493,6 +517,10 @@ namespace CatTang
         {
             if (!enabled) return;
             if (!quiet) Spark(at, style == Style.Pellet ? 0.7f : style == Style.Orb ? 1.4f : 1.0f, tint);
+            // 2026-12-22 사용자 "빛가루 법사 빛 구슬 사라질 때 디졸브 · 광효과"
+            if (style == Style.Orb && Ch3 && ActionFx.Enabled) ActionFx.OrbDissolve(at, tint, frozenUntil > Time.time ? Vector3.zero : dir);
+            if (light) light.End();
+            light = null;
             body.gameObject.SetActive(false); halo.gameObject.SetActive(false);
             enabled = false;
             All.Remove(this);

@@ -156,10 +156,13 @@ namespace CatTang
 
         /// <summary>tint가 있으면 불덩이 · 섬광을 그 색으로 (탄 폭발 효과: 탄 색 폭발)</summary>
         public static void Explosion(Vector3 p, float radius, bool sand, Color? tint)
+            => Explosion(p, radius, sand, tint, false);
+
+        internal static void Explosion(Vector3 p, float radius, bool sand, Color? tint, bool action)
         {
             Sfx.Play("explosion", Mathf.Clamp(0.55f + radius * 0.1f, 0.6f, 1f), 0.08f, 2);
             // 전용 3D 폭발 (2026-12-09 사용자: 폭발 새로 · 총알 발사 이펙트 복사해서 쓰지 말고) — 예전 섬광 구 · 가시 · 플립북은 메시가 없을 때만
-            if (BlastFx.Spawn(p, radius, tint ?? Color.white, true))
+            if (BlastFx.Spawn(p, radius, tint ?? Color.white, true, true, action))
             {
                 CameraFollow.Shake(Mathf.Clamp(0.12f * Mathf.Max(0.5f, radius), 0.15f, 0.5f));
                 return;
@@ -167,7 +170,7 @@ namespace CatTang
             if (!Init()) return;
             System.Func<FxMesh, FxMesh> T = f => f && tint.HasValue ? f.Tint(tint.Value) : f;
             // 블렌더로 구운 불꽃 · 연기 · 불똥 플립북 프리팹 (반경 2m 기준으로 맞춤)
-            FxEffect.Spawn("FX_Explosion", p, Quaternion.identity, radius / 2f, tint);
+            FxEffect.Spawn("FX_Explosion", p, Quaternion.identity, radius / 2f, tint, action);
             float r = Mathf.Max(0.5f, radius);
             var up = Vector3.up;
             EffectShadowLight.Flash(p + up * Mathf.Clamp(r * 0.48f, 0.7f, 1.7f), tint ?? new Color(1f, 0.64f, 0.29f),
@@ -1010,9 +1013,19 @@ namespace CatTang
             return go;
         }
 
+        /// <summary>켜 두면 그리지 않고 게임 난수만 똑같이 소비 (ActionFx가 예전 조각을 새 이펙트로 바꿀 때, 2026-12-22)</summary>
+        internal static bool Mute;
+
         public static FxMesh Spawn(Mesh mesh, Material mat, Vector3 pos, Quaternion rot, Vector3 size, float life, float delay, Vector3 drift, Kind kind)
         {
             if (!mesh || !mat) return null;
+            if (Mute)
+            {
+                Random.Range(0f, 100f);
+                if (kind == Kind.Flame) Random.Range(-240f, 240f); else if (kind == Kind.Ball) Random.Range(-120f, 120f);
+                if (kind == Kind.Ball) _ = Random.onUnitSphere;
+                return null;
+            }
             var go = GameObjectPool.Get("FxMesh", factory);
             go.transform.SetPositionAndRotation(pos, rot);
             var f = go.GetComponent<FxMesh>();

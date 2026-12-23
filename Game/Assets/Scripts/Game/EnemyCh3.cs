@@ -63,7 +63,14 @@ namespace CatTang
                                 var d = Quaternion.Euler(0, k * 45f, 0) * Vector3.forward;
                                 EnemyProjectile.Spawn(o.transform.position, d, MageOrbSpeed, projectileDamage, 10f, EnemyProjectile.Style.Pellet);
                             }
-                        Fx3(elite ? "GlassBurst" : "Stardust", o.transform.position, elite ? 0.6f : 0.5f);
+                        if (ActionFx.Enabled)
+                        {
+                            ActionFx.MobHit(3, o.transform.position, o.Dir, .8f);
+                        }
+                        else
+                        {
+                            Fx3(elite ? "GlassBurst" : "Stardust", o.transform.position, elite ? 0.6f : 0.5f);
+                        }
                         o.Vanish();
                     }
                     heldOrbs.Clear();
@@ -73,7 +80,16 @@ namespace CatTang
                     if (IsClone)
                     {
                         bool ph = kind == Kind.MirrorPhantom;
-                        if (ph) { Fx5("c5spark", transform.position + Vector3.up, 1.2f, 0.3f); Sfx.Play("e5_phantom_break", 0.5f, 0.06f, 3); }
+                        if (ph)
+                        {
+                            if (ActionFx.Enabled) ActionFx.MobBlink(5, transform.position + Vector3.up);
+                            else Fx5("c5spark", transform.position + Vector3.up, 1.2f, 0.3f);
+                            Sfx.Play("e5_phantom_break", 0.5f, 0.06f, 3);
+                        }
+                        else if (ActionFx.Enabled)
+                        {
+                            ActionFx.MobBlink(3, transform.position + Vector3.up);
+                        }
                         else Fx3("Stardust", transform.position + Vector3.up, 1f);
                         if (cloneOwner && cloneOwner.elite)
                         {
@@ -126,7 +142,14 @@ namespace CatTang
                     foreach (float a in new[] { -ShooterSplit, ShooterSplit })
                         EnemyProjectile.Spawn(at + b.Dir * 0.2f + Vector3.up * 0.9f * 0, Quaternion.Euler(0, a, 0) * b.Dir, ShooterSpeed, projectileDamage, 14f, EnemyProjectile.Style.Orb).mirrored = true;
                 };
-                GunkataFx.Flare(transform.position + Vector3.up * 0.9f + d * 0.7f, 0.9f, Ch3Light);
+                if (ActionFx.Enabled)
+                {
+                    ActionFx.MobMuzzle(3, transform.position + Vector3.up * .9f + d * .7f, d);
+                }
+                else
+                {
+                    GunkataFx.Flare(transform.position + Vector3.up * 0.9f + d * 0.7f, 0.9f, Ch3Light);
+                }
             }
             nextAttack = Time.time + ShooterInterval * Random.Range(0.85f, 1.15f) / AtkMul;
             busy = false;
@@ -158,7 +181,14 @@ namespace CatTang
                 var o = EnemyProjectile.Spawn(at, ToP(p), MageOrbSpeed, projectileDamage, MageOrbSpeed * MageOrbLife, EnemyProjectile.Style.Orb);
                 o.frozenUntil = float.MaxValue;
                 heldOrbs.Add(o);
-                Fx3("Stardust", at, 0.45f);
+                if (ActionFx.Enabled)
+                {
+                    ActionFx.MobBlink(3, at, o.Dir);
+                }
+                else
+                {
+                    Fx3("Stardust", at, 0.45f);
+                }
                 yield return Hold(MageConjure / MageOrbs, _ => { });
                 Face(ToP(p));
             }
@@ -174,6 +204,7 @@ namespace CatTang
                     var target = p.transform.position - o.transform.position;
                     o.Retarget(target);
                     ReleaseShot(target, EnemyShotPose.Style.Cast, 0.93f, leftHand: i % 2 != 0);
+                    ActionFx.MobMuzzle(3, o.transform.position, target, .74f);
                     o.homing = MageHoming;
                 }
                 heldOrbs[i] = null;
@@ -227,7 +258,14 @@ namespace CatTang
             Sfx.Play("e_dive", 0.6f);
             yield return Hold(0.38f, _ => { });
             var from = transform.position;
-            Fx3("Stardust", from + Vector3.up, 1.1f);
+            if (ActionFx.Enabled)
+            {
+                ActionFx.MobBlink(3, from + Vector3.up);
+            }
+            else
+            {
+                Fx3("Stardust", from + Vector3.up, 1.1f);
+            }
             SetHidden(true);
             yield return Hold(BladeHide, _ => { });
             var m = p ? NearestShard(p.transform.position, BladeMirrorReach, null) : null;
@@ -239,7 +277,14 @@ namespace CatTang
                     var m2 = p ? NearestShard(p.transform.position, BladeMirrorReach + 2f, m) : null;
                     if (m2)
                     {
-                        Fx3("Stardust", transform.position + Vector3.up, 0.9f);
+                        if (ActionFx.Enabled)
+                        {
+                            ActionFx.MobBlink(3, transform.position + Vector3.up);
+                        }
+                        else
+                        {
+                            Fx3("Stardust", transform.position + Vector3.up, 0.9f);
+                        }
                         SetHidden(true);
                         yield return BladeEmerge(p, m2, BladeWarn2);
                     }
@@ -249,7 +294,14 @@ namespace CatTang
             {
                 // 4m 안에 거울이 없으면 들어간 자리에서 다시 나와 걸어감
                 SetHidden(false);
-                Fx3("Stardust", from + Vector3.up, 0.9f);
+                if (ActionFx.Enabled)
+                {
+                    ActionFx.MobBlink(3, from + Vector3.up);
+                }
+                else
+                {
+                    Fx3("Stardust", from + Vector3.up, 0.9f);
+                }
             }
             busy = false;
         }
@@ -269,7 +321,14 @@ namespace CatTang
             transform.position = new Vector3(exit.x, transform.position.y, exit.z);
             transform.rotation = Quaternion.LookRotation(d);
             SetHidden(false);
-            Fx3("GlassBurst", exit + Vector3.up, 0.9f);
+            if (ActionFx.Enabled)
+            {
+                ActionFx.MobBlink(3, exit + Vector3.up);
+            }
+            else
+            {
+                Fx3("GlassBurst", exit + Vector3.up, 0.9f);
+            }
             yield return BladeSlash(p, d, true);
         }
 
@@ -282,22 +341,26 @@ namespace CatTang
             transform.rotation = Quaternion.LookRotation(d);
             bool braced = BraceSwing(instant ? 0f : BladeWindup, 0.42f, twist: instant ? 11f : -23f,
                 light: MirrorSwingGlow, amplitude: 1.23f);
+            // 2026-12-22 사용자 "무기 길이가 이펙트와 안 맞음": 베는 순간 거울 칼날이 뻗어 끝이 판정 반경을 그대로 쓸고 감
+            var edge = ActionFx.SweepBlade(this, instant ? 0.03f : BladeWindup / AtkMul, d, BladeRange, instant ? BladeHalf : -BladeHalf, instant ? -2 * BladeHalf : 2 * BladeHalf, new Color(.2f, .62f, 1f), .42f);
             bool ok = true;
             if (!instant)
             {
                 tele = Telegraph.Sector(transform.position, d, BladeRange, BladeHalf, BladeWindup / AtkMul, Telegraph.Danger, transform);
                 yield return Hold(BladeWindup, r => ok = r);
             }
+            if (edge && !(ok && health.Alive)) Destroy(edge.gameObject);
             if (ok && health.Alive)
             {
                 if (!braced) MirrorSwingGlow();
-                MeleeReachFx.Sweep(transform.position, d, BladeRange, BladeHalf, Ch3Light, reverse: instant);
+                if (ActionFx.ReplaceReach(BladeRange, BladeHalf)) ActionFx.MobSlash(3, transform.position, d, BladeRange, BladeHalf, instant);
+                else MeleeReachFx.Sweep(transform.position, d, BladeRange, BladeHalf, Ch3Light, reverse: instant);
                 if (p && p.health.Alive)
                 {
                     var to = Effects.Flat(p.transform.position - transform.position);
                     if (to.magnitude <= BladeRange && Vector3.Angle(d, to) <= BladeHalf) p.health.TakeDamage(contactDamage, hitStop: 0.032f);
                 }
-                GunkataFx.HitImpact(transform.position + d * 1.4f + Vector3.up, d, Ch3Light, false, 1.1f);
+                if (!ActionFx.Enabled) GunkataFx.HitImpact(transform.position + d * 1.4f + Vector3.up, d, Ch3Light, false, 1.1f);
                 PropHit.Area(transform.position + d * 1.4f, BladeRange * 0.8f, contactDamage);
                 yield return Hold(BladeOpen, _ => { });                            // 벤 뒤 빈틈
             }
@@ -328,6 +391,7 @@ namespace CatTang
             arm /= length;
             var side = Vector3.ProjectOnPlane(thumb.position - wrist.position, arm).normalized;
             if (side.sqrMagnitude < 0.01f) return;
+            if (ActionFx.Enabled) return;
             var normal = Vector3.Cross(arm, side);
             Vector3 grip = Anchor(MirrorBladeGrip);
             Vector3 tip = Anchor(MirrorBladeTip);
@@ -364,7 +428,14 @@ namespace CatTang
                 foreach (var r in model.GetComponentsInChildren<MeshRenderer>(true))
                     if (r.name == "Trim_Knight") { shield = r.transform; break; }
             var at = transform.position + Effects.Flat(transform.forward) * 0.8f;
-            Fx3("GlassBurst", at + Vector3.up * 1.1f, 1.1f);
+            if (ActionFx.Enabled)
+            {
+                ActionFx.MobBlink(3, at + Vector3.up, transform.forward);
+            }
+            else
+            {
+                Fx3("GlassBurst", at + Vector3.up * 1.1f, 1.1f);
+            }
             if (shield) shield.gameObject.SetActive(false);
             if (elite)
             {
@@ -377,13 +448,15 @@ namespace CatTang
                 yield return new WaitForSeconds(KnightBurstFuse);
                 var p = PlayerController.Instance;
                 if (p && p.health.Alive && Vector3.Distance(Effects.Flat(p.transform.position), Effects.Flat(at)) <= KnightBurstRadius) p.health.TakeDamage(KnightBurstDamage);
-                MeleeReachFx.Impact(at, transform.forward, KnightBurstRadius, 180f, Ch3Light * 1.35f);
-                Fx3("GlassBurst", at + Vector3.up * 0.45f, 1.15f);
+                if (ActionFx.ReplaceReach(KnightBurstRadius, 180f)) ActionFx.MobSlash(3, at, transform.forward, KnightBurstRadius, 180f);
+                else MeleeReachFx.Impact(at, transform.forward, KnightBurstRadius, 180f, Ch3Light * 1.35f);
+                if (!ActionFx.Enabled) Fx3("GlassBurst", at + Vector3.up * 0.45f, 1.15f);
                 var prism = DashFx.M("fx_moby_prism");
                 for (int i = 0; i < 10; i++)
                 {
                     var ray = Quaternion.AngleAxis(i * 36f + Random.Range(-8f, 8f), Vector3.up) * Vector3.forward;
                     var velocity = ray * Random.Range(3.5f, 5.8f) + Vector3.up * Random.Range(1.8f, 4.2f);
+                    if (ActionFx.Enabled) continue;
                     DashFx.Emit(prism, FxMesh.Kind.Ball, at + ray * 0.33f + Vector3.up * 0.45f, velocity,
                         Vector3.one * Random.Range(0.16f, 0.31f), 0.52f, i % 3 == 0 ? Ch3Pink : Ch3Light,
                         true, 3.8f, Random.Range(270f, 620f));
@@ -416,6 +489,7 @@ namespace CatTang
             yield return Hold(KnightBashWindup, r => ok = r);
             if (ok)
             {
+                ActionFx.MobBlink(3, laneFrom + Vector3.up * .24f, d);
                 float moved = 0; bool hit = false;
                 while (moved < KnightBashDist && health.Alive)
                 {
@@ -429,7 +503,14 @@ namespace CatTang
                     }
                     yield return null;
                 }
-                FxBurst.Spawn(transform.position + d + Vector3.up * 0.2f, 1.6f, FxBurst.Kind.Dust, new Color(0.85f, 0.9f, 1f));
+                if (ActionFx.Enabled)
+                {
+                    ActionFx.MobHit(3, transform.position + d + Vector3.up * .2f, d);
+                }
+                else
+                {
+                    FxBurst.Spawn(transform.position + d + Vector3.up * 0.2f, 1.6f, FxBurst.Kind.Dust, new Color(0.85f, 0.9f, 1f));
+                }
                 yield return Hold(0.5f, _ => { });
             }
             nextAttack = Time.time + KnightBashCooldown * Random.Range(0.85f, 1.2f) / AtkMul;
@@ -460,6 +541,7 @@ namespace CatTang
                 var target = ToP(p);
                 ReleaseShot(target, EnemyShotPose.Style.Cast, 0.76f);
                 EnemyProjectile.Spawn(transform.position + Vector3.up * 0.9f + d * 0.7f, target, TrickShotSpeed, projectileDamage, 18f, EnemyProjectile.Style.Orb);
+                ActionFx.MobMuzzle(3, transform.position + Vector3.up * .9f + d * .7f, target, .83f);
             }
             nextAttack = Time.time + TrickShotInterval * Random.Range(0.85f, 1.15f) / AtkMul;
             busy = false;
@@ -480,7 +562,14 @@ namespace CatTang
                 if (rm) at = rm.ClampToRoom(at, 1.5f);
                 var c = EnemyFactory.TricksterClone(at, chapter, this);
                 clones.Add(c);
-                Fx3("Stardust", at + Vector3.up, 1f);
+                if (ActionFx.Enabled)
+                {
+                    ActionFx.MobBlink(3, at + Vector3.up);
+                }
+                else
+                {
+                    Fx3("Stardust", at + Vector3.up, 1f);
+                }
             }
             // 셋이 0.6초 동안 자리를 섞음
             var group = new List<Enemy> { this };

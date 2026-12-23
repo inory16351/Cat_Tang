@@ -20,12 +20,15 @@ namespace CatTang
             public bool pivotTurn;         // the attack also spins the actor or model root
             public float lunge;             // 베는 동안 앞으로 (m)
             public float streak;            // 칼빛 길이 배율 (0 = 없음)
+            public bool pointed;            // 칼빛 띠 양 끝을 바늘처럼 가늘게
+            public bool noRibbon;           // 칼빛 띠만 안 그림 (참격 이펙트가 따로 있을 때)
             public System.Action onHit;     // 베기가 끝나는 순간 (칼이 목표에 닿음)
         }
 
         public Transform weapon;
         public Color streakColor = BladeStreak.Ch4Base;
         public float streakExtend = 1.25f;
+        public bool keepGameRandom;   // 칼빛이 게임 난수를 쓰지 않게 (ActionFx로 새로 붙인 무기: 게임 난수 순서 유지)
         public Vector3 restDir = new(0.3f, -0.37f, 0.88f), restFlat = Vector3.right;
         public bool rightHand = true;
         public float reach = 0.85f;
@@ -110,7 +113,20 @@ namespace CatTang
         /// <summary>무기가 몸 메시에 붙어 있음 (Weapon_ 자리에 메시 없음) → 무기는 손을 따라가고, 몸 전체 회전 · 숙임만 코드로</summary>
         public bool BodyOnly => bodyOnly;
         public bool Swinging => cur != null;
-        public float Length => lenL * (weapon ? weapon.lossyScale.x : 1f);
+        public float Length => lenL * (weapon ? longL.x != 0 ? weapon.lossyScale.x : weapon.lossyScale.x * grown : 1f);
+
+        // 2026-12-22 사용자 "이펙트와 무기의 크기를 동일하게 · 확장하는 느낌": 칼빛이 칼끝보다 길면 그만큼 무기가 휘두르는 동안 뻗음.
+        // 판정 반경(EffectRadius)은 늘리기 전 길이로 계산 = 그대로
+        float grown = 1f, growTo = 1f;
+        Vector3 growBase;
+        void SetGrow(float k)
+        {
+            if (!weapon || Mathf.Approximately(k, grown)) return;
+            if (grown == 1f) growBase = weapon.localScale;
+            var long1 = new Vector3(Mathf.Abs(longL.x), Mathf.Abs(longL.y), Mathf.Abs(longL.z));
+            weapon.localScale = k == 1f ? growBase : Vector3.Scale(growBase, Vector3.one + long1 * (k - 1f));
+            grown = k;
+        }
 
         /// <summary>적 모델의 Weapon_이름 무기를 잡는 조종기 (이미 있으면 그것). keepPose = 지금 쥔 방향을 쉬는 자세로</summary>
         const float HipShare = 0.35f;
@@ -122,7 +138,7 @@ namespace CatTang
             if (!ready || bodyOnly || !weapon) return 0f;
             var tipL = streakTip ?? longL * lenL;
             var gL = streakGrip ?? longL * lenL * 0.22f;
-            float tip = weapon.TransformVector(gL).magnitude + weapon.TransformVector(tipL - gL).magnitude * streakExtend * Mathf.Max(0.01f, streak);
+            float tip = (weapon.TransformVector(gL).magnitude + weapon.TransformVector(tipL - gL).magnitude * streakExtend * Mathf.Max(0.01f, streak)) / grown;
             return Effects.Flat(uArm.position - transform.position).magnitude + armLen * reach * 0.8f + tip;
         }
 
@@ -379,6 +395,13 @@ namespace CatTang
         {
             var ax = s.axis.normalized;
             var start = s.from.normalized;
+            {
+                float t0 = (streakTip ?? longL * lenL).magnitude, g0 = (streakGrip ?? longL * lenL * 0.22f).magnitude;
+                float ext = streakExtend * s.streak;
+                growTo = ActionFx.Enabled && weapon && !bodyOnly && s.streak > 0.01f && ext > 1.001f && t0 > 1e-4f ? Mathf.Min(3f, (g0 + (t0 - g0) * ext) / t0) : 1f;
+                if (grown > 1f && growTo < grown) SetGrow(growTo);
+            }
+            float grow0 = grown;
             plantPending = hips && rightLeg.Valid && leftLeg.Valid;
             pivotTurn = s.pivotTurn;
             leadRight = Mathf.Abs(ax.y) < 0.6f || ax.y * s.sweep > 0f;
@@ -409,18 +432,23 @@ namespace CatTang
             {
                 float k = Mathf.Sin((Time.time - holdStart) / s.windHold * Mathf.PI * 0.5f);
                 dir = Quaternion.AngleAxis(-Mathf.Sign(s.sweep) * 6f * k, ax) * start; flat = swingFlat;
+                if (growTo > 1f) SetGrow(Mathf.Lerp(grow0, growTo, k));
                 bodyYaw = Yaw(0) * (1.15f + 0.08f * k); lean = -s.leanBack * (1 + 0.15f * k);
                 yield return null;
             }
             legWeight = 1f;
+            if (growTo > 1f) SetGrow(growTo);
             float startYaw = bodyYaw;
             // A sweep eases out. A falling blade keeps gaining speed until contact.
             if (s.streak > 0 && weapon)
             {
                 var tip = streakTip ?? longL * lenL;
                 var gp = streakGrip ?? longL * lenL * 0.22f;
-                BladeStreak.Begin(weapon, tip, gp, s.act + 0.05f, streakColor, streakExtend * s.streak,
-                    glowTip: glowTip, glowGrip: glowGrip);
+                var rs = Random.state;
+                var ribbon = BladeStreak.Begin(weapon, tip, grown > 1f ? gp / grown : gp, s.act + 0.05f, streakColor, grown > 1f ? 1f : streakExtend * s.streak,
+                    glowTip: glowTip, glowGrip: glowGrip, drawRibbon: !s.noRibbon);
+                if (ribbon) ribbon.pointed = s.pointed && ActionFx.Enabled;
+                if (keepGameRandom) Random.state = rs;
             }
             Vector3 fwd = Effects.Flat(transform.forward);
             float lastE = 0;
@@ -475,7 +503,7 @@ namespace CatTang
         IEnumerator Back(float time, float holdFrac = 0f)
         {
             Vector3 d0 = dir, f0 = flat; float y0 = bodyYaw, l0 = lean;
-            float plantWeight = legWeight, settle = compression, shift = weightShift, heldReach = activeReach;
+            float plantWeight = legWeight, settle = compression, shift = weightShift, heldReach = activeReach, long0 = grown;
             for (float t = 0; t < time; t += Time.deltaTime)
             {
                 float k = Mathf.Clamp01((t / time - holdFrac) / (1 - holdFrac));
@@ -487,8 +515,10 @@ namespace CatTang
                 compression = Mathf.Lerp(settle, 0f, k);
                 dir = Vector3.Slerp(d0, restDir, k); flat = Vector3.Slerp(f0, restFlat, k);
                 bodyYaw = Mathf.LerpAngle(y0, 0, k); lean = Mathf.Lerp(l0, 0, k);
+                if (long0 > 1f) SetGrow(Mathf.Lerp(long0, 1f, Ease(t / time / 0.6f)));
                 yield return null;
             }
+            SetGrow(1f);
             dir = restDir; flat = restFlat; bodyYaw = 0; lean = 0;
             legWeight = activeReach = 0f;
             cur = null;
@@ -507,6 +537,7 @@ namespace CatTang
 
         void OnDisable()
         {
+            SetGrow(1f);
             RestoreHipOffset();
             legWeight = 0f;
             plantPending = false;

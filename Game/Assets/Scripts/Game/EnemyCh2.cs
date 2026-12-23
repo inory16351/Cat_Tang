@@ -110,7 +110,7 @@ namespace CatTang
             {
                 ReleaseShot(dir, EnemyShotPose.Style.Cast);
                 for (int i = -1; i <= 1; i++) Ticket(Quaternion.Euler(0, i * TicketFan / 2, 0) * dir, TicketSpeed);
-                GunkataFx.MuzzleFlash(transform.position + Vector3.up * 0.9f + dir * 0.8f, dir, 0.55f);
+                MobFx.Muzzle(2, transform.position + Vector3.up * 0.9f + dir * 0.8f, dir, 0.55f);
                 yield return new WaitForSeconds(0.25f);
             }
             nextAttack = Time.time + TicketInterval * Random.Range(0.9f, 1.15f) / AtkMul;
@@ -142,7 +142,7 @@ namespace CatTang
                 var d = to.sqrMagnitude > 1e-4f ? to.normalized : dir;
                 ReleaseShot(d, EnemyShotPose.Style.Cast, 0.75f);
                 Ticket(Quaternion.Euler(0, Random.Range(-3f, 3f), 0) * d, TicketSpeed + 1f, 0.8f);
-                GunkataFx.MuzzleFlash(transform.position + Vector3.up * 0.9f + d * 0.8f, d, 0.45f);
+                MobFx.Muzzle(2, transform.position + Vector3.up * 0.9f + d * 0.8f, d, 0.45f);
                 Face(d);
                 yield return new WaitForSeconds(0.18f);
             }
@@ -166,7 +166,7 @@ namespace CatTang
                 dir = ToP(p);
                 ReleaseShot(dir, EnemyShotPose.Style.Cast);
                 for (int i = -2; i <= 2; i++) Ticket(Quaternion.Euler(0, i * 15f, 0) * dir, 7.5f, 0.8f);
-                GunkataFx.MuzzleFlash(transform.position + Vector3.up * 0.9f + dir * 0.8f, dir, 0.6f);
+                MobFx.Muzzle(2, transform.position + Vector3.up * 0.9f + dir * 0.8f, dir, 0.6f);
                 yield return new WaitForSeconds(0.2f);
             }
             nextAttack = Time.time + TicketInterval * Random.Range(0.9f, 1.2f) / AtkMul;
@@ -182,7 +182,14 @@ namespace CatTang
             var from = transform.position;
             var to = from + away * ConductorHopDist;
             var rm = RunManager.Instance; if (rm) to = rm.ClampToRoom(to, 1.2f);
-            FxBurst.Spawn(from + Vector3.up * 0.15f, 1f, FxBurst.Kind.Dust, FxBurst.MistDust);
+            if (ActionFx.Enabled)
+            {
+                ActionFx.MobBlink(2, from + Vector3.up * .15f, away);
+            }
+            else
+            {
+                FxBurst.Spawn(from + Vector3.up * 0.15f, 1f, FxBurst.Kind.Dust, FxBurst.MistDust);
+            }
             for (float t = 0; t < 1f; t += Time.deltaTime / 0.25f)
             {
                 float k = 1 - (1 - t) * (1 - t);
@@ -193,7 +200,14 @@ namespace CatTang
             }
             if (model) model.localPosition = Vector3.zero;
             Dashing = false;
-            FxBurst.Spawn(transform.position + Vector3.up * 0.1f, 0.8f, FxBurst.Kind.Dust, FxBurst.MistDust);
+            if (ActionFx.Enabled)
+            {
+                ActionFx.MobBlink(2, transform.position, away);
+            }
+            else
+            {
+                FxBurst.Spawn(transform.position + Vector3.up * 0.1f, 0.8f, FxBurst.Kind.Dust, FxBurst.MistDust);
+            }
             busy = false;
             if (health.Alive && !health.Stunned) StartCoroutine(ConductorScatter(p, ToP(p), 0.35f));
         }
@@ -225,10 +239,13 @@ namespace CatTang
                 b.OnHitPlayer = pl =>
                 {
                     pl.dashLockUntil = Mathf.Max(pl.dashLockUntil, Time.time + PunchDashLock);
-                    GunkataFx.Flare(pl.transform.position + Vector3.up * 1.1f, 1.3f, new Color(1f, 0.3f, 0.5f));
-                    FxBurst.Spawn(pl.transform.position + Vector3.up * 1.0f, 1.2f, FxBurst.Kind.Spark, new Color(1f, 0.35f, 0.55f));
+                    if (!ActionFx.Enabled)   // 켜졌을 땐 같은 자리의 장별 이펙트 하나로 충분
+                    {
+                        GunkataFx.Flare(pl.transform.position + Vector3.up * 1.1f, 1.3f, new Color(1f, 0.3f, 0.5f));
+                        FxBurst.Spawn(pl.transform.position + Vector3.up * 1.0f, 1.2f, FxBurst.Kind.Spark, new Color(1f, 0.35f, 0.55f));
+                    }
                 };
-                GunkataFx.MuzzleFlash(transform.position + Vector3.up * 0.9f + dir * 0.8f, dir, 0.8f);
+                MobFx.Muzzle(2, transform.position + Vector3.up * 0.9f + dir * 0.8f, dir, 0.8f);
                 CameraFollow.Shake(0.05f);
                 yield return new WaitForSeconds(0.3f);
             }
@@ -284,7 +301,14 @@ namespace CatTang
             trunkHidden = false;
             if (!t || !trunkSkin) yield break;
             trunkSkin.enabled = true;
-            FxBurst.Spawn(t.position, 1.1f, FxBurst.Kind.Dust, FxBurst.MistDust);
+            if (ActionFx.Enabled)
+            {
+                ActionFx.MobBlink(2, t.position, transform.forward);
+            }
+            else
+            {
+                FxBurst.Spawn(t.position, 1.1f, FxBurst.Kind.Dust, FxBurst.MistDust);
+            }
             for (float k = 0; k < 1f && t; k += Time.deltaTime / 0.25f)
             {
                 float e = 1 + 2.2f * Mathf.Pow(k - 1, 3) + 1.2f * Mathf.Pow(k - 1, 2);       // 살짝 튀며 커짐
@@ -357,7 +381,8 @@ namespace CatTang
             if (ok)
             {
                 if (!braced) TrunkSwingGlow(0.25f);
-                MeleeReachFx.Impact(transform.position, fwd, SlamRange, SlamHalf, new Color(1f, 0.48f, 0.12f));
+                if (ActionFx.ReplaceReach(SlamRange, SlamHalf)) ActionFx.MobSlash(2, transform.position, fwd, SlamRange, SlamHalf);
+                else MeleeReachFx.Impact(transform.position, fwd, SlamRange, SlamHalf, new Color(1f, 0.48f, 0.12f));
                 if (p && p.health.Alive)
                 {
                     var d = Effects.Flat(p.transform.position - transform.position);
@@ -369,9 +394,16 @@ namespace CatTang
                 }
                 if (trunk && braced) yield return null;  // Read the trunk after its contact pose has been applied.
                 var hitAt = trunk ? Effects.Flat(trunk.position) + Vector3.up * transform.position.y : transform.position + fwd * 1.5f;
-                FxBurst.Spawn(hitAt + Vector3.up * 0.15f, SlamRange * 1.3f, FxBurst.Kind.Dust, FxBurst.MistDust);
+                if (ActionFx.Enabled)
+                {
+                    ActionFx.MobSlam(2, hitAt, 1.1f, compact: true);
+                }
+                else
+                {
+                    FxBurst.Spawn(hitAt + Vector3.up * 0.15f, SlamRange * 1.3f, FxBurst.Kind.Dust, FxBurst.MistDust);
+                }
                 PropHit.Area(hitAt, SlamRange * 0.8f, contactDamage);
-                GunkataFx.HitImpact(hitAt + Vector3.up * 0.2f, Vector3.down, new Color(1f, 0.7f, 0.35f), false, 1.2f);
+                if (!ActionFx.Enabled) GunkataFx.HitImpact(hitAt + Vector3.up * 0.2f, Vector3.down, new Color(1f, 0.7f, 0.35f), false, 1.2f);
                 CameraFollow.Shake(0.16f);
                 // 빈틈: 트렁크를 바닥에 박은 채 (방패 꺼짐), 제자리에서 다시 들어 올림
                 shieldDownUntil = porterOpenUntil = Time.time + SlamOpen;
@@ -394,6 +426,7 @@ namespace CatTang
             var bind = mesh.bindposes[bone];
             Vector3 crest = bind.MultiplyPoint3x4(bounds.center + Vector3.up * bounds.extents.y * 0.7f);
             Vector3 edge = bind.MultiplyPoint3x4(bounds.center - Vector3.up * bounds.extents.y * 0.9f);
+            if (ActionFx.Enabled) return;
             BladeStreak.Begin(trunk, edge, crest, duration, new Color(1f, 0.48f, 0.12f), 1.05f, trunkSkin);
         }
 
@@ -418,15 +451,23 @@ namespace CatTang
             }
             if (ok)
             {
-                bool hit = false;
+                bool hit = false, hitAtEnd = false;
                 float run = 0, ghost = 0;
                 var bashProps = new HashSet<Health>();
                 var rm = RunManager.Instance;
-                FxBurst.Spawn(transform.position + Vector3.up * 0.1f, 1.4f, FxBurst.Kind.Dust, FxBurst.MistDust);
+                if (ActionFx.Enabled)
+                {
+                    ActionFx.MobBlink(2, transform.position + Vector3.up * .12f, dir);
+                }
+                else
+                {
+                    FxBurst.Spawn(transform.position + Vector3.up * 0.1f, 1.4f, FxBurst.Kind.Dust, FxBurst.MistDust);
+                }
                 TrunkSwingGlow(BashDist / BashSpeed);
                 Dashing = true;
                 while (run < BashDist && health.Alive && !health.Stunned)
                 {
+                    hitAtEnd = false;
                     float step = BashSpeed * health.SlowMul * Time.deltaTime;
                     var before = transform.position;
                     transform.position += dir * step;
@@ -441,14 +482,34 @@ namespace CatTang
                         hit = true;
                         p.health.TakeDamage(contactDamage * 0.8f, hitStop: 0.038f);
                         p.health.Knockback(dir * 9f);
-                        GunkataFx.HitImpact(p.transform.position + Vector3.up, dir, new Color(1f, 0.7f, 0.35f), false, 1.1f);
+                        if (ActionFx.Enabled)
+                        {
+                            hitAtEnd = true;
+                            ActionFx.MobHit(2, p.transform.position + Vector3.up, dir);
+                        }
+                        else
+                        {
+                            GunkataFx.HitImpact(p.transform.position + Vector3.up, dir, new Color(1f, 0.7f, 0.35f), false, 1.1f);
+                        }
                         CameraFollow.Shake(0.14f);
                     }
-                    if (moved < step * 0.3f) { CameraFollow.Shake(0.1f); FxBurst.Spawn(transform.position + dir * 1f + Vector3.up, 1.2f, FxBurst.Kind.Spark, new Color(1f, 0.85f, 0.55f)); break; }   // 벽에 쾅
+                    if (moved < step * 0.3f)
+                    {
+                        CameraFollow.Shake(0.1f);
+                        if (!ActionFx.Enabled) FxBurst.Spawn(transform.position + dir * 1f + Vector3.up, 1.2f, FxBurst.Kind.Spark, new Color(1f, 0.85f, 0.55f));
+                        break;
+                    }
                     yield return null;
                 }
                 Dashing = false;
-                FxBurst.Spawn(transform.position + Vector3.up * 0.1f, 1.6f, FxBurst.Kind.Dust, FxBurst.MistDust);
+                if (ActionFx.Enabled)
+                {
+                    if (!hitAtEnd) ActionFx.MobSlam(2, transform.position + dir * .64f, .94f, compact: true);
+                }
+                else
+                {
+                    FxBurst.Spawn(transform.position + Vector3.up * 0.1f, 1.6f, FxBurst.Kind.Dust, FxBurst.MistDust);
+                }
                 shieldDownUntil = porterOpenUntil = Time.time + BashOpen;
                 yield return Hold(BashOpen, _ => { });
             }
@@ -461,7 +522,14 @@ namespace CatTang
         {
             if (!health.Alive) return;
             var at = transform.position + Effects.Flat(transform.forward).normalized * 0.8f + Vector3.up * 1.2f;
-            FxBurst.Spawn(at, 0.8f, FxBurst.Kind.Spark, new Color(1f, 0.85f, 0.55f));
+            if (ActionFx.Enabled)
+            {
+                ActionFx.MobHit(2, at, transform.forward, .75f);
+            }
+            else
+            {
+                FxBurst.Spawn(at, 0.8f, FxBurst.Kind.Spark, new Color(1f, 0.85f, 0.55f));
+            }
         }
 
         IEnumerator PorterThrow(PlayerController p)
@@ -485,6 +553,7 @@ namespace CatTang
                 // 손에 든 트렁크가 그대로 떨어져 나가 날아감 → 3초 무방비 (새 트렁크를 꺼낼 때까지)
                 var t = Trunk();
                 var from = t ? t.position : transform.position + dir * 0.9f + Vector3.up * 1.1f;
+                ActionFx.MobBlink(2, from, dir);
                 ReleaseShot(dir, EnemyShotPose.Style.Throw, 1.10f);
                 var thrown = DetachTrunk();
                 shieldDownUntil = Time.time + TrunkOpen;
@@ -539,7 +608,7 @@ namespace CatTang
                 {
                     pl.health.TakeDamage(dmg);
                     pl.health.Knockback(dir * 7f);
-                    GunkataFx.HitImpact(pl.transform.position + Vector3.up, dir, new Color(1f, 0.6f, 0.3f), false, 1.1f);
+                    if (!ActionFx.Enabled) GunkataFx.HitImpact(pl.transform.position + Vector3.up, dir, new Color(1f, 0.6f, 0.3f), false, 1.1f);
                     CameraFollow.Shake(0.12f);
                     break;
                 }
@@ -548,8 +617,15 @@ namespace CatTang
             if (go) Destroy(go);
             var at = new Vector3(pos.x, 0, pos.z);
             PropHit.Area(at, 1.3f, dmg);
-            FxBurst.Spawn(at + Vector3.up * 0.4f, 1.6f, FxBurst.Kind.Dust, FxBurst.MistDust);
-            FxBurst.Spawn(at + Vector3.up * 0.6f, 1.0f, FxBurst.Kind.Spark, new Color(1f, 0.8f, 0.5f));
+            if (ActionFx.Enabled)
+            {
+                ActionFx.MobSlam(2, at, 1.28f);
+            }
+            else
+            {
+                FxBurst.Spawn(at + Vector3.up * 0.4f, 1.6f, FxBurst.Kind.Dust, FxBurst.MistDust);
+                FxBurst.Spawn(at + Vector3.up * 0.6f, 1.0f, FxBurst.Kind.Spark, new Color(1f, 0.8f, 0.5f));
+            }
         }
 
         // ================= 신호수 =================
@@ -585,6 +661,7 @@ namespace CatTang
                 yield return null;
             }
             ReleaseShot(at - transform.position, EnemyShotPose.Style.Throw);
+            ActionFx.MobMuzzle(2, Hand, at - transform.position, .82f);
             ok(true);
         }
 
@@ -648,6 +725,7 @@ namespace CatTang
                 {
                     Anim("Attack");
                     ReleaseShot(ToP(p), EnemyShotPose.Style.Throw, 0.82f);
+                    ActionFx.MobMuzzle(2, Hand, ToP(p), .82f);
                 }
                 Face(ToP(p));
                 SignalBlast.Throw(Hand, InRoom(Lead(p, 0.35f + SignalBlast.Flight)), projectileDamage, false, 1.6f, 1.2f);
@@ -661,6 +739,7 @@ namespace CatTang
         {
             busy = true;
             nextFlee = Time.time + Random.Range(4.5f, 6f);
+            ActionFx.MobMuzzle(2, transform.position + Vector3.up * .8f, -dir, .74f);
             SignalBlast.Throw(transform.position + Vector3.up * 0.8f, InRoom(transform.position), projectileDamage, elite, SignalRadius, 1.2f);
             var away = (Quaternion.Euler(0, Random.Range(-40f, 40f), 0) * -dir).normalized;
             for (float t = 0; t < 0.9f; t += Time.deltaTime)

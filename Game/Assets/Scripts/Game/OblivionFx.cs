@@ -366,6 +366,7 @@ namespace CatTang
             full = new Vector3(w, h, w);
             offset = new Vector3(ctr.x - t.position.x, 0, ctr.z - t.position.z);
             transform.position = new Vector3(ctr.x, t.position.y, ctr.z);
+            if (ActionFx.Enabled) ActionFx.Encase(transform.position, w * ChunkR, false);
             b = new MaterialPropertyBlock();
             var pf = Src();
             if (pf)
@@ -435,8 +436,9 @@ namespace CatTang
             var mat = OblivionFx.FlashMat();
             var cam = Camera.main;
             var c = ground + Vector3.up * full.y * 0.55f;
+            if (ActionFx.Enabled) ActionFx.Shatter(c, full.x);
             if (mat) FxMesh.Spawn(FxMeshes.Lib("fx_star"), mat, c, (cam ? Quaternion.LookRotation(cam.transform.position - c) : Quaternion.identity) * Quaternion.Euler(0, 0, Random.Range(0f, 90f)), Vector3.one * full.x * 1.1f, 0.15f, 0f, Vector3.zero, FxMesh.Kind.Core);
-            OblivionFx.Ring(ground, 12f, full.x * 1.3f, 0.25f, Color.white, full.x * 0.3f);
+            if (!ActionFx.Enabled) OblivionFx.Ring(ground, 12f, full.x * 1.3f, 0.25f, Color.white, full.x * 0.3f);
             CameraFollow.Shake(0.06f);
             OblivionFx.Release(target);
             Destroy(gameObject);
@@ -507,6 +509,7 @@ namespace CatTang
             offset = new Vector3(center.x - t.position.x, 0, center.z - t.position.z);
             ground = new Vector3(center.x, t.position.y, center.z);
             transform.position = ground;
+            if (ActionFx.Enabled) ActionFx.Encase(ground, radius, true);
             mpb = new MaterialPropertyBlock();
             var pf = Src();
             if (pf)
@@ -587,6 +590,7 @@ namespace CatTang
         void Break()
         {
             broken = true;
+            if (ActionFx.Enabled) { ActionFx.IceBloomBurst(ground, size.x); ActionFx.Shatter(ground + Vector3.up * size.y * .52f, size.x); }   // 2026-12-22: 꽃이 활짝 피며 깨짐
             var s = IceShatter.Spawn(ground);
             string[] chunks = { "fx_ice_chunk_0", "fx_ice_chunk_1", "fx_ice_chunk_2" };
             string[] thin = { "fx_glass_0", "fx_glass_1", "fx_glass_2" };

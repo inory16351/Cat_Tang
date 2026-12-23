@@ -63,7 +63,12 @@ namespace CatTang
             if (!srig && self) { srig = WeaponSwingRig.Get(self, "TimeScythe", new Color(1f, 0.18f, 0.72f), true); if (srig) { srig.streakTip = ScytheOuter; srig.streakGrip = ScytheInner; srig.streakExtend = 1.25f; } }
             return srig;
         }
-        void ScytheFlash(float dur) { if (!FlashRibbon.Begin(Scythe(), ScytheInner, ScytheOuter, dur, StylizedFx.Magenta, 0.18f)) StylizedFx.Slash(transform.position, Effects.Flat(transform.forward), ReapRange, StylizedFx.Magenta, 1.4f); }
+        void ScytheFlash(float dur)
+        {
+            if (ActionFx.Enabled) ActionFx.BossSkipScythe(Scythe());
+            else if (!FlashRibbon.Begin(Scythe(), ScytheInner, ScytheOuter, dur, StylizedFx.Magenta, 0.18f))
+                StylizedFx.Slash(transform.position, Effects.Flat(transform.forward), ReapRange, StylizedFx.Magenta, 1.4f);
+        }
 
         protected override void Setup()
         {
@@ -375,6 +380,7 @@ namespace CatTang
                     bodyFollow = rig.BodyOnly ? 0.75f : 0.15f, leanBack = 13f, leanFwd = 17f, lunge = 0.8f, streak = 1f, reachDrive = 0.82f,
                 };
                 if (!rig.BodyOnly) (rc, rHalf, rR) = rig.Sector(sw, d);
+                sw.streak *= ActionFx.ReaperRigStreak;   // 판정 반경을 구한 뒤 띠만 접는다.
                 rig.Play(sw);
             }
             var t = Telegraph.Sector(transform.position, rc, rR, rHalf, wu, Telegraph.Danger, transform).NoLaser();
@@ -432,7 +438,9 @@ namespace CatTang
             var rm = RunManager.Instance;
             var rel = Effects.Flat(to - C); if (rel.magnitude > arenaR - 2.5f) to = C + rel.normalized * (arenaR - 2.5f);
             float len = Effects.Flat(to - from).magnitude;
-            MeleeReachFx.Lane(from, d, Mathf.Min(GhostDash + 1f, len + 2.5f), gw, T(GhostDashTime), Magenta, followDash: true);
+            float laneLen = Mathf.Min(GhostDash + 1f, len + 2.5f);
+            if (ActionFx.ReplaceReach(laneLen, gw)) ActionFx.BossReapTrail(from, d, laneLen, gw, T(GhostDashTime));
+            else MeleeReachFx.Lane(from, d, laneLen, gw, T(GhostDashTime), Magenta, followDash: true);
             Ghostly(true);
             // 돌진하며 오른쪽 뒤에서 앞을 지나 왼쪽 뒤까지 280° 베어 넘김 (돌진과 같은 시간, 처음 빠르게 → 끝에서 미끄러지며 감속)
             var rig = SRig();
@@ -440,7 +448,7 @@ namespace CatTang
             {
                 axis = Vector3.up, from = new Vector3(0.88f, -0.04f, -0.47f), sweep = -280f,
                 wind = 0.06f, windHold = 0f, act = T(GhostDashTime), actPow = 2f, hold = 0.2f, rec = 0.5f,
-                bodyFollow = rig.BodyOnly ? 0.6f : 0.1f, leanBack = 9f, leanFwd = 21f, streak = 1.1f, reachDrive = 0.75f,
+                bodyFollow = rig.BodyOnly ? 0.6f : 0.1f, leanBack = 9f, leanFwd = 21f, streak = 1.1f * ActionFx.ReaperRigStreak, reachDrive = 0.75f,
             });
             else ScytheFlash(T(GhostDashTime) + 0.12f);                          // 조종기가 없으면 예전 섬광 리본
             bool hit = false; float nextImg = 0;
@@ -458,6 +466,7 @@ namespace CatTang
                 yield return null;
             }
             transform.position = to;
+            ActionFx.BossReapEnd(from, d, laneLen, gw);
             ReaperFx.DashEnd(to, d);                                                 // 멈춘 자리 잉크 연기 폭발 · 깃털 · 불티 (예전: Void 충격 고리 + 흔들림 0.15)
             PropHit.Area(to, 3f, 40f);
             Ghostly(false);
@@ -513,7 +522,7 @@ namespace CatTang
             Telegraph.Ring(at, StopR, T(0.6f), Telegraph.Danger).Grow();
             yield return Wait(T(0.6f));
             Sfx.Play("e5b_stop", 0.7f);
-            var dome = StylizedFx.Dome(at, StopR, StopDur, StylizedFx.Void.With(pattern: 1, opacity: 0.35f));   // 해로운 장판 = 보라 (금은 이로운 것만, 2026-11-20 사용자: 금빛 고리가 뭘 뜻하는지 헷갈림)
+            var dome = ActionFx.BossTimeDome(at, StopR, StopDur, StylizedFx.Void.With(pattern: 1, opacity: 0.35f));   // 해로운 장판 = 보라 (금은 이로운 것만, 2026-11-20 사용자: 금빛 고리가 뭘 뜻하는지 헷갈림)
             float end = Time.time + StopDur;
             while (Time.time < end)
             {
@@ -521,6 +530,7 @@ namespace CatTang
                 yield return null;
             }
             if (dome) dome.Release();
+            ActionFx.BossTimeRelease(at, StopR);
         }
 
         /// <summary>종말의 탄: 큰 보랏빛 구슬 3개 (5m/초, 초당 60° 유도, 5초)</summary>
@@ -555,7 +565,15 @@ namespace CatTang
             }
             if (tl) tl.Kill();
             Sfx.Play("e5b_spear", 0.7f);
-            Shoot(d, SpearSpeed, SpearDmg, 1.6f, 30f, EnemyProjectile.Style.Sniper);
+            if (ActionFx.Enabled)
+            {
+                // Shoot과 같은 출발점과 탄. 실제 명중 때만 섬광을 붙인다.
+                d.y = 0;
+                var spear = EnemyProjectile.Spawn(transform.position + Vector3.up * 1.6f + d.normalized * ShotSpawnOffset,
+                    d, SpearSpeed, SpearDmg, 30f, EnemyProjectile.Style.Sniper);
+                ActionFx.BossHandSpear(spear, d);
+            }
+            else Shoot(d, SpearSpeed, SpearDmg, 1.6f, 30f, EnemyProjectile.Style.Sniper);
             StylizedFx.Spawn("spike_burst", transform.position + Vector3.up * 1.6f + d * 2f, Quaternion.LookRotation(d), Vector3.one * 0.6f, Vector3.one * 2f, 0.25f, StylizedFx.Magenta);
             yield return Wait(T(0.4f));
         }
@@ -589,6 +607,7 @@ namespace CatTang
             {
                 Sfx.Play("e4_tick", 0.6f);
                 StylizedFx.Shockwave(transform.position, 3f, StylizedFx.Magenta, 0.3f);
+                ActionFx.BossVolley(transform.position, w * 15f);
                 for (int k = 0; k < 12; k++)
                 {
                     var dir = Quaternion.Euler(0, k * 30f + w * 15f, 0) * Vector3.forward;
@@ -631,11 +650,12 @@ namespace CatTang
         {
             var d = ToPlayer();
             var from = transform.position + Vector3.up * 0.1f;
-            var tl = Telegraph.Lane(from, d, arenaR * 2f, 1.2f, T(BeamAim), Telegraph.Danger);
+            var tl = Telegraph.Lane(from, d, arenaR * 2f, ActionFx.Enabled ? StarLink.HitWidth(1.2f) : 1.2f, T(BeamAim), Telegraph.Danger);   // 2026-12-22: 예고 폭 = 실제로 맞는 폭 (예전 1.2m, 맞는 폭 1.9m)
             yield return Wait(T(BeamAim));
             if (tl) tl.Kill();
             Sfx.Play("e5b_beam", 0.6f);
-            StarLink.Make(from, from + d * arenaR * 2f, 120f, 1.2f, BeamDmg);
+            var link = StarLink.Make(from, from + d * arenaR * 2f, 120f, 1.2f, BeamDmg);
+            ActionFx.BossWatchBeam(link, from);
             yield return Wait(T(BeamEvery - BeamAim));
         }
 
@@ -652,6 +672,7 @@ namespace CatTang
             foreach (var at in pts)
             {
                 StylizedFx.Spawn("ring", at + Vector3.up * 0.05f, 0.4f, 1.2f, 0.3f, StylizedFx.Magenta);
+                if (ActionFx.Enabled) ActionFx.TimeMark(at, 1.1f);
                 if (!hit && p && Effects.Flat(p.transform.position - at).magnitude <= 1.1f) { hit = true; p.health.TakeDamage(RewindDmg); }
             }
             yield return Wait(T(0.6f));
@@ -753,6 +774,7 @@ namespace CatTang
                 Sfx.Play("e5b_bell", 0.5f, 0.02f, 3);
                 bellDodgeWindow = Time.time + 0.25f;
                 StylizedFx.Shockwave(transform.position, 4f, StylizedFx.Magenta, 0.35f);
+                ActionFx.BossVolley(transform.position, i * 7.5f);
                 for (int k = 0; k < 12; k++)
                 {
                     var dir = Quaternion.Euler(0, k * 30f + i * 7.5f, 0) * Vector3.forward;

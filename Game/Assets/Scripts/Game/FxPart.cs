@@ -105,6 +105,14 @@ namespace CatTang
             Pose(-1);
         }
 
+        internal void TrimExplosionSmoke()
+        {
+            if (flipSet != "bk_smoke") return;
+            baseScale *= .7f;
+            lifeK = Mathf.Min(lifeK * .6f, (.65f - delay * .4f) / Mathf.Max(.01f, life));
+            born -= delay * .6f;
+        }
+
         void LateUpdate()
         {
             if (!started) return;

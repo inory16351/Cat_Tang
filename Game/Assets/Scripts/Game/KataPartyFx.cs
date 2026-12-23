@@ -51,6 +51,23 @@ namespace CatTang
             return true;
         }
 
+        // 거울 고양이용 색 (2026-12-22): 금빛 화약 대신 유리 같은 하늘 · 자홍 · 보라
+        internal static bool Mirror;
+        static Material mirBlast, mirFire, mirSlug;
+        static Material Blast => Mirror ? Mir(ref mirBlast, blastMat) : blastMat;
+        static Material Fire => Mirror ? Mir(ref mirFire, fireMat) : fireMat;
+        static Material Slug => Mirror ? Mir(ref mirSlug, slugMat) : slugMat;
+        static Material Mir(ref Material m, Material src)
+        {
+            if (m) return m;
+            var x = m = new Material(src) { name = src.name + "Mirror" };
+            void C(string n, float r, float g, float b) { if (x.HasProperty(n)) x.SetColor(n, new Color(r, g, b)); }
+            C("_Core", 1.9f, 2.1f, 2.4f); C("_Mid", 1.5f, .55f, 1.9f); C("_Edge", 1.25f, .16f, .95f); C("_Rim", .36f, .06f, .72f);
+            C("_SmokeA", .30f, .16f, .52f); C("_SmokeB", .13f, .06f, .28f); C("_Sand", .55f, .2f, 1.1f); C("_InkCol", .07f, .02f, .16f);
+            C("_ColCore", 1f, 1f, 1f); C("_ColHot", .66f, .92f, 1f); C("_ColMid", 1f, .32f, .9f); C("_ColEdge", .36f, .12f, .85f);
+            return m;
+        }
+
         static float R(float a, float b) => Random.Range(a, b);
         static bool Calm => GameSettings.FlashScale < 0.99f;                 // 환경설정 '번쩍임 줄이기'
 
@@ -62,23 +79,24 @@ namespace CatTang
             var look = Quaternion.LookRotation(d, Vector3.up);
             // 별 섬광: 총구에 바로 (매번 다른 굴림 · 길이)
             float sl = R(1.0f, 1.5f) * scale;
-            KataPiece.Spawn(KataPiece.Kind.Star, "fx_kata_star_" + Random.Range(0, 2), fireMat, p, look * Quaternion.Euler(0, 0, R(0, 360)),
+            KataPiece.Spawn(KataPiece.Kind.Star, "fx_kata_star_" + Random.Range(0, 2), Fire, p, look * Quaternion.Euler(0, 0, R(0, 360)),
                 new Vector3(sl * R(0.8f, 1.1f), sl * R(0.8f, 1.1f), sl), 0.17f, 0, d * 1.5f);
             // 탄줄기 + 탄두
             var ld = Quaternion.AngleAxis(R(-3f, 3f), Vector3.up) * d;
             var lr = Quaternion.LookRotation(ld, Vector3.up);
             float rr = reach * R(0.85f, 1.15f);
-            KataPiece.Spawn(KataPiece.Kind.Lance, "fx_kata_lance", fireMat, p, lr, new Vector3(0.3f * scale, 0.3f * scale, rr), 0.34f, 0, ld);
-            KataPiece.Spawn(KataPiece.Kind.Slug, "fx_kata_slug", slugMat, p, lr, new Vector3(0.62f, 0.62f, 0.5f) * scale, 0.3f, 0, ld * rr);
+            if (Mirror) return;                                   // 거울 고양이: 탄줄기는 빛으로만 (Ch5MidBoss.MirrorShot)
+            KataPiece.Spawn(KataPiece.Kind.Lance, "fx_kata_lance", Fire, p, lr, new Vector3(0.3f * scale, 0.3f * scale, rr), 0.34f, 0, ld);
+            KataPiece.Spawn(KataPiece.Kind.Slug, "fx_kata_slug", Slug, p, lr, new Vector3(0.62f, 0.62f, 0.5f) * scale, 0.3f, 0, ld * rr);
             if (!big) return;
             // 폭염: 총구 앞에서 바깥으로 피어남
             float len = R(1.75f, 2.35f) * scale, wid = len * R(0.85f, 1.05f), gap = R(0.35f, 0.65f) * Mathf.Max(0.8f, scale);   // gap: 총구와 띄워 자세가 가려지지 않게
             // blast_2는 한 갈래가 C자로 말려 새우처럼 보여 안 씀 (2026-12-21)
-            KataPiece.Spawn(KataPiece.Kind.Blast, "fx_kata_blast_" + Random.Range(0, 2), blastMat, p + d * gap,
+            KataPiece.Spawn(KataPiece.Kind.Blast, "fx_kata_blast_" + Random.Range(0, 2), Blast, p + d * gap,
                 look * Quaternion.Euler(0, 0, R(0, 360)), new Vector3(wid, wid, len), R(0.5f, 0.62f), R(0, 0.02f), d * R(2.2f, 3.4f) + Vector3.up * 0.4f);
             // 식은 연기 한 덩이가 뒤에 남음
             if (Random.value < (Calm ? 0.25f : 0.5f))
-                KataPiece.Spawn(KataPiece.Kind.Puff, "fx_kata_puff", blastMat, p + d * (gap + len * 0.8f) + Vector3.up * 0.1f, Random.rotation,
+                KataPiece.Spawn(KataPiece.Kind.Puff, "fx_kata_puff", Blast, p + d * (gap + len * 0.8f) + Vector3.up * 0.1f, Random.rotation,
                     Vector3.one * R(0.35f, 0.52f) * scale, R(0.45f, 0.65f), 0.16f, d * 0.9f + Vector3.up * 1.1f);
         }
 
@@ -87,7 +105,7 @@ namespace CatTang
         {
             if (!Init()) return;
             for (int i = 0; i < 2; i++)
-                KataPiece.Spawn(KataPiece.Kind.Star, "fx_kata_star_" + i, fireMat, p, Quaternion.Euler(R(-20f, 20f), i * 180f + R(-30f, 30f), R(0, 360)), Vector3.one * R(0.55f, 0.75f) * scale, 0.16f, 0, default);
+                KataPiece.Spawn(KataPiece.Kind.Star, "fx_kata_star_" + i, Fire, p, Quaternion.Euler(R(-20f, 20f), i * 180f + R(-30f, 30f), R(0, 360)), Vector3.one * R(0.55f, 0.75f) * scale, 0.16f, 0, default);
         }
 
         // 첫 궁 멈칫 방지용: 메시 · 재질 짝을 아주 작게 한 번씩 그림 (PlayerController.KataPrewarm)
@@ -107,7 +125,7 @@ namespace CatTang
         public static void Swirl(Vector3 center, float radius, bool gold, float spin, float yaw = -1)
         {
             if (!Init()) return;
-            KataPiece.Spawn(gold ? KataPiece.Kind.Wind : KataPiece.Kind.Swirl, "fx_kata_swirl_" + Random.Range(0, 2), gold ? fireMat : blastMat,
+            KataPiece.Spawn(gold ? KataPiece.Kind.Wind : KataPiece.Kind.Swirl, "fx_kata_swirl_" + Random.Range(0, 2), gold ? Fire : Blast,
                 center, Quaternion.Euler(R(-6f, 6f), yaw >= 0 ? yaw : R(0, 360), R(-6f, 6f)), new Vector3(radius, radius * (gold ? 0.35f : 1.2f), radius), gold ? 0.16f : 0.36f, 0, new Vector3(0, spin, 0));
         }
 
@@ -307,6 +325,9 @@ namespace CatTang
         public class Shape { public readonly List<Part> parts = new(); public Vector3 muzR, muzL, dirR, dirL; }
         public readonly Shape[] shapes = new Shape[KataPoser.Kata.Length];
         readonly List<Mesh> owned = new();
+        internal Material sil;       // 비면 주인공 금빛
+        internal Transform body;     // 실루엣이 가리지 않을 몸 (비면 주인공)
+        internal void DisposeLater(float sec) { foreach (var m in owned) if (m) Object.Destroy(m, sec); owned.Clear(); }
 
         public static KataBank Bake(KataPoser poser, Transform model, Transform muzR, Transform muzL)
         {
@@ -345,6 +366,7 @@ namespace CatTang
     {
         static readonly int FadeId = Shader.PropertyToID("_Fade"), FlashId = Shader.PropertyToID("_Flash"), WidthId = Shader.PropertyToID("_Width");
         readonly List<MeshRenderer> rs = new(); readonly List<MeshFilter> fs = new();
+        Transform owner;
         MaterialPropertyBlock mpb; Vector3 from, to, glide; float born, dash, life, alpha, flashAt, lift, hold, dropAt; int used, kataNo; bool pull; Transform body; Vector3 off; KataBank src; Quaternion face;
 
         static readonly System.Func<GameObject> factory = () => { var go = new GameObject("KataSil"); var s = go.AddComponent<KataSil>(); s.mpb = new MaterialPropertyBlock(); return go; };
@@ -369,10 +391,11 @@ namespace CatTang
                 if (!on) continue;
                 var p = sh.parts[i]; var t = s.rs[i].transform;
                 s.fs[i].sharedMesh = p.mesh;
-                var mats = new Material[p.mesh.subMeshCount]; for (int m = 0; m < mats.Length; m++) mats[m] = KataPartyFx.silMat;
+                var mats = new Material[p.mesh.subMeshCount]; for (int m = 0; m < mats.Length; m++) mats[m] = bank.sil ? bank.sil : KataPartyFx.silMat;
                 s.rs[i].sharedMaterials = mats;
                 t.localPosition = p.pos; t.localRotation = p.rot; t.localScale = p.scale;
             }
+            s.owner = bank.body;
             s.transform.SetPositionAndRotation(from, rot); s.transform.localScale = Vector3.one;
             // 도착 뒤에도 같은 쪽으로 조금 더 흘러감 → 딱 멈춰 굳어 보이지 않게 (2026-12-21)
             var run = to - from; s.glide = run.sqrMagnitude > 0.01f ? Vector3.ClampMagnitude(run * 0.16f, 0.4f) : Vector3.zero;
@@ -397,8 +420,8 @@ namespace CatTang
         void Place(Vector3 p)
         {
             // 본체 가까이에선 본체 뒤로, 멀어질수록 앞으로 → 실루엣이 고양이를 덮지 않음
-            var pc = PlayerController.Instance; float l = lift;
-            if (pc && pc.model) l = Mathf.Lerp(Mathf.Min(lift, -0.6f), lift, Mathf.InverseLerp(0.9f, 1.9f, Effects.Flat(p - pc.model.position).magnitude));
+            var pc = PlayerController.Instance; float l = lift; var mine = owner ? owner : pc ? pc.model : null;
+            if (mine) l = Mathf.Lerp(Mathf.Min(lift, -0.6f), lift, Mathf.InverseLerp(0.9f, 1.9f, Effects.Flat(p - mine.position).magnitude));
             p = KataPiece.Lift(p, l, out float k); transform.position = p; transform.localScale = Vector3.one * k; }
 
         void Apply(float age)

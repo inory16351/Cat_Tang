@@ -1,5 +1,5 @@
 // 2장 해금 묶음 (2026-11-25 사용자 확정, 명세 Art/tools/specs/ch2_unlock_spec.md)
-//   총 스킬: 가스등 랜턴 '랜턴 던지기'(빛 장판) · 기관차 '증기 돌진' — 나머지 총은 지금처럼 백스텝 샷
+//   총 스킬: 가스등 랜턴 '랜턴 던지기'(빛 장판) · 기관차 '증기 돌진' (2026-12-21: 백스텝 샷 제거 — 스킬 없는 총은 빈 칸)
 //   공명 사격 강화: 미련 특성(피해 · 반경 · 6단계 푸른 원혼) · 연착(둔화된 적에게 +) · 끝나지 않는 여정(공명에 둔화 · 반경 +1) · 랜턴 장판 안 반경 +1
 //   새 탄 효과: 마지막 기차(직선 돌진 관통 · 끝 공명 폭발) · 환승역(가둠 옮겨 붙음) · 레일 위의 불꽃(치명타 폭발) · 연기 고리(처치 폭발)
 // 이펙트 프리팹(FX_*)은 Resources/FX/Prefabs — 아직 없으면 기존 이펙트로 대신 그림
@@ -138,7 +138,12 @@ namespace CatTang
             float vsSlow = Effects.Passive(this, s, "ResonanceVsSlowedAdd");
             float slow = ResMod(s, "ResonanceSlow"), slowDur = ResSlowDuration(s);
             if (show) GunkataFx.SmallFlash(at, 1.2f * Mathf.Max(1f, radius / 2f), col);
-            if (slow > 0 && show) FxBurst.Spawn(at, radius * 1.3f, FxBurst.Kind.Converge, new Color(0.55f, 0.6f, 1f), 0.35f);
+            if (slow > 0 && show)
+            {
+                // 2026-12-22 사용자 "끝나지 않는 여정 동그라미도 너무 이미지 같다": 조여 드는 그림 고리 → 느려지는 입체 시계 (난수는 그대로 하나 소비)
+                if (ActionFx.Enabled && ActionFx.ResonanceSlow(at, radius, slowDur)) Random.Range(0f, 100f);
+                else FxBurst.Spawn(at, radius * 1.3f, FxBurst.Kind.Converge, new Color(0.55f, 0.6f, 1f), 0.35f);
+            }
             foreach (var en in Enemy.All.ToArray())
             {
                 if (!en || !en.health.Alive || Effects.Flat(en.transform.position - at).magnitude >= radius) continue;
@@ -177,6 +182,7 @@ namespace CatTang
             var d = to - from; d.y = 0;
             if (d.sqrMagnitude < 0.01f) yield break;
             var rot = Quaternion.LookRotation(d.normalized, Vector3.up);
+            if (ActionFx.Enabled) ActionFx.AimNext("FX_TrainShot", d);
             var fx = FxEffect.Spawn("FX_TrainShot", from, rot, 1.6f);
             if (Sfx.Has("e_whistle")) Sfx.Play("e_whistle", 0.6f, 0.05f);
             if (!fx) yield break;
@@ -210,6 +216,7 @@ namespace CatTang
             var look = Effects.Flat(b - a);
             var rot = look.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(look.normalized, Vector3.up) : Quaternion.identity;
             if (!FxEffect.Spawn("FX_LockTransfer", a, rot, 1f)) FxBurst.Spawn(a, 1f, FxBurst.Kind.Spark, new Color(0.6f, 0.85f, 1f));
+            if (ActionFx.Enabled) ActionFx.AimNext("FX_LockTransfer", b - a);
             FxEffect.Spawn("FX_LockTransfer", b, rot, 1f);
         }
 

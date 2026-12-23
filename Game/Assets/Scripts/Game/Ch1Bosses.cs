@@ -44,6 +44,7 @@ namespace CatTang
             var tele = Telegraph.Ring(at, radius, delay, Telegraph.Danger);
             if (!glint && tele) tele.NoGlint();
             yield return new WaitForSeconds(delay);
+            ActionFx.BossRewind(at, radius, glint);
             boom?.Invoke();
             FxBurst.Spawn(at + Vector3.up * 0.3f, radius * 1.2f, FxBurst.Kind.Explosion);
             PropHit.Area(at, radius, dmg);
@@ -197,6 +198,7 @@ namespace CatTang
             {
                 if (p.rev.next % mark == 0)
                 {
+                    ActionFx.BossBounty(p.transform.position);
                     p.health.TakeDamage(p.health.maxHp * BountyDmg);
                     FxBurst.Spawn(p.transform.position + Vector3.up, 1.6f, FxBurst.Kind.Explosion);
                     BossFx.Toast($"현상금 집행 — {p.rev.next}시는 {mark}의 배수");
@@ -214,6 +216,7 @@ namespace CatTang
             Telegraph.Sector(transform.position, d, 7f, 30f, T(0.45f), Telegraph.Danger);
             float end = Time.time + T(0.45f);
             while (Time.time < end) { Face(d, 14f); yield return null; }
+            ActionFx.BossShotgun(transform.position, d);
             for (int i = 0; i < 5; i++) Shoot(Quaternion.Euler(0, -30 + 15 * i, 0) * d, 14f, 5f * self.chapterDmg, 1.2f, 7f, EnemyProjectile.Style.Pellet);
             GunkataFx.MuzzleFlash(transform.position + Vector3.up * 1.2f + d * 1.4f, d, 1.2f);
             yield return Wait(T(0.35f));
@@ -231,6 +234,7 @@ namespace CatTang
                 float a = a0 + 540f * i / shots;
                 transform.rotation = Quaternion.Euler(0, a, 0);
                 var f = transform.forward;
+                ActionFx.BossSpinFire(transform.position, f);
                 Shoot(f, 9f, 8f * self.chapterDmg, 1.2f, 0, EnemyProjectile.Style.Revolver);
                 Shoot(-f, 9f, 8f * self.chapterDmg, 1.2f, 0, EnemyProjectile.Style.Revolver);
                 yield return Wait(step);
@@ -246,6 +250,7 @@ namespace CatTang
             while (Time.time < end) { d = ToPlayer(); t.SetDir(d); Face(d, 14f); yield return null; }
             t.SetColor(Telegraph.Danger);
             yield return Wait(T(0.4f));
+            ActionFx.BossSnipe(transform.position, d);
             Shoot(d, 28f, 15f * self.chapterDmg, 1.3f, 0, EnemyProjectile.Style.Sniper);
             GunkataFx.MuzzleFlash(transform.position + Vector3.up * 1.3f + d * 1.4f, d, 1f);
             yield return Wait(T(0.3f));
@@ -270,6 +275,7 @@ namespace CatTang
                 if (rm) transform.position = rm.ClampToRoom(transform.position, 3f);
                 float moved = (transform.position - before).magnitude;
                 run += step;
+                ActionFx.BossRush(transform, d, run, false, moved < step * 0.3f);
                 if (!hit && P && Telegraph.InLane(P.transform.position, laneFrom, d, 22f, 2f, run - 1.3f, run + 1.3f))   // 예고 선(폭 2)과 같게
                 {
                     hit = true;
@@ -327,7 +333,7 @@ namespace CatTang
 
         protected override void Setup()
         {
-            Add("시곗바늘 휘두르기", Reach.Near, Sweep, null, "Special");
+            Add("시곗바늘 휘두르기", Reach.Near, Sweep, null, ActionFx.Enabled ? "" : "Special");   // 켜지면 동작은 패턴 안에서 판정에 맞춰
             Add("녹은 웅덩이", Reach.Near, Puddles, null, "Puddles");
             Add("12방향 숫자 탄", Reach.Far, Numbers, null, "Numbers");
             Add("되감기 폭발", Reach.Far, Rewind, null, "Rewind");
@@ -517,15 +523,22 @@ namespace CatTang
         {
             var safe = Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.forward;
             float impact = T(0.8f) + 0.3f;
-            Telegraph.Ring(transform.position, 8f, impact, Telegraph.Danger);
-            Telegraph.Sector(transform.position, safe, 8f, 45f, impact, BossFx.Safe).NoGlint();
-            yield return Wait(T(0.8f));
-            float a0 = hand ? hand.localEulerAngles.y : 0;
-            for (float t = 0; t < 0.3f; t += Time.deltaTime)
+            // 2026-12-22 사용자 "텔레그래프가 나오고 궤적과 액션이 나와야지 같이 나오는게 아니라": 막대를 쓰면 예고는 휘두름이 시작될 때(0.3초 먼저) 사라지고
+            // 그 뒤 0.3초에 시침 생성 · 팔 뻗기 · 한 바퀴 · 칼빛 (피해 시각 impact 그대로)
+            float show = ActionFx.CanRod(self) ? T(0.8f) : impact;
+            Telegraph.Ring(transform.position, 8f, show, Telegraph.Danger);
+            Telegraph.Sector(transform.position, safe, 8f, 45f, show, BossFx.Safe).NoGlint();
+            if (ActionFx.Enabled) yield return SweepSynced(safe, T(0.8f));
+            else
             {
-                if (hand) hand.localRotation = Quaternion.Euler(0, a0 + 720f * t / 0.3f, 0);
-                if (hand2) hand2.localRotation = Quaternion.Euler(0, -a0 - 720f * t / 0.3f, 0);
-                yield return null;
+                yield return Wait(T(0.8f));
+                float a0 = hand ? hand.localEulerAngles.y : 0;
+                for (float t = 0; t < 0.3f; t += Time.deltaTime)
+                {
+                    if (hand) hand.localRotation = Quaternion.Euler(0, a0 + 720f * t / 0.3f, 0);
+                    if (hand2) hand2.localRotation = Quaternion.Euler(0, -a0 - 720f * t / 0.3f, 0);
+                    yield return null;
+                }
             }
             var p = P;
             if (p && p.health.Alive)
@@ -533,8 +546,59 @@ namespace CatTang
                 var to = Effects.Flat(p.transform.position - transform.position);
                 if (to.magnitude <= 8f && Vector3.Angle(to, safe) > 45f) p.health.TakeDamage(20f * self.chapterDmg);
             }
+            if (!ActionFx.Enabled) ActionFx.BossSweep(transform.position, safe);   // 켜지면 쓸기 시작할 때 이미 그림
             GunkataFx.Swirl(transform.position + Vector3.up, 8f, 720f);
             yield return Wait(T(0.4f));
+        }
+
+        /// <summary>2026-12-22 사용자 "시계바늘 휘두르기 모션 이상해 … 휘두름이 판정과 안 맞음": 예전엔 몸 동작(5.5배속)이 패턴 시작에 끝나고,
+        /// 바늘이 0.3초 헛돈 뒤에야 쓸기 그림이 나옴. → 예고 동안 두 바늘이 안전 칸 경계 뒤로 감기고 몸도 비틀었다가,
+        /// 0.3초 동안 바늘 · 몸 · 쓸기 호가 함께 위험 270°를 한 바퀴 쓸고 끝나는 순간 판정. 대기 시간은 Wait와 똑같이(기절이면 늘어남)</summary>
+        IEnumerator SweepSynced(Vector3 safe, float tell)
+        {
+            float baseYaw = transform.eulerAngles.y;
+            float from = Quaternion.LookRotation(safe).eulerAngles.y + 45f - baseYaw;   // 바늘 로컬 각: 위험 구역 시작 경계
+            float h0 = hand ? hand.localEulerAngles.y : 0, g0 = hand2 ? hand2.localEulerAngles.y : 0;
+            const float Coil = 32f;
+            // 모델이 든 칼은 짧고 판정은 8m → 쓸기 시작에 칼이 금빛으로 8m까지 뻗어 한 바퀴 돌고 줄어듦 (바늘 막대는 모델이면 숨겨져 있음)
+            // 칼끝 궤적 = 판정: 쓸기 0.3초 동안 막대가 위험 구역 시작 경계(안전 + 45°)부터 270°를 그대로 쓸고 칼빛도 그 끝에서 (바닥 호는 뺌)
+            // 2026-12-22 "늘어난 무기 선을 레이저로 생각해서 자세 · 액션을": 오른팔을 막대 방향으로 쭉 뻗어 고정 · 왼팔은 반대로 · 몸통째 한 바퀴 (아이언맨 2 손목 레이저)
+            bool rod = ActionFx.CanRod(self);   // 막대는 예고가 끝난 뒤에 생김 (아래)
+            float end = Time.time + tell, t = 0;
+            bool prepped = false;
+            const float Prep = .45f;   // 예고 끝나기 0.45초 전부터 준비 동작
+            while (Time.time < end)
+            {
+                if (hp.Stunned) { end += Time.deltaTime; yield return null; continue; }
+                t += Time.deltaTime;
+                // 2026-12-22 사용자 "데미지가 텔레그래프 이후에 들어가는거면 텔레그래프가 나올 때 준비 모션은 괜찮음":
+                // 예고 끝 0.45초 전 손에 짧은 시침이 생기고 · 오른팔 뻗고 왼팔 반대로 · 몸을 반대로 35° 감음 → 예고가 끝나면 0.1초에 7.6m로 뻗으며 튕겨 돎 · 0.2초 한 바퀴 → 판정
+                if (rod && !prepped && end - Time.time <= Prep)
+                {
+                    prepped = true;
+                    rod = ActionFx.SweepRod(self, (end - Time.time) + .1f, 7.6f, new Color(1f, .64f, .24f), .2f, 1.3f, Quaternion.Euler(0, 45f, 0) * safe, 270f, 0.2f,
+                        armLock: true, turnBody: true, coil: 35f, otherArm: true, extend: .1f);
+                }
+                float u = Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / Mathf.Max(.05f, tell * .7f)));
+                float coil = Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - (tell - .3f)) / .3f));   // 마지막 0.3초 뒤로 더 감음
+                if (hand) hand.localRotation = Quaternion.Euler(0, Mathf.LerpAngle(h0, from - 12f - Coil * coil, u), 0);
+                if (hand2) hand2.localRotation = Quaternion.Euler(0, Mathf.LerpAngle(g0, from - 30f - Coil * coil, u), 0);
+                if (self && !rod) self.HoldYaw(-Coil * coil);   // 막대가 있으면 막대가 몸을 돌림
+                yield return null;
+            }
+            if (rod && !prepped)   // 기절 등으로 준비를 못 했으면 지금 바로 (0.1초에 생겨 뻗고 0.2초 한 바퀴)
+                rod = ActionFx.SweepRod(self, .1f, 7.6f, new Color(1f, .64f, .24f), .2f, 1.3f, Quaternion.Euler(0, 45f, 0) * safe, 270f, 0.2f,
+                    armLock: true, turnBody: true, coil: 35f, otherArm: true);
+            ActionFx.BossSweep(transform.position, safe, rod);                // (막대가 있으면 바닥 호 대신 막대 끝 칼빛) 호 두 개가 0.3초 동안 이어 쓸어 감 (바늘과 같은 속도)
+            if (self && !rod) self.StartCoroutine(self.SpinBody(0.34f, 1f, -Coil));
+            for (float k = 0; k < 0.3f; k += Time.deltaTime)
+            {
+                float u = k / 0.3f, e = 1 - (1 - u) * (1 - u) * .35f - .65f * (1 - u);   // 거의 일정 속도, 끝만 살짝 늦춤
+                if (hand) hand.localRotation = Quaternion.Euler(0, from - Coil + (270f + Coil) * e, 0);
+                if (hand2) hand2.localRotation = Quaternion.Euler(0, from - 30f - Coil + (270f + Coil) * e, 0);
+                yield return null;
+            }
+            if (hand) hand.localRotation = Quaternion.Euler(0, from + 270f, 0);
         }
 
         // 녹은 웅덩이: 고양이 주변 원 4개 (반경 1.5) · 예고 0.8초 · 피해 15 → 6초 남아 이속 30% 감소
@@ -552,6 +616,7 @@ namespace CatTang
             {
                 if (!hurt) hurt = HitCircle(s, 1.5f, 15f * self.chapterDmg);
                 FxBurst.Spawn(s + Vector3.up * 0.2f, 1.6f, FxBurst.Kind.Gold, new Color(1f, 0.6f, 0.2f));
+                ActionFx.BossPuddle(s);
                 MeltPuddle.Spawn(s, 1.5f, 6f, 0.3f);
             }
             yield return Wait(T(0.4f));
@@ -566,6 +631,7 @@ namespace CatTang
             {
                 if (face) face.text = h.ToString();
                 if (hand) hand.localRotation = Quaternion.Euler(0, h * 30f, 0);
+                ActionFx.BossNumber(transform.position, h);
                 Shoot(Quaternion.Euler(0, h * 30f, 0) * Vector3.forward, 8f, 15f * self.chapterDmg, 1.6f, 0, EnemyProjectile.Style.Numeral, h);
                 yield return Wait(T(0.1f));
             }

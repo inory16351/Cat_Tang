@@ -610,6 +610,7 @@ namespace CatTang
             bulletsAtStart = BulletCount(p);
             if (!Meta.StorySeen(StoryRun.KeySynergy)) StartCoroutine(SynergyWatch(p));
             if (!Meta.StorySeen(KeyJudgeAdd)) StartCoroutine(JudgeAddWatch(p));
+            if (!Meta.StorySeen(KeySkill)) StartCoroutine(Skill(p));          // 스킬 있는 총을 처음 든 판에 (판 2가 아니어도)
             if (!Meta.StorySeen(StoryRun.KeyTut2)) yield return Basics(p);
         }
 
@@ -617,11 +618,9 @@ namespace CatTang
         // Tab 유도 문구 (2026-11-23 사용자 컨펌)
         public static string TabPrompt => $"{KeyBinds.Gold(Act.Inventory)} 키를 눌러 인벤토리를 여세요.";   // 실제 키 바인딩 (01 §3 장면 2)
         public const string ClockLine = "쏠 때마다 다음 칸으로 넘어갑니다.";
-        // 총 스킬 안내 (2026-11-25 사용자 확정)
-        public const string SkillTitle = "백스텝 샷";
-        // 2026-12-07: 총 스킬 키가 우클릭 → 1(오른손) · 2(왼손)로 바뀜 (문구 컨펌 대기)
-        public static string SkillText => $"{KeyBinds.Name(Act.Skill)} 키로 오른손 총, {KeyBinds.Name(Act.Skill2)} 키로 왼손 총의 스킬을 씁니다.\n지금 총은 뒤로 물러나며 두 발을 쏘고, 물러나는 순간에는 공격을 받지 않습니다.\n양손마다 따로 6초 뒤에 다시 쓸 수 있습니다.";
-        public static string SkillPrompt => $"{KeyBinds.Gold(Act.Skill)} 키로 백스텝 샷을 써 보세요.";
+        // 총 스킬 안내 (2026-12-21: 백스텝 샷 제거 → 스킬 있는 총을 처음 들었을 때 그 스킬로 안내, 문구 컨펌 대기)
+        public static string SkillText => $"{KeyBinds.Name(Act.Skill)} 키로 오른손 총, {KeyBinds.Name(Act.Skill2)} 키로 왼손 총의 스킬을 씁니다.\n스킬은 총마다 다르고, 스킬이 없는 총도 있습니다.";
+        public static string SkillPrompt(Act key) => $"{KeyBinds.Gold(key)} 키로 스킬을 써 보세요.";
 
         IEnumerator Basics(PlayerController p)
         {
@@ -635,12 +634,11 @@ namespace CatTang
                 yield return ov.CombatPrompt(ClockLine);
                 busy = false;
             }
-            // 2 · 3 · 4는 따로 기다림 (Tab을 안 눌러도 열기 · 총 스킬 안내는 나옴)
-            bool condDone = Meta.StorySeen(KeyCond), heatDone = Meta.StorySeen(KeyHeat), skillDone = Meta.StorySeen(KeySkill);
+            // 2 · 3은 따로 기다림 (Tab을 안 눌러도 열기 안내는 나옴). 총 스킬은 스킬 있는 총을 들어야 해서 판 2 끝을 막지 않음
+            bool condDone = Meta.StorySeen(KeyCond), heatDone = Meta.StorySeen(KeyHeat);
             if (!condDone) StartCoroutine(Run(Cond(p), () => condDone = true));
             if (!heatDone) StartCoroutine(Run(Heat(p), () => heatDone = true));
-            if (!skillDone) StartCoroutine(Run(Skill(p), () => skillDone = true));
-            while (!condDone || !heatDone || !skillDone) yield return null;
+            while (!condDone || !heatDone) yield return null;
             Meta.MarkStory(StoryRun.KeyTut2);
         }
 
@@ -841,19 +839,21 @@ namespace CatTang
             TutorialGate.Unlock(TutFeature.Synergy);         // 왼쪽 특성 목록 HUD (인벤토리를 닫으면 등장)
         }
 
-        /// <summary>4. 총 스킬 (2026-11-25 새 안내 — 어디서도 안 가르치던 우클릭): 총알 시계 안내 뒤 적이 처음 가까이 붙으면
-        /// '총 스킬' 표시를 비추며 설명 → 멈춘 상태에서 스킬 키 유도</summary>
+        /// <summary>4. 총 스킬: 스킬 있는 총을 처음 들고 적이 가까이 붙으면
+        /// 스킬 칸을 비추며 설명 → 멈춘 상태에서 스킬 키 유도</summary>
         IEnumerator Skill(PlayerController p)
         {
             var ov = StoryOverlay.I;
-            while (!Meta.StorySeen(KeyClock) || busy || BossIntro.Playing || p.InputLocked || !p.health.Alive || Time.timeScale < .99f || p.UltimateActive || p.SkillCooldownLeftR > 0 || !NearEnemy(p, 3.5f)) yield return null;
+            while (!Meta.StorySeen(KeyClock) || busy || BossIntro.Playing || p.InputLocked || !p.health.Alive || Time.timeScale < .99f || p.UltimateActive || !(p.SkillReady(true) || p.SkillReady(false)) || !NearEnemy(p, 3.5f)) yield return null;
+            var key = p.SkillReady(true) ? Act.Skill : Act.Skill2;
+            string title = p.SkillOf(key == Act.Skill).Name;
             busy = true;
             ov.SetCaption("");
-            TutorialGate.Unlock(TutFeature.Skill);           // '총 스킬' 표시가 등장하며 우클릭이 풀림
+            TutorialGate.Unlock(TutFeature.Skill);           // 스킬 칸이 등장하며 스킬 키가 풀림
             var ui = FindFirstObjectByType<GameUI>();
-            if (ui && ui.SkillRect) yield return ov.HintAt(SkillTitle, SkillText, ui.SkillRect);
-            else yield return ov.Hint(SkillTitle, SkillText);
-            yield return ov.CombatPrompt(SkillPrompt, Act.Skill);
+            if (ui && ui.SkillRect) yield return ov.HintAt(title, SkillText, ui.SkillRect);
+            else yield return ov.Hint(title, SkillText);
+            yield return ov.CombatPrompt(SkillPrompt(key), key);
             busy = false;
             Meta.MarkStory(KeySkill);
         }

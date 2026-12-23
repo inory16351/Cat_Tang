@@ -100,8 +100,25 @@ namespace CatTang
             if (dist > NearDist * 0.6f) transform.position += dir * spd * Time.deltaTime;
         }
 
+        // ---------- 테스트 패널 (Dev/TestPanel.cs) ----------
+        /// <summary>켜면 스스로 패턴을 고르지 않고 가만히 서서 DevRun으로 시킨 것만 함</summary>
+        public static bool DevHold;
+        public IReadOnlyList<BossPattern> DevPatterns => patterns;
+        public bool DevBusy => busy;
+        public void DevRun(string id, System.Func<IEnumerator> run, string anim)
+        {
+            if (busy || !hp.Alive) return;
+            if (self && !string.IsNullOrEmpty(anim)) self.Anim(anim);
+            Begin(run(), id);
+        }
+
         public void Tick(PlayerController p, Vector3 dir, float dist, float spd)
         {
+            if (DevHold)
+            {
+                if (!busy) Face(dir); else if (moveWhileBusy) Move(p, dir, dist, spd);
+                return;
+            }
             Always(p, dir, dist);
             if (!busy || moveWhileBusy) Move(p, dir, dist, spd);
             if (!busy) Face(dir);

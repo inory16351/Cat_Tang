@@ -21,6 +21,20 @@ namespace CatTang
             go.AddComponent<FxRecorder>().StartCoroutine(go.GetComponent<FxRecorder>().Run(dir, frames, fps, start, warmup));
         }
 
+        /// <summary>메인 카메라를 w×h로 한 장 (배치 모드에서도 됨, HUD 없음). 쓰고 나서 Destroy할 것</summary>
+        public static Texture2D Grab(int w = 1280, int h = 720)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            var cam = Camera.main;
+            if (!cam) return tex;
+            var rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32);
+            var prev = cam.targetTexture; cam.targetTexture = rt; cam.Render(); cam.targetTexture = prev;
+            var act = RenderTexture.active; RenderTexture.active = rt;
+            tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply();
+            RenderTexture.active = act; RenderTexture.ReleaseTemporary(rt);
+            return tex;
+        }
+
         IEnumerator Run(string dir, int frames, float fps, System.Action start, int warmup)
         {
             Busy = true;

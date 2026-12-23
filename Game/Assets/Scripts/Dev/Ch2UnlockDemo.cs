@@ -56,6 +56,7 @@ namespace CatTang.Dev
         {
             for (int i = 0; i < frames; i++)
             {
+                if (Application.isBatchMode) { yield return null; into.Add(FxRecorder.Grab()); continue; }   // 배치 모드엔 WaitForEndOfFrame이 안 옴
                 yield return new WaitForEndOfFrame();
                 into.Add(ScreenCapture.CaptureScreenshotAsTexture());
             }

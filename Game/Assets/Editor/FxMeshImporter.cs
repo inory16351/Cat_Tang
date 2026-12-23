@@ -18,6 +18,16 @@ namespace CatTang.EditorTools
 
         public static void ImportSelected(params string[] names) => Import(names.Select(name => Src + "/" + name + ".fbx"));
 
+        /// <summary>배치 모드: -executeMethod CatTang.EditorTools.FxMeshImporter.ImportPrefix -fxPrefix fx_bv_ -quit</summary>
+        public static void ImportPrefix()
+        {
+            var a = System.Environment.GetCommandLineArgs();
+            int i = System.Array.IndexOf(a, "-fxPrefix");
+            string prefix = i >= 0 && i + 1 < a.Length ? a[i + 1] : "fx_";
+            AssetDatabase.Refresh();
+            Import(Directory.GetFiles(Src, prefix + "*.fbx"));
+        }
+
         static void Import(System.Collections.Generic.IEnumerable<string> paths)
         {
             // 2026-11-18: 플레이 중에 돌리면 쓰이고 있는 메시를 제자리에서 덮어써 렌더러가 빈 메시를 그리다 Unity가 꺼짐(D3D12 DrawNullGeometry) → 플레이 중엔 막음

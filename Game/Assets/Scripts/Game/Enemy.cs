@@ -152,7 +152,11 @@ namespace CatTang
             {
                 case Act.Windup:
                     Face(lockDir);
-                    if (Time.time >= actUntil) { act = Act.Charge; charged = 0; chargeHit = false; chargeProps.Clear(); chargeFrom = transform.position; }
+                    if (Time.time >= actUntil)
+                    {
+                        act = Act.Charge; charged = 0; chargeHit = false; chargeProps.Clear(); chargeFrom = transform.position;
+                        ActionFx.MobBlink(1, chargeFrom, lockDir);
+                    }
                     return;
                 case Act.Charge:
                 {
@@ -169,6 +173,7 @@ namespace CatTang
                         chargeHit = true;
                         p.health.TakeDamage(contactDamage);
                         p.health.Knockback(lockDir * 6f);
+                        ActionFx.MobHit(1, p.transform.position + Vector3.up, lockDir);
                     }
                     if (charged >= BruteChargeDist || moved < step * 0.3f)   // 다 달렸거나 벽에 막힘
                     {
@@ -186,7 +191,14 @@ namespace CatTang
                     if (model) StartCoroutine(anim ? SpinBody(0.3f, 1f) : SpinModel());
                     Sfx.Play("e_spin", 0.6f);
                     if (Effects.Flat(p.transform.position - transform.position).magnitude <= SpinRadius) p.health.TakeDamage(contactDamage);
-                    GunkataFx.Swirl(transform.position + Vector3.up, SpinRadius, 540f);
+                    if (ActionFx.Enabled)
+                    {
+                        ActionFx.MobSlash(1, transform.position, transform.forward, SpinRadius, 180f);
+                    }
+                    else
+                    {
+                        GunkataFx.Swirl(transform.position + Vector3.up, SpinRadius, 540f);
+                    }
                     PropHit.Area(transform.position, SpinRadius, contactDamage);
                     act = Act.Recover;
                     actUntil = Time.time + 0.5f;
@@ -344,6 +356,21 @@ namespace CatTang
             if (anim.HasState(0, h)) anim.CrossFadeInFixedTime(h, 0.06f, 0, 0f);
             else if (HasTrigger(anim, "Attack")) anim.SetTrigger("Attack");
         }
+        /// <summary>2026-12-21 사용자 "모션이 이펙트랑 안 어울림": 클립의 칼이 지나가는 순간(strikeAt초)이 판정(hitIn초 뒤)에 오게 재생.
+        /// 예고가 클립의 준비 동작보다 길면 늦게 시작하고, 짧으면 클립 중간부터. 그 상태가 없으면 아무것도 안 함(엉뚱한 Attack 방지)</summary>
+        public void AnimLead(string name, float hitIn, float strikeAt)
+        {
+            if (!anim || !anim.runtimeAnimatorController || string.IsNullOrEmpty(name)) return;
+            int h = Animator.StringToHash(name);
+            if (!anim.HasState(0, h)) return;
+            if (hitIn >= strikeAt) StartCoroutine(AnimLater(h, hitIn - strikeAt));
+            else anim.CrossFadeInFixedTime(h, 0.04f, 0, strikeAt - hitIn);
+        }
+        System.Collections.IEnumerator AnimLater(int state, float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            if (anim && health && health.Alive) anim.CrossFadeInFixedTime(state, 0.06f, 0, 0f);
+        }
         static bool HasTrigger(Animator a, string n)
         {
             foreach (var p in a.parameters) if (p.type == AnimatorControllerParameterType.Trigger && p.name == n) return true;
@@ -366,7 +393,7 @@ namespace CatTang
         }
         bool modelSpinning;
         /// <summary>몸(모델)만 deg도 돌린 채 붙잡음 (등 돌린 예고 자세). 풀 때는 SpinBody(…, fromDeg: deg) 또는 HoldYaw(null)</summary>
-        void HoldYaw(float? deg)
+        public void HoldYaw(float? deg)
         {
             if (!model) return;
             modelSpinning = deg.HasValue;
@@ -513,13 +540,14 @@ namespace CatTang
             var pc = PlayerController.Instance;
             if (health.IsBoss && pc && pc.rev != null) { int t6 = 0; foreach (var kv in pc.rev.TraitCounts()) if (pc.rev.TierOf(kv.Value) >= 6) t6++; if (t6 >= 2) Meta.AddCount(Meta.CountTier6Boss); }
             bool blew = kind == Kind.Bomber && selfDestruct;
-            if (blew) GunkataFx.Explosion(transform.position, BomberRadius, true);   // 3D 자폭 폭발 (모래 먼지 · 파편)
+            if (blew) MobFx.Explosion(transform.position, BomberRadius);
             if (Mathf.Approximately(health.lastDamageWasDelayed, Time.time)) PlayerController.Instance?.DelayedKill(transform.position);
             if (pc && health.HasDelayed) pc.DelayedOnDeath(health);   // 남은 지연 피해: 범위 예약은 그 자리에서 터지고, 종착역이면 일부가 옆 적에게 옮겨 감
             // 사망: 이미지 폭발 대신 몸이 검게 굳어 검은 안개로 흩어지며 사라짐 (DeathMist)
             Sfx.Play("enemy_die", kind == Kind.Boss ? 1f : 0.65f, kind == Kind.Boss ? 0f : 0.1f, 3);
             if (!blew)
             {
+                if (ActionFx.Enabled) ActionFx.Kill(transform.position, h);
                 // 거울 고양이: 검은 안개 대신 조각상처럼 유리로 산산조각 (2026-11-20 사용자)
                 if (model && GetComponent<Ch5MidBoss>()) { GlassShatter.Play(model, 28, 1f); model = null; }
                 else if (model) { DeathMist.Play(model, kind == Kind.Boss ? 1.6f : 1f); model = null; }

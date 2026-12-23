@@ -73,14 +73,90 @@ namespace CatTang
         float nextRed;
         BigLabel lamp;                                   // 머리 위 신호등 (노랑 · 빨강 · 초록)
 
+        // ---------- 신호봉 (2026-12-22 사용자 "2장 중간 보스가 무기를 휘두르는 느낌이 아닌게 가장 큰 문제") ----------
+        // 모델엔 들고 있는 무기가 없어 팔만 움직였음 → 오른손에 신호봉(손잡이 · 흰 봉 · 빨간 띠 · 끝 등)을 쥐어 줌.
+        // 평소엔 손 뼈 자식(애니메이션 그대로 따라감), 신호봉 휘두르기 동안만 WeaponSwingRig(4장 검사와 같은 감기 → 휘두름 → 칼빛)가 팔 · 몸을 움직임.
+        Transform baton, batonHand; Vector3 batonPos; Quaternion batonRot; Material batonLampMat;
+        WeaponSwingRig brig;
+        static readonly Color BatonLampIdle = new(1f, 0.82f, 0.3f);
+
+        Transform EnsureBaton()
+        {
+            if (baton || !ActionFx.Enabled || !self) return baton;
+            var a = GetComponentInChildren<Animator>();
+            if (!a || !a.isHuman) return null;
+            var hand = a.GetBoneTransform(HumanBodyBones.RightHand);
+            var elbow = a.GetBoneTransform(HumanBodyBones.RightLowerArm);
+            if (!hand || !elbow) return null;
+            var go = new GameObject("Weapon_Baton");
+            var t = go.transform;
+            t.SetPositionAndRotation(hand.position, Quaternion.LookRotation(hand.position - elbow.position, Vector3.up));
+            // 원통은 높이 축이 y → x로 90° 돌려 z(칼 방향)를 따라 눕힘. 길이 1.5m (몸 3.6m 거인 손에 맞춤)
+            var dark = RoomBuilder.Mat(new Color(0.16f, 0.13f, 0.2f));
+            var white = RoomBuilder.Mat(new Color(0.95f, 0.93f, 0.88f));
+            var red = RoomBuilder.Mat(new Color(0.9f, 0.16f, 0.16f));
+            batonLampMat = new Material(RoomBuilder.Mat(BatonLampIdle, 2f));
+            RoomBuilder.Prim(PrimitiveType.Cylinder, "Grip", t, new Vector3(0, 0, 0.05f), new Vector3(0.11f, 0.17f, 0.11f), dark, false, new Vector3(90, 0, 0));
+            RoomBuilder.Prim(PrimitiveType.Cylinder, "Shaft", t, new Vector3(0, 0, 0.75f), new Vector3(0.075f, 0.55f, 0.075f), white, false, new Vector3(90, 0, 0));
+            RoomBuilder.Prim(PrimitiveType.Cylinder, "Band0", t, new Vector3(0, 0, 0.55f), new Vector3(0.085f, 0.06f, 0.085f), red, false, new Vector3(90, 0, 0));
+            RoomBuilder.Prim(PrimitiveType.Cylinder, "Band1", t, new Vector3(0, 0, 0.95f), new Vector3(0.085f, 0.06f, 0.085f), red, false, new Vector3(90, 0, 0));
+            RoomBuilder.Prim(PrimitiveType.Sphere, "Lamp", t, new Vector3(0, 0, 1.38f), Vector3.one * 0.2f, batonLampMat, false);
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            t.SetParent(hand, true);
+            baton = t; batonHand = hand; batonPos = t.localPosition; batonRot = t.localRotation;
+            return baton;
+        }
+
+        void BatonLamp(Color c, float glow = 0f)
+        {
+            if (!batonLampMat) return;
+            batonLampMat.color = c;
+            if (glow > 0 && baton) LightFx.Glow(baton.TransformPoint(0, 0, 1.38f), glow, c, 0.9f, 0.3f);
+        }
+
+        /// <summary>휘두르기 동안만 조종기를 켬 (첫 번에 만듦: 지금 쥔 방향을 쉬는 자세로)</summary>
+        WeaponSwingRig BatonRig()
+        {
+            if (!EnsureBaton()) return null;
+            if (!brig) { brig = WeaponSwingRig.Get(self, "Baton", Ch2Fx.Yellow, true); if (brig) { brig.streakExtend = 1f; brig.keepGameRandom = true; } }
+            if (brig) brig.enabled = true;
+            return brig;
+        }
+
+        /// <summary>신호봉 길이(z)만 늘렸다 되돌림: wait초 뒤 grow초 동안 k배 → hold → back초 동안 원래대로</summary>
+        IEnumerator BatonExtend(float k, float wait, float grow, float hold, float back)
+        {
+            if (!baton || k <= 1.01f) yield break;
+            yield return new WaitForSeconds(Mathf.Max(0, wait));
+            var s0 = baton.localScale;
+            for (float x = 0; x < grow + hold + back && baton; x += Time.deltaTime)
+            {
+                float u = x < grow ? 1 - (1 - x / grow) * (1 - x / grow) : x < grow + hold ? 1 : 1 - Mathf.SmoothStep(0, 1, (x - grow - hold) / back);
+                baton.localScale = new Vector3(s0.x, s0.y, s0.z * Mathf.Lerp(1, k, u));
+                yield return null;
+            }
+            if (baton) baton.localScale = s0;
+        }
+
+        IEnumerator BatonRigOff(float after)
+        {
+            yield return new WaitForSeconds(after);
+            if (brig && !brig.Swinging) brig.enabled = false;
+            if (baton && batonHand && (!brig || !brig.enabled)) { baton.SetParent(batonHand, false); baton.localPosition = batonPos; baton.localRotation = batonRot; }
+        }
+
         protected override void Setup()
         {
-            Add("신호봉 휘두르기", Reach.Near, Baton, null, "Special");
-            Add("개찰 펀치", Reach.Near, GatePunch);
-            Add("시간표 탄막", Reach.Far, Timetable, null, "Schedule");
+            // 2026-12-22 사용자 "2장 중간보스 모션도 수정 필요": 켜지면 동작은 패턴 안에서 판정 순간에 맞춰 (Enemy.AnimLead)
+            //   클립의 닿는 초 = 팔 근육 곡선에서 잼: 신호봉 0.6 (0.5에 들어 올려 0.62에 내리침) · 펀치 0.42 · 시간표 0.55부터 0.6초마다 4번
+            bool fx = ActionFx.Enabled;
+            Add("신호봉 휘두르기", Reach.Near, Baton, null, fx ? "" : "Special");
+            Add("개찰 펀치", Reach.Near, GatePunch, null, fx ? "" : "Attack");
+            Add("시간표 탄막", Reach.Far, Timetable, null, fx ? "" : "Schedule");
             Add("호루라기 열차", Reach.Far, WhistleTrain, null, "Whistle");
             Add("차장 호출", Reach.Any, Summon, () => Enemy.All.Count - 1 <= 2, "Call");
             nextRed = Time.time + 12f;
+            EnsureBaton();
         }
 
         // 신호봉을 들고 고양이를 따라오며 거리를 좁힘
@@ -97,13 +173,14 @@ namespace CatTang
             var p = P;
             if (!lamp) lamp = Label(transform, new Vector3(0, 4.9f, 0), "", Ch2Fx.Yellow, 1.5f, BigLabel.Frame.Boss);
             // 호루라기 + 노란불 1초
-            if (self) self.Anim("Special");
+            if (self) self.Anim(ActionFx.Enabled ? "Whistle" : "Special");   // 호루라기를 문다 (켜지면)
             BossFx.Toast("호루라기 — 노란불! 곧 빨간불, 멈춰서 표 탄을 쏴 떨어뜨려라");
             lamp.text = "●"; lamp.color = Ch2Fx.Yellow;
             Telegraph.Ring(p.transform.position, 1.2f, YellowTime, Ch2Fx.Yellow, p.transform);
             yield return Wait(YellowTime);
             // 빨간불 3초: 움직이면(대시 포함) 최대 체력 20% 한 번, 느린 표 탄 6발이 둘레에서 고양이를 향해
             lamp.color = Ch2Fx.Red;
+            if (ActionFx.Enabled && self) { self.AnimLead("Special", 0.1f, 0.6f); BatonLamp(Ch2Fx.Red, 3f); }   // 신호봉을 내리꽂아 '정지' 신호, 빨간불 동안 봉 끝 등이 빨강
             BossFx.Toast("빨간불 — 움직이지 마!");
             Telegraph.Ring(p.transform.position, 1.2f, RedTime, Ch2Fx.Red, p.transform);
             Vector3 anchor = p.transform.position;
@@ -136,17 +213,46 @@ namespace CatTang
             }
             // 초록불
             if (lamp) { lamp.color = Ch2Fx.Green; }
+            if (ActionFx.Enabled) BatonLamp(BatonLampIdle);
             BossFx.Toast("초록불");
             yield return Wait(0.6f);
             if (lamp) lamp.text = "";
             nextRed = Time.time + T(RedEvery - YellowTime - RedTime);
         }
 
+        IEnumerator LampBack(float after) { yield return new WaitForSeconds(after); BatonLamp(BatonLampIdle); }
+
         // 신호봉 휘두르기: 예고 0.6초, 전방 반원 반경 3.5m, 피해 18
         IEnumerator Baton()
         {
             var d = ToPlayer();
             Telegraph.Sector(transform.position, d, 3.5f, 90f, T(0.6f), Telegraph.Danger);
+            if (ActionFx.Enabled && self)
+            {
+                var r = BatonRig();
+                if (r && !r.BodyOnly)
+                {
+                    // 오른쪽 뒤로 신호봉을 감아 올렸다가(몸도 비틂) 판정 순간 앞 반원을 오른쪽 → 왼쪽으로 가로질러 휘두름.
+                    // 칼빛은 반원 끝 3.5m까지 늘림 (짧은 봉이 휘두르는 순간 빛으로 길어짐)
+                    float tell = T(0.6f), act = 0.2f, pause = 0.08f;
+                    // 칼빛을 끝 너머로 늘리면 봉 끝과 궤적이 어긋남(사용자 "이펙트의 궤적이 무기 끝이랑 안 맞는디") →
+                    // 봉 자체를 휘두르는 동안 3.5m까지 늘리고 칼빛은 봉 끝 그대로 (streak 1)
+                    float r1 = r.EffectRadius(1f), r0 = r.EffectRadius(0.01f), per = Mathf.Max(0.01f, (r1 - r0) / 0.99f);
+                    float grow = Mathf.Clamp((3.5f - (r1 - per)) / per, 1f, 5f);
+                    const float streak = 1f;
+                    StartCoroutine(BatonExtend(grow, tell - act - pause, act * 0.5f + pause, act * 0.5f + 0.14f, 0.3f));
+                    r.Play(new WeaponSwingRig.Swing
+                    {
+                        axis = new Vector3(0, 1f, 0.1f), from = new Vector3(1f, 0.25f, 0.02f), sweep = -178f,   // 오른쪽 옆 → 앞 → 왼쪽 옆 = 판정 반원 그대로 (뒤쪽에 칼빛 안 남게)
+                        wind = Mathf.Max(0.1f, tell - act - pause), windHold = pause, act = act, actPow = 2f,
+                        hold = 0.14f, rec = 0.45f, bodyFollow = 0.55f, leanBack = 10f, leanFwd = 14f, reachDrive = 0.8f,
+                        lunge = 0.35f, streak = streak,
+                    });
+                    BatonLamp(Color.white);
+                    StartCoroutine(BatonRigOff(tell + 0.14f + 0.45f + 0.1f));
+                }
+                else self.AnimLead("Special", T(0.6f), 0.6f);
+            }
             float end = Time.time + T(0.6f);
             while (Time.time < end) { Face(d, 14f); yield return null; }
             var p = P;
@@ -156,6 +262,8 @@ namespace CatTang
                 if (to.magnitude <= 3.5f && Vector3.Dot(to, d) >= 0) p.health.TakeDamage(18f);
             }
             PropHit.Area(transform.position + d * 1.75f, 2f, 18f);
+            ActionFx.BossBaton(transform.position, d, ActionFx.Enabled && brig && brig.enabled);   // 봉 끝 칼빛이 궤적을 그리면 바닥 호는 뺌
+            if (ActionFx.Enabled) BatonLamp(BatonLampIdle, 2.6f);
             GunkataFx.Swirl(transform.position + Vector3.up + d * 0.8f, 3.5f, 200f);
             yield return Wait(T(0.45f));
         }
@@ -171,8 +279,30 @@ namespace CatTang
                 float tele = k == 0 ? T(0.5f) : T(0.25f);
                 var laneFrom = transform.position;
                 Telegraph.Lane(laneFrom, d, 3.6f, 1.8f, tele, Telegraph.Danger);
+                if (ActionFx.Enabled && self)
+                {
+                    // 위에서 보면 주먹 뻗기가 몸에 가려 안 보임 → 매 타 신호봉을 머리 위로 들었다가 돌진하며 앞으로 내리찍음 (돌진 0.07초에 닿음)
+                    var r = BatonRig();
+                    if (r && !r.BodyOnly)
+                    {
+                        float act = 0.12f, pause = 0.04f;
+                        // 2026-12-22 사용자: 랫키호테 평타처럼 타마다 다른 방향 — 오른쪽 → 왼쪽 · 왼쪽 → 오른쪽 · 머리 위 → 앞
+                        r.Play(new WeaponSwingRig.Swing
+                        {
+                            axis = k == 0 ? new Vector3(0.3f, 1f, 0f) : k == 1 ? new Vector3(-0.3f, 1f, 0f) : Vector3.right,
+                            from = k == 0 ? new Vector3(1f, 0.45f, -0.25f) : k == 1 ? new Vector3(-1f, 0.45f, -0.1f) : new Vector3(0.25f, 0.85f, -0.45f),
+                            sweep = k == 0 ? -165f : k == 1 ? 165f : 118f, bodyFollow = k < 2 ? 0.5f : 0f,
+                            wind = Mathf.Max(0.05f, tele + 0.07f - act - pause), windHold = pause, act = act,
+                            hold = 0.08f, rec = k == 2 ? 0.4f : 0.15f, leanBack = 8f, leanFwd = 18f, reachDrive = 0.9f,
+                            accelerateToImpact = true, streak = 1.6f, noRibbon = true,   // 참격 = ActionFx.BossGatePunch
+                        });
+                        if (k == 2) StartCoroutine(BatonRigOff(tele + 0.07f + 0.08f + 0.4f + 0.1f));
+                    }
+                    else self.AnimLead("Attack", tele + 0.07f, 0.42f);
+                }
                 float end = Time.time + tele;
                 while (Time.time < end) { Face(d, 18f); yield return null; }
+                ActionFx.BossGatePunch(laneFrom, d, k);
                 for (float t = 0; t < 0.15f; t += Time.deltaTime)
                 {
                     transform.position += d * (3f / 0.15f) * Time.deltaTime;
@@ -199,6 +329,7 @@ namespace CatTang
             var d = ToPlayer();
             var side = Vector3.Cross(Vector3.up, d);
             Telegraph.Lane(transform.position, d, 6f, 14f, T(0.5f), Telegraph.Aim, transform);
+            if (ActionFx.Enabled && self) self.AnimLead("Schedule", T(0.5f), 0.55f);   // 0.6초마다 손목을 튕겨 줄을 날림 (클립 0.55 · 1.15 · 1.75 · 2.35 = 줄 4개)
             float end = Time.time + T(0.5f);
             while (Time.time < end) { Face(d, 14f); yield return null; }
             int lastGap = 99;
@@ -212,6 +343,7 @@ namespace CatTang
                 lastGap = gap;
                 float gapAt = center + gap * 1.3f;
                 var origin = transform.position + d * 1.2f;
+                ActionFx.BossTimetable(origin, d, center, gapAt);
                 for (float x = -7f; x <= 7f; x += 1f)
                 {
                     float lat = center + x;
@@ -249,8 +381,10 @@ namespace CatTang
             BossFx.Toast("호루라기 — 열차가 지나간다");
             foreach (var l in lanes) Telegraph.Lane(l, dir, len, 2f, T(1f), Telegraph.Danger);
             Sfx.Play("e_whistle", 0.85f);                                           // 호루라기를 부는 박자
+            if (ActionFx.Enabled && self) { self.AnimLead("Special", T(1f) + 0.15f, 0.6f); BatonLamp(Ch2Fx.Green); }   // 호루라기를 문 뒤 출발 신호: 신호봉을 내리며 열차가 들어옴
             yield return Wait(T(1f));
             foreach (var l in lanes) ToyTrain.Run(l, dir, len, 20f, 2f, 18f, 0.45f);
+            if (ActionFx.Enabled) { BatonLamp(Ch2Fx.Green, 2.6f); StartCoroutine(LampBack(0.8f)); }
             yield return Wait(T(0.6f));
         }
 
@@ -547,7 +681,7 @@ namespace CatTang
 
         protected override void Setup()
         {
-            Add("연결봉 휘두르기", Reach.Near, Rods, null, "Special");
+            Add("연결봉 휘두르기", Reach.Near, Rods, null, ActionFx.Enabled ? "" : "Special");   // 켜지면 동작은 패턴 안에서 (클립 0.8초에 양팔이 펼쳐 침)
             Add("증기 분출", Reach.Near, SteamBurst, null, "Vent");
             Add("레일 돌진", Reach.Far, RailCharge);
             Add("석탄 포격", Reach.Far, CoalBarrage, null, "Heave");
@@ -801,12 +935,32 @@ namespace CatTang
         // 연결봉 휘두르기: 양옆 부채꼴 100° · 6m, 앞뒤만 안전, 예고 0.8초, 피해 22
         IEnumerator Rods()
         {
+            bool rodTrail = false;
             var f = ToPlayer();
             Face(f, 30f);
             var right = Vector3.Cross(Vector3.up, f);
-            Telegraph.Sector(transform.position, right, 6f, 50f, T(0.8f), Telegraph.Danger, transform);
-            Telegraph.Sector(transform.position, -right, 6f, 50f, T(0.8f), Telegraph.Danger, transform);
-            yield return Wait(T(0.8f));
+            // 2026-12-22 사용자 "텔레그래프가 나오고 궤적과 액션이 나와야지 같이 나오는게 아니라": 막대를 쓰면 예고는 0.24초 먼저 사라지고
+            // 그 뒤에 두 시침이 생겨 팔과 함께 펼쳐 휘두름 (피해 시각 T(0.8) 그대로)
+            bool act = ActionFx.CanRod(self);
+            const float Lead = .24f;
+            float show = act ? Mathf.Max(.1f, T(0.8f) - Lead) : T(0.8f);
+            Telegraph.Sector(transform.position, right, 6f, 50f, show, Telegraph.Danger, transform);
+            Telegraph.Sector(transform.position, -right, 6f, 50f, show, Telegraph.Danger, transform);
+            if (act)
+            {
+                // 2026-12-22 "텔레그래프가 나올 때 준비 모션은 괜찮음": 예고 끝 0.45초 전 두 손에 짧은 시침이 생기고 팔을 뻗어 뒤로 감음 →
+                // 예고가 끝나면 0.1초에 6m로 뻗고 0.19초에 판정 부채꼴(옆 ±50°)을 쓸며 끝에서 칼빛 → 판정 (피해 시각 T(0.8) 그대로)
+                // 2026-12-22 사용자 "로코모스 양옆 때리는거 앞에서 뒤로 타격하지 말고 뒤에서 앞으로": 뒤(±50° 뒤쪽)에서 시작해 앞으로 쓸기
+                const float Prep = .45f;
+                self.AnimLead("Special", T(0.8f), 0.88f);
+                yield return Wait(Mathf.Max(0, show - Prep));
+                var rod = new Color(1f, .7f, .3f);
+                float strike = Mathf.Min(Prep, show) + .1f;
+                rodTrail = ActionFx.SweepRod(self, strike, 5.6f, rod, .2f, .9f, Quaternion.Euler(0, 50f, 0) * right, -100f, 0.19f, armLock: true, coil: 20f, extend: .1f)
+                         & ActionFx.SweepRod(self, strike, 5.6f, rod, .2f, .9f, Quaternion.Euler(0, -50f, 0) * -right, 100f, 0.19f, true, armLock: true, coil: 20f, extend: .1f);
+                yield return Wait(T(0.8f) - Mathf.Max(0, show - Prep));
+            }
+            else yield return Wait(T(0.8f));
             var p = P;
             if (p && p.health.Alive)
             {
@@ -815,6 +969,7 @@ namespace CatTang
             }
             PropHit.Area(transform.position + right * 3f, 3f, 22f);
             PropHit.Area(transform.position - right * 3f, 3f, 22f);
+            ActionFx.BossRods(transform.position, right, rodTrail);
             GunkataFx.Swirl(transform.position + Vector3.up * 1.4f, 6f, 360f);
             CameraFollow.Shake(0.12f);
             yield return Wait(T(0.5f));
@@ -829,6 +984,7 @@ namespace CatTang
             Telegraph.Ring(center, reach, tell, Telegraph.Danger).Hollow(safeEdge);
             Telegraph.Ring(center, inner, tell, Telegraph.Danger).NoGlint();
             yield return Wait(tell);
+            ActionFx.BossSteamBurst(center);
             Sfx.Play("e_steam", 0.9f);
             var p = P;
             if (p && p.health.Alive)
@@ -910,6 +1066,7 @@ namespace CatTang
                 var fromC = Effects.Flat(transform.position - ArenaC());                   // 원형 경기장 안으로
                 if (fromC.magnitude > ArenaR()) transform.position = ArenaC() + fromC.normalized * ArenaR();
                 run += step;
+                ActionFx.BossRail(transform, d, run, len, laneFrom);
                 if (!hit && P && Telegraph.InLane(P.transform.position, laneFrom, d, len, width, run - bodyR, run + bodyR))   // 예고 선(폭 width)과 같게
                 {
                     hit = true;
@@ -941,6 +1098,7 @@ namespace CatTang
                 PropHit.Area(s, 1.5f, 18f);
                 FxBurst.Spawn(s + Vector3.up * 0.3f, 1.8f, FxBurst.Kind.Explosion);
                 StylizedFx.Shockwave(s, 1.5f, BossPolishFx.Flame(), 0.35f);   // 석탄이 바닥을 치는 불씨 충격파
+                ActionFx.BossCoal(s);
                 EmberPatch.Spawn(s, 1.3f, 4f, 5f);
             }
             yield return Wait(T(0.5f));

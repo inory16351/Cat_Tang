@@ -16,6 +16,10 @@ Shader "CatTang/GrandSlash"
         _Intensity ("HDR boost", Float) = 2.6
         _Scroll ("Scroll", Float) = 0.7
         _Seed ("Seed", Float) = 0
+        // 1 = 식으면 흰 날도 같이 꺼지고 꼬리부터 찢겨 사라짐 (2026-12-21 사용자: 남은 궤적이 선처럼 보임)
+        _Cool ("Cool with age", Float) = 0
+        _AgeAdd ("Extra age", Float) = 0
+        _Alpha ("Alpha", Range(0, 1)) = 1
     }
     SubShader
     {
@@ -33,21 +37,54 @@ Shader "CatTang/GrandSlash"
 
             sampler2D _MainTex;
             float4 _Color, _HotColor, _DeepColor;
-            float _Intensity, _Scroll, _Seed;
+            float _Intensity, _Scroll, _Seed, _Cool, _AgeAdd, _Alpha;
 
             struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; };
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; };
 
             v2f vert (appdata v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.uv; o.color = v.color; return o; }
 
+            // 식는 리본 한 겹. flow · streak은 밖에서 읽어 넘김
+            float4 Cooled (float layer, float q, float a, float energy, float age, float3 flow, float streak, float endFade)
+            {
+                // 꼬리(q 0) → 머리(q 1)로 번져 가는 찢김. 결(streak)을 따라 갈라져 리본 끝처럼 풀림
+                float wipe = age * 1.5 - 0.42;
+                float fray = smoothstep(wipe - 0.12, wipe + 0.2, q + (streak - 0.5) * 0.5);
+                if (layer > 0.5)   // 넓은 빛 번짐
+                {
+                    float h = pow(saturate(sin(a * UNITY_PI)), 1.8) * (1 - smoothstep(0.05, 0.85, age)) * smoothstep(0.0, 0.25, q) * (1 - smoothstep(0.9, 1.0, q));
+                    float3 c = lerp(_DeepColor.rgb * 1.3, _Color.rgb, saturate(1.35 - a));
+                    return float4(c * h * (0.45 + 0.5 * energy) * _Alpha, 0);
+                }
+                if (layer > 0.3) return 0;   // 겉도는 가는 선은 안 그림
+                if (layer > 0.1)   // 막 벤 순간의 흰 심지
+                {
+                    float v = pow(saturate(sin(a * UNITY_PI)), 1.6) * (1 - smoothstep(0.0, 0.3, age)) * smoothstep(0.05, 0.45, q) * (1 - smoothstep(0.93, 1.0, q)) * (0.55 + 0.45 * energy);
+                    return float4(_HotColor.rgb * v * _Intensity * _Alpha, v * 0.5 * _Alpha);
+                }
+                float heat = 1 - smoothstep(0.08, 0.5, age);
+                float edge = smoothstep(0.0, lerp(0.05, 0.34, age), a + (flow.g - 0.5) * 0.12 * age);
+                float back = 1 - smoothstep(0.45, 1.0, a + (streak - 0.5) * 0.65 + age * 0.12);
+                float grain = smoothstep(age * 0.85 - 0.16, age * 0.85 + 0.08, flow.g * 0.5 + streak * 0.5 + 0.1);
+                float b = edge * back * grain * fray * smoothstep(0.0, 0.16, q) * lerp(0.65, 1.0, energy) * endFade;
+                float3 k = lerp(_Color.rgb * 1.5, _HotColor.rgb * _Intensity, heat * (1 - smoothstep(0.03, 0.26, a)));
+                k = lerp(k, _DeepColor.rgb * 1.15, smoothstep(0.32, 0.85, a) * (1 - 0.35 * heat));
+                k *= lerp(0.72, 1.28, streak) * lerp(0.9, 1.1, flow.r);
+                k *= 1 + smoothstep(0.8, 1.0, q) * heat * 0.8;
+                // 식을수록 불투명한 띠 → 비치는 빛
+                return float4(k * b * _Alpha, saturate(b * lerp(0.95, 0.6, smoothstep(0.2, 0.85, age))) * _Alpha);
+            }
+
             float4 frag (v2f i) : SV_Target
             {
                 float q = saturate(i.uv.x), a = saturate(i.uv.y);
-                float energy = i.color.r, age = i.color.g, layer = i.color.b, sd = i.color.a;
+                float energy = i.color.r, age = saturate(i.color.g + _AgeAdd), layer = i.color.b, sd = i.color.a;
                 float t = _Time.y;
                 float3 flow = tex2D(_MainTex, float2(q * 1.3 + _Seed - t * _Scroll, a * 0.9 + 0.05)).rgb;
                 float streak = tex2D(_MainTex, float2(q * 0.42 + _Seed * 1.7 + sd * 3.1, a * 2.4 + 0.13)).r;
                 float endFade = 1 - smoothstep(0.78, 1.0, age);
+
+                if (_Cool > 0.5) return Cooled(layer, q, a, energy, age, flow, streak, endFade);
 
                 if (layer > 0.5)   // 번짐
                 {

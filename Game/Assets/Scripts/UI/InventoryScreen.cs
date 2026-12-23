@@ -217,6 +217,18 @@ namespace CatTang
             UIKit.Label("Section_" + title, P, new Vector2(0.5f, 0.5f), pos, new Vector2(400, 40), 30, TextAnchor.MiddleCenter, true, UIKit.Gold).text = title;
         }
 
+        readonly Image[] skillFrames = new Image[2], skillIcons = new Image[2];       // 0 = 오른손, 1 = 왼손
+        void RefreshSkills()
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                if (!skillIcons[i]) continue;
+                var sk = p.SkillOf(i == 0);
+                skillIcons[i].sprite = SkillSlotHud.Icon(sk); skillIcons[i].enabled = skillIcons[i].sprite;
+                skillFrames[i].color = sk != null ? Color.white : new Color(1, 1, 1, 0.4f);
+            }
+        }
+
         void GunSlot(Transform P, SlotPlace place, Vector2 pos, string label)
         {
             var fr = UIKit.Img(place.ToString(), P, "slot", new Vector2(0.5f, 0.5f), pos, new Vector2(150, 150));
@@ -227,6 +239,21 @@ namespace CatTang
             paw.preserveAspect = true; paw.raycastTarget = false;
             if (!paw.sprite) paw.enabled = false;
             else if (place == SlotPlace.GunLeft) paw.rectTransform.localScale = new Vector3(-1f, 1f, 1f);   // 왼손 = 좌우 반전
+            // 그 총의 스킬 칸 (2026-12-21 사용자: 지금 장착한 스킬 보기): 두 총 사이, 마우스를 올리면 설명
+            bool right = place == SlotPlace.GunRight;
+            var sf = UIKit.Img("Skill" + place, P, "slot", new Vector2(0.5f, 0.5f), pos + new Vector2(right ? -107 : 107, 0), new Vector2(58, 58));
+            sf.raycastTarget = true;
+            var si = UIKit.MakeRect("Icon", sf.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(42, 42)).gameObject.AddComponent<Image>();
+            si.preserveAspect = true; si.raycastTarget = false;
+            skillFrames[right ? 0 : 1] = sf; skillIcons[right ? 0 : 1] = si;
+            var hk = sf.gameObject.AddComponent<HoverHook>();
+            hk.enter = () =>
+            {
+                var sk = p.SkillOf(right);
+                if (sk == null) { SetTip(null, "스킬 없음", ""); return; }
+                SetTip(SkillSlotHud.Icon(sk), sk.Name, $"<b>{KeyBinds.Name(right ? Act.Skill : Act.Skill2)}</b>  ·  재사용 {sk.Cooldown:0}초\n\n{sk.Desc}");
+            };
+            hk.exit = () => ShowTip(null);
         }
 
         SlotWidget AddWidget(GameObject go, SlotPlace place, int index, float iconSize)
@@ -847,6 +874,7 @@ namespace CatTang
         {
             if (!p) return;
             var rev = p.rev;
+            RefreshSkills();
             foreach (var w in widgets)
             {
                 if (!w || w.place == SlotPlace.Sell) continue;

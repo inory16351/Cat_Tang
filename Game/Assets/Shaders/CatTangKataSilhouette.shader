@@ -10,6 +10,7 @@ Shader "CatTang/KataSilhouette"
         _Width ("Edge Width (px @1080)", Range(0, 12)) = 4.5
         _Fade ("Fade (1 = 보임)", Range(0, 1)) = 1
         _Flash ("Flash (쏘는 순간)", Range(0, 1)) = 0
+        _FlashCol ("Flash Color", Color) = (1, 0.74, 0.26, 1)
     }
     SubShader
     {
@@ -17,7 +18,7 @@ Shader "CatTang/KataSilhouette"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            half4 _Color, _Rim;
+            half4 _Color, _Rim, _FlashCol;
             half _RimPower, _Width, _Fade, _Flash;
         CBUFFER_END
         ENDHLSL
@@ -43,7 +44,7 @@ Shader "CatTang/KataSilhouette"
                 float f = saturate(dot(normalize(i.n), GetWorldSpaceNormalizeViewDir(i.w)));
                 float rim = step(0.55, pow(1 - f, _RimPower) * 1.6);                 // 툰: 부드러운 번짐 없이 딱 끊김
                 half3 c = lerp(_Color.rgb, _Rim.rgb * 0.62, rim * 0.75);
-                c = lerp(c, half3(1, 0.74, 0.26), _Flash);
+                c = lerp(c, _FlashCol.rgb, _Flash);
                 return half4(c, saturate(_Color.a + rim * 0.1) * _Fade);
             }
             ENDHLSL

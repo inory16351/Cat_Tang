@@ -52,7 +52,7 @@ Unity 플레이 모드에서 중간 보스는 스테이지 2의 실제 홀에, �
 | 6017 | 레버넌트 | 이중 노출 | [분리되는 잔상과 추가 사격](evidence/double.jpg) |
 | 6018 | 레퀴엠 | 진혼곡 | [주변으로 번지는 영혼 파동 3회](evidence/requiem.jpg) |
 
-[총 기획서](../docs/Cat_Tang_총_기획서.md#L29)에는 6002~6008이 개별 스킬로 남아 있다. [인계 기록](../HANDOFF.md#L518), [입력 처리](../Game/Assets/Scripts/Game/PlayerController.cs#L328), [도감 표시](../Game/Assets/Scripts/UI/GameUI.cs#L1871)는 공용 처리를 명시한다. 현재 규칙을 유지하면 7개는 보류 항목이다. 기획서대로 구현하려면 발동 동작과 재사용 시간부터 연결해야 한다. 다른 특성에서 비슷한 효과를 쓰더라도 해당 총 스킬 구현으로 세지 않았다.
+[총 기획서](../docs/기획/장비·성장/Cat_Tang_총_기획서.md#L29)에는 6002~6008이 개별 스킬로 남아 있다. [인계 기록](../HANDOFF.md#L518), [입력 처리](../Game/Assets/Scripts/Game/PlayerController.cs#L328), [도감 표시](../Game/Assets/Scripts/UI/GameUI.cs#L1871)는 공용 처리를 명시한다. 현재 규칙을 유지하면 7개는 보류 항목이다. 기획서대로 구현하려면 발동 동작과 재사용 시간부터 연결해야 한다. 다른 특성에서 비슷한 효과를 쓰더라도 해당 총 스킬 구현으로 세지 않았다.
 
 ### 현재 스킬에서 다듬을 부분
 

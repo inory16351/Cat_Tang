@@ -10,13 +10,26 @@ namespace CatTang
         const int K = 20;
         const float Life = 0.46f, Draw = 0.06f;
         Vector3 center, dir, side;
-        float length, width, born, bow;
+        float length, width, born, bow, clock, life = Life;
+        bool real;
+        int frame;
         Mesh mesh;
         readonly List<Vector3> vs = new();
         readonly List<Color> cs = new();
         readonly List<Vector2> uvs = new();
         readonly List<int> tris = new();
         static readonly int ColorId = Shader.PropertyToID("_Color"), SeedId = Shader.PropertyToID("_Seed");
+
+        /// <summary>처형 X자용: 길이 · 폭 · 늦춤을 정하고, 히트스톱 중에도 실제 시간으로 그어짐. 적 몸 앞(후처리 뒤)에 그림</summary>
+        public static void Stroke(Vector3 at, Vector3 swing, Color color, float length, float width, float delay, float life)
+        {
+            var s = Spawn(at, swing, color);
+            if (!s) return;
+            VividLayer.Set(s.gameObject);
+            s.length = length; s.width = width; s.bow = 0.05f * length * (Random.value < 0.5f ? -1 : 1);
+            s.real = true; s.life = life; s.clock = -delay; s.frame = Time.frameCount;
+            s.LateUpdate();
+        }
 
         /// <summary>at = 맞은 몸 가운데, swing = 낫이 지나가는 방향, size = 1이면 보통 적 크기</summary>
         public static ReaperCutFx Spawn(Vector3 at, Vector3 swing, Color color, float size = 1f)
@@ -28,7 +41,7 @@ namespace CatTang
             s.center = at; s.dir = swing.normalized;
             var view = (cam.transform.position - at).normalized;
             s.side = Vector3.Cross(s.dir, view).normalized;
-            s.length = 2.3f * size; s.width = 0.5f * size; s.bow = 0.1f * size * (Random.value < 0.5f ? -1f : 1f);
+            s.length = (ActionFx.Enabled ? 3.5f : 2.3f) * size; s.width = (ActionFx.Enabled ? 0.4f : 0.5f) * size; s.bow = 0.1f * size * (Random.value < 0.5f ? -1f : 1f);
             s.born = Time.time;
             s.mesh = new Mesh { name = "ReaperCut" };
             s.mesh.MarkDynamic();
@@ -40,6 +53,7 @@ namespace CatTang
             var block = new MaterialPropertyBlock();
             block.SetColor(ColorId, color);
             block.SetFloat(SeedId, Random.value);
+            block.SetFloat(BladeStreak.CoolId, ActionFx.Enabled ? 1 : 0);
             r.SetPropertyBlock(block);
             s.LateUpdate();
             return s;
@@ -47,9 +61,11 @@ namespace CatTang
 
         void LateUpdate()
         {
-            float t = Time.time - born;
-            if (t >= Life) { Destroy(gameObject); return; }
-            float age = t / Life;
+            float t = real ? clock : Time.time - born;
+            if (real) clock += LightFx.RealDelta(frame);
+            if (t >= life) { Destroy(gameObject); return; }
+            if (t < 0) { mesh.Clear(); return; }
+            float age = t / life;
             float reveal = Mathf.SmoothStep(0.25f, 1f, t / Draw);                 // 베는 방향으로 순식간에 그어짐
             float split = Mathf.SmoothStep(0f, 1f, (t - 0.05f) / 0.3f) * width * 0.9f; // 그 뒤 위아래로 갈라짐
             float slide = Mathf.SmoothStep(0f, 1f, (t - 0.04f) / 0.4f) * length * 0.12f;

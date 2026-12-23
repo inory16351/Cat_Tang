@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace CatTang
 {
-    public class Ch5MidBoss : BossBrain
+    public partial class Ch5MidBoss : BossBrain
     {
         public override float NearDist => 5f;
         public override float PatternGap => phase >= 2 ? 0.9f / 1.2f : 0.9f;
@@ -116,11 +116,20 @@ namespace CatTang
             var at = muzzle ? muzzle.position : transform.position + Vector3.up * 1.1f + d;
             if (kata)
             {
-                KataFlash(at, d, kick);
+                if (kataLive)
+                {
+                    Quiet(() => { KataPartyFx.Mirror = true; KataPartyFx.Shot(at, d, 1.2f * kick, false, 5f); KataPartyFx.Mirror = false; });
+                    LightFx.Glow(at, 3.4f * kick, KataPink, 1.25f, .18f);
+                    ActionFx.MirrorSpark(at + d * .5f, d, 1.3f * kick, KataPink);
+                    LightFx.Ray(at, d, 6f, .9f * kick, KataPink, 1.15f, .2f);
+                    LightFx.Ray(at, d, 5f, .24f * kick, Color.white, 1.4f, .14f);
+                }
+                else KataFlash(at, d, kick);
                 yield break;
             }
             GunkataFx.SmallFlash(at, 0.62f * kick, GlassLight);
             GunkataFx.Streak(at, d, 1.15f * kick, 0.13f, MirrorEdge, 16f);
+            if (!inGimmick) ActionFx.BossMirrorMuzzle(at, d, kick);
         }
 
         // ---------- 패턴 ----------
@@ -169,11 +178,12 @@ namespace CatTang
             yield return Wait(tell);
             Sfx.Play("dash", 0.7f, 0.05f, 2);
             Afterimage.Spawn(model, new Color(0.8f, 0.9f, 1f, 0.6f), 0.3f, false);
-            bool echo = false;
+            bool echo = false; var mark = from;
             for (float start = Time.time; Time.time - start < travel; )
             {
                 float u = (Time.time - start) / travel;
                 transform.position = Vector3.Lerp(from, landing, Mathf.SmoothStep(0, 1, u));
+                ActionFx.BossGhostCut(ref mark, transform.position, d, GhostRadius * .7f, 0, false);
                 if (!echo && u >= 0.46f)
                 {
                     echo = true;
@@ -183,9 +193,11 @@ namespace CatTang
             }
             transform.position = landing;
             if (poser) poser.Snap(3, 0.07f);
-            MeleeReachFx.Sweep(landing, d, SlashR, SlashHalf, MirrorEdge);
+            if (ActionFx.ReplaceReach(SlashR, SlashHalf)) ActionFx.BossMirrorCross(landing, d, SlashR, SlashHalf);
+            else MeleeReachFx.Sweep(landing, d, SlashR, SlashHalf, MirrorEdge);
             Sfx.Play("e5_slash", 0.7f, 0.05f, 2);
-            FxBurst.Spawn(transform.position + Vector3.up + d * 1.2f, 2f, FxBurst.Kind.Slash, new Color(0.85f, 0.9f, 1f));
+            if (!ActionFx.Enabled) FxBurst.Spawn(transform.position + Vector3.up + d * 1.2f, 2f, FxBurst.Kind.Slash, new Color(0.85f, 0.9f, 1f));
+            else if (Shader.Find("CatTang/FX")) _ = Random.Range(0f, 100f);   // 기존 X자 시드
             var p = P;
             if (p && p.health.Alive) { var to = Effects.Flat(p.transform.position - transform.position); if (to.magnitude <= SlashR && Vector3.Angle(d, to) <= SlashHalf) p.health.TakeDamage(SlashDmg); }
             float recovery = T(1f);
@@ -214,6 +226,7 @@ namespace CatTang
             if (poser && poser.muzzleR) GunkataFx.Flare(poser.muzzleR.position, 0.75f, MirrorEdge, true);
             yield return Wait(hold);
             Gun(d, AimSpeed, AimDmg, 20f, kick: 1.1f);
+            ActionFx.BossAimShot(transform.position + Vector3.up * 1.1f + d * ShotSpawnOffset, d, 20f);
             if (poser) poser.Release(0.24f);
             yield return Wait(T(0.3f));
         }
@@ -222,9 +235,18 @@ namespace CatTang
         IEnumerator Bounce()
         {
             var d = ToPlayer();
+            // 2026-12-21: 동작 없이 탄만 나가던 것 → 두 총을 양옆으로 벌려 동시에 쏘고 반동으로 몸이 젖혀짐
+            if (poser)
+            {
+                var spread = KataPoser.Aim;
+                spread.lean = -8f; spread.hips = -0.05f;
+                poser.Pose(spread, 0.06f);
+            }
             for (int i = -1; i <= 1; i += 2) StartCoroutine(BounceBullet(Quaternion.Euler(0, i * 25f, 0) * d));
             Sfx.Play("shot", 0.5f, 0.05f, 2);
+            if (poser) { poser.Recoil(true, 0.95f); poser.Recoil(false, 0.95f); poser.BodyKick(0.7f); }
             yield return Wait(T(0.6f));
+            if (poser) poser.Release(0.22f);
         }
 
         IEnumerator BounceBullet(Vector3 d)
@@ -232,6 +254,7 @@ namespace CatTang
             // 다른 적 탄과 같은 몸체 · 빛무리 · 꼬리 (2026-12-09: 맨 분홍 구 → 5장 탄 색 몸체 + 자홍 거울 테두리 빛)
             var go = new GameObject("BounceShot");
             var pos = transform.position + Vector3.up * 1.1f + d;
+            ActionFx.BossMirrorMuzzle(pos, d, .84f);
             go.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(d));
             var body = EnemyProjectile.BuildBody(go.transform, EnemyProjectile.Style.Revolver);
             var props = new MaterialPropertyBlock();
@@ -281,6 +304,7 @@ namespace CatTang
 
         IEnumerator Kata()
         {
+            if (ActionFx.Enabled && KataReady()) { yield return KataV2(); yield break; }
             float tell = T(0.6f), beat = KataTime / 12f, aim = 0.06f;
             if (poser) poser.Snap(5, tell * 0.55f);
             var distantWarning = Telegraph.Ring(transform.position, ShotSpawnOffset + KataR, tell, Telegraph.Aim, transform)
@@ -422,6 +446,7 @@ namespace CatTang
             kataCloseDamage = null;
             if (kataSpin) Sfx.StopLoop(kataSpin, 0.2f);
             kataSpin = null;
+            EndMirrorKata();
         }
 
         IEnumerator GhostRush()
@@ -434,17 +459,21 @@ namespace CatTang
                 if (poser) poser.Snap(i % 2 == 0 ? 5 : 3, 0.14f);
                 yield return Wait(T(0.35f));
                 Afterimage.Spawn(model, new Color(0.8f, 0.9f, 1f, 0.6f), 0.6f, false);
-                MeleeReachFx.Lane(transform.position, d, GhostDash, GhostRadius * 2f, GhostDash / 20f, MirrorEdge, true);
+                if (!ActionFx.ReplaceReach(GhostDash, GhostRadius))
+                    MeleeReachFx.Lane(transform.position, d, GhostDash, GhostRadius * 2f, GhostDash / 20f, MirrorEdge, true);
+                var mark = transform.position;
                 bool hit = false;
                 for (float m = 0; m < GhostDash; m += 20f * Time.deltaTime)
                 {
                     var to = transform.position + d * Mathf.Min(GhostDash - m, 20f * Time.deltaTime);
                     if (RunManager.Instance) to = RunManager.Instance.ClampToRoom(to, 1f);
                     transform.position = to;
+                    ActionFx.BossGhostCut(ref mark, to, d, GhostRadius, i, false);
                     var p = P;
                     if (!hit && p && p.health.Alive && Effects.Flat(p.transform.position - transform.position).magnitude < GhostRadius) { p.health.TakeDamage(GhostDmg); hit = true; }
                     yield return null;
                 }
+                ActionFx.BossGhostCut(ref mark, transform.position, d, GhostRadius, i, true);
             }
             if (poser) poser.Release();
             yield return Wait(T(0.5f));

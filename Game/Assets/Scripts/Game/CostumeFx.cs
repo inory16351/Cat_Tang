@@ -21,6 +21,7 @@ namespace CatTang
         {
             if (!to) return;
             Flip("undertaker_ink", from + Vector3.up * 0.8f, 2.4f, 0.45f);
+            if (ActionFx.Enabled) ActionFx.Undertaker(from, to.position);
             var host = new GameObject("ExecuteHeal").AddComponent<FxHost>();
             host.StartCoroutine(HealStream(host.gameObject, from + Vector3.up * 0.8f, to));
         }
@@ -241,13 +242,14 @@ namespace CatTang
                     if (target && target.health.Alive)
                     {
                         var hp = target.transform.position + Vector3.up * 0.75f * U;   // 타격 지점 = 대상 몸 가운데
+                        if (ActionFx.Enabled) ActionFx.Shadow(hp, dir);
                         target.health.TakeDamage(dmg);
                         flashAt = r;
                         HitArcs.Spawn(hp, SlashColor, 1.9f, dir);                      // 타격 아크 + 섬광 + 빛
                         CombatAccentFx.Impact(hp, SlashColor, dir, 1.25f);
                         CameraFollow.Shake(0.11f);
                         // 짧은 그림 조각이 3D 리본과 명중을 돕고, 몸을 통째로 가리지 않게
-                        CostumeFx.Flip("mirror_slash", hp, 2.2f * U, 0.20f);
+                        if (!ActionFx.Enabled) CostumeFx.Flip("mirror_slash", hp, 2.2f * U, 0.20f);   // 켜지면 ActionFx.Shadow의 획 · 빛이 대신
                         Sfx.Play("crit", 0.55f, 0.1f);
                     }
                 }
@@ -610,6 +612,7 @@ namespace CatTang
         {
             if (alive >= MaxAlive) return;                          // 연사로 겹겹이 쌓이지 않게
             at.y = 0.05f;
+            if (ActionFx.Enabled) ActionFx.Sand(at, Radius, life);
             var v = new GameObject("SandVortex").AddComponent<SandVortex>();
             v.transform.position = at;
             v.dps = dps; v.slow = slow > 0 ? slow : 0.3f; v.life = life;

@@ -133,6 +133,7 @@ namespace CatTang
         float hotUntil, curTime;
         Vector3[] prevEye = new Vector3[2];
         bool wasOn;
+        const float Ch4Width = 0.11f;   // 4장 최소 굵기 (2026-12-21: 얼굴 비례로만 잡아 0.05m = 화면 1~2픽셀이라 안 보였음)
         public const float TrailTime = 0.22f, RetractTime = 0.16f;
 
         Color? tint;
@@ -169,7 +170,7 @@ namespace CatTang
             tex.Apply();
             return tex;
         }
-        static Material CoreMat()
+        internal static Material CoreMat()
         {
             if (coreMat) return coreMat;
             var sh = Shader.Find("CatTang/Sprite") ?? Shader.Find("Sprites/Default");
@@ -236,6 +237,7 @@ namespace CatTang
                 trails[i + 2] = MakeTrail(glow, GlowMat(), width * 3.6f, Solid(col, 0.55f, 0.2f));
                 eyes[i] = go.transform; prevEye[i] = go.transform.position;
             }
+            if (tint == null) foreach (var t in trails) VividLayer.Set(t.gameObject);   // 후처리에 색이 눌리지 않게
             last = transform.position;
         }
         /// <summary>메시를 못 읽을 때 머리 뼈 기준 눈 자리 (머리 뼈 높이 배수): 위 · 앞 · 좌우 간격</summary>
@@ -448,6 +450,7 @@ namespace CatTang
             if (!faceHead || eyes == null) return;
             var at = new Vector3[2];
             if (!FaceFromMesh(faceHead, at, out float width)) return;
+            if (tint == null) width = Mathf.Max(width, Ch4Width);
             for (int i = 0; i < 2; i++) if (eyes[i]) { eyes[i].position = at[i]; prevEye[i] = at[i]; }
             for (int i = 0; i < trails.Length; i++) if (trails[i]) { trails[i].widthMultiplier = i < 2 ? width : width * 3.6f; trails[i].Clear(); }
         }

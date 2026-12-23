@@ -125,6 +125,7 @@ namespace CatTang
                 var bfx = FxEffect.Spawn("FX_HallucGiantBeam", orb, Quaternion.LookRotation(down), 1f, HallucLime);
                 if (bfx) bfx.transform.localScale = new Vector3(2.3f, 2.3f, len / 10f);
                 else Tracer.Spawn(orb, hit, HallucLime, 0.5f, true, true);
+                if (ActionFx.Enabled) ActionFx.AimNext("FX_HallucImpact", down);
                 FxEffect.Spawn("FX_HallucImpact", new Vector3(hit.x, transform.position.y, hit.z), Quaternion.Euler(0, Random.Range(0f, 360f), 0), Random.Range(0.9f, 1.1f), HallucLime);   // 불꽃 무더기 배치가 매번 달라 보이게
                 float total = dAvg * 2.0f * bonus;
                 var giantDealt = new Dictionary<Health, float>();
@@ -240,6 +241,7 @@ namespace CatTang
                 dealt[en.health] = got + d;
                 en.health.HitFrom(dir);
                 en.health.TakeDamage(d);
+                if (ActionFx.Enabled) ActionFx.LaserHit(en.transform.position + Vector3.up * .9f, dir);
                 FxBurst.Spawn(en.transform.position + Vector3.up * 0.9f, 0.7f * look, FxBurst.Kind.Spark, HallucLime);
                 if (lockE != null && en.health.Alive)
                 {

@@ -46,6 +46,9 @@ namespace CatTang
         }
 
         static readonly System.Collections.Generic.Dictionary<string, Mesh> meshes = new();
+        /// <summary>코드로 만드는 메시를 같은 이름표로 쓴다 (없거나 파괴됐을 때만 다시 만듦)</summary>
+        public static void Keep(string name, System.Func<Mesh> make) { if (!meshes.TryGetValue(name, out var m) || !m) meshes[name] = make(); }
+
         public static Mesh M(string name)
         {
             if (meshes.TryGetValue(name, out var m) && m) return m;

@@ -261,14 +261,14 @@ namespace CatTang
             {
                 var mb = EnemyFactory.MidBoss(c + current.farSide * 3f, Chapter);
                 alive.Add(mb);
-                yield return BossIntro.Play(mb, chapter, true);
+                if (!DevSkipIntro) yield return BossIntro.Play(mb, chapter, true);
                 yield break;
             }
             if (IsBossRoom)
             {
                 var bb = EnemyFactory.Boss(c + new Vector3(0, 0, 4), Chapter);
                 alive.Add(bb);
-                yield return BossIntro.Play(bb, chapter, false);
+                if (!DevSkipIntro) yield return BossIntro.Play(bb, chapter, false);
                 yield break;
             }
             spawning = true;

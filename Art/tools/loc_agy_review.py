@@ -52,7 +52,7 @@ Answer with JSON only, matching the given schema: {{"findings": [...]}}. If ever
 def run(k, batch):
     work = os.path.join(out_dir, "ws_%02d" % k)
     os.makedirs(work, exist_ok=True)
-    shutil.copy(os.path.join(REPO, "docs", "loc_glossary.md"), os.path.join(work, "loc_glossary.md"))
+    shutil.copy(os.path.join(REPO, "docs", "현지화", "loc_glossary.md"), os.path.join(work, "loc_glossary.md"))
     name = "batch_%02d.json" % k
     json.dump(batch, open(os.path.join(work, name), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     res_path = os.path.join(out_dir, "result_%02d.json" % k)

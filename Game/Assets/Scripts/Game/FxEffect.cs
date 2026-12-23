@@ -16,6 +16,9 @@ namespace CatTang
 
         /// <summary>Resources/FX/Prefabs/name 을 꺼내 pos에 놓음. rot = 앞(+Z)이 탄도 방향. tint = 탄 색(없으면 재질 색)</summary>
         public static FxEffect Spawn(string name, Vector3 pos, Quaternion rot, float scale = 1f, Color? tint = null)
+            => Spawn(name, pos, rot, scale, tint, true);
+
+        internal static FxEffect Spawn(string name, Vector3 pos, Quaternion rot, float scale, Color? tint, bool actionExplosion)
         {
             if (!cache.TryGetValue(name, out var pf) || !pf)
             {
@@ -29,6 +32,12 @@ namespace CatTang
             go.transform.localScale = Vector3.one * scale;
             var fx = go.GetComponent<FxEffect>();
             if (fx) { fx.SetLayer(); fx.Play(tint); }
+            if (fx && ActionFx.Enabled && (name != "FX_Explosion" || actionExplosion))
+            {
+                if (name == "FX_Explosion" && !ActionFx.Party)
+                    foreach (var part in fx.parts) part.TrimExplosionSmoke();
+                ActionFx.OnPrefab(name, pos, rot, scale, tint, fx);
+            }
             return fx;
         }
 
@@ -46,6 +55,13 @@ namespace CatTang
         }
 
         FxPart[] parts;
+        /// <summary>이름이 prefix로 시작하는 조각을 안 그림 (ActionFx가 그림 같은 조각을 입체 이펙트로 바꿀 때, 2026-12-22)</summary>
+        internal void MuteParts(params string[] prefix)
+        {
+            foreach (var p in parts)
+                foreach (var x in prefix)
+                    if (p && p.name.StartsWith(x)) { p.SuppressVisual(); break; }
+        }
         SkillParticleFx particleFx;
         FxModelMotion modelMotion;
         Transform[] nodes;

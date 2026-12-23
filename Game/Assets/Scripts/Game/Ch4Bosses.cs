@@ -101,16 +101,16 @@ namespace CatTang
 
         protected override void Setup()
         {
-            Add("진자 십자 베기", Reach.Near, CrossSlash);
-            Add("단두대 내려찍기", Reach.Near, Guillotine);
-            Add("톱니 원반 던지기", Reach.Far, Discs);
+            Add("진자 십자 베기", Reach.Near, CrossSlash, null, "");   // 동작은 패턴 안에서 판정 순간에 맞춰 (AnimLead)
+            Add("단두대 내려찍기", Reach.Near, Guillotine, null, "");
+            Add("톱니 원반 던지기", Reach.Far, Discs, null, "");
             Add("초침 자객 호출", Reach.Any, Summon, () => Enemy.All.Count - 1 <= 2);
             nextChain = Time.time + 1.2f;
             nextSwing = Time.time + SwingFirst;
             nextVerdict = Time.time + VerdictFirst;
         }
 
-        void Start() { model = transform.Find("Model"); if (P) P.OnFired += OnPlayerFired; }
+        void Start() { model = transform.Find("Model"); if (P) P.OnFired += OnPlayerFired; if (ActionFx.Enabled && model) ExecutionerArms.Attach(model.gameObject); }
 
         // 칼빛 리본: 이 모델은 무기가 몸 메시에 붙어 있어 무기 뼈가 없음 → 오른손 뼈 기준, 칼끝 = 아래팔 → 손 방향으로 1.5m 늘인 자리 (플레이로 각도 확인 필요)
         Transform hand; Vector3 tipLocal, gripLocal;
@@ -127,7 +127,8 @@ namespace CatTang
                 tipLocal = hand.InverseTransformPoint(hand.position + along * 1.5f);
                 gripLocal = hand.InverseTransformPoint(hand.position + along * 0.35f);
             }
-            BladeStreak.Begin(hand, tipLocal, gripLocal, swing, BladeStreak.Ch4Base);
+            if (ActionFx.Enabled) BladeStreak.Begin(hand, tipLocal, gripLocal, swing, BladeStreak.Ch4Base, drawRibbon: false);
+            else BladeStreak.Begin(hand, tipLocal, gripLocal, swing, BladeStreak.Ch4Base);
         }
         protected override void OnDisable() { base.OnDisable(); if (P) P.OnFired -= OnPlayerFired; Glitch.Show(model, true); }
 
@@ -238,8 +239,10 @@ namespace CatTang
         {
             Sfx.Play("e4_scythe", 0.8f, 0.05f, 2);
             CameraFollow.Shake(0.12f);
-            MeleeReachFx.Sweep(transform.position, dir, range, half, BladeStreak.Ch4Base);
-            BladeRibbon(0.35f);   // (2026-11-20 사용자) 4장 적처럼 무기 궤적 = 레이저 리본 (예전: 판 그림 FxBurst.Slash)
+            GrowArms(0.02f, dir, range, half);   // 기습처럼 예고 없이 오면 여기서 바로 뻗음
+            if (ActionFx.ReplaceReach(range, half)) ActionFx.LaserCross(transform.position, dir, range, half);
+            else MeleeReachFx.Sweep(transform.position, dir, range, half, BladeStreak.Ch4Base);
+            BladeRibbon(0.35f);
             var p = P;
             if (p && p.health.Alive)
             {
@@ -250,12 +253,32 @@ namespace CatTang
             yield return null;
         }
 
+        // 2026-12-22 사용자 "이펙트와 무기의 크기를 동일하게 만들거나 생성해서 확장하는 느낌": 양팔 칼날이 뻗어 X자로 엇갈리며 판정 가장자리를 쓴다
+        float armsUntil;
+        void GrowArms(float strikeIn, Vector3 dir, float range, float half)
+        {
+            if (!ActionFx.Enabled || !self || Time.time < armsUntil) return;
+            armsUntil = Time.time + strikeIn + 0.12f;
+            ActionFx.SweepBlade(self, strikeIn, dir, range, half, -2f * half, BladeStreak.Ch4Base, 0.7f, 0.1f, stay: 0.16f);
+            ActionFx.SweepBlade(self, strikeIn + 0.02f, dir, range, -half, 2f * half, BladeStreak.Ch4Base, 0.7f, 0.1f, left: true, stay: 0.16f);
+        }
+
+        // 집행관 전용 동작이 있으면 그것 (EnemyMotions.Executioner), 이전 이펙트 비교 때는 예전 동작
+        string ArmState(string name, string old)
+        {
+            if (!ActionFx.Enabled || !model) return old;
+            var a = model.GetComponentInChildren<Animator>();
+            return a && a.HasState(0, Animator.StringToHash(name)) ? name : old;
+        }
+
         // ---------- 패턴 ----------
         // 진자 십자 베기: 두 칼날을 X자로, 전방 부채꼴 100° · 4m · 예고 0.7 · 피해 24
         IEnumerator CrossSlash()
         {
             var d = ToPlayer();
             Telegraph.Sector(transform.position, d, CrossRange, CrossHalf, T(CrossTell), Telegraph.Danger).NoLaser();
+            if (self) self.AnimLead(ArmState("Cross", "SwingR"), T(CrossTell), 0.55f);   // 크게 젖혔다가 판정 순간에 칼이 지나감
+            GrowArms(T(CrossTell), d, CrossRange, CrossHalf);
             float end = Time.time + T(CrossTell);
             while (Time.time < end) { Face(d, 12f); yield return null; }
             yield return Slash(d, CrossRange, CrossHalf, CrossDmg);
@@ -272,19 +295,32 @@ namespace CatTang
             if (fwd.sqrMagnitude < 0.01f) fwd = transform.forward;
             fwd.Normalize();
             Telegraph.Ring(at, DropR, T(DropTell), Telegraph.Danger);
-            Telegraph.Lane(at, fwd, WaveLen, WaveW, T(DropTell) + T(0.2f), Telegraph.Danger).NoGlint();
-            Telegraph.Lane(at, -fwd, WaveLen, WaveW, T(DropTell) + T(0.2f), Telegraph.Danger).NoGlint();
+            var front = Telegraph.Lane(at, fwd, WaveLen, WaveW, T(DropTell) + T(0.2f), Telegraph.Danger).NoGlint();
+            var back = Telegraph.Lane(at, -fwd, WaveLen, WaveW, T(DropTell) + T(0.2f), Telegraph.Danger).NoGlint();
+            if (ActionFx.Enabled) { front.NoLaser(); back.NoLaser(); }
+            if (self) self.AnimLead(ArmState("Drop", "SwingL"), T(DropTell), 0.55f);   // 숨은 동안 들어 올려 나타나는 순간 내려찍음
+            // 2026-12-22 사용자 "기요틴 커터 칼날만 엄청 크게 해서 텔레그래프 전체에 덮이는 느낌": 예고 동안 거대한 칼날이 빛으로 빚어져,
+            // 집행관이 나타나는 순간(판정) 예고 칸 전체를 덮으며 꽂힌다 → 0.2초 뒤 앞뒤로 충격파
+            GuillotineFx.Spawn(self, at, fwd, WaveLen, T(DropTell));
             yield return Glitch.Shake(model, T(DropTell) * 0.5f);
             Glitch.Show(model, false);
             yield return Wait(T(DropTell) * 0.5f);
             transform.position = new Vector3(at.x, transform.position.y, at.z);
             Glitch.Show(model, true);
-            if (self) self.Anim("Attack");
             CameraFollow.Shake(0.22f);
             Sfx.Play("e5_giant_slam", 0.9f, 0.05f, 2);
-            FxBurst.Spawn(at + Vector3.up * 0.3f, 2.6f, FxBurst.Kind.Dust);
+            if (ActionFx.Enabled)
+            {
+                // 기요틴 앞에 나타나 양팔을 앞뒤로 내리친다 → 0.2초 뒤 충격파와 같은 순간
+                transform.rotation = Quaternion.LookRotation(Quaternion.Euler(0, -90f, 0) * fwd);
+                ActionFx.LaserDrop(at, DropR, column: false);
+                ActionFx.SweepBlade(self, T(0.2f), fwd, WaveLen, 0f, 0.01f, BladeStreak.Ch4Base, WaveW, 0.1f, stay: 0.2f, poseOnly: true);
+                ActionFx.SweepBlade(self, T(0.2f), -fwd, WaveLen, 0f, 0.01f, BladeStreak.Ch4Base, WaveW, 0.1f, left: true, stay: 0.2f, poseOnly: true);
+            }
+            else FxBurst.Spawn(at + Vector3.up * 0.3f, 2.6f, FxBurst.Kind.Dust);
             HitCircle(at, DropR, DropDmg);
             yield return Wait(T(0.2f));
+            ActionFx.LaserWaves(at, fwd, WaveLen, WaveW);
             var pl = P;
             if (pl && pl.health.Alive)
                 foreach (var d in new[] { fwd, -fwd })
@@ -296,11 +332,17 @@ namespace CatTang
         IEnumerator Discs()
         {
             var d = ToPlayer();
-            Telegraph.Sector(transform.position, d, 6f, 20f, T(0.5f), Telegraph.Danger);
+            var tell = Telegraph.Sector(transform.position, d, 6f, 20f, T(0.5f), Telegraph.Danger);
+            ActionFx.LaserThrowTell(tell);
+            if (self) self.AnimLead("Whirl", T(0.5f), 0.85f);   // 몸을 감았다가 풀며 원반 세 장을 뿌림
             float end = Time.time + T(0.5f);
             while (Time.time < end) { Face(d, 12f); yield return null; }
-            if (self) self.Anim("Attack");
-            for (int i = -1; i <= 1; i++) Shoot(Quaternion.Euler(0, i * 20f, 0) * d, DiscSpeed, DiscDmg, 1.4f, 16f, EnemyProjectile.Style.Numeral, 0);
+            for (int i = -1; i <= 1; i++)
+            {
+                var dir = Quaternion.Euler(0, i * 20f, 0) * d;
+                Shoot(dir, DiscSpeed, DiscDmg, 1.4f, 16f, EnemyProjectile.Style.Numeral, 0);
+                ActionFx.LaserThrow(transform.position, dir, ShotSpawnOffset, 0.4f);
+            }
             Sfx.Play("e4_toss", 0.7f, 0.05f, 2);
             yield return Wait(T(0.5f));
         }
@@ -346,13 +388,16 @@ namespace CatTang
                 if (i == 6) left = !left;                                        // 7번째 엇박: 같은 쪽 두 번
                 float sx = left ? -1f : 1f;
                 var half = c + new Vector3(sx * size.x / 4f, 0, 0);
-                Telegraph.Lane(half - new Vector3(0, 0, size.y / 2f), Vector3.forward, size.y, size.x / 2f, SwingTell, Telegraph.Danger).NoGlint();
+                var tell = Telegraph.Lane(half - new Vector3(0, 0, size.y / 2f), Vector3.forward, size.y, size.x / 2f, SwingTell, Telegraph.Danger).NoGlint();
+                if (ActionFx.Enabled) tell.NoLaser();   // 끝날 때 그리던 붉은 막대 대신 진자 + 날이 지난 선
                 Sfx.Play("e4_tick", 0.6f, 0f, 2);
+                bool blade = ActionFx.Enabled && SwingBlade.Spawn(half, size.x / 2f, SwingTell, transform);
                 if (self) self.Anim(left ? "SwingL" : "SwingR");
                 yield return Wait(SwingTell);
                 Sfx.Play("e4_scythe", 0.8f, 0.05f, 2);
                 CameraFollow.Shake(0.15f);
-                FxBurst.Spawn(half + Vector3.up * 1.5f, 3f, FxBurst.Kind.Slash, new Color(1f, 0.3f, 0.3f));
+                if (blade) ActionFx.LaserPendulum(half, size);
+                if (!blade) FxBurst.Spawn(half + Vector3.up * 1.5f, 3f, FxBurst.Kind.Slash, new Color(1f, 0.3f, 0.3f));
                 var p = P;
                 if (p && p.health.Alive && Mathf.Sign(p.transform.position.x - c.x) == sx) p.health.TakeDamage(SwingDmg);
                 left = !left;
@@ -382,10 +427,13 @@ namespace CatTang
             bool innocent = p.rev.next == n;
             var at = innocent ? Effects.Flat(transform.position) : Effects.Flat(p.transform.position);
             Telegraph.Ring(at, 1.6f, 0.35f, innocent ? Telegraph.Aim : Telegraph.Danger);
+            // 유죄면 집행관이 낫을 들어 단두대가 떨어지는 순간 내려친다 (2026-12-22, 무죄면 자기에게 떨어지므로 그대로)
+            if (!innocent && self) self.AnimLead(ArmState("Drop", "SwingL"), 0.35f, 0.55f);
             yield return Wait(0.35f);
             CameraFollow.Shake(0.25f);
             Sfx.Play("e5_giant_slam", 0.9f, 0f, 2);
-            FxBurst.Spawn(at + Vector3.up, 2.4f, FxBurst.Kind.Slash, innocent ? Color.white : new Color(1f, 0.25f, 0.25f));
+            if (ActionFx.Enabled) ActionFx.LaserDrop(at, 1.6f);
+            else FxBurst.Spawn(at + Vector3.up, 2.4f, FxBurst.Kind.Slash, innocent ? Color.white : new Color(1f, 0.25f, 0.25f));
             if (innocent) { BossFx.Toast("무죄 — 단두대가 집행관에게!"); hp.ApplyStun(VerdictStun); }
             else { BossFx.Toast($"유죄 — 발사 시각 {p.rev.next}시"); if (Effects.Flat(p.transform.position - at).magnitude <= 1.6f) p.health.TakeDamage(p.health.maxHp * VerdictFail); }
             yield return Wait(0.3f);

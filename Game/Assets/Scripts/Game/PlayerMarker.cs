@@ -13,10 +13,11 @@ namespace CatTang
     {
         public static readonly Color CatColor = new(0.42f, 0.86f, 1f);
         static readonly Color Ink = new(0.04f, 0.03f, 0.08f, 0.8f);
-        static readonly Color Disc = new(0.42f, 0.86f, 1f, 0.2f);       // 발밑 원판 (2026-12-18 사용자: 위치 표시가 이상함 · 더 명확하게)
+        static readonly Color Disc = new(0.42f, 0.86f, 1f, 0.13f);       // 발밑 원판 (2026-12-18 사용자: 위치 표시가 이상함 · 더 명확하게)
         static readonly Color Empty = new(0.42f, 0.86f, 1f, 0.22f);
         static readonly Color ReloadGold = new(1f, 0.82f, 0.36f);
-        const float R = 0.8f, PipR = 1.0f, ReloadR = 0.6f;
+        // 2026-12-21 사용자: 원이 너무 작아 몸과 겹침 → 콜라이더(반지름 0.45) · 화면 속 몸 · 테두리 바깥으로 넉넉히 (예전 0.8 / 1.0 / 0.6)
+        const float R = 1.4f, PipR = 1.62f, ReloadR = 1.22f;
         const int RingN = 48, PipN = 10, MaxPips = 3;
         const float PipSpan = 34f, PipGap = 9f;
 

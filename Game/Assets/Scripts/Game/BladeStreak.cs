@@ -14,6 +14,7 @@ namespace CatTang
         Vector3 tipL, gripL, glowTipL, glowGripL;
         float end, life, born, extend, firstAt = -1, dRef, maxLen;
         bool open = true, drawRibbon;
+        internal bool pointed;   // 띠 양 끝이 바늘처럼 가늘어짐 (4장 시각 낙인)
         // 큰 참격 (사신): 오래 남는 여러 겹 띠 + 리본 꼬리 나부낌
         bool grand;
         float linger, widthMul = 1f, drift;
@@ -28,6 +29,7 @@ namespace CatTang
             GlowStartId = Shader.PropertyToID("_SwingGlowStart"),
             GlowEndId = Shader.PropertyToID("_SwingGlowEnd");
         static Material mat;
+        internal static readonly int CoolId = Shader.PropertyToID("_Cool");
         static readonly int ColorId = Shader.PropertyToID("_Color"), SeedId = Shader.PropertyToID("_Seed");
 
         internal static Material RibbonMaterial
@@ -237,7 +239,7 @@ namespace CatTang
                 else
                 {
                     float cap = q > 0.92f ? Mathf.Sqrt(Mathf.Max(0, 1 - Mathf.Pow((q - 0.92f) / 0.08f, 2))) * 0.9f + 0.1f : 1f;
-                    prof = Mathf.Pow(q, 1.1f) * cap * shrink;
+                    prof = pointed ? Mathf.Pow(Mathf.Max(0, Mathf.Sin(Mathf.PI * Mathf.Pow(q, 1.15f))), .9f) * shrink : Mathf.Pow(q, 1.1f) * cap * shrink;
                 }
                 SP.Add(Vector3.Lerp(P[j], P[j + 1], u)); SV.Add(Vector3.Lerp(V[j], V[j + 1], u) * prof);
                 bandHeatAge.Add(Vector2.Lerp(heatAge[j], heatAge[j + 1], u));

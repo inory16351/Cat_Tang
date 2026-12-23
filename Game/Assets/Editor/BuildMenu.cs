@@ -26,6 +26,14 @@ namespace CatTang.EditorTools
         [MenuItem("Cat_Tang/빌드/윈도우")]
         public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64, Path.Combine(Root, "Windows", Name + ".exe"));
 
+        /// <summary>명령줄: -buildOut <exe 경로> 로 다른 폴더에 (지난 빌드를 덮지 않고 확인할 때)</summary>
+        public static void BuildWindowsTo()
+        {
+            var a = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(a, "-buildOut");
+            bool ok = Build(BuildTarget.StandaloneWindows64, i >= 0 ? Path.GetFullPath(a[i + 1]) : Path.Combine(Root, "Windows_new", Name + ".exe"));
+            if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
+        }
+
         [MenuItem("Cat_Tang/빌드/맥 (Intel + Apple Silicon)")]
         public static void BuildMac()
         {

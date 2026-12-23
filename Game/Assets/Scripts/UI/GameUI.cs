@@ -21,7 +21,8 @@ namespace CatTang
         Image hpFill;
         RectTransform hpFillRt;
         float hpFillW;
-        Text hpText, goldText, shardText, roomText, promptText, toastText, heatText, skillText;
+        Text hpText, goldText, shardText, roomText, promptText, toastText, heatText;
+        SkillSlotHud skillSlots;
         // 장전 HUD 위: 현재 시각 · Reloading 타이포 이미지 (2026-12-02 사용자: 글 대신 구운 이미지, 시각만 · 탄 종류 · 판정 X)
         //   그림 = Resources/UI/hud_time (Art/tools/ui_bake_hud_time.py) · 시각이 바뀌면 이전 시각은 위로 빠지며 사라지고 새 시각이 아래에서 튀어 오름
         RectTransform timeRoot, reloadRoot, timeBackdrop;
@@ -149,8 +150,8 @@ namespace CatTang
         TraitHud traitHud;
         readonly RectTransform[] heatCells = new RectTransform[3];
         readonly List<TutFeature> revealQueue = new();
-        /// <summary>'총 스킬' 표시 (튜토리얼 안내가 비춤)</summary>
-        public RectTransform SkillRect => skillText ? skillText.rectTransform : null;
+        /// <summary>장착한 총 스킬 칸 (튜토리얼 안내가 비춤)</summary>
+        public RectTransform SkillRect => skillSlots ? (RectTransform)skillSlots.transform : null;
         /// <summary>경험치 바 옆 'Level Up! - T' (레벨 업 안내가 비춤)</summary>
         public RectTransform LevelUpRect => lvReady;
 
@@ -167,7 +168,7 @@ namespace CatTang
                 bool ult = TutorialGate.Open(TutFeature.Ultimate);
                 if (heatText) Show(heatText.gameObject, ult);
                 foreach (var c in heatCells) if (c) Show(c.gameObject, ult);
-                if (skillText) Show(skillText.gameObject, TutorialGate.Open(TutFeature.Skill));
+                if (skillSlots) Show(skillSlots.gameObject, TutorialGate.Open(TutFeature.Skill));
                 if (timeRoot) Show(timeRoot.gameObject, TutorialGate.Open(TutFeature.Judge));
                 if (traitHud) Show(traitHud.gameObject, TutorialGate.Open(TutFeature.Synergy));
             }
@@ -187,7 +188,7 @@ namespace CatTang
                         if (heatText) StartCoroutine(TutorialGate.Reveal(heatText.rectTransform));
                         for (int i = 0; i < 3; i++) if (heatCells[i]) StartCoroutine(TutorialGate.Reveal(heatCells[i], false, 0.08f * i));
                         break;
-                    case TutFeature.Skill: if (skillText) StartCoroutine(TutorialGate.Reveal(skillText.rectTransform)); break;
+                    case TutFeature.Skill: if (skillSlots) StartCoroutine(TutorialGate.Reveal(SkillRect)); break;
                     case TutFeature.Judge: if (timeRoot) StartCoroutine(TutorialGate.Reveal(timeRoot)); break;
                     case TutFeature.Synergy: if (traitHud) StartCoroutine(TutorialGate.Reveal((RectTransform)traitHud.transform)); break;
                 }
@@ -339,14 +340,14 @@ namespace CatTang
             float up = village ? 0 : HudLift - 4f;                       // 장전 HUD가 경험치 바만큼 올라간 만큼 같이
             BuildTimeHud(new Vector2(0, 262 + up));                     // 2026-12-02 사용자: 조금 더 아래로 (시계 HUD 톱니 바로 위)
             heatText = UIKit.Label("Heat", hudRoot, new Vector2(0.5f, 0), new Vector2(390, 40 + up), new Vector2(260, 40), 26, TextAnchor.MiddleLeft, true, UIKit.Gold);
-            skillText = UIKit.Label("Skill", hudRoot, new Vector2(1, 0), new Vector2(-30, 30), new Vector2(420, 130), 20, TextAnchor.LowerRight);
+            skillSlots = SkillSlotHud.Create(hudRoot, -300, 44 + up);           // 장전 HUD 왼쪽 (2026-12-21: 글 한 줄 → 아이콘 칸)
             // 상호작용 안내
             prompt = UIKit.Img("Prompt", hudRoot, "button", new Vector2(0.5f, 0), new Vector2(0, 340 + up), new Vector2(460, 84), true, 2.2f).gameObject;
             promptText = UIKit.Label("Text", prompt.transform, new Vector2(0.5f, 0.5f), new Vector2(0, 2), new Vector2(420, 60), 28, TextAnchor.MiddleCenter, true);
             prompt.SetActive(false);
             if (village)
             {
-                foreach (var g in new GameObject[] { hpFill.transform.parent.gameObject, dashGauge, coin.gameObject, goldText.gameObject, timeRoot.gameObject, heatText.gameObject, skillText.gameObject })
+                foreach (var g in new GameObject[] { hpFill.transform.parent.gameObject, dashGauge, coin.gameObject, goldText.gameObject, timeRoot.gameObject, heatText.gameObject, skillSlots.gameObject })
                     g.SetActive(false);
             }
         }
@@ -386,7 +387,7 @@ namespace CatTang
                     if (inventory) CloseInventory();
                     else if (!current && TutorialGate.Open(TutFeature.Inventory)) OpenInventory();   // 튜토리얼에서 Tab을 배우기 전엔 무시
                 }
-                if (KeyBinds.Down(Act.LevelUp) && !resultsOpen)
+                if (KeyBinds.Down(Act.LevelUp) && !resultsOpen && !TestPanel.ZeroHeld)   // T + 0 = 테스트 패널
                 {
                     var rmL = RunManager.Instance;
                     if (levelDefer != null) { var a = levelDefer; a(); }                  // 레벨 업 창에서 T = 미루기
@@ -455,8 +456,7 @@ namespace CatTang
             {
                 UpdateTimeHud(rev);
                 heatText.text = rev.heat >= Revolver.HeatMax ? "<color=#FFD54A>Q 불릿 파티!</color>" : $"열기 {rev.heat:0.0}/3";
-                // 2026-12-07: 손마다 따로 (키 1 = 오른손, 2 = 왼손)
-                skillText.text = $"총 스킬 오른손 {(player.SkillCooldownLeftR > 0 ? player.SkillCooldownLeftR.ToString("0.0") + "초" : "준비")} · 왼손 {(player.SkillCooldownLeftL > 0 ? player.SkillCooldownLeftL.ToString("0.0") + "초" : "준비")}";
+                if (skillSlots) skillSlots.Refresh(player);
             }
             var fcs = player.Focus;
             bool showPrompt = fcs && !current && !player.InputLocked;            // 깨어남 · 이야기 연출 중엔 숨김
@@ -904,6 +904,13 @@ namespace CatTang
             if (player) player.InputLocked = true;
             if (pause) Time.timeScale = 0f;
             return current;
+        }
+
+        /// <summary>테스트 패널용 창 (게임 멈춤). 레벨 업 창은 미루고, 보상 · 결과 창이 떠 있으면 열지 않음</summary>
+        public GameObject DevScreen(string name)
+        {
+            if (levelDefer != null) { var a = levelDefer; a(); }
+            return resultsOpen || rewardOpen ? null : OpenScreen(name);
         }
 
         /// <summary>수명이 다함 (LifeClock): 대화 · 창 · 미확정 거래 · 출발을 한 번에 끝내고 입력을 받지 않음 (2026-12-15)</summary>
@@ -1906,7 +1913,7 @@ namespace CatTang
         }
 
         static string SkillLine(GunDef g) => Tables.Skills.TryGetValue(g.SkillId, out var sk) && PlayerController.IsNewSkill(sk)
-            ? $"<b>총 스킬 · {sk.Name}</b> (재사용 {sk.Cooldown:0}초)\n{sk.Desc}" : "총 스킬 · 백스텝 샷";
+            ? $"<b>총 스킬 · {sk.Name}</b> (재사용 {sk.Cooldown:0}초)\n{sk.Desc}" : "스킬 없음";
 
         static string GunStats(GunDef g) => $"공격 ×{g.DamageMul:0.00} · 연사 {1f / Mathf.Max(0.05f, g.FireInterval):0.0}발/초 · 장전 {g.ReloadTime:0.0}초 · 사거리 {g.Range:0}m"
             + (g.CritChance > 0 ? $" · 치명 +{g.CritChance * 100:0}% / 피해 +{g.CritDamage * 100:0}%" : "");

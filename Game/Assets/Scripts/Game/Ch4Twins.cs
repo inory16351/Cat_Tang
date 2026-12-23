@@ -353,13 +353,13 @@ namespace CatTang
                 Add("시침 내려찍기", Reach.Near, Slam, null, "");     // 몸 클립 대신 WeaponSwingRig가 대검 · 몸 회전을 직접
                 Add("대검 회전", Reach.Near, Spin, null, "");
                 Add("시각 낙인", Reach.Far, Brand);
-                Add("분침 돌진 (물려받음)", Reach.Far, () => Dash(2), () => rage);
+                Add("분침 돌진 (물려받음)", Reach.Far, () => Dash(2), () => rage, "");
             }
             else
             {
-                Add("60초 찌르기", Reach.Near, Stab);
-                Add("분침 돌진", Reach.Far, () => Dash(3));
-                Add("바늘 부채", Reach.Far, Fan);
+                Add("60초 찌르기", Reach.Near, Stab, null, "");   // 동작은 패턴 안에서 판정 순간에 맞춰 (Enemy.AnimLead)
+                Add("분침 돌진", Reach.Far, () => Dash(3), null, "");
+                Add("바늘 부채", Reach.Far, Fan, null, "");
                 Add("시각 낙인 (물려받음)", Reach.Any, Brand, () => rage);
             }
             Add("열두 시 협공", Reach.Any, Pincer, () => D && D.BothAlive);
@@ -463,9 +463,11 @@ namespace CatTang
 
         void SlamCrack(Vector3 origin, Vector3 d)
         {
-            // 날아가는 파동 = 땅을 타고 가는 전용 파동 (2026-11-20 사용자: 칼빛 재활용 말고 돌진 이펙트처럼 땅에 붙어서) + 머리가 지나가는 자리마다 땅 솟음
-            MeleeReachFx.Lane(origin, d, SlamLen, SlamW, 0.37f, BladeStreak.Ch4Base);
-            GroundWave.Spawn(origin + d * 1.25f, origin + d * SlamLen, SlamW, 0.42f, StylizedFx.BlastRed.With(opacity: 0.72f, scale: new Vector2(1.4f, 6f), scroll: new Vector2(-6f, 0)), 1.7f);
+            if (ActionFx.ReplaceReach(SlamLen, SlamW)) ActionFx.LaserLane(origin, d, SlamLen, SlamW, ActionFx.HourWidth);
+            else MeleeReachFx.Lane(origin, d, SlamLen, SlamW, 0.37f, BladeStreak.Ch4Base);
+            // 땅 솟음과 그 난수는 유지하고 느린 띠만 숨긴다.
+            var wave = GroundWave.Spawn(origin + d * 1.25f, origin + d * SlamLen, SlamW, 0.42f, StylizedFx.BlastRed.With(opacity: 0.72f, scale: new Vector2(1.4f, 6f), scroll: new Vector2(-6f, 0)), 1.7f);
+            if (ActionFx.Enabled) wave.GetComponent<MeshRenderer>().enabled = false;
         }
 
         // 대검 회전: 대검을 오른쪽 뒤로 감고 웅크림 → 1.5바퀴 (몸이 돌고 칼은 원심력에 끌려 늦게 따라옴) → 칼빛이 원을 그림
@@ -485,6 +487,7 @@ namespace CatTang
             });
             yield return Wait(tell);
             Sfx.Play("e4_whirl", 1f, 0.05f, 2);
+            ActionFx.LaserSpin(transform, r, spinR, act, -540f, ActionFx.HourWidth);
             float spun = 0;
             for (float t = 0; t < act; t += Time.deltaTime)
             {
@@ -492,7 +495,9 @@ namespace CatTang
                 transform.Rotate(0, to - spun, 0); spun = to;
                 yield return null;
             }
-            MeleeReachFx.Impact(transform.position, transform.forward, spinR, 180f, BladeStreak.Ch4Base);
+            if (ActionFx.ReplaceReach(spinR, 180f)) ActionFx.LaserImpact(transform.position, transform.forward, spinR);
+            else
+                MeleeReachFx.Impact(transform.position, transform.forward, spinR, 180f, BladeStreak.Ch4Base);
             if (r) r.Impact(transform.position, 1.1f, StylizedFx.BlastRed);
             HitCircle(transform.position, spinR, SpinDmg);
             yield return Wait(T(0.5f));
@@ -504,6 +509,9 @@ namespace CatTang
             var p = P;
             if (!p) yield break;
             var pts = new List<Vector3>();
+            // 2026-12-22 사용자 "크로노 템포의 액션 모션도 이펙트랑 안 어울리는 부분": 낙인은 동작 없이 원만 터졌음
+            // → 낙인이 터질 때마다 그쪽을 보며 대검을 내리찍는다 (터지는 시각 = 시작 + 예고 + 간격 × i)
+            if (Rig) StartCoroutine(BrandChops(pts, T(BrandTell) + T(BrandGap), T(BrandGap)));
             for (int i = 0; i < 3; i++)
             {
                 var at = ClampA(Effects.Flat(p.transform.position) + Quaternion.Euler(0, i * 120f + Random.Range(-30f, 30f), 0) * Vector3.forward * Random.Range(0.5f, 3f));
@@ -521,23 +529,65 @@ namespace CatTang
             }
         }
 
+        IEnumerator BrandChops(List<Vector3> pts, float first, float gap)
+        {
+            const float act = 0.15f, hold = 0.04f;
+            float t0 = Time.time;
+            for (int i = 0; i < 3; i++)
+            {
+                float hitAt = t0 + first + gap * i;
+                float wind = i == 0 ? Mathf.Max(0.2f, first - act - 0.05f) : Mathf.Max(0.06f, gap - act - hold - 0.12f);
+                while (Time.time < hitAt - act - wind) yield return null;
+                var r = Rig;
+                if (!r || !hp.Alive || hp.Stunned) yield break;
+                r.Play(new WeaponSwingRig.Swing
+                {
+                    axis = Vector3.right, from = new Vector3(i % 2 == 0 ? 0.25f : -0.25f, 0.85f, -0.4f), sweep = 125f,
+                    wind = wind, windHold = i == 0 ? 0.05f : 0f, act = act, hold = hold, rec = 0.12f,
+                    leanBack = 10f, leanFwd = 14f, lunge = 0.25f, streak = 1f, reachDrive = 0.6f, accelerateToImpact = true, pointed = true,
+                });
+                while (Time.time < hitAt)
+                {
+                    var to = i < pts.Count ? Effects.Flat(pts[i] - transform.position) : Vector3.zero;
+                    if (to.sqrMagnitude > 0.04f) Face(to.normalized, 12f);
+                    yield return null;
+                }
+            }
+        }
+
         // ---------- 분침 ----------
         IEnumerator Stab()
         {
             var d = ToPlayer();
             Telegraph.Lane(transform.position, d, StabLen, StabW, T(StabTell), Telegraph.Danger, transform).NoLaser();
+            var lance = HourLanceFx.Spawn(this, Needle(), d, StabLen, StabW, T(StabTell), StabTick);
+            if (self) self.AnimLead("Stab", T(StabTell), 0.53f);   // 바늘을 뒤로 당겼다가 첫 찌르기에 맞춰 내지름
             yield return Wait(T(StabTell));
             // 예고가 끝난 뒤에도 마지막 찌르기까지 위험 폭을 읽을 수 있게 한다.
             Telegraph.Lane(transform.position, d, StabLen, StabW, StabTime, Telegraph.Danger, transform).NoLaser().Steady();
             float end = Time.time + StabTime, next = 0;
             int hits = 0;
+            // 2026-12-22 사용자 "무기 길이랑 이펙트가 안 맞음": 찌르는 동안 분침이 고양이 쪽을 똑바로 겨눠 찌르기 끝(3m)까지 뻗었다 들어옴을 되풀이
+            float stab0 = Time.time;
+            var needle = ActionFx.Enabled && !lance ? Needle() : null;
+            var reach = needle ? WeaponReach.Play(needle, WeaponReach.LongTip(needle), _ =>
+            {
+                float u = Mathf.Repeat(Time.time - stab0, StabTick) / StabTick;
+                return transform.position + Vector3.up * 1.1f + d * (StabLen * Mathf.Lerp(1f, 0.72f, Mathf.Sin(u * Mathf.PI)));
+            }, 0.02f, StabTime, BladeStreak.Ch4Base) : null;
             while (Time.time < end && hits < 6)
             {
                 Face(d, 14f);
                 if (Time.time >= next)
                 {
                     next = Time.time + StabTick;
-                    MeleeReachFx.Thrust(transform.position + Vector3.up * 1.1f, d, 0.42f, StabLen, StabW, 0.08f, BladeStreak.Ch4Base * 1.4f);
+                    if (ActionFx.ReplaceReach(StabLen, StabW))
+                    {
+                        // 사용자 "더 날카로운 시침으로 관통 찌르기" → 빚어진 시침이 박자마다 꿰뚫고, 마지막은 크게 한 방
+                        ActionFx.StabFilm(transform.position + Vector3.up * 1.1f, d, 0.42f, StabLen, StabW);
+                        if (lance) lance.Strike(next + 0.01f >= end || hits >= 5);
+                    }
+                    else MeleeReachFx.Thrust(transform.position + Vector3.up * 1.1f, d, 0.42f, StabLen, StabW, 0.08f, BladeStreak.Ch4Base * 1.4f);
                     Sfx.Play("e4_stab", 0.4f, 0.15f, 3);
                     var p = P;
                     if (p && p.health.Alive && Telegraph.InLane(p.transform.position, transform.position, d, StabLen, StabW)) { p.health.TakeDamage(StabDmg); hits++; }
@@ -545,6 +595,13 @@ namespace CatTang
                 yield return null;
             }
             yield return Wait(T(0.3f));
+        }
+
+        Transform needleT;
+        Transform Needle()
+        {
+            if (!needleT) foreach (var t in GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("Weapon_Rapier")) { needleT = t; break; }
+            return needleT;
         }
 
         IEnumerator Dash(int n)
@@ -556,11 +613,14 @@ namespace CatTang
                 var d = ToPlayer();
                 float len = Mathf.Min(Ch4Kit.ArenaR, Dist() + 4f);
                 Telegraph.Lane(transform.position, d, len, DashRadius * 2f, T(DashTell), Telegraph.Danger).RoundEnds().NoLaser();
+                if (self) self.AnimLead(isHour ? "SwingR" : "Blink", T(DashTell), isHour ? 0.55f : 0.22f);   // 웅크렸다 튀어 나감 / 시침은 대검을 젖혔다 휘두르며 돌진
                 float end = Time.time + T(DashTell);
                 while (Time.time < end) { Face(d, 14f); yield return null; }
                 Sfx.Play("e5_giant_dash", 0.7f, 0.1f, 2);
                 var trail = GetComponent<EyeTrail>(); if (trail) trail.Hot(0.4f);
-                MeleeReachFx.Lane(transform.position, d, len, DashRadius * 2f, len / DashSpeed, BladeStreak.Ch4Base, true);
+                if (ActionFx.ReplaceReach(len, DashRadius * 2f))
+                    ActionFx.LaserDash(transform, transform.position, d, len, DashSpeed, isHour, DashRadius * 2f);
+                else MeleeReachFx.Lane(transform.position, d, len, DashRadius * 2f, len / DashSpeed, BladeStreak.Ch4Base, true);
                 bool hit = false;
                 for (float m = 0; m < len; m += DashSpeed * Time.deltaTime)
                 {
@@ -577,9 +637,16 @@ namespace CatTang
         IEnumerator Fan()
         {
             var d = ToPlayer();
-            Telegraph.Sector(transform.position, d, 8f, 25f, T(0.5f), Telegraph.Danger);
+            var tell = Telegraph.Sector(transform.position, d, 8f, 25f, T(0.5f), Telegraph.Danger);
+            ActionFx.LaserThrowTell(tell);
+            if (self) self.AnimLead("BackStab", T(0.5f), 0.66f);   // 팔을 뒤로 감았다가 채찍처럼 바늘 부채를 뿌림
             yield return Wait(T(0.5f));
-            for (int i = 0; i < 7; i++) Shoot(Quaternion.Euler(0, -25f + i * (50f / 6f), 0) * d, FanSpeed, FanDmg, 1.4f, 18f, EnemyProjectile.Style.Needle);
+            for (int i = 0; i < 7; i++)
+            {
+                var dir = Quaternion.Euler(0, -25f + i * (50f / 6f), 0) * d;
+                Shoot(dir, FanSpeed, FanDmg, 1.4f, 18f, EnemyProjectile.Style.Needle);
+                ActionFx.LaserThrow(transform.position, dir, ShotSpawnOffset, 0.65f);
+            }
             Sfx.Play("e4_toss", 0.6f, 0.1f, 2);
             yield return Wait(T(0.4f));
         }
@@ -609,9 +676,14 @@ namespace CatTang
             Telegraph.Lane(aFrom, aDir, lenA, PincerRadius * 2f, PincerTell, Telegraph.Danger).RoundEnds().NoLaser();
             Telegraph.Lane(bFrom, bDir, lenB, PincerRadius * 2f, PincerTell, Telegraph.Danger).RoundEnds().NoLaser();
             other.HoldFor(PincerTell + 1.2f);
+            if (self) self.AnimLead(isHour ? "SwingR" : "Blink", PincerTell, isHour ? 0.55f : 0.22f);
+            var os = other ? other.GetComponent<Enemy>() : null;
+            if (os) os.AnimLead(isHour ? "Blink" : "SwingR", PincerTell, isHour ? 0.22f : 0.55f);
             yield return Wait(PincerTell);
-            MeleeReachFx.Lane(aFrom, aDir, lenA, PincerRadius * 2f, lenA / 24f, BladeStreak.Ch4Base, true);
-            MeleeReachFx.Lane(bFrom, bDir, lenB, PincerRadius * 2f, lenB / 24f, BladeStreak.Ch4Base, true);
+            if (ActionFx.ReplaceReach(lenA, PincerRadius * 2f)) ActionFx.LaserDash(transform, aFrom, aDir, lenA, 24f, isHour, PincerRadius * 2f);
+            else MeleeReachFx.Lane(aFrom, aDir, lenA, PincerRadius * 2f, lenA / 24f, BladeStreak.Ch4Base, true);
+            if (ActionFx.ReplaceReach(lenB, PincerRadius * 2f)) ActionFx.LaserDash(other ? other.transform : null, bFrom, bDir, lenB, 24f, !isHour, PincerRadius * 2f);
+            else MeleeReachFx.Lane(bFrom, bDir, lenB, PincerRadius * 2f, lenB / 24f, BladeStreak.Ch4Base, true);
             Sfx.Play("e5_giant_dash", 0.9f, 0f, 2);
             bool hit = false;
             float t = 0, dur = Mathf.Max(lenA, lenB) / 24f;

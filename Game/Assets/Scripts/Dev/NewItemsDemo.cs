@@ -48,7 +48,7 @@ namespace CatTang.Dev
             var ch = RunManager.Instance ? RunManager.Instance.Chapter : null;
             var e = EnemyFactory.Outlaw(at, ch);
             if (!e) return null;
-            e.health.maxHp = e.health.hp = hp;
+            e.health.maxHp = e.health.hp = hp; e.health.ApplyStun(30f);
             foes.Add(e); spots.Add(at);
             return e;
         }
@@ -67,6 +67,7 @@ namespace CatTang.Dev
         {
             for (int i = 0; i < frames; i++)
             {
+                if (Application.isBatchMode) { yield return null; into.Add(FxRecorder.Grab()); continue; }   // 배치 모드엔 WaitForEndOfFrame이 안 옴
                 yield return new WaitForEndOfFrame();
                 into.Add(ScreenCapture.CaptureScreenshotAsTexture());
             }
@@ -117,7 +118,8 @@ namespace CatTang.Dev
             if (!p) { Busy = false; yield break; }
             p.health.invulnerable = true;
             if (RunManager.Instance) { var cc = RunManager.Instance.ClampToRoom(p.transform.position + new Vector3(-2f, 0, -1f), 7f); cc.y = p.transform.position.y; p.Teleport(cc); }
-            yield return new WaitForSeconds(0.6f);
+            Clear();
+            for (float w = 0; w < (Application.isBatchMode ? 1.8f : 0.6f); w += Time.deltaTime) { foreach (var b in FindObjectsByType<ThrownBomb>(FindObjectsSortMode.None)) Destroy(b.gameObject); yield return null; }   // 방이 낸 적의 폭탄 · 예고가 화면에 남지 않게
             var keepR = p.rev.rightGun; var keepL = p.rev.leftGun;
 
             if (group == 1)

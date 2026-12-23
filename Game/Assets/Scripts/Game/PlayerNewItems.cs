@@ -127,6 +127,7 @@ namespace CatTang
                 var col = new Color(0.62f, 1f, 0.5f);
                 Tracer.Spawn(point, to, col, 0.07f, true);
                 var look = Effects.Flat(to - point);
+                if (ActionFx.Enabled) ActionFx.AimNext("FX_ReflectShard", to - point);
                 FxEffect.Spawn("FX_ReflectShard", point, look.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(look.normalized) : Quaternion.identity, 1f, col);
                 tgt.health.HitFrom(to - point);
                 tgt.health.TakeDamage(baseDmg * frac);
@@ -202,6 +203,7 @@ namespace CatTang
         {
             if (delay > 0) yield return new WaitForSeconds(delay);
             var col = new Color(1f, 0.55f, 0.8f);
+            if (ActionFx.Enabled && to) ActionFx.AimNext("FX_MarkShard", to.transform.position + Vector3.up * 1.1f - from);
             var fx = FxEffect.Spawn("FX_MarkShard", from, Quaternion.identity, 1f, col);
             var prev = from;
             const float dur = 0.22f;
@@ -286,6 +288,7 @@ namespace CatTang
                 var a = at + Vector3.up * 0.9f; var b = best.transform.position + Vector3.up * 0.9f;
                 Tracer.Spawn(a, b, new Color(0.55f, 0.85f, 1f), 0.09f, true);
                 var look = Effects.Flat(b - a);
+                if (ActionFx.Enabled) ActionFx.AimNext("FX_LockTransfer", b - a);
                 FxEffect.Spawn("FX_LockTransfer", b, look.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(look.normalized) : Quaternion.identity, 1f);
                 return;
             }
@@ -391,6 +394,7 @@ namespace CatTang
             float left = Mathf.Max(0.2f, dur - rise - ride);
             to.health.AddDelayed(dmg, left);
             FxBurst.Spawn(end, 0.6f, FxBurst.Kind.Spark, col, 0.16f);
+            if (ActionFx.Enabled) ActionFx.AimNext("FX_DelayTransfer", end - top);
             var fx = FxEffect.Spawn("FX_DelayTransfer", to.transform.position, Quaternion.identity, 1.25f, col);
             if (fx) { fx.Follow(to.transform); StartCoroutine(GrowCircle(fx.transform.Find("Circle"), 0.3f)); }
             StartCoroutine(FlashLight(to.transform.position + Vector3.up * 1.2f, 14f, 5f, 0.28f, new Color(1f, 0.62f, 0.3f), 0.6f));   // 프리팹 폭발(0.6초)에 맞춰 번쩍
@@ -501,9 +505,29 @@ namespace CatTang
                 var h = tgt.health;
                 float d = dmg * e.Value;
                 var from = transform.position + Vector3.up * 1.2f + Random.insideUnitSphere * 0.6f;
+                if (ActionFx.Enabled) StartCoroutine(RewindGhost(k, tgt.transform.position, 0.12f * k));   // 2026-12-22: 되감긴 실루엣이 쏘는 모습
                 StartCoroutine(Bolt("FX_RewindBolt", from, (from - tgt.transform.position).normalized + Vector3.up * 0.4f, h, 24f, 0.12f * k,
                     new Color(0.4f, 0.95f, 0.85f), (x, p) => x.TakeDamage(d)));
             }
+        }
+
+        /// <summary>되감기 10단계 (2026-12-22 사용자 "이전의 실루엣이 총 쏘는 느낌을 강화"): 조금 전 자리의 청록 실루엣이 표적을 보고 서서
+        /// 반동과 함께 총구 섬광 · 빛줄기를 쏨. 연출만 (피해 · 난수는 Bolt 그대로)</summary>
+        IEnumerator RewindGhost(int k, Vector3 target, float delay)
+        {
+            var dir = Effects.Flat(target - transform.position);
+            if (dir.sqrMagnitude < 1e-4f) dir = Vector3.forward;
+            dir.Normalize();
+            // 고양이와 겹치면 안 보임 → 표적 반대쪽 1.3m 뒤, 발마다 좌우로 비켜 선 '조금 전의 나'
+            var side = Vector3.Cross(Vector3.up, dir) * (k % 2 == 0 ? 0.6f : -0.6f) * (k == 0 ? 0.3f : 1f);
+            var foot = Effects.Flat(transform.position) - dir * 1.3f + side + Vector3.up * transform.position.y;
+            var rot = Quaternion.LookRotation(dir);
+            var teal = new Color(0.4f, 0.95f, 0.85f, 0.9f);
+            // 2026-12-22 (2차): 지금 자리에서 조금 전 자리로 '되감겨' 돌아간 뒤 쏨 (지나온 길에 보랏빛 잔상)
+            Afterimage.DashIn(model, Effects.Flat(transform.position) + Vector3.up * transform.position.y, foot, rot, teal, 0.12f, delay + 0.43f);
+            yield return new WaitForSeconds(delay);
+            ActionFx.RewindMuzzle(foot + Vector3.up * 1.1f + dir * 0.9f, dir, Effects.Flat(target - foot).magnitude);
+            Afterimage.SpawnAt(model, foot - dir * 0.35f, rot, new Color(0.7f, 1f, 0.95f, 0.75f), 0.25f);   // 반동으로 밀린 잔상
         }
 
         // ---------- 장전 끝: 공전 궤도탄 ----------
@@ -631,22 +655,25 @@ namespace CatTang
 
         static readonly HashSet<string> NewActions = new() { "LanternField", "SteamDash", "MirrorTarget", "NebulaShot", "FreezeFrame", "MeteorScatter", "EarlyArrival", "MemoryEngrave", "DoubleExposure", "Requiem" };
 
-        /// <summary>표에 맞춰 만든 새 총 스킬인지 (아니면 백스텝 샷)</summary>
+        /// <summary>게임에 있는 총 스킬인지 (표에만 있고 안 만든 스킬 = false)</summary>
         public static bool IsNewSkill(SkillDef sk) => sk != null && NewActions.Contains(sk.Action);
 
-        /// <summary>그 손 총의 스킬 (새 스킬이 없으면 null = 백스텝 샷)</summary>
+        /// <summary>그 손 총의 스킬 (없으면 null = 빈 칸)</summary>
         public SkillDef SkillOf(bool right)
         {
             var g = right ? rev.rightGun : rev.leftGun;
             return g != null && Tables.Skills.TryGetValue(g.SkillId, out var sk) && NewActions.Contains(sk.Action) ? sk : null;
         }
 
+        /// <summary>그 손에 스킬이 있고 재사용 대기가 끝났는지</summary>
+        public bool SkillReady(bool right) => SkillOf(right) != null && Time.time >= (right ? nextSkillR : nextSkillL);
+
         IEnumerator UseHandSkill(bool right)
         {
             var sk = SkillOf(right);
-            float cd = sk != null ? sk.Cooldown : 6f;
+            if (sk == null) yield break;
+            float cd = sk.Cooldown;
             if (right) nextSkillR = Time.time + cd; else nextSkillL = Time.time + cd;
-            if (sk == null) { yield return BackstepShot(); yield break; }
             foreach (var e in Effects.Global(this, "OnSkill")) if (e.Type == "HeatGain") rev.AddHeat(e.Value);
             if (poser) poser.Recoil(right, 0.8f);
             switch (sk.Action)
@@ -834,7 +861,9 @@ namespace CatTang
             {
                 float dmg = ShotDamage(s) * (sk.Value > 0 ? sk.Value : 0.8f) * (1 + Effects.GlobalPassive(this, "ResonanceDamageAdd") * 0.5f) * (1 + Effects.GlobalPassive(this, "AreaDamageAdd"));
                 var at = transform.position;
-                if (!FxEffect.Spawn("FX_Requiem", at, Quaternion.identity, r / 6f, WraithBlue)) ExtraFx.GroundWave(at, r, WraithBlue);
+                var wave = FxEffect.Spawn("FX_Requiem", at, Quaternion.identity, r / 6f, WraithBlue);
+                ActionFx.TrimRequiem(wave);
+                if (!wave) ExtraFx.GroundWave(at, r, WraithBlue);
                 if (Sfx.Has("e4_bell_2")) Sfx.Play("e4_bell_2", 0.4f, 0.1f);
                 foreach (var en in Enemy.All.ToArray())
                     if (en && en.health.Alive && Effects.Flat(en.transform.position - at).magnitude < r) en.health.TakeDamage(dmg);
@@ -856,6 +885,8 @@ namespace CatTang
             float curl = Random.Range(90f, 170f) * (Random.value < 0.5f ? -1f : 1f);   // 튀어나갈 때 휘는 쪽 (도/초)
             var fx = FxEffect.Spawn(fxName, pos, Quaternion.LookRotation(dir), 1f, col);
             if (fx) fx.Hold(3f);
+            if (ActionFx.Enabled && fx) ActionFx.MeteorLaunch(pos, dir);
+            var tail = ActionFx.Enabled ? ActionFx.MeteorTrail(pos) : null;
             bool dustOn = FxEffect.Has("FX_MeteorDust");
             float t = 0, moved = 0, spd = v0;
             bool locked = false;
@@ -897,11 +928,14 @@ namespace CatTang
                 if (t >= tA + tB && dist <= step + 0.5f)
                 {
                     if (fx) fx.ReleaseNow();
+                    if (tail) { tail.Move(aim); tail.End(); }
                     target.HitFrom(dir * spd);
+                    if (ActionFx.Enabled) ActionFx.AimNext("FX_MeteorHit", dir);
                     onHit?.Invoke(target, aim);
                     yield break;
                 }
                 pos += dir * step;
+                if (tail) tail.Move(pos);
                 if (fx)
                 {
                     fx.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(dir));
@@ -1042,6 +1076,7 @@ namespace CatTang
                 {
                     if (fx) fx.ReleaseNow();
                     target.HitFrom(vel);
+                    if (ActionFx.Enabled && fxName == "FX_RewindBolt") ActionFx.RewindHit(aim, vel);
                     onHit?.Invoke(target, aim);
                     yield break;
                 }

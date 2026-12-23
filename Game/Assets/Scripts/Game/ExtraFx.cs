@@ -51,6 +51,10 @@ namespace CatTang
             var side = ScreenSide();
             for (int k = -1; k <= 1; k += 2)
                 Afterimage.DashIn(model, model.position, model.position + side * k * 0.85f, model.rotation, new Color(col.r, col.g, col.b, 0.7f), 0.1f, 0.28f);
+            if (ActionFx.Enabled && !ActionFx.Party)   // 2026-12-22: 멀리 있던 잔상이 제자리로 되감겨 들어옴 (얼굴 없는 전사 '역행'처럼)
+                for (int k = 0; k < 4; k++)
+                    Afterimage.DashIn(model, model.position + side * ((k % 2 == 0 ? 1f : -1f) * (k < 2 ? 2.7f : 1.7f)), model.position + side * ((k % 2 == 0 ? 0.3f : -0.3f)),
+                        model.rotation, k < 2 ? new Color(0.62f, 0.36f, 1f, 0.75f) : new Color(0.3f, 1f, 0.92f, 0.85f), 0.2f, 0.16f);
             if (!GunkataFx.Ready) return;
             // 옆으로 스치는 바람 가시 3~4개 (몸 높이 여기저기, 좌우 한쪽으로 몰아서)
             float dirSign = Random.value < 0.5f ? -1f : 1f;
@@ -133,6 +137,7 @@ namespace CatTang
         {
             if (!player) return;
             Sfx.Play("levelup", 0.85f, 0f);
+            if (ActionFx.Enabled) ActionFx.LevelUp(player.position);
             var go = new GameObject("FX_LevelUp");
             go.transform.position = player.position;
             var l = go.AddComponent<LevelUpFx>();

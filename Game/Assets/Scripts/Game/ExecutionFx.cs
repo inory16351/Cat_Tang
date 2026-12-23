@@ -42,6 +42,7 @@ namespace CatTang
             var fx = go.AddComponent<ExecutionFx>();
             var camT = cam.transform;
             fx.center = b.center + (camT.position - b.center).normalized * Mathf.Max(1.2f, b.extents.z + 0.6f);   // 몸 앞(카메라 쪽 시선 위)에 그음 → 화면에선 몸 한가운데
+            if (ActionFx.Enabled) ActionFx.Execute(fx.center, size, ImageLife * 2f / 8f);
             float L = size * 0.8f;
             var right = camT.right; var up = camT.up;
             fx.AddSlash(camT, (right - up).normalized, L, 0f);                  // 좌상 → 우하 (그림 1장째)

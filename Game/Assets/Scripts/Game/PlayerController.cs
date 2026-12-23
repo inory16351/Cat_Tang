@@ -327,12 +327,12 @@ namespace CatTang
             else if ((bot ? BotInput.Fire : mouse.leftButton.isPressed) && Time.time >= nextFireTime && !FireLocked) FireNext();
 
             // 튜토리얼 동안 아직 안 배운 기능은 입력 무시 (TutorialGate — 안내하는 순간 풀림)
-            // 총 스킬 (2026-12-07 사용자): 키 1 = 오른손 총, 키 2 = 왼손 총 — 손마다 재사용 대기 따로, 새 스킬이 없는 총은 백스텝 샷 (PlayerNewItems.cs)
+            // 총 스킬 (2026-12-07 사용자): 키 1 = 오른손 총, 키 2 = 왼손 총 — 손마다 재사용 대기 따로, 스킬이 없는 총은 아무 일 없음 (2026-12-21 백스텝 샷 제거, PlayerNewItems.cs)
             bool botSkill = bot && BotInput.TakeSkill();                         // 밸런스 봇: 준비된 손부터 (오른손 → 왼손)
-            bool skR = bot ? botSkill && Time.time >= nextSkillR : KeyBinds.Down(Act.Skill);
-            bool skL = bot ? botSkill && Time.time < nextSkillR : KeyBinds.Down(Act.Skill2);
-            if (skR && Time.time >= nextSkillR && TutorialGate.Open(TutFeature.Skill)) StartCoroutine(UseHandSkill(true));
-            else if (skL && Time.time >= nextSkillL && TutorialGate.Open(TutFeature.Skill)) StartCoroutine(UseHandSkill(false));
+            bool skR = bot ? botSkill && SkillReady(true) : KeyBinds.Down(Act.Skill);
+            bool skL = bot ? botSkill && !skR : KeyBinds.Down(Act.Skill2);
+            if (skR && SkillReady(true) && TutorialGate.Open(TutFeature.Skill)) StartCoroutine(UseHandSkill(true));
+            else if (skL && SkillReady(false) && TutorialGate.Open(TutFeature.Skill)) StartCoroutine(UseHandSkill(false));
             if ((bot ? BotInput.TakeParty() : KeyBinds.Down(Act.BulletParty)) && rev.heat >= Revolver.HeatMax && TutorialGate.Open(TutFeature.Ultimate)) StartCoroutine(KataPartyFx.Enabled && poser ? BulletPartyV2() : BulletParty());
         }
 
@@ -345,8 +345,8 @@ namespace CatTang
                 var move = KeyBinds.Move();
                 StartCoroutine(Dash(move.sqrMagnitude > .01f ? new Vector3(move.x, 0, move.y).normalized : aimDir));
             }
-            else if (action == Act.Skill && !ultimateActive && Time.time >= nextSkillR && TutorialGate.Open(TutFeature.Skill))
-                StartCoroutine(UseHandSkill(true));
+            else if ((action == Act.Skill || action == Act.Skill2) && !ultimateActive && SkillReady(action == Act.Skill) && TutorialGate.Open(TutFeature.Skill))
+                StartCoroutine(UseHandSkill(action == Act.Skill));
             else if (action == Act.BulletParty && !ultimateActive && rev.heat >= Revolver.HeatMax && TutorialGate.Open(TutFeature.Ultimate))
                 StartCoroutine(KataPartyFx.Enabled && poser ? BulletPartyV2() : BulletParty());
         }
@@ -373,6 +373,7 @@ namespace CatTang
             AimAssist.Boost();                            // 대시 직후 조준이 흔들리기 쉬움 → 잠깐 명중 보정 키움
             Sfx.Play("dash", 0.7f);
             dashFrom = transform.position;                // 극한 회피 리본이 여기서부터 휘감음
+            if (ActionFx.Enabled) ActionFx.DashStart(dashFrom, dir);
             dashCharges -= 1;
             health.invulnerable = true;
             health.dashing = true;
@@ -412,6 +413,7 @@ namespace CatTang
             }
             dashing = false;
             Afterimage.Spawn(model, SilDashEnd);
+            if (ActionFx.Enabled) ActionFx.DashEnd(dashFrom, transform.position, dir);
             yield return new WaitForSeconds(JustDodgeWindow);
             health.dashing = false;
             health.invulnerable = ultimateActive;         // 불릿 파티 중 대시는 무적을 풀지 않음
@@ -425,6 +427,7 @@ namespace CatTang
             Meta.AddCount(Meta.CountJustDodge);                 // 코스튬 거울 망토 해금 조건
             // 닷지 액션 (젠레스 존 제로 극한 회피 참고): 순간 파란 섬광 → 화면이 회색으로 빠지며 슬로우, 몸 주위로 파란 반짝임이 차례로 터짐
             GunkataFx.DodgeBurst(transform.position, new Color(0.45f, 0.75f, 1f), true);
+            if (ActionFx.Enabled) ActionFx.Dodge(transform.position, true);
             DodgeRibbon.Spawn(dashFrom, transform.position, new Color(0.45f, 0.85f, 1f));   // 2026-11-17 사용자: 고리 대신 리본 궤적
             ScreenFx.PerfectDodge(ultimateActive ? 0.25f : DodgeSlowHold, DodgeSlowRecover);
             // 닷지 액션: 치명타 보정 + 주변 시간 느려짐
@@ -493,6 +496,7 @@ namespace CatTang
         void ChanceDodge()
         {
             ExtraFx.ChanceDodge(model, transform.position, new Color(0.35f, 0.95f, 0.85f));   // 2026-11-17 사용자: 옆으로 빗겨나는 잔상
+            if (ActionFx.Enabled) ActionFx.Dodge(transform.position, false);
             foreach (var e in Effects.Global(this, "OnChanceDodge"))
             {
                 if (e.Type == "BulletRefund" && Effects.Roll(e)) Refund();
@@ -566,7 +570,10 @@ namespace CatTang
                         {
                             Health.GlobalStopUntil = Time.time + Mathf.Max(0.5f, e.Duration) * ControlDurationMul;
                             globalStopReady = Time.time + (e.Value2 > 0 ? e.Value2 : 20f);
+                            // 2026-12-22 사용자 "11시 59분 탄 효과 뭔지 잘 모르겠고": 흰 구슬 대신 발밑 시계가 11:59에 멈추고 시간 파동 (난수는 그대로 소비)
+                            FxMesh.Mute = ActionFx.Enabled && ActionFx.GlobalStop(transform.position, Mathf.Max(0.5f, e.Duration) * ControlDurationMul);
                             GunkataFx.Flare(transform.position + Vector3.up, 9f, new Color(0.6f, 0.75f, 1f), true);
+                            FxMesh.Mute = false;
                         }
                         break;
                 }
@@ -796,7 +803,7 @@ namespace CatTang
             var trailCol = trait != 0 ? GunkataFx.TraitColor(trait, col) : col;
             Color? halo2 = own != 0 && own != trait ? GunkataFx.TraitColor(own, col) : (Color?)null;
             float baseW = BulletLook.Width(b, awake);
-            float w0 = baseW * (ghost ? 0.7f : resonance ? 1.6f : 1f) * (boosted ? 1.55f : 1f) * (train != null ? 2.2f : 1f);
+            float w0 = baseW * (ghost ? (ActionFx.Enabled && fromPos.HasValue ? 1f : 0.7f) : resonance ? 1.6f : 1f) * (boosted ? 1.55f : 1f) * (train != null ? 2.2f : 1f);
             if (boosted) trailCol = Color.Lerp(trailCol, Color.white, 0.45f);
             bool wide = resonance || boosted || (awake && b != null && b.Grade == "Legendary");
             for (int li = 0; li < legStart.Count; li++)
@@ -860,6 +867,7 @@ namespace CatTang
                 var to = next.transform.position + Vector3.up * 0.9f;
                 Tracer.Spawn(from, to, col, BulletLook.Width(b, awake) * 0.8f, false);
                 ExtraFx.Ricochet(from, (to - from).normalized, col);              // 튕김: 지그재그 불똥 + 흰 번쩍 (2026-11-17)
+                if (ActionFx.Enabled && !ultimateActive) ActionFx.Ricochet(from, to);
                 hitSet.Add(next.health);
                 next.health.HitFrom(to - from);
                 ApplyHit(s, next.health, bounceDmg * (1 + stack) * (rcrit ? CritDamageFor(s) : 1f), to, Vector3.Distance(transform.position, to), (to - from).normalized, col, rcrit);
@@ -870,6 +878,23 @@ namespace CatTang
             {
                 // 리볼버 총구 섬광 (가는 빨간 3D + 실린더 틈 가스). 총구에서 쏠 때만 총을 넘겨 실린더 · 공이 자리를 잡음
                 GunkataFx.MuzzleFlash(origin, Effects.Flat(dir).normalized, ghost ? 0.6f : 0.85f, muzzle && !fromPos.HasValue ? muzzle.parent : null);
+            }
+            else if (ActionFx.Enabled && ghost && !ultimateActive)
+            {
+                // 2026-12-22 사용자: 잔상도 고양이처럼 총구 섬광 (게임 난수 순서는 그대로)
+                var rs = UnityEngine.Random.state;
+                GunkataFx.MuzzleFlash(origin, Effects.Flat(dir).normalized, 0.85f, null);
+                UnityEngine.Random.state = rs;
+            }
+            if (ActionFx.Enabled && !ultimateActive)
+            {
+                bool remote = ghost && fromPos.HasValue;
+                if (!remote || (fromPos.Value - transform.position).sqrMagnitude > .0001f)
+                {
+                    ActionFx.Shot(origin, bends.Count > 0 ? bends[0] : end, s % 2 == 1,
+                        own != 0 ? own : trait, remote, resonance);
+                    if (bends.Count > 0) ActionFx.Ricochet(bends[0], end);
+                }
             }
             if (!ghost) OnFired?.Invoke(s, awake);
             EndShot(prevGhost, prevHits, prevProphecy);
@@ -936,6 +961,11 @@ namespace CatTang
             // (2026-11-18 사용자: 추가 피해 · 효과가 실제로 생길 때만 이펙트). 특성 연출은 실제로 발동한 자리에서만:
             // 망각 = 시간 가둠(OblivionFx.Lock) · 종말 = 처형(ExecutionFx.Rend) · 추억 = 표식이 다 참(MemoryClock) · 지연 = 지연 피해 예고 · 치명타 = 해골
             Sfx.Play(crit ? "crit" : "hit", crit ? 0.85f : 0.5f, 0.1f, crit ? 2 : 3);
+            if (ActionFx.Enabled && !ultimateActive)
+            {
+                ActionFx.Hit(point, dir, crit);
+                if (crit) ActionFx.AimNext("FX_Trait_Doom", dir);
+            }
             if (crit) { GunkataFx.CritSkull(target.transform, point); specialCount++; }   // 치명타 = 해골 · 불꽃 (2026-11-18 사용자, 예전 종말 처형 연출)
             else GunkataFx.HitImpact(point, dir, col, false, GunkataFx.HitScale);
             if (crit) CameraFollow.Shake(0.07f);
@@ -1006,6 +1036,7 @@ namespace CatTang
                         break;
                     case "DelayedDamage":
                         ApplyDelayed(s, target, dmg, e);               // 지연 예약 (범위형은 적을 따라다니다 터짐 · 오버타임 · 종착역 · 10단계 큰 시계)
+                        if (ActionFx.Enabled) ActionFx.DelayedHit(point, dir);
                         break;
                     case "Explosion": Effects.Explosion(point, e.Value2 > 0 ? e.Value2 : 2.5f, dmg * e.Value, col); break;
                     case "HeatGain": rev.AddHeat(e.Value); break;
@@ -1100,6 +1131,7 @@ namespace CatTang
             Sfx.Play("reload", 0.7f, 0.03f);
             reloadDur = ReloadTime;
             reloadStart = Time.time;
+            if (ActionFx.Enabled) ActionFx.Reload(this, false);
             foreach (var e in Effects.Global(this, "OnReload"))
             {
                 if (!Effects.Roll(e)) continue;
@@ -1121,6 +1153,7 @@ namespace CatTang
                 if (rev.slots[k].bullet == null) continue;
                 var d = Quaternion.Euler(0, k * 30, 0) * Vector3.forward;
                 Shoot(k, d, null, mul, 8f, true, transform.position);
+                if (ActionFx.Enabled) ActionFx.ClockShot(transform.position, d, k);
                 yield return new WaitForSeconds(0.02f);
             }
         }
@@ -1139,6 +1172,7 @@ namespace CatTang
                 if (e.Type == "OrbitShots") (orbit ??= new List<EffectDef>()).Add(e);
             }
             if (orbit != null) StartCoroutine(OrbitShots(orbit));
+            if (ActionFx.Enabled) ActionFx.Reload(this, true);
             OnReloadEnd?.Invoke();
         }
 
@@ -1146,24 +1180,6 @@ namespace CatTang
         {
             if (rev.reloading) FinishReload();
             else if (rev.shotsThisCycle != 0) { rev.shotsThisCycle = 0; rev.next = rev.FirstSlot; OnReloadEnd?.Invoke(); }
-        }
-
-        // ---------- 총 스킬 (프로토타입: 백스텝 샷) ----------
-        IEnumerator BackstepShot()
-        {
-            foreach (var e in Effects.Global(this, "OnSkill")) if (e.Type == "HeatGain") rev.AddHeat(e.Value);
-            var back = -aimDir;
-            float t = 0;
-            health.invulnerable = true;
-            Afterimage.Spawn(model, SilHot * new Color(1, 1, 1, 0.65f));
-            while (t < 0.15f) { if (cc.enabled) cc.Move(back * (4f / 0.15f) * Time.deltaTime); t += Time.deltaTime; yield return null; }   // 대시 관통 중엔 컨트롤러가 꺼져 있음
-            health.invulnerable = false;
-            for (int i = 0; i < 2; i++)
-            {
-                Shoot(Mathf.Clamp(rev.next, 1, 12), AimAssist.Apply(transform.position, aimDir), i == 0 ? rightMuzzle : leftMuzzle, 0.8f, -1, true);
-                if (poser) poser.Recoil(i == 0);
-                yield return new WaitForSeconds(0.08f);
-            }
         }
 
         // ---------- 궁극기: 불릿 파티 (건카타) ----------

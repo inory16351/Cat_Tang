@@ -42,16 +42,18 @@ namespace CatTang
         ParticleSystem grains;
         MaterialPropertyBlock mpb;
         float born, r, groundY;
+        bool trimSmoke;
         bool grainsOut;
 
         static bool Init()
         {
-            if (blastMat) return true;
+            if (!brassMat) brassMat = RoomBuilder.Mat(Brass, 2f);
+            if (!grainMat) grainMat = Resources.Load<Material>("FX/BurnEmbers");
+            if (blastMat && brassMat) return DashFx.M(PuffMeshes[0]) != null;
             var m = Resources.Load<Material>("FX/Mats/ToonBlast");
             if (m) blastMat = m;
             else { var sh = Shader.Find("CatTang/ToonBlast"); if (!sh) return false; blastMat = new Material(sh); }
-            brassMat = RoomBuilder.Mat(Brass, 2f);
-            grainMat = Resources.Load<Material>("FX/BurnEmbers");
+            if (!brassMat) return false;
             return DashFx.M(PuffMeshes[0]) != null;
         }
 
@@ -106,17 +108,31 @@ namespace CatTang
 
         /// <summary>폭발. radius = 피해 반경 정도(m), at = 터진 곳(높이 상관없음 → 바닥은 y 0). tint 흰색 = 기본 불 색, 아니면 그 색으로 칠함. debris = 황동 파편</summary>
         public static bool Spawn(Vector3 at, float radius, Color tint, bool debris = true, bool light = true)
+            => Spawn(at, radius, tint, debris, light, false);
+
+        internal static bool Spawn(Vector3 at, float radius, Color tint, bool debris, bool light, bool action)
         {
             if (!Init()) return false;
             var go = GameObjectPool.Get("BlastFx", factory);
             var b = go.GetComponent<BlastFx>();
+            b.trimSmoke = action && ActionFx.Enabled && !ActionFx.Party;
             b.Begin(at, Mathf.Max(0.35f, radius), tint, debris, light);
+            if (b.trimSmoke) ActionFx.Explosion(at, radius);
             return true;
         }
 
         void Begin(Vector3 at, float radius, Color tint, bool debris, bool light)
         {
             r = radius; born = Time.time;
+            for (int i = 0; i < MaxPuffs; i++)
+                if (!pr[i].sharedMaterial) pr[i].sharedMaterial = blastMat;
+            for (int i = 0; i < MaxShards; i++)
+            {
+                var shard = st[i].GetComponent<MeshRenderer>();
+                if (shard.sharedMaterial != brassMat) shard.sharedMaterial = brassMat;
+            }
+            if (grainMat && grains && grains.TryGetComponent<ParticleSystemRenderer>(out var gr) && !gr.sharedMaterial)
+                gr.sharedMaterial = grainMat;
             groundY = Mathf.Min(at.y, 0.02f);
             var ground = new Vector3(at.x, groundY, at.z);
             transform.SetPositionAndRotation(ground, Quaternion.identity);
@@ -149,6 +165,7 @@ namespace CatTang
             {
                 bool on = i < nPuffs;
                 pr[i].gameObject.SetActive(on);
+                pr[i].enabled = true;
                 if (!on) continue;
                 pf[i].sharedMesh = DashFx.M(PuffMeshes[Random.Range(0, PuffMeshes.Length)]) ?? DashFx.M(PuffMeshes[0]);
                 if (i == 0) { pBase[i] = Vector3.zero; pSize[i] = r * 0.72f; pDelay[i] = 0f; pDrift[i] = Vector3.up * r * 0.55f; }
@@ -257,11 +274,17 @@ namespace CatTang
             for (int i = 0; i < nPuffs; i++)
             {
                 float lt = Mathf.Max(0f, t - pDelay[i]);
+                if (trimSmoke)
+                {
+                    if (ActionFx.Enabled) lt /= .6f;
+                    pr[i].enabled = !ActionFx.Enabled || lt < .74f;
+                }
                 // 펑: 0.14초에 빠르게 부풀고(살짝 넘침) 이후 천천히 더 큼
                 float g = lt < 0.14f ? 1f - Mathf.Pow(1f - lt / 0.14f, 3f) : 1f + (lt - 0.14f) * 0.35f;
                 float squash = lt < 0.14f ? Mathf.Lerp(0.6f, 1.08f, lt / 0.14f) : Mathf.Lerp(1.08f, 1f, Mathf.Clamp01((lt - 0.14f) / 0.12f));
                 var tr = pr[i].transform;
                 float s = pSize[i] * Mathf.Max(0.0001f, g);
+                if (trimSmoke && ActionFx.Enabled) s *= .7f;
                 tr.localScale = new Vector3(s, s * squash, s);
                 float rise = Mathf.Clamp01((lt - 0.1f) / 0.7f);
                 tr.localPosition = pBase[i] + pDrift[i] * (rise * (2f - rise));

@@ -22,7 +22,8 @@ namespace CatTang
         MeshRenderer meshRenderer;
         Shape shape;
         float reach, halfSpan, travel, lifetime, born, thrustStart, ringStart, arcHeight;
-        bool reverse, followDash;
+        bool reverse, followDash, pointed;
+        internal static bool Pointed;   // 켜고 부르면 부채꼴 막의 양 끝이 바늘처럼 가늘어짐 (4장 십자 베기)
 
         public static void Sweep(Vector3 at, Vector3 dir, float radius, float halfAngle, Color color, bool reverse = false)
             => Spawn(Shape.Sweep, at, dir, radius, halfAngle, 0.095f, 0.29f, color, reverse);
@@ -68,7 +69,7 @@ namespace CatTang
             effect.travel = Mathf.Max(0.04f, travel);
             effect.lifetime = lifetime;
             effect.reverse = reverse;
-            effect.followDash = followDash;
+            effect.followDash = followDash; effect.pointed = Pointed;
             effect.thrustStart = thrustStart;
             effect.ringStart = ringStart;
             effect.arcHeight = arcHeight;
@@ -130,7 +131,7 @@ namespace CatTang
                 float q = (float)i / Segments;
                 float crest = Mathf.Sin(q * Mathf.PI);
                 bool fullRing = shape == Shape.Impact && halfSpan >= 180f;
-                float taper = fullRing ? 1f : Mathf.SmoothStep(0.32f, 1f, crest * 2.2f);
+                float taper = fullRing ? 1f : pointed ? Mathf.SmoothStep(0f, 1f, crest * 1.1f) : Mathf.SmoothStep(0.32f, 1f, crest * 2.2f);
                 float energy = shape == Shape.Sweep ? Mathf.Lerp(0.46f, 0.97f, q) : 0.70f;
                 if (shape == Shape.GroundRing)
                 {

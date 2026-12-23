@@ -233,6 +233,7 @@ namespace CatTang
         void Pull()
         {
             tugged = true;
+            if (ActionFx.Enabled) ActionFx.EarlyPull(muzzle, targets);
             FxBurst.Spawn(muzzle, 1.72f, FxBurst.Kind.Crit, PullFlash, 0.075f);
             if (!caster) return;
             if (caster.poser)
