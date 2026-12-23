@@ -415,6 +415,15 @@ namespace CatTang
             return Unit(projected.y < 0 ? OnGround(projected, view * Fwd) : projected);
         }
 
+        // 유성 빛 세기 (2026-12-23 사용자 "유성 광효과 조금 줄여야겠다 눈 아플 수도"): 유성 · 유성 폭풍 · 초신성 전부 이 두 값으로. 1 = 예전 그대로
+        const float MeteorLight = .65f, MeteorSpread = .85f;
+        static void SoftGlow(Vector3 at, float size, Color c, float power, float life, float delay = 0, bool under = false) =>
+            LightFx.Glow(at, size * MeteorSpread, c, power * MeteorLight, life, delay, under: under);
+        static void SoftRay(Vector3 at, Vector3 dir, float len, float width, Color c, float power, float life, float delay = 0) =>
+            LightFx.Ray(at, dir, len, width * MeteorSpread, c, power * MeteorLight, life, delay);
+        static void SoftRing(Vector3 at, float from, float to, float wFrom, float wTo, Color c, float power, float life, float delay = 0) =>
+            LightArc.Ring(at, from, to, wFrom, wTo, c, power * MeteorLight, life, delay);
+
         public static void MeteorLaunch(Vector3 p, Vector3 d)
         {
             if (!Begin(4, "FX_MeteorBolt")) return;
@@ -423,9 +432,9 @@ namespace CatTang
             Shine(start, v, Range(4.58f, 6.53f), Range(.44f, .6f), Silver, .022f, .36f);
             Twinkle(start, v, 1.42f, Silver);
             // 2026-12-22 (2차) 사용자 "유성들 전체적으로 광효과": 보라 덩이 혜성 대신 빛줄기 · 날아가는 동안은 LightTrail(MeteorTrail)
-            LightFx.Glow(start, 3.4f, MeteorBlue, 1.1f, .24f);
-            LightFx.Ray(start, v, 6.5f, 1.2f, Lilac, 1.15f, .32f, .02f);
-            LightFx.Ray(start, v, 5f, .4f, White, 1.3f, .22f, .02f);
+            SoftGlow(start, 3.4f, MeteorBlue, 1.1f, .24f);
+            SoftRay(start, v, 6.5f, 1.2f, Lilac, 1.15f, .32f, .02f);
+            SoftRay(start, v, 5f, .4f, White, 1.3f, .22f, .02f);
             Chip(start, Fan(v, 34), Gem, Lilac, .84f, 2.85f, .068f);
         }
 
@@ -433,30 +442,30 @@ namespace CatTang
         static void Shine(Vector3 p, Vector3 v, float len, float width, Color c, float delay = 0, float life = .36f)
         {
             v = Unit(v);
-            LightFx.Ray(p, v, len, width * 2.6f, c == Silver ? MeteorBlue : c, 1.2f, life, delay);
-            LightFx.Ray(p, v, len * .82f, width * .75f, White, 1.45f, life * .72f, delay);
-            LightFx.Glow(p + v * (len * .72f), width * 1.7f, White, 1.2f, life * .8f, delay + .03f);
+            SoftRay(p, v, len, width * 2.6f, c == Silver ? MeteorBlue : c, 1.2f, life, delay);
+            SoftRay(p, v, len * .82f, width * .75f, White, 1.45f, life * .72f, delay);
+            SoftGlow(p + v * (len * .72f), width * 1.7f, White, 1.2f, life * .8f, delay + .03f);
         }
 
         static void Twinkle(Vector3 p, Vector3 v, float size, Color c)
         {
-            LightFx.Glow(p, size * 1.5f, White, 1.4f, .16f);
+            SoftGlow(p, size * 1.5f, White, 1.4f, .16f);
             float a = Range(0, 90);
             for (int i = 0; i < 4; i++)
-                LightFx.Ray(p, View * (Quaternion.Euler(0, 0, a + i * 90) * Up), size * (i % 2 == 0 ? 1.7f : 1.05f), size * .3f, White, 1.4f, .2f);
+                SoftRay(p, View * (Quaternion.Euler(0, 0, a + i * 90) * Up), size * (i % 2 == 0 ? 1.7f : 1.05f), size * .3f, White, 1.4f, .2f);
         }
 
         static readonly Color MeteorBlue = new(.5f, .58f, 1f);
         /// <summary>날아가는 유성 뒤에 끌리는 빛 꼬리 (PlayerNewItems.MissileBolt가 매 프레임 옮김)</summary>
-        public static LightTrail MeteorTrail(Vector3 p) => LightTrail.Begin(p, MeteorBlue, 1.15f, 2.5f, 1.25f, .26f);
+        public static LightTrail MeteorTrail(Vector3 p) => LightTrail.Begin(p, MeteorBlue, 1.15f, 2.5f * MeteorSpread, 1.25f * MeteorLight, .26f);
 
         static float stormUntil;
         static void Storm(Vector3 p)
         {
             // 2026-12-22 사용자 "유성 폭풍은 약간 불꽃놀이 느낌": 폭풍 3초 동안 유성 명중마다 불꽃 터짐 (Meteor) + 시작 하늘 축포
             stormUntil = Time.time + 3.2f;
-            LightFx.Glow(p + Up * 1.5f, 11f, MeteorBlue, .85f, .6f, under: true);
-            LightArc.Ring(p + Up * .1f, 1, 6.5f, 1.6f, .7f, Lilac, 1.05f, .5f);
+            SoftGlow(p + Up * 1.5f, 11f, MeteorBlue, .85f, .6f, under: true);
+            SoftRing(p + Up * .1f, 1, 6.5f, 1.6f, .7f, Lilac, 1.05f, .5f);
             for (int i = 0; i < 4; i++)
                 Firework(p + View * (Up * Range(3.2f, 4.6f) + Vector3.right * Range(-4.5f, 4.5f)), FireworkCol[i % FireworkCol.Length], 1.25f, .12f + .16f * i);
             float phase = Range(0, 360);
@@ -471,8 +480,8 @@ namespace CatTang
                 if (i < 3)
                 {
                     var flank = Yaw(v, Sign(i) * Range(24, 53));
-                    LightFx.Ray(p + flank * 1.2f, flank, Range(6.5f, 9f), 1.3f, Lilac, 1.15f, .46f, .04f + delay);
-                    LightFx.Ray(p + flank * 1.2f, flank, Range(5, 6.5f), .42f, White, 1.2f, .3f, .04f + delay);
+                    SoftRay(p + flank * 1.2f, flank, Range(6.5f, 9f), 1.3f, Lilac, 1.15f, .46f, .04f + delay);
+                    SoftRay(p + flank * 1.2f, flank, Range(5, 6.5f), .42f, White, 1.2f, .3f, .04f + delay);
                 }
                 Chip(start, Yaw(v, -21), Gem, Silver, Range(.77f, 1.24f), Range(3.1f, 5.2f), .073f + delay);
             }
@@ -485,13 +494,13 @@ namespace CatTang
         static void Firework(Vector3 c, Color col, float k, float delay)
         {
             var hot = Color.Lerp(col, White, .45f);
-            LightFx.Glow(c, 4.2f * k, col, .9f, .35f, delay);
-            LightFx.Glow(c, 1.6f * k, hot, 1.2f, .14f, delay);
+            SoftGlow(c, 4.2f * k, col, .9f, .35f, delay);
+            SoftGlow(c, 1.6f * k, hot, 1.2f, .14f, delay);
             float a = Range(0, 360);
             for (int i = 0; i < 9; i++)
             {
                 var dir = View * (Quaternion.Euler(0, 0, a + i * 40 + Range(-8, 8)) * Up);
-                LightFx.Ray(c, dir, Range(2.2f, 3.2f) * k, .38f, i % 2 == 0 ? col : hot, 1f, Range(.32f, .46f), delay + .02f);
+                SoftRay(c, dir, Range(2.2f, 3.2f) * k, .38f, i % 2 == 0 ? col : hot, 1f, Range(.32f, .46f), delay + .02f);
                 if (i % 3 == 0) Chip(c, dir - View * Up * .4f, Gem, col, Range(.3f, .46f) * k, Range(2.4f, 3.4f) * k, delay + .05f, false, false);
             }
         }
@@ -501,14 +510,14 @@ namespace CatTang
             reverse = ScreenAxis(reverse);
             var side = Vector3.Cross(View * Fwd, reverse);
             // 2026-12-22 사용자 "유성 느낌이 덜 하니 광효과": 명중 빛 + 떨어진 꼬리 빛줄기
-            LightFx.Glow(p + Up * .4f, 5.6f * k, MeteorBlue, 1f, .36f);
-            LightFx.Glow(p + Up * .4f, 1.9f * k, White, 1.4f, .14f);
-            LightFx.Ray(p, reverse, 8.5f * k, 1.5f * k, Lilac, 1.15f, .4f);
-            LightFx.Ray(p, reverse, 6.5f * k, .5f * k, White, 1.35f, .26f);
-            LightArc.Ring(Effects.Flat(p) + Up * .14f, .4f, 2.5f * k, .9f, .4f, Lilac, 1.15f, .32f);
+            SoftGlow(p + Up * .4f, 5.6f * k, MeteorBlue, 1f, .36f);
+            SoftGlow(p + Up * .4f, 1.9f * k, White, 1.4f, .14f);
+            SoftRay(p, reverse, 8.5f * k, 1.5f * k, Lilac, 1.15f, .4f);
+            SoftRay(p, reverse, 6.5f * k, .5f * k, White, 1.35f, .26f);
+            SoftRing(Effects.Flat(p) + Up * .14f, .4f, 2.5f * k, .9f, .4f, Lilac, 1.15f, .32f);
             float spark = Range(0, 360);
             for (int i = 0; i < 5; i++)
-                LightFx.Ray(p, View * (Quaternion.Euler(0, 0, spark + i * 72 + Range(-16, 16)) * Up), Range(1.6f, 2.7f) * k, .3f, i % 2 == 0 ? White : Lilac, 1.15f, .24f, .02f);
+                SoftRay(p, View * (Quaternion.Euler(0, 0, spark + i * 72 + Range(-16, 16)) * Up), Range(1.6f, 2.7f) * k, .3f, i % 2 == 0 ? White : Lilac, 1.15f, .24f, .02f);
             if (Time.time < stormUntil)
                 Firework(p + View * Up * Range(1.6f, 2.6f), FireworkCol[fireworkTurn++ % FireworkCol.Length], .8f, .05f);
             Twinkle(p, reverse, 1.61f * k, Silver);
@@ -528,7 +537,7 @@ namespace CatTang
             // 도중 0.35m마다 오는 별가루는 짧은 혜성으로 이어 명중 자리를 남긴다.
             if (wakeFrame != frame) { wakeFrame = frame; wakeCount = 0; }
             if (++wakeCount > (Calm ? 1 : 3) || booked + ActionPiece.Live > 89) return;
-            LightFx.Glow(p + View * new Vector3(Range(-.25f, .25f), Range(-.25f, .25f)), Range(.5f, .85f), wakeCount % 2 == 0 ? Lilac : White, 1.3f, .3f);
+            SoftGlow(p + View * new Vector3(Range(-.25f, .25f), Range(-.25f, .25f)), Range(.5f, .85f), wakeCount % 2 == 0 ? Lilac : White, 1.3f, .3f);
             Chip(p, Fan(-d, 40), Gem, Lilac, .53f, .97f, .026f);
         }
 
@@ -536,14 +545,14 @@ namespace CatTang
         {
             float a = Range(0, 360);
             // 초신성: 흰 핵 → 푸른 빛 번짐 → 두 겹 고리 + 사방 빛살 (2026-12-22 사용자 "유성 전체 광효과")
-            LightFx.Glow(p, 12f, MeteorBlue, 1.05f, .6f);
-            LightFx.Glow(p, 5f, White, 1.5f, .2f);
-            LightArc.Ring(Effects.Flat(p) + Up * .15f, .6f, 6.6f, 2.2f, .8f, Lilac, 1.25f, .5f);
-            LightArc.Ring(Effects.Flat(p) + Up * .15f, .3f, 4.4f, 1.2f, .4f, White, 1.1f, .42f, .08f);
+            SoftGlow(p, 12f, MeteorBlue, 1.05f, .6f);
+            SoftGlow(p, 5f, White, 1.5f, .2f);
+            SoftRing(Effects.Flat(p) + Up * .15f, .6f, 6.6f, 2.2f, .8f, Lilac, 1.25f, .5f);
+            SoftRing(Effects.Flat(p) + Up * .15f, .3f, 4.4f, 1.2f, .4f, White, 1.1f, .42f, .08f);
             for (int i = 0; i < 10; i++)
             {
                 var v = View * (Quaternion.Euler(0, 0, a + i * 36 + Range(-9, 9)) * Up);
-                LightFx.Ray(p, v, Range(5.5f, 9.5f), i % 3 == 0 ? 1.1f : .5f, i % 3 == 0 ? Lilac : White, 1.2f, Range(.36f, .52f), .02f * (i % 3));
+                SoftRay(p, v, Range(5.5f, 9.5f), i % 3 == 0 ? 1.1f : .5f, i % 3 == 0 ? Lilac : White, 1.2f, Range(.36f, .52f), .02f * (i % 3));
             }
             Twinkle(p, Ray(a, 0), 1.92f, Silver);
             for (int i = 0; i < 6; i++)
