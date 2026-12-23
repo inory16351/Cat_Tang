@@ -1,4 +1,4 @@
-// 11:59 3장 기획서 (docs/Cat_Tang_레벨_디자인.md 챕터 3 기준)
+// 11:59 3장 기획서 (docs/기획/레벨디자인/Cat_Tang_레벨_디자인.md 챕터 3 기준)
 // 실행: NODE_PATH=<pptxgenjs · image-size가 있는 node_modules> node build_ch3_ppt.js
 // 틀 · 색 · 도식 도우미는 build_level_ppts.js(makeDeck)와 같음. 나열 구분자는 " / "
 // Ver01 (2026-11-18): 3장 신기루 사막 = 거울 세계 확정 (질문으로 확정한 내용만), 상인 공통 규칙 · 2장 짐꾼 정면 33% 변경 포함
@@ -6,7 +6,7 @@ const path = require("path");
 const L = require("./build_level_ppts.js");
 const { makeDeck, AUTHOR, BG, CARD, TXT, MUTED, GOLD, RED, TEAL, PURPLE, LAV, FLOOR, has } = L;
 
-const OUT_DIR = process.env.OUT_DIR || path.resolve(__dirname, "..");
+const OUT_DIR = process.env.OUT_DIR || path.resolve(__dirname, "..", "기획/레벨디자인");
 const VER = "Ver01";
 const FILE = `1159_3장_기획서_20261118_정승운_${VER}.pptx`;
 const MIRROR = "BFE6F0", SKY = "7FC8D8", PINK = "E8A0C8", WHITE = "FFFFFF", NAVY = "1F3550";

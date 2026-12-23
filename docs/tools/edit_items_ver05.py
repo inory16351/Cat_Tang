@@ -16,8 +16,8 @@ ICON = os.path.abspath(os.path.join(DOCS, "..", "Game", "Assets", "Resources", "
 
 
 def bullet_deck():
-    src = os.path.join(DOCS, "1159_총탄_기획서_20261125_정승운_Ver04.pptx")
-    out = os.path.join(DOCS, "1159_총탄_기획서_20261127_정승운_Ver05.pptx")
+    src = os.path.join(DOCS, "기획/장비·성장", "1159_총탄_기획서_20261125_정승운_Ver04.pptx")
+    out = os.path.join(DOCS, "기획/장비·성장", "1159_총탄_기획서_20261127_정승운_Ver05.pptx")
     prs = Presentation(src)
     ed = Editor(prs)
     S = prs.slides
@@ -80,8 +80,8 @@ GUNS = {  # Gun.csv 2001~2008 (발사 간격 0.3초 통일, 개성 = 사거리 �
 
 
 def gun_deck():
-    src = os.path.join(DOCS, "1159_총_기획서_20261125_정승운_Ver03.pptx")
-    out = os.path.join(DOCS, "1159_총_기획서_20261127_정승운_Ver04.pptx")
+    src = os.path.join(DOCS, "기획/장비·성장", "1159_총_기획서_20261125_정승운_Ver03.pptx")
+    out = os.path.join(DOCS, "기획/장비·성장", "1159_총_기획서_20261127_정승운_Ver04.pptx")
     prs = Presentation(src)
     ed = Editor(prs)
     S = prs.slides

@@ -80,14 +80,14 @@ def bullet_doc():
         rows.append((t[1], t[2], tiers[2][0], tiers[4][0], six))
     s.append(table(["특성", "느낌", "2개", "4개", "6개 (새 효과)"], rows))
     s.append("\n\n## 5. 고유 효과 발동 시점 [확정]\n- 발사 시 · 명중 시 · 처치 시 · 장전 시. 그 밖에 상시(Passive)와 회피 · 처형 같은 상황 트리거를 쓴다.\n- 효과 데이터는 Effect 테이블에 `발동 시점 + 조건 + 대상 + 타입 + 값`으로 기록.\n")
-    s.append(f"\n## 6. 탄 목록 ({len(T.B) - 1}종 + 기본 탄) [1차안]\n\n- 1037~1046은 능력치(치명타 · 방어력 · 발동 확률 · 이동 속도) · 피해 유형(보스 · 범위 · 상태 이상) 탄. 아이콘 시트: `images/icons/sheet_bullets_stats.png`\n")
+    s.append(f"\n## 6. 탄 목록 ({len(T.B) - 1}종 + 기본 탄) [1차안]\n\n- 1037~1046은 능력치(치명타 · 방어력 · 발동 확률 · 이동 속도) · 피해 유형(보스 · 범위 · 상태 이상) 탄. 아이콘 시트: `../../images/icons/sheet_bullets_stats.png`\n")
     for g in T.GRADE:
-        s.append(f"\n### {g[1]}\n\n![{g[1]} 아이콘 시트](images/icons/sheet_bullets_{g[0].lower()}.png)\n\n")
+        s.append(f"\n### {g[1]}\n\n![{g[1]} 아이콘 시트](../../images/icons/sheet_bullets_{g[0].lower()}.png)\n\n")
         rows = []
         for b in T.B:
             if b[2] != g[0]: continue
             effs = " / ".join(x for x in (eff_text(b[9]), eff_text(b[10])) if x)
-            icon = f'<img src="images/icons/bullets_toon/bullet_{b[0]}.png" width="48">'
+            icon = f'<img src="../../images/icons/bullets_toon/bullet_{b[0]}.png" width="48">'
             rows.append((icon, b[0], f"**{b[1]}**", cond_text(b[4], b[5]), (f"{TRAIT[b[6]]} · {TRAIT[b[7]]}" if b[6] else "-"), b[8], b[3], effs))
         s.append(table(["", "Id", "이름", "자리 조건", "특성", "슬롯", "공격력", "고유 효과"], rows))
         s.append("\n")
@@ -123,11 +123,11 @@ def gun_doc():
 ## 3. 스킬 [확정: 쿨타임 방식]
 """)
     s.append(table(["Id", "스킬", "쿨타임", "내용"], [(k[0], k[1], f"{k[3]}초", k[7]) for k in T.SKILL]))
-    s.append("\n\n## 4. 총 목록 (8종) [1차안]\n\n![총 아이콘 시트](images/icons/sheet_guns.png)\n\n")
+    s.append("\n\n## 4. 총 목록 (8종) [1차안]\n\n![총 아이콘 시트](../../images/icons/sheet_guns.png)\n\n")
     rows = []
     for g in T.GUN:
         effs = hand_text(g)
-        icon = f'<img src="images/icons/guns_toon/gun_{g[0]}.png" width="64">'
+        icon = f'<img src="../../images/icons/guns_toon/gun_{g[0]}.png" width="64">'
         rows.append((icon, g[0], f"**{g[1]}**", GRADE_KO[g[2]], f"×{g[3]}", f"{g[6]:g}m", f"{g[5]}초", SKILL[g[7]][1], effs))
     s.append(table(["", "Id", "이름", "등급", "공격력", "사거리", "장전", "스킬", "고유 효과"], rows))
     s.append("\n\n## 5. 데이터 테이블\n")
@@ -178,7 +178,7 @@ def ppt_json():
 
 if __name__ == "__main__":
     for name, fn in (("Cat_Tang_총탄_기획서.md", bullet_doc), ("Cat_Tang_총_기획서.md", gun_doc), ("Cat_Tang_코스튬_기획서.md", costume_doc)):
-        p = os.path.join(DOCS, name)
+        p = os.path.join(DOCS, "기획/장비·성장", name)
         text = fn()   # 먼저 만들고 씀 (2026-11-18: 만들다 오류가 나면 파일이 비던 문제)
         open(p, "w", encoding="utf-8").write(text)
         print("wrote", p)

@@ -1,13 +1,13 @@
 // 11:59 보스 등장 연출 기획서 Ver01 (2026-11-27): 연출 의도 / 공통 흐름 / 카메라 / 정지 카드 / 보스별 연출 / 소리 / 설정 / 건너뛰기
 // 실행: NODE_PATH=./node_modules node build_bossintro_ppt.js
-// 내용 = 코드 기준 (BossIntro.cs / BossIntroCards.cs), 조사 docs/research_boss_intro_1127.md
+// 내용 = 코드 기준 (BossIntro.cs / BossIntroCards.cs), 조사 docs/기획/UI·연출/research_boss_intro_1127.md
 // 그림 = docs/images/boss_intro/strip_<id>.jpg (예전 GIF 4컷, git 9dfecfe4^) / card_<id>.jpg (Resources/UI/BossIntro)
 // 틀 = build_level_ppts.js(makeDeck), 나열 구분자 " / ", 말투 = 명사로 끝내는 개조식 + 한자어 기획 용어
 const path = require("path");
 const L = require("./build_level_ppts.js");
 const { makeDeck, AUTHOR, CARD, TXT, MUTED, GOLD, RED, TEAL, PURPLE, FLOOR } = L;
 
-const OUT_DIR = process.env.OUT_DIR || path.resolve(__dirname, "..");
+const OUT_DIR = process.env.OUT_DIR || path.resolve(__dirname, "..", "기획/UI·연출");
 const VER = "Ver01";
 const FILE = `1159_보스등장연출_기획서_20261127_정승운_${VER}.pptx`;
 const B = (n) => `boss_intro/${n}`;

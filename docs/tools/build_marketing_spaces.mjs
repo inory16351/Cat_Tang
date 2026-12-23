@@ -14,7 +14,7 @@ function base(p,n,title,sub=''){
  if(sub) text(s,sub,66,124,1148,48,21,C.muted);
  text(s,'11:59 / 마케팅 계획서',64,674,800,24,15,C.muted);
  text(s,String(n).padStart(2,'0'),1160,672,55,28,17,C.muted);
- s.speakerNotes.text='원문: C:/Project/Cat_Tang/docs/1159_마케팅_계획서_20261130_Ver01.md\n데모 공개 범위: 2장까지 확정. SNS 플랫폼, 일정, 목표, 가격, 예산은 제안값. 텀블벅 비교 조사와 제조사 견적은 후속 실행 과제.';
+ s.speakerNotes.text='원문: C:/Project/Cat_Tang/docs/마케팅/1159_마케팅_계획서_20261130_Ver01.md\n데모 공개 범위: 2장까지 확정. SNS 플랫폼, 일정, 목표, 가격, 예산은 제안값. 텀블벅 비교 조사와 제조사 견적은 후속 실행 과제.';
  return s;
 }
 function rows(s,items,x=66,y=212,w=1120,gap=96){items.forEach(([head,body],i)=>{text(s,head,x,y+i*gap,w,36,27,C.gold,true);text(s,body,x,y+42+i*gap,w,52,23,C.fg);});}

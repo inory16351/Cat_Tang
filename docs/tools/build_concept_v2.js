@@ -1,4 +1,4 @@
-// 11:59 컨셉 기획서 Ver02 (docs/11_59_컨셉 기획_정승운_20261116.md 기준, 이미지 위주로 새로 구성)
+// 11:59 컨셉 기획서 Ver02 (docs/기획/컨셉·스토리/11_59_컨셉 기획_정승운_20261116.md 기준, 이미지 위주로 새로 구성)
 // 실행: NODE_PATH=<pptxgenjs가 있는 node_modules> node build_concept_v2.js
 //       테마 색은 PPTX_SKILL(apply_theme.js 위치)이 있으면 적용. OUT_DIR로 출력 폴더 지정 (기본 docs/)
 const pptxgen = require("pptxgenjs");
@@ -8,7 +8,7 @@ const fs = require("fs");
 
 const DOCS = path.resolve(__dirname, "..");
 const IMG = path.join(DOCS, "images");
-const OUT = path.join(process.env.OUT_DIR || DOCS, "1159_컨셉_기획서_20261116_정승운_Ver02.pptx");
+const OUT = path.join(process.env.OUT_DIR || path.join(DOCS, "기획/컨셉·스토리"), "1159_컨셉_기획서_20261116_정승운_Ver02.pptx");
 const AUTHOR = "정승운";
 const img = (n) => path.join(IMG, n);
 const has = (n) => fs.existsSync(img(n));

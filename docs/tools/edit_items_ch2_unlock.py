@@ -17,7 +17,7 @@ from pptx_kit import Editor, NS, card, text, bullets, chip, picture, bar, BG, CA
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 DOCS = os.path.normpath(os.path.join(TOOLS, ".."))
 ICONS = os.path.normpath(os.path.join(DOCS, "..", "Game", "Assets", "Resources", "Icons"))
-OUT_DIR = os.environ.get("OUT_DIR", DOCS)
+OUT_DIR = os.environ.get("OUT_DIR", os.path.join(DOCS, "기획/장비·성장"))
 DATE = "2026.11.25"
 G = {"Common": ("일반", "9AA0A6"), "Rare": ("희귀", "4F8CE0"), "Epic": ("영웅", "9B5DE5"), "Legendary": ("전설", "E0A63A")}
 WRAITH = "6F7CFF"   # 미련 특성 색 (푸른 원혼빛)
@@ -139,7 +139,7 @@ def bullet_card(s, b, x, y, w, h):
 
 
 def bullet_deck():
-    src = os.path.join(DOCS, "1159_총탄_기획서_20261118_정승운_Ver03.pptx")
+    src = os.path.join(DOCS, "기획/장비·성장", "1159_총탄_기획서_20261118_정승운_Ver03.pptx")
     dst = os.path.join(OUT_DIR, "1159_총탄_기획서_20261125_정승운_Ver04.pptx")
     ed = Editor(Presentation(src))
     prs = ed.prs
@@ -279,7 +279,7 @@ def gun_card(s, g, x, y, w, h):
 
 
 def gun_deck():
-    src = os.path.join(DOCS, "1159_총_기획서_20261117_정승운_Ver02.pptx")
+    src = os.path.join(DOCS, "기획/장비·성장", "1159_총_기획서_20261117_정승운_Ver02.pptx")
     dst = os.path.join(OUT_DIR, "1159_총_기획서_20261125_정승운_Ver03.pptx")
     ed = Editor(Presentation(src))
     prs = ed.prs

@@ -42,7 +42,7 @@ def cover_date(prs, ed):
 
 def chapter(ch):
     src, old, new = FILES[ch]
-    prs = Presentation(os.path.join(DOCS, src))
+    prs = Presentation(os.path.join(DOCS, "기획/레벨디자인", src))
     ed = Editor(prs)
     cover_date(prs, ed)
     bump(ed, old, new)
@@ -57,13 +57,13 @@ def chapter(ch):
     if ch in ROOMS:
         ed.replace_everywhere("방 크기 28×24m /", f"방 크기 {ROOMS[ch]} (스테이지 1 → 4) /", layouts=False)
     ed.slash_dots()
-    out = os.path.join(DOCS, f"1159_{ch}장_기획서_20261127_정승운_Ver{new}.pptx")
+    out = os.path.join(DOCS, "기획/레벨디자인", f"1159_{ch}장_기획서_20261127_정승운_Ver{new}.pptx")
     prs.save(out)
     print(f"--- {ch}장"); print("\n".join(l for l in ed.log)); print("saved", out)
 
 
 def common():
-    prs = Presentation(os.path.join(DOCS, "1159_공통_레벨디자인_기획서_20261117_정승운_Ver03.pptx"))
+    prs = Presentation(os.path.join(DOCS, "기획/레벨디자인", "1159_공통_레벨디자인_기획서_20261117_정승운_Ver03.pptx"))
     ed = Editor(prs)
     S = prs.slides
     cover_date(prs, ed)
@@ -86,7 +86,7 @@ def common():
     # 09 레벨 업 후보
     ed.rep(9, "총 / 방어구 강화 중", "총 / 연산 / 방어구 강화 중", partial=True)
     ed.slash_dots()
-    out = os.path.join(DOCS, "1159_공통_레벨디자인_기획서_20261127_정승운_Ver04.pptx")
+    out = os.path.join(DOCS, "기획/레벨디자인", "1159_공통_레벨디자인_기획서_20261127_정승운_Ver04.pptx")
     prs.save(out)
     print("--- 공통"); print("\n".join(ed.log)); print("saved", out)
 

@@ -8,7 +8,7 @@ const { applyTheme } = require(process.env.PPTX_SKILL + "/scripts/apply_theme.js
 
 const DOCS = path.resolve(__dirname, "..");
 const IMG = path.join(DOCS, "images");
-const OUT = path.join(process.env.OUT_DIR || DOCS, "Cat_Tang_컨셉_기획서.pptx");
+const OUT = path.join(process.env.OUT_DIR || path.join(DOCS, "기획/컨셉·스토리"), "Cat_Tang_컨셉_기획서.pptx");
 const AUTHOR = "정승운";
 const img = (n) => path.join(IMG, n);
 const has = (n) => fs.existsSync(img(n));

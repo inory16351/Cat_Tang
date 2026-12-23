@@ -15,8 +15,8 @@ JOBS = {
     "코스튬": [("해금: 누적 완벽 장전 100회", "해금: 누적 극한 회피 100회")],
 }
 for name, reps in JOBS.items():
-    src = os.path.join(DOCS, f"Cat_Tang_{name}_기획서.pptx")
-    dst = os.path.join(DOCS, f"1159_{name}_기획서_20261117_정승운_Ver02.pptx")
+    src = os.path.join(DOCS, "기획/장비·성장", f"Cat_Tang_{name}_기획서.pptx")
+    dst = os.path.join(DOCS, "기획/장비·성장", f"1159_{name}_기획서_20261117_정승운_Ver02.pptx")
     ed = Editor(Presentation(src))
     for old, new in reps:
         ed.replace_everywhere(old, new, layouts=False)

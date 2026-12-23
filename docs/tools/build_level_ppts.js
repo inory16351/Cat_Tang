@@ -1,4 +1,4 @@
-// 11:59 공통 레벨 디자인 기획서 · 1장 기획서 (docs/Cat_Tang_레벨_디자인.md 기준)
+// 11:59 공통 레벨 디자인 기획서 · 1장 기획서 (docs/기획/레벨디자인/Cat_Tang_레벨_디자인.md 기준)
 // 실행: NODE_PATH=<pptxgenjs · image-size가 있는 node_modules> node build_level_ppts.js
 //       OUT_DIR로 출력 폴더 지정 (기본 docs/). 그림체 · 색은 컨셉 기획서 Ver02(build_concept_v2.js)와 같음
 const pptxgen = require("pptxgenjs");
@@ -8,7 +8,7 @@ const fs = require("fs");
 
 const DOCS = path.resolve(__dirname, "..");
 const IMG = path.join(DOCS, "images");
-const OUT_DIR = process.env.OUT_DIR || DOCS;
+const OUT_DIR = process.env.OUT_DIR || path.join(DOCS, "기획/레벨디자인");
 const AUTHOR = "정승운";
 const DATE = "2026.11.16";
 const img = (n) => path.join(IMG, n);

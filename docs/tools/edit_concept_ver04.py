@@ -7,8 +7,8 @@ from pptx_kit import Editor
 import deck_ops as O
 
 DOCS = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-SRC = os.path.join(DOCS, "1159_컨셉_기획서_20261117_정승운_Ver03.pptx")
-OUT = os.path.join(DOCS, "1159_컨셉_기획서_20261127_정승운_Ver04.pptx")
+SRC = os.path.join(DOCS, "기획/컨셉·스토리", "1159_컨셉_기획서_20261117_정승운_Ver03.pptx")
+OUT = os.path.join(DOCS, "기획/컨셉·스토리", "1159_컨셉_기획서_20261127_정승운_Ver04.pptx")
 
 prs = Presentation(SRC)
 ed = Editor(prs)

@@ -7,7 +7,7 @@ const path = require("path");
 const L = require("./build_level_ppts.js");
 const { makeDeck, AUTHOR, BG, CARD, TXT, MUTED, GOLD, RED, TEAL, PURPLE, LAV, FLOOR } = L;
 
-const OUT_DIR = process.env.OUT_DIR || path.resolve(__dirname, "..");
+const OUT_DIR = process.env.OUT_DIR || path.resolve(__dirname, "..", "기획/컨셉·스토리");
 const VER = "Ver03";
 const FILE = `1159_스토리_기획서_20261127_정승운_${VER}.pptx`;
 const V = (n) => `village/${n}`;

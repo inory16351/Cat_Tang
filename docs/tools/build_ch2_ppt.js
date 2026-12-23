@@ -1,4 +1,4 @@
-// 11:59 2장 기획서 (docs/Cat_Tang_레벨_디자인.md 챕터 2 기준)
+// 11:59 2장 기획서 (docs/기획/레벨디자인/Cat_Tang_레벨_디자인.md 챕터 2 기준)
 // 실행: NODE_PATH=<pptxgenjs · image-size가 있는 node_modules> node build_ch2_ppt.js
 // 틀 · 색 · 도식 도우미는 build_level_ppts.js(makeDeck)와 같음. 1장 Ver02 규칙대로 나열 구분자는 " / "
 // Ver02 (2026-11-17): Ver01 pptx에서 손으로 고친 문구를 이 생성기에 옮기고, 구현으로 확정된 값(빨간불 · 출발 시각 · 레일 돌진 ·
@@ -13,7 +13,7 @@ const sizeOf = require("image-size");
 const L = require("./build_level_ppts.js");
 const { makeDeck, AUTHOR, BG, CARD, TXT, MUTED, GOLD, RED, TEAL, PURPLE, LAV, FLOOR, has } = L;
 
-const OUT_DIR = process.env.OUT_DIR || path.resolve(__dirname, "..");
+const OUT_DIR = process.env.OUT_DIR || path.resolve(__dirname, "..", "기획/레벨디자인");
 const VER = "Ver04";
 const FILE = `1159_2장_기획서_20261125_정승운_${VER}.pptx`;
 const ICONS = path.resolve(__dirname, "../../Game/Assets/Resources/Icons");

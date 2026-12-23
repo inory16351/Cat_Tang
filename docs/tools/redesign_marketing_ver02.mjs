@@ -1,18 +1,18 @@
 import fs from 'node:fs/promises';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const R='C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt/dependencies';
 process.env.RUNTIME_NODE_MODULES=R+'/node/node_modules';
 const SK='C:/Users/user/.codex/plugins/cache/openai-primary-runtime/presentations/26.1123.11515/skills/presentations';
-const ROOT='C:/Project/Cat_Tang', IMG=ROOT+'/docs/images/';
+const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), IMG=ROOT+'/docs/images/';
 const BUILD=ROOT+'/.codex-marketing-v02';
 const OUT=BUILD+'/final/1159_마케팅_계획서_20261130_정승운_Ver02.pptx';
 const {PresentationFile,FileBlob}=await import(pathToFileURL(R+'/node/node_modules/@oai/artifact-tool/dist/artifact_tool.mjs').href);
 await fs.mkdir(BUILD,{recursive:true});
 await fs.mkdir(BUILD+'/final',{recursive:true});
-const p=await PresentationFile.importPptx(await FileBlob.load(ROOT+'/docs/1159_마케팅_계획서_20261130_정승운_Ver01.pptx'));
+const p=await PresentationFile.importPptx(await FileBlob.load(ROOT+'/docs/마케팅/1159_마케팅_계획서_20261130_정승운_Ver01.pptx'));
 const notes=p.slides.items.map(s=>s.speakerNotes.text);
 p.slides.delete(p.slides.items.map((_,i)=>i));
 const P={ink:'#18191B',red:'#E5483B',gray:'#737476',light:'#F2F3F3',white:'#FFFFFF',pink:'#FBE7E4',mint:'#D4EBE4'};
@@ -184,4 +184,4 @@ for(let i=0;i<p.slides.items.length;i++){if(renderOnly&&!renderOnly.includes(i+1
 const {finalizePresentation}=await import(pathToFileURL(SK+'/container_tools/artifact_tool_utils.mjs').href);
 const result=await finalizePresentation({workspaceDir:ROOT,candidatePath:candidate,finalPath:OUT,pythonExecutable:R+'/python/python.exe',integrityValidatorPath:SK+'/container_tools/inspect_presentation_package_integrity.py',layoutValidatorPath:SK+'/container_tools/inspect_presentation_layout_geometry.py',layoutArgs:['--expected-slide-size-emu','12192000,6858000','--validate-heading-fit','--require-native-table-slide','10'],explicitTotalSlideCount:18,requiredNativeTableOwnerSlides:[10],requiredNativeChartOwnerSlides:[15],materializeLiteralChartWorkbooks:true,fontPolicy:{basis:'design',families:['Malgun Gothic']},verifyArtifactToolImport:true,receiptPath:BUILD+'/validation_revision2.json'});
 console.log(JSON.stringify({finalPath:result.finalPath,bytes:result.byteCount,integrity:result.packageIntegrity.status,findings:result.presentationLayout.findingCount,chart:result.nativeChartValidation},null,2));
-await fs.copyFile(OUT,ROOT+'/docs/1159_마케팅_계획서_20261130_정승운_Ver02.pptx');
+await fs.copyFile(OUT,ROOT+'/docs/마케팅/1159_마케팅_계획서_20261130_정승운_Ver02.pptx');

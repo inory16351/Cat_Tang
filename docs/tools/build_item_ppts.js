@@ -6,7 +6,7 @@ const path = require("path");
 const { applyTheme } = require(process.env.PPTX_SKILL + "/scripts/apply_theme.js");
 
 const DOCS = path.resolve(__dirname, "..");
-const OUT_DIR = process.env.OUT_DIR || DOCS;
+const OUT_DIR = process.env.OUT_DIR || path.join(DOCS, "기획/장비·성장");
 const DATA = JSON.parse(fs.readFileSync(path.join(DOCS, "data/items_for_ppt.json"), "utf8"));
 const ICON = (p) => path.join(DOCS, "images/icons", p);
 const hasIcon = (p) => fs.existsSync(ICON(p));

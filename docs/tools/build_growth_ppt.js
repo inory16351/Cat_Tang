@@ -6,7 +6,7 @@ const path = require("path");
 const L = require("./build_level_ppts.js");
 const { makeDeck, AUTHOR, BG, CARD, TXT, MUTED, GOLD, RED, TEAL, PURPLE, LAV, FLOOR } = L;
 
-const OUT_DIR = process.env.OUT_DIR || path.resolve(__dirname, "..");
+const OUT_DIR = process.env.OUT_DIR || path.resolve(__dirname, "..", "기획/장비·성장");
 const VER = "Ver01";
 const FILE = `1159_성장시스템_기획서_20261127_정승운_${VER}.pptx`;
 const U = (n) => `ui_cap/jpg/${n.replace(/.png$/, ".jpg")}`;   // 캡처 JPG 사본 (용량)

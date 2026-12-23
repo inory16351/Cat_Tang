@@ -1,4 +1,4 @@
-// 11:59 4장 기획서 (docs/Cat_Tang_레벨_디자인.md 챕터 4 기준)
+// 11:59 4장 기획서 (docs/기획/레벨디자인/Cat_Tang_레벨_디자인.md 챕터 4 기준)
 // 실행: NODE_PATH=<pptxgenjs · image-size가 있는 node_modules> node build_ch4_ppt.js
 // 틀 · 색 · 도식 도우미는 build_level_ppts.js(makeDeck)와 같음. 나열 구분자는 " / "
 // Ver01 (2026-11-19): 4장 시계 장치 속 확정 (질문으로 확정한 내용만). 색 = 느와르 흑백 대비 + 붉은 포인트, 적 공격 궤적은 빨간 계열
@@ -6,7 +6,7 @@ const path = require("path");
 const L = require("./build_level_ppts.js");
 const { makeDeck, AUTHOR, BG, CARD, TXT, MUTED, GOLD, RED, TEAL, PURPLE, FLOOR, has } = L;
 
-const OUT_DIR = process.env.OUT_DIR || path.resolve(__dirname, "..");
+const OUT_DIR = process.env.OUT_DIR || path.resolve(__dirname, "..", "기획/레벨디자인");
 const VER = "Ver01";
 const FILE = `1159_4장_기획서_20261119_정승운_${VER}.pptx`;
 const WHITE = "FFFFFF", SILVER = "D9D9DC", STEEL = "8C8C92", INK = "16161A", BLOOD = "E0323A", PINKRED = "FF8A80";

@@ -1,4 +1,4 @@
-// 11:59 5장 기획서 (docs/Cat_Tang_레벨_디자인.md 챕터 5 기준)
+// 11:59 5장 기획서 (docs/기획/레벨디자인/Cat_Tang_레벨_디자인.md 챕터 5 기준)
 // 실행: NODE_PATH=<pptxgenjs · image-size가 있는 node_modules> node build_ch5_ppt.js
 // 틀 · 색 · 도식 도우미는 build_level_ppts.js(makeDeck)와 같음. 나열 구분자는 " / "
 // Ver01 (2026-11-19): 5장 무너지는 시간의 끝 확정. 색 = 보라 · 금 우주 (deep indigo-purple void + gold cracks + white starlight), 적 공격 궤적은 자홍 · 마젠타 계열
@@ -6,7 +6,7 @@ const path = require("path");
 const L = require("./build_level_ppts.js");
 const { makeDeck, AUTHOR, BG, CARD, TXT, MUTED, GOLD, RED, TEAL, PURPLE, FLOOR, has } = L;
 
-const OUT_DIR = process.env.OUT_DIR || path.resolve(__dirname, "..");
+const OUT_DIR = process.env.OUT_DIR || path.resolve(__dirname, "..", "기획/레벨디자인");
 const VER = "Ver01";
 const FILE = `1159_5장_기획서_20261119_정승운_${VER}.pptx`;
 const VOID = "1A0A2E", CRACK_GOLD = "D4A843", STAR_WHITE = "E8E0F0", MAGENTA = "C83A7D", MIDNIGHT = "0D0620";

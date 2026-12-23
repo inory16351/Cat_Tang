@@ -6,7 +6,7 @@
 import json, os, re, subprocess, sys, concurrent.futures as cf
 from pptx import Presentation
 
-DOCS = r"C:\Project\Cat_Tang\docs"
+DOCS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS = os.path.join(DOCS, "tools")
 work = sys.argv[1]
 mode = sys.argv[2]
@@ -14,22 +14,22 @@ flt = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != "-" else ""
 workers = int(sys.argv[4]) if len(sys.argv) > 4 else 4
 
 DECKS = {
-    "총탄": ("1159_총탄_기획서_20261127_정승운_Ver05.pptx", None),
-    "총": ("1159_총_기획서_20261127_정승운_Ver04.pptx", None),
-    "컨셉": ("1159_컨셉_기획서_20261127_정승운_Ver04.pptx", None),
-    "공통": ("1159_공통_레벨디자인_기획서_20261127_정승운_Ver04.pptx", None),
-    "1장": ("1159_1장_기획서_20261127_정승운_Ver03.pptx", None),
-    "2장": ("1159_2장_기획서_20261127_정승운_Ver05.pptx", None),
-    "3장": ("1159_3장_기획서_20261127_정승운_Ver02.pptx", None),
-    "4장": ("1159_4장_기획서_20261127_정승운_Ver03.pptx", None),
-    "5장": ("1159_5장_기획서_20261127_정승운_Ver02.pptx", None),
-    "코스튬": ("1159_코스튬_기획서_20261127_정승운_Ver05.pptx", None),
-    "마을": ("1159_마을_기획서_20261127_정승운_Ver02.pptx", None),
-    "스토리": ("1159_스토리_기획서_20261127_정승운_Ver03.pptx", None),
-    "성장": ("1159_성장시스템_기획서_20261127_정승운_Ver01.pptx", "build_growth_ppt.js"),
-    "튜토리얼": ("1159_튜토리얼_기획서_20261127_정승운_Ver01.pptx", "build_tutorial_ppt.js"),
-    "UI": ("1159_UI환경설정_기획서_20261127_정승운_Ver01.pptx", "build_ui_ppt.js"),
-    "보스연출": ("1159_보스등장연출_기획서_20261127_정승운_Ver01.pptx", "build_bossintro_ppt.js"),
+    "총탄": ("기획/장비·성장/1159_총탄_기획서_20261127_정승운_Ver05.pptx", None),
+    "총": ("기획/장비·성장/1159_총_기획서_20261127_정승운_Ver04.pptx", None),
+    "컨셉": ("기획/컨셉·스토리/1159_컨셉_기획서_20261127_정승운_Ver04.pptx", None),
+    "공통": ("기획/레벨디자인/1159_공통_레벨디자인_기획서_20261127_정승운_Ver04.pptx", None),
+    "1장": ("기획/레벨디자인/1159_1장_기획서_20261127_정승운_Ver03.pptx", None),
+    "2장": ("기획/레벨디자인/1159_2장_기획서_20261127_정승운_Ver05.pptx", None),
+    "3장": ("기획/레벨디자인/1159_3장_기획서_20261127_정승운_Ver02.pptx", None),
+    "4장": ("기획/레벨디자인/1159_4장_기획서_20261127_정승운_Ver03.pptx", None),
+    "5장": ("기획/레벨디자인/1159_5장_기획서_20261127_정승운_Ver02.pptx", None),
+    "코스튬": ("기획/장비·성장/1159_코스튬_기획서_20261127_정승운_Ver05.pptx", None),
+    "마을": ("기획/레벨디자인/1159_마을_기획서_20261127_정승운_Ver02.pptx", None),
+    "스토리": ("기획/컨셉·스토리/1159_스토리_기획서_20261127_정승운_Ver03.pptx", None),
+    "성장": ("기획/장비·성장/1159_성장시스템_기획서_20261127_정승운_Ver01.pptx", "build_growth_ppt.js"),
+    "튜토리얼": ("기획/UI·연출/1159_튜토리얼_기획서_20261127_정승운_Ver01.pptx", "build_tutorial_ppt.js"),
+    "UI": ("기획/UI·연출/1159_UI환경설정_기획서_20261127_정승운_Ver01.pptx", "build_ui_ppt.js"),
+    "보스연출": ("기획/UI·연출/1159_보스등장연출_기획서_20261127_정승운_Ver01.pptx", "build_bossintro_ppt.js"),
 }
 
 SCHEMA = {

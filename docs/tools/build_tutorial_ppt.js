@@ -1,12 +1,12 @@
 // 11:59 튜토리얼 기획서 Ver01 (2026-11-27): 설계 의도 / 판 1 / 기능 잠금 / 판 2 안내 / 연산 / 극한 회피 / 마을 안내 / 보스 패턴 연습 / 저장 키
 // 실행: NODE_PATH=./node_modules node build_tutorial_ppt.js
-// 내용 = 코드 기준 (StoryRun / StoryHints / OpHints / DodgeHints / TutorialGate / StoryOverlay / InventoryScreen.TutAllow / StoryPractice), 조사 docs/research_tutorial_1127.md
+// 내용 = 코드 기준 (StoryRun / StoryHints / OpHints / DodgeHints / TutorialGate / StoryOverlay / InventoryScreen.TutAllow / StoryPractice), 조사 docs/기획/UI·연출/research_tutorial_1127.md
 // 틀 = build_level_ppts.js(makeDeck), 나열 구분자 " / ", 말투 = 명사로 끝내는 개조식 + 한자어 기획 용어
 const path = require("path");
 const L = require("./build_level_ppts.js");
 const { makeDeck, AUTHOR, CARD, TXT, MUTED, GOLD, RED, TEAL, PURPLE, FLOOR } = L;
 
-const OUT_DIR = process.env.OUT_DIR || path.resolve(__dirname, "..");
+const OUT_DIR = process.env.OUT_DIR || path.resolve(__dirname, "..", "기획/UI·연출");
 const VER = "Ver01";
 const FILE = `1159_튜토리얼_기획서_20261127_정승운_${VER}.pptx`;
 const U = (n) => `ui_cap/jpg/${n.replace(/.png$/, ".jpg")}`;   // 캡처 JPG 사본 (용량)

@@ -9,8 +9,8 @@ from pptx import Presentation
 from pptx.util import Inches
 
 D = os.path.normpath(os.path.join(os.path.dirname(__file__), '..'))
-SRC = os.path.join(D, '1159_4장_기획서_20261119_정승운_Ver01.pptx')
-DST = os.path.join(D, '1159_4장_기획서_20261120_정승운_Ver02.pptx')
+SRC = os.path.join(D, "기획/레벨디자인", '1159_4장_기획서_20261119_정승운_Ver01.pptx')
+DST = os.path.join(D, "기획/레벨디자인", '1159_4장_기획서_20261120_정승운_Ver02.pptx')
 
 p = Presentation(SRC)
 

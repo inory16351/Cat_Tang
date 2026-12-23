@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import {build} from './build_marketing_spaces.mjs';
 
 const RUNTIME='C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt/dependencies';
@@ -8,9 +8,9 @@ process.env.RUNTIME_NODE_MODULES=RUNTIME+'/node/node_modules';
 process.env.RUNTIME_NODE=RUNTIME+'/node/bin/node.exe';
 process.env.RUNTIME_PYTHON=RUNTIME+'/python/python.exe';
 const SKILL='C:/Users/user/.codex/plugins/cache/openai-primary-runtime/presentations/26.1123.11515/skills/presentations';
-const ROOT='C:/Project/Cat_Tang';
+const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PRIVATE=path.join(ROOT,'.codex-marketing-build');
-const FINAL=path.join(ROOT,'docs/1159_마케팅_계획서_20261130_정승운_Ver01.pptx');
+const FINAL=path.join(ROOT,'docs/마케팅/1159_마케팅_계획서_20261130_정승운_Ver01.pptx');
 const {Presentation,PresentationFile}=await import(pathToFileURL(RUNTIME+'/node/node_modules/@oai/artifact-tool/dist/artifact_tool.mjs').href);
 await fs.mkdir(PRIVATE,{recursive:true});
 const p=Presentation.create({slideSize:{width:1280,height:720}});
