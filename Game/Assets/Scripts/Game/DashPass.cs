@@ -5,6 +5,8 @@
 //      (ClampToRoom은 안 씀: 소품 · 지형지물 발자국(RoomInfo.blocks)까지 막힌 곳으로 쳐서 소품 앞에서 대시가 멈췄음 — 2026-12-02 사용자 '오브젝트 통과 안 되는 것 같은데')
 //   2) 도착 자리가 물체 안이면 앞으로 최대 1.5m 더 가서 반대편으로 빠져나감 (그 길도 위 조건을 지킴)
 //   3) 그래도 안 되면 지나온 길을 따라 되돌아가며 비어 있는 가장 먼 곳 (없으면 출발 자리)
+// 방 사이 통로 (2026-12-24 사용자: "스테이지 클리어 후 나오는 통로에서도 대쉬 가능하게"): 통로 바닥 둘레는 방 밖이어도 지나감.
+//   닫힌 문 · 통로 벽은 단단한 경계라 그대로 막힘 (전투 중엔 문이 닫혀 있어 못 나감)
 // 대시가 끝난 뒤에도 겹쳐 있으면(움직이는 물체 등) Unstick이 가장 가까운 빈 곳으로 밀어냄
 using System.Collections.Generic;
 using UnityEngine;
@@ -60,7 +62,7 @@ namespace CatTang
             for (float d = Step; d <= max + 1e-3f; d += Step)
             {
                 var at = start + dir * d;
-                if (OutOfRoom(rm, at) > out0 + 0.05f) break;                      // 방 밖 · 깎인 곳으로 더 나감
+                if (OutOfRoom(rm, at) > out0 + 0.05f && !InPassage(at, 2.2f)) break;                      // 방 밖 · 깎인 곳으로 더 나감
                 if (needGround && !Ground(at)) break;                             // 바닥 없음 (낭떠러지 · 구멍)
                 bool blocked = false;
                 foreach (var c in HardHits(at, cc))
@@ -82,6 +84,23 @@ namespace CatTang
             float hx = Mathf.Max(0.5f, room.size.x / 2f - RoomInset), hz = Mathf.Max(0.5f, room.size.y / 2f - RoomInset);
             float dx = Mathf.Max(0f, Mathf.Abs(at.x - room.center.x) - hx), dz = Mathf.Max(0f, Mathf.Abs(at.z - room.center.z) - hz);
             return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
+        static readonly Collider[] passBuf = new Collider[64];
+
+        /// <summary>방 사이 통로(복도) 바닥에서 pad m 안인가 — 문턱(방 사각형 끝 ~ 통로 바닥)과 다음 방 문 앞까지 이어지게 여유를 둠</summary>
+        static bool InPassage(Vector3 at, float pad)
+        {
+            int n = Physics.OverlapSphereNonAlloc(at, pad, passBuf, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++) if (IsPassageFloor(passBuf[i])) return true;
+            return false;
+        }
+
+        static bool IsPassageFloor(Collider c)
+        {
+            if (!c || c.name != "Floor" || !c.transform.parent) return false;
+            string n = c.transform.parent.name;
+            return n == "Corridor" || n == "BackCorridor";
         }
 
         static float FlatDist(Collider c, Vector3 at)
@@ -124,11 +143,12 @@ namespace CatTang
             var pos = p.transform.position;
             if (Free(pos, cc, p)) return;
             var rm = RunManager.Instance;
+            bool outside = OutOfRoom(rm, pos) > 0.05f;                           // 통로에서 끼었을 때만 통로 안을 찾음 (전투 중 닫힌 문 너머로 안 빠지게)
             for (float rad = 0.3f; rad <= 4f; rad += 0.3f)
                 for (int k = 0; k < 16; k++)
                 {
                     var at = pos + Quaternion.Euler(0, k * 22.5f, 0) * Vector3.forward * rad;
-                    if (rm && rm.CurrentRoom != null && OutOfRoom(rm, at) > 0.05f) continue;
+                    if (rm && rm.CurrentRoom != null && OutOfRoom(rm, at) > 0.05f && !(outside && InPassage(at, 0.5f))) continue;
                     if (!Free(at, cc, p) || HardAt(at, cc)) continue;
                     cc.enabled = false; p.transform.position = at; cc.enabled = true;
                     return;
@@ -137,7 +157,7 @@ namespace CatTang
 
         static bool IsHard(Collider c)
         {
-            if (!c || c.GetComponentInParent<Enemy>() || c.GetComponentInParent<PlayerController>()) return false;
+            if (!c || IsPassageFloor(c) || c.GetComponentInParent<Enemy>() || c.GetComponentInParent<PlayerController>()) return false;
             if (c.GetComponentInParent<WoodGate>() || c.GetComponentInParent<RoomDoor>()) return true;
             for (var t = c.transform; t; t = t.parent)
             {
