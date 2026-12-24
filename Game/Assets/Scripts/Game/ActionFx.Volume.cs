@@ -293,8 +293,8 @@ namespace CatTang
             {
                 bool outer = i < 3;
                 var v = Vol(Wv("breaker"), KWater, BossVolume.Act.Swell, c, Look(Yaw(d, outer ? i * 120 : -75 + (i - 3) * 180)),
-                    Vector3.one * Mathf.Max(radius * (outer ? .55f : .34f), BodyR / .9f),
-                    new Vector3(1, 0, 1) * radius * (outer ? .9f : .68f) + Up * (outer ? 2.1f : 1.15f),
+                    Vector3.one * Mathf.Max(radius * (outer ? .65f : .34f), BodyR / .9f),
+                    new Vector3(1, 0, 1) * radius * (outer ? 1f : .68f) + Up * (outer ? 2.1f : 1.15f),
                     outer ? .72f : .6f, outer ? 0 : .05f);
                 if (!v) continue;
                 v.s0y(outer ? .35f : .25f);
