@@ -72,19 +72,20 @@ namespace CatTang
         static bool Calm => GameSettings.FlashScale < 0.99f;                 // 환경설정 '번쩍임 줄이기'
 
         /// <summary>총구 한 발: 별 섬광 + (big이면) 폭염 + 탄줄기 · 탄두. d = 바깥 수평 방향, reach = 탄줄기가 닿는 거리</summary>
-        public static void Shot(Vector3 p, Vector3 d, float scale, bool big, float reach = 9f)
+        public static void Shot(Vector3 p, Vector3 d, float scale, bool big, float reach = 9f, bool level = true)
         {
             if (!Init()) return;
-            d.y = 0; d = d.sqrMagnitude > 1e-4f ? d.normalized : Vector3.forward;
+            if (level) d.y = 0;                                    // 넘어가며 쏘기만 아래로 (level = false)
+            d = d.sqrMagnitude > 1e-4f ? d.normalized : Vector3.forward;
             var look = Quaternion.LookRotation(d, Vector3.up);
             // 별 섬광: 총구에 바로 (매번 다른 굴림 · 길이)
             float sl = R(1.0f, 1.5f) * scale;
             KataPiece.Spawn(KataPiece.Kind.Star, "fx_kata_star_" + Random.Range(0, 2), Fire, p, look * Quaternion.Euler(0, 0, R(0, 360)),
                 new Vector3(sl * R(0.8f, 1.1f), sl * R(0.8f, 1.1f), sl), 0.17f, 0, d * 1.5f);
             // 탄줄기 + 탄두
-            var ld = Quaternion.AngleAxis(R(-3f, 3f), Vector3.up) * d;
+            var ld = Quaternion.AngleAxis(level ? R(-3f, 3f) : 0f, Vector3.up) * d;
             var lr = Quaternion.LookRotation(ld, Vector3.up);
-            float rr = reach * R(0.85f, 1.15f);
+            float rr = level ? reach * R(0.85f, 1.15f) : reach;
             if (Mirror) return;                                   // 거울 고양이: 탄줄기는 빛으로만 (Ch5MidBoss.MirrorShot)
             KataPiece.Spawn(KataPiece.Kind.Lance, "fx_kata_lance", Fire, p, lr, new Vector3(0.3f * scale, 0.3f * scale, rr), 0.34f, 0, ld);
             KataPiece.Spawn(KataPiece.Kind.Slug, "fx_kata_slug", Slug, p, lr, new Vector3(0.62f, 0.62f, 0.5f) * scale, 0.3f, 0, ld * rr);
