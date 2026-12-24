@@ -338,13 +338,14 @@ namespace CatTang
         TwinDirector D => TwinDirector.Inst;
 
         // 수치 (기획서)
-        const float SlamTell = 0.9f, SlamLen = 12f, SlamW = 2.5f, SlamDmg = 32f, SlamStuck = 1.2f;
-        const float SpinTell = 0.8f, SpinR = 4.5f, SpinDmg = 30f;
-        const float BrandR = 2f, BrandGap = 0.4f, BrandTell = 1f, BrandDmg = 28f;
-        const float StabTell = 0.5f, StabLen = 3f, StabW = 1.2f, StabTime = 1.2f, StabTick = 0.2f, StabDmg = 8f;
-        const float DashTell = 0.6f, DashSpeed = 20f, DashDmg = 27f, DashRadius = 1.4f;
+        const float SlamTell = 0.9f, SlamLen = 12f, SlamW = 3.4f, SlamDmg = 32f, SlamStuck = 1.2f;
+        const float SpinStreak = 1.35f;                       // 대검 회전만 칼이 길어짐 (판정 = 칼끝, 2026-12-24 넓힘)
+        const float SpinTell = 0.9f, SpinR = 6f, SpinDmg = 30f;
+        const float BrandR = 2.6f, BrandGap = 0.4f, BrandTell = 1f, BrandDmg = 28f;
+        const float StabTell = 0.5f, StabLen = 5f, StabW = 1.8f, StabTime = 1.2f, StabTick = 0.2f, StabDmg = 8f;
+        const float DashTell = 0.6f, DashSpeed = 20f, DashDmg = 27f, DashRadius = 1.8f;
         const float FanSpeed = 12f, FanDmg = 18f;
-        const float PincerTell = 1.2f, PincerDmg = 34f, PincerRadius = 1.5f;
+        const float PincerTell = 1.2f, PincerDmg = 34f, PincerRadius = 1.9f;
 
         protected override void Setup()
         {
@@ -476,14 +477,14 @@ namespace CatTang
             float act = 0.65f, hold = 0.12f, tell = T(SpinTell);
             var r = Rig;
             // 반지름 = 대검 칼빛이 닿는 거리 (예고 · 판정 같은 값, 조종기가 없으면 SpinR)
-            float spinR = r ? r.EffectRadius(1f) : SpinR;
+            float spinR = r ? r.EffectRadius(SpinStreak) : SpinR;
             if (spinR < 1f) spinR = SpinR;
             Telegraph.Ring(transform.position, spinR, tell, Telegraph.Danger, transform);
             if (r) r.Play(new WeaponSwingRig.Swing
             {
                 axis = new Vector3(0, 1f, 0.12f), from = new Vector3(0.75f, -0.12f, -0.65f), sweep = -110f,
                 wind = Mathf.Max(0.15f, tell - hold), windHold = hold, act = act, actPow = 2.2f,
-                hold = 0.1f, rec = 0.5f, bodyFollow = 0f, leanBack = 11f, leanFwd = 13f, streak = 1f, pivotTurn = true, reachDrive = 0.78f,
+                hold = 0.1f, rec = 0.5f, bodyFollow = 0f, leanBack = 11f, leanFwd = 13f, streak = SpinStreak, pivotTurn = true, reachDrive = 0.78f,
             });
             yield return Wait(tell);
             Sfx.Play("e4_whirl", 1f, 0.05f, 2);

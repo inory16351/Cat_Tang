@@ -23,6 +23,7 @@ namespace CatTang
         bool sector, narrowRim;
         static readonly int CoreId = Shader.PropertyToID("_HotColor");
         static readonly System.Func<GameObject> sectorFactory = CreateArc;
+        Transform follow; Vector3 followFrom;      // 휘두르는 동안 몸을 따라감 (돌진하며 베기)
         Mesh mesh;
         MeshRenderer rend;
         MaterialPropertyBlock block;
@@ -68,13 +69,14 @@ namespace CatTang
 
         // 예고 부채꼴 안에서만 벤다. 풀과 경로는 사신과 분리한다.
         internal static void Ground(Vector3 center, Vector3 first, float radius, float turn, float swing,
-            float fade, float delay, int lane, Color body, Color deep, float thick, Color? core = null, bool faceted = false)
+            float fade, float delay, int lane, Color body, Color deep, float thick, Color? core = null, bool faceted = false, Transform follow = null)
         {
             if (!ActionFx.Enabled || ActionFx.Party) return;
             var mat = Mat(lane);
             if (!mat) return;
             var s = GameObjectPool.Get("BossGroundArc", sectorFactory).GetComponent<SlashArc>();
             s.sector = true;
+            s.transform.position = Vector3.zero; s.follow = follow; if (follow) s.followFrom = follow.position;
             s.narrowRim = core.HasValue && !mat.HasProperty("_Rim");
             s.block.Clear();
             if (core.HasValue) s.block.SetColor(CoreId, core.Value);
@@ -176,6 +178,7 @@ namespace CatTang
             Shape(out float tail, out float head, out float age, out float push);
             if (sector && (age >= 1 || !ActionFx.Enabled || ActionFx.Party)) { GameObjectPool.Release(gameObject); return; }
             if (age >= 1) { Destroy(gameObject); return; }
+            if (follow && Time.time <= started + swing) transform.position = follow.position - followFrom;
             rend.enabled = Time.time >= started;
             if (!rend.enabled) return;
             for (int k = 0; k < K; k++)

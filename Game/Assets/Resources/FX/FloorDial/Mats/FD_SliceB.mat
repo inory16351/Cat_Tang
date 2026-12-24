@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: FD_SliceB
-  m_Shader: {fileID: 4800000, guid: f1a60a067c71e3840a4eda650e23c62b, type: 3}
+  m_Shader: {fileID: 4800000, guid: 5e1d0c7b41a94f0e9c3a2b7d6f80c159, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -16,7 +16,7 @@ Material:
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 2991
+  m_CustomRenderQueue: -1
   stringTagMap: {}
   disabledShaderPasses: []
   m_LockedProperties: 
@@ -29,6 +29,8 @@ Material:
     - _Flow: 0
     - _Glow: 0
     - _Grow: 1
+    - _Gloss: 0.7
+    - _Metal: 0
     - _Mode: 1
     - _Reveal: 999
     - _TintAmt: 0

@@ -13,9 +13,10 @@ namespace CatTang
         public const float Open = 0.38f, Close = 0.4f;
         static readonly int CenterId = Shader.PropertyToID("_Center"), RadiusId = Shader.PropertyToID("_Radius"), InnerId = Shader.PropertyToID("_Inner"),
             ReachId = Shader.PropertyToID("_Reach"), FadeId = Shader.PropertyToID("_Fade"), FlashId = Shader.PropertyToID("_Flash"), SettleId = Shader.PropertyToID("_Settle"),
-            MotionId = Shader.PropertyToID("_Motion"), CatId = Shader.PropertyToID("_Cat"), AccentId = Shader.PropertyToID("_Accent"), TintId = Shader.PropertyToID("_Tint");
+            MotionId = Shader.PropertyToID("_Motion"), CatId = Shader.PropertyToID("_Cat"), AccentId = Shader.PropertyToID("_Accent"), TintId = Shader.PropertyToID("_Tint"), LeftId = Shader.PropertyToID("_Left");
         static readonly string[] BitMesh = { "fx_glass_0", "fx_glass_1", "fx_glass_2", "fx_shard_0", "fx_shard_1", "fx_shard_2" };
-        static Material mat;
+        static Material mat, harm;            // harm = 보스가 깐 정지장 (자홍 · 보라)
+        bool hostile;
 
         class Bit { public Transform t; public MeshRenderer r; public Vector3 from, hang, fly, spin; public Quaternion rot; public float at, size, back; public Color tint; }
 
@@ -27,21 +28,27 @@ namespace CatTang
         /// <summary>파동이 d(m)에 닿는 때(초)</summary>
         public static float WaveAt(float d, float reach) => Open * (1f - Mathf.Sqrt(Mathf.Clamp01(1f - d / Mathf.Max(0.1f, reach))));
 
-        public static bool Spawn(Vector3 at, float reach, float hold)
+        public static bool Spawn(Vector3 at, float reach, float hold, bool hostile = false)
         {
             if (!mat) mat = Resources.Load<Material>("FX/Mats/TimeField");
             if (!mat || !LightFx.Quad) return false;
+            if (hostile && !harm)
+            {
+                harm = new Material(mat) { name = "TimeFieldHarm" };
+                harm.SetColor("_Cold", new Color(.17f, .03f, .27f)); harm.SetColor("_Pale", new Color(.93f, .66f, 1f)); harm.SetColor("_Edge", new Color(1.5f, .32f, 1.05f));
+                harm.SetFloat("_Band", 1f);
+            }
             var go = new GameObject("TimeStopFx");
             var root = RunManager.Instance ? RunManager.Instance.StageRoot : null;
             if (root) go.transform.SetParent(root, true);
             go.transform.position = at;
             var f = go.AddComponent<TimeStopFx>();
-            f.reach = reach; f.hold = Mathf.Max(hold, Open); f.born = Time.time;
+            f.hostile = hostile; f.reach = reach; f.hold = Mathf.Max(hold, Open); f.born = Time.time;
             f.block = new MaterialPropertyBlock(); f.bitBlock = new MaterialPropertyBlock();
             var q = new GameObject("Field"); q.transform.SetParent(go.transform, false);
             q.AddComponent<MeshFilter>().sharedMesh = LightFx.Quad;
             f.field = q.AddComponent<MeshRenderer>();
-            f.field.sharedMaterial = mat; f.field.shadowCastingMode = ShadowCastingMode.Off; f.field.receiveShadows = false;
+            f.field.sharedMaterial = hostile ? harm : mat; f.field.shadowCastingMode = ShadowCastingMode.Off; f.field.receiveShadows = false;
             f.MakeBits();
             f.Apply(0f);
             return true;
@@ -68,7 +75,7 @@ namespace CatTang
                     spin = new Vector3(ActionFx.Range(-500, 500), ActionFx.Range(-500, 500), ActionFx.Range(-500, 500)),
                     rot = Quaternion.Euler(ActionFx.Range(0, 360), ActionFx.Range(0, 360), ActionFx.Range(0, 360)),
                     at = WaveAt(d, reach), back = Close * d / reach, size = (glass ? ActionFx.Range(0.42f, 0.85f) : ActionFx.Range(0.22f, 0.42f)) / Mathf.Max(0.05f, m.bounds.size.magnitude),
-                    tint = glass ? new Color(0.75f, 0.92f, 1f) : i % 2 == 0 ? new Color(1f, 0.84f, 0.5f) : new Color(0.5f, 0.6f, 0.8f),
+                    tint = glass ? new Color(0.75f, 0.92f, 1f) : hostile ? new Color(1f, 0.45f, 0.9f) : i % 2 == 0 ? new Color(1f, 0.84f, 0.5f) : new Color(0.5f, 0.6f, 0.8f),
                 });
             }
         }
@@ -95,6 +102,7 @@ namespace CatTang
                 block.SetFloat(InnerId, close > 0 ? Mathf.Lerp(0.02f, reach + 0.6f, close * close * (3 - 2 * close)) : 0f);
                 block.SetFloat(FadeId, Mathf.Clamp01(t / 0.05f) * (1f - Mathf.Clamp01((close - 0.85f) / 0.15f)));
                 block.SetFloat(FlashId, Mathf.Clamp01(1f - (t - 0.05f) / 0.15f) * 0.85f * GameSettings.FlashScale);
+                block.SetFloat(LeftId, hostile ? 1f - Mathf.Clamp01(t / hold) : 0f);
                 block.SetFloat(SettleId, Mathf.SmoothStep(0, 1, (t - Open * 0.9f) / 0.18f));
                 field.SetPropertyBlock(block);
             }

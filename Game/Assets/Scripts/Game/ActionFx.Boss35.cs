@@ -19,23 +19,23 @@ namespace CatTang
             veil = Veil.None;
         }
 
-        // 카드 일곱 장 사이 여섯 칸에만 펼친다.
+        // 카드 아홉 장 사이 여덟 칸에만 펼친다.
         internal static void BossCardFan(Vector3 at, Vector3 d)
         {
             if (!Begin(12)) return;
             var p = at + Up * 1.36f;
             LightFx.Glow(p + d, 3.3f, GlassRose, .96f, .17f, under: true);
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 8; i++)
             {
-                var v = Yaw(d, -25 + i * 10);
-                float len = 2.4f - .26f * Mathf.Abs(i - 2.5f);
+                var v = Yaw(d, -35 + i * 10);
+                float len = 2.4f - .2f * Mathf.Abs(i - 3.5f);
                 Wedge(p + v * .46f, v, len, .38f, (i & 1) == 0 ? GlassRose : Ivory, .004f * i, Blade, .24f);
                 Facet(p + v * 1.15f, v * .63f + Side(v) * (.58f * Sign(i)),
                     i % 3 == 0 ? GlassRose : GlassSky, Range(.41f, .7f), .32f, .012f * i);
             }
         }
 
-        internal static void BossSwordBox(Vector3 at)
+        internal static void BossSwordBox(Vector3 at, float len, float width)
         {
             if (!Begin(8)) return;
             var p = at + Up * .7f;
@@ -43,9 +43,9 @@ namespace CatTang
             for (int i = 0; i < 4; i++)
             {
                 var d = Yaw(Fwd, i * 90);
-                // 칼끝은 판정 6m에서 멈추고 상자 틈은 늦게 닫힌다.
+                // 칼끝은 판정 끝에서 멈추고 상자 틈은 늦게 닫힌다.
                 Piece(M.Wedge, Blade, GlassSky, p + d * .68f, Look(d),
-                    new Vector3(3.4f, 2.6f, 5.32f / 1.06f), default, .27f, 0);
+                    new Vector3(3.4f * width / .9f, 2.6f, (len - .68f) / 1.06f), default, .27f, 0);
                 Wedge(p + d * .59f + Up * .12f, d, .88f, .51f, GlassRose, 0, Crystal, .32f);
             }
         }
@@ -158,12 +158,13 @@ namespace CatTang
         }
 
         /// <summary>5장 참격 빛: 먹선 그림 대신 보랏빛 → 자홍 → 흰 심지 세 겹이 같은 길을 달린다 (2026-12-22 사용자 "광효과로 그림 느낌 없애고")</summary>
-        static void TimeSweep(Vector3 at, Vector3 first, float radius, float turn, float swing, float fade)
+        static void TimeSweep(Vector3 at, Vector3 first, float radius, float turn, float swing, float fade, float delay = 0, Transform follow = null)
         {
             var g = at + Up * .24f;
-            LightArc.Sweep(g, first, radius + .15f, Mathf.Min(radius * .85f, 4), turn, TimeViolet, 1.05f, swing, fade * 1.15f);
-            LightArc.Sweep(g, first, radius + .1f, Mathf.Min(radius * .38f, 1.8f), turn, TimePink, 1.35f, swing, fade);
-            LightArc.Sweep(g, first, radius, .24f, turn, Color.white, 1.5f, swing, fade * .7f);
+            LightArc.Sweep(g, first, radius + .15f, Mathf.Min(radius * .85f, 4), turn, TimeViolet, 1.05f, swing, fade * 1.15f, delay, follow: follow);
+            LightArc.Sweep(g, first, radius + .1f, Mathf.Min(radius * .38f, 1.8f), turn, TimePink, 1.35f, swing, fade, delay, follow: follow);
+            LightArc.Sweep(g, first, radius, .24f, turn, Color.white, 1.5f, swing, fade * .7f, delay, follow: follow);
+            if (follow) return;
             var tip = at + Quaternion.AngleAxis(turn, Up) * Flat(first) * (radius * .9f) + Up * .3f;
             LightFx.Glow(tip, Mathf.Min(radius, 3.4f), TimePink, 1.1f, .22f, swing * .7f);
         }
@@ -258,6 +259,18 @@ namespace CatTang
                 var p = from + Up * .3f + side * (Sign(i) * 1.6f);
                 LightBeam.Flash(p, p + d * length, .34f, duration + .3f, duration * .8f, TimeViolet, TimePink);
             }
+        }
+
+        /// <summary>유령 돌진 베기의 참격: 돌진하는 몸을 따라가며 낫과 같은 박자로 280° (2026-12-24 사용자 "참격 이펙트가 좀 뒤에 생기는거 같아":
+        /// 예전엔 돌진이 다 끝난 뒤 멈춘 자리에 반원이 따로 나왔음)</summary>
+        internal static void BossReapRide(Transform body, Vector3 d, float radius, float swing, float delay)
+        {
+            if (!Begin(4)) return;
+            var at = body.position; at.y = 0;
+            var first = Yaw(d, 118);
+            TimeSweep(at, first, radius, -280, swing, .34f, delay, body);
+            SlashArc.Ground(at, first, radius, -280, swing, .28f, delay, 0, TimePink, TimeDark, .55f, follow: body);
+            SlashArc.Ground(at + Up * .09f, Yaw(d, 104), radius * .74f, -262, swing * .94f, .25f, delay + .03f, 1, TimePink, TimeDark, .6f, follow: body);
         }
 
         internal static void BossReapEnd(Vector3 from, Vector3 d, float length, float width)

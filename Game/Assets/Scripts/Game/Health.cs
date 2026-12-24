@@ -178,6 +178,24 @@ namespace CatTang
             if (hp <= 0) { hp = 0; OnDeath?.Invoke(this); }
         }
 
+        // 밟고 있는 동안 이어지는 피해 (모래폭풍 · 불씨 · 무너지는 경계). 프레임마다 TakeDamage를 부르면 고양이 피격 멈칫 · 섬광 · 소리도 프레임마다 나서
+        // 게임이 거의 멈추고 피해는 1/10만 들어갔다 (2026-12-24 보스 피해 점검) → 0.33초마다 한 번에
+        const float DotTick = 0.33f;
+        float dotSum, dotFrom = -9f, dotLast = -9f;
+        /// <summary>지금 들어온 피해가 이어지는 피해의 한 박자인지 (피격 멈칫 · 큰 흔들림을 뺌)</summary>
+        public bool DotHit { get; private set; }
+
+        /// <summary>닿아 있는 매 프레임 부름. dps = 초당 피해</summary>
+        public void TakeDot(float dps)
+        {
+            if (Time.time - dotLast > 0.2f) { dotSum = 0; dotFrom = Time.time; }          // 새로 밟음
+            dotLast = Time.time; dotSum += dps * Time.deltaTime;
+            if (Time.time - dotFrom < DotTick) return;
+            float d = dotSum; dotSum = 0; dotFrom = Time.time;
+            DotHit = true;
+            try { TakeDamage(d); } finally { DotHit = false; }
+        }
+
         public void Heal(float v) => hp = Mathf.Min(maxHp, hp + v);
         public void ApplySlow(float amount, float dur) { slowAmount = Time.time < slowUntil ? Mathf.Max(slowAmount, amount) : amount; slowUntil = Mathf.Max(slowUntil, Time.time + dur); }
         public void ApplyStun(float dur) => stunUntil = Mathf.Max(stunUntil, Time.time + dur);

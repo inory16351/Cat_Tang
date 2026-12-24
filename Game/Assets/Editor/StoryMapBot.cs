@@ -111,7 +111,7 @@ namespace CatTang.EditorTools
                 }
                 else if (StoryGuide.Shooting && sm)
                 {
-                    (target, hour) = Answer(sm, n);
+                    (target, hour) = Answer(sm, n); range = Mathf.Max(range, StoryGuide.ShotReach);
                     if (!target) target = StoryGuide.FirstTarget;
                     if (!target) continue;
                     var d = Effects.Flat(target.position - me);

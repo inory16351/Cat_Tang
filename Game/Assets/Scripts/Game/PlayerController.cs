@@ -477,12 +477,12 @@ namespace CatTang
         {
             float power = Mathf.Clamp01(dmg / Mathf.Max(1f, health.maxHp * 0.15f));
             ScreenFx.PlayerHit(0.55f + 0.45f * power);
-            CameraFollow.Shake(0.22f + 0.2f * power);
+            CameraFollow.Shake(health.DotHit ? 0.06f : 0.22f + 0.2f * power);
             var at = (model ? model.position : transform.position) + Vector3.up * 1.0f;
             var cam = Camera.main;
             var toCam = cam ? (cam.transform.position - at).normalized : Vector3.back;
             FxEffect.Spawn("FX_HitCrit", at, Quaternion.LookRotation(-toCam), 0.9f, HurtFx);
-            if (!ultimateActive) StartCoroutine(HitStop(0.05f + 0.04f * power));
+            if (!ultimateActive && !health.DotHit) StartCoroutine(HitStop(0.05f + 0.04f * power));
         }
 
         /// <summary>히트스톱: 맞는 순간 아주 잠깐 멈춤 (실제 시간). 다른 연출(멈춤 화면 · 슬로우) 중이면 건드리지 않음</summary>
@@ -685,6 +685,7 @@ namespace CatTang
             if (train != null || prophecyShot || beam > 0f) pierce = 999;                       // 예견탄: 모든 적 관통
             bool homing = Effects.Passive(this, s, "Homing") > 0;
             float range = Mathf.Max(gun != null ? gun.Range : 12f, beam);
+            if (StoryGuide.Shooting) range = Mathf.Max(range, StoryGuide.ShotReach);        // 스토리 맵 과녁: 사거리 짧은 총(7 · 9m)으로도 닿게
 
             var aimPoint = basePos + dir * (targetDist > 0 ? targetDist : aimDist);
             aimPoint.y = castFrom.y;

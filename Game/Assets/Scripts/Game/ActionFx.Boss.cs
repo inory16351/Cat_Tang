@@ -175,34 +175,36 @@ namespace CatTang
                 v * .21f, .30f, delay, 0, .26f);
         }
 
-        public static void BossSweep(Vector3 at, Vector3 safe, bool tipTrail = false)
+        public static void BossSweep(Vector3 at, Vector3 safe, float radius, bool tipTrail = false)
         {
             if (!Begin(14)) return;
+            float k = radius / 8f;
             if (!tipTrail)   // tipTrail = 칼(빛 막대) 끝이 궤적을 그림 → 따로 그리던 바닥 호는 뺌
             {
-                SlashArc.Ground(at, Yaw(safe, 45), 8, 144, .16f, .26f, 0, 0, Molten, ClockDark, .69f);
-                SlashArc.Ground(at, Yaw(safe, 189), 8, 126, .14f, .25f, .16f, 1, Molten, ClockDark, .75f);
+                SlashArc.Ground(at, Yaw(safe, 45), radius, 144, .16f, .26f, 0, 0, Molten, ClockDark, .69f);
+                SlashArc.Ground(at, Yaw(safe, 189), radius, 126, .14f, .25f, .16f, 1, Molten, ClockDark, .75f);
             }
             for (int i = 0; i < 7; i++)
             {
                 float angle = 65 + i * 38 + Range(-4, 4);
                 var v = Yaw(safe, angle);
-                var p = at + v * Range(5.3f, 6.45f) + Up * .22f;
+                var p = at + v * (Range(5.3f, 6.45f) * k) + Up * .22f;
                 float delay = (angle - 45) / 900;
                 SplashGold(p, v, Range(1.86f, 2.68f), delay);
                 Debris(p, Side(v) * .81f - v * .24f, Gear, Brass, 1.18f, .31f, delay, 1.17f);
             }
         }
 
-        public static void BossPuddle(Vector3 at)
+        public static void BossPuddle(Vector3 at, float radius)
         {
             if (!Begin(8)) return;
-            LightFx.Glow(at + Up * .16f, 3.74f, Molten, 1.22f, .28f, under: true);
+            float k = radius / 1.5f;
+            LightFx.Glow(at + Up * .16f, 3.74f * k, Molten, 1.22f, .28f, under: true);
             float phase = Range(0, 360);
             for (int i = 0; i < 5; i++)
             {
                 var v = Yaw(Fwd, phase + 72 * i + Range(-17, 17));
-                var p = at + v * .92f + Up * .13f;
+                var p = at + v * (.92f * k) + Up * .13f;
                 SplashGold(p, v, i == 0 ? 2.76f : Range(1.38f, 2.16f), i * .009f);
                 if (i % 2 == 0) Debris(p, v * .61f, Gem, Molten, .82f, .43f, .055f, 1.65f);
             }
@@ -235,14 +237,14 @@ namespace CatTang
         }
 
         // 역장 — 봉 끝에 잠깐 남은 열과 증기
-        public static void BossBaton(Vector3 at, Vector3 d, bool tipTrail = false)
+        public static void BossBaton(Vector3 at, Vector3 d, float radius, bool tipTrail = false)
         {
             if (!Begin(7)) return;
-            if (!tipTrail) SlashArc.Ground(at, Yaw(d, -90), 3.5f, 180, .18f, .24f, 0, 0, Signal, Vapor, .74f);
+            if (!tipTrail) SlashArc.Ground(at, Yaw(d, -90), radius, 180, .18f, .24f, 0, 0, Signal, Vapor, .74f);
             for (int i = 0; i < 3; i++)
             {
                 var v = Yaw(d, -49 + i * 57);
-                var tip = at + v * 3.02f + Up * .19f;
+                var tip = at + v * (radius - .48f) + Up * .19f;
                 float delay = .04f + i * .051f;
                 LightFx.Glow(tip, 2.41f, Signal, 1.36f, .24f, delay, under: true);
                 Jet(tip, Up - v * .35f, 1.45f, .84f, Signal, .25f, delay);
@@ -253,21 +255,22 @@ namespace CatTang
 // 2026-12-22 사용자 "랫키호테 주인공 평타처럼 베는 방향을 각기 다르게": 1타 오른쪽 → 왼쪽 · 2타 왼쪽 → 오른쪽(반대로 기울여) ·
         // 3타 머리 위 → 바닥. 신호봉(Ch2Bosses.GatePunch)도 같은 길로 휘두른다. 폭은 예고 1.8m 안
         static readonly Color SlashAmber = new(1f, .5f, .08f);   // 밝은 돌바닥에서도 참격이 보이게 노랑보다 진하게
-public static void BossGatePunch(Vector3 at, Vector3 d, int index)
+public static void BossGatePunch(Vector3 at, Vector3 d, int index, float len, float width)
         {
             if (!Begin(4)) return;
+            float k = len / 3.6f;
             d = Flat(d);
             // 예고 칸(3.6 × 1.8m)을 가로지르는 큰 참격: 1타 오른쪽 뒤 → 왼쪽 앞, 2타 왼쪽 뒤 → 오른쪽 앞, 3타 한가운데를 곧게 쪼갬
             float s = index == 0 ? 1 : -1;
             bool last = index >= 2;
             var along = last ? d : Unit(d - Side(d) * (s * .75f));
             // 돌진하는 보스 몸에 가려지지 않게 카메라 쪽으로 당김 (화면에서 보이는 자리는 그대로)
-            var mid = at + d * (last ? 2.1f : 1.95f) + Up * .8f;
+            var mid = at + d * ((last ? 2.1f : 1.95f) * k) + Up * .8f;
             var cam = Camera.main;
             if (cam) mid += (cam.transform.position - mid).normalized * 4.5f;
-            LightFx.Ray(at + Up * .25f, d, 3.9f, 2.4f, SlashAmber, .75f, .26f, under: true);
-            LightCut(mid, along, last ? 5.2f : 4.9f, last ? 34 : 52, last ? 1.2f : 1.35f, last ? 1 : s, SlashAmber, new Color(.5f, .1f, .02f), 0);
-            if (last) LightCut(mid, along, 4.6f, 34, .85f, -1, SlashAmber, new Color(.5f, .1f, .02f), .035f);
+            LightFx.Ray(at + Up * .25f, d, len + .3f, width + .6f, SlashAmber, .75f, .26f, under: true);
+            LightCut(mid, along, (last ? 5.2f : 4.9f) * k, last ? 34 : 52, (last ? 1.2f : 1.35f) * k, last ? 1 : s, SlashAmber, new Color(.5f, .1f, .02f), 0);
+            if (last) LightCut(mid, along, 4.6f * k, 34, .85f * k, -1, SlashAmber, new Color(.5f, .1f, .02f), .035f);
         }
 
         /// <summary>빛나는 참격 한 획: 초승달(양 끝 뾰족) + 그 둘레의 넓은 빛 + 흰 심지 + 끝에서 튀는 빛살.
@@ -315,18 +318,18 @@ public static void BossGatePunch(Vector3 at, Vector3 d, int index)
         }
 
         // 로코모스 — 앞뒤를 비우고 양쪽 연결봉이 서로 반대로 내려친다.
-        public static void BossRods(Vector3 at, Vector3 right, bool tipTrail = false)
+        public static void BossRods(Vector3 at, Vector3 right, float radius, float half, bool tipTrail = false)
         {
             if (!Begin(12)) return;
             for (int i = 0; i < 2; i++)
             {
                 var side = right * Sign(i);
-                var first = Yaw(side, -50 * Sign(i));
-                if (!tipTrail) SlashArc.Ground(at, first, 6, 100 * Sign(i), .19f, .28f, 0, i, Furnace, Steel * .36f, .82f);
+                var first = Yaw(side, -half * Sign(i));
+                if (!tipTrail) SlashArc.Ground(at, first, radius, 2 * half * Sign(i), .19f, .28f, 0, i, Furnace, Steel * .36f, .82f);
                 for (int j = 0; j < 3; j++)
                 {
                     var v = Yaw(side, Sign(i) * (-29 + j * 28));
-                    var p = at + v * 4.9f + Up * .21f;
+                    var p = at + v * (radius * .82f) + Up * .21f;
                     float delay = .038f + .054f * j;
                     Fang(p, Up - v * .27f + Side(v) * (.34f * Sign(i)), Range(1.82f, 2.53f), .63f, Furnace, .28f, delay);
                     Debris(p, -v * .41f + Side(v) * (.61f * Sign(i)), "fx_c2_chainbroken", Steel, 1.36f, .37f, delay, 1.22f);
@@ -334,12 +337,11 @@ public static void BossGatePunch(Vector3 at, Vector3 d, int index)
             }
         }
 
-// 2026-12-22 사용자 "데미지 들어가는 구역 전체에 이펙트": 반경 0~2m · 3.5~7m을 김으로 빈틈없이 채우고 경계 세 줄을 빛으로 그음.
-        // 안전 띠(2~3.5m)만 맨땅으로 남는다 (김 덩이는 경계 안쪽에 담기게 놓음)
-        public static void BossSteamBurst(Vector3 at)
+// 2026-12-22 사용자 "데미지 들어가는 구역 전체에 이펙트": 반경 0~2.6m · 4.2~9m을 김으로 빈틈없이 채우고 경계 세 줄을 빛으로 그음.
+        // 안전 띠(2.6~4.2m)만 맨땅으로 남는다 (김 덩이는 경계 안쪽에 담기게 놓음)
+        public static void BossSteamBurst(Vector3 at, float inner, float safe, float reach)
         {
             if (!Begin(48)) return;
-            const float inner = 2, safe = 3.5f, reach = 7;
             var hot = new Color(1, .62f, .3f);
             var g = at + Up * .1f;
             LightArc.Ring(g, inner * .5f, inner * .5f, inner * 1.15f, inner * 1.15f, hot, 1f, .75f);
@@ -352,17 +354,17 @@ public static void BossGatePunch(Vector3 at, Vector3 d, int index)
             for (int i = 0; i < 6; i++)
             {
                 var v = Yaw(Fwd, a + i * 60);
-                Plume(at + v * 1.15f + Up * .15f, v * .1f + Up * Range(.7f, 1.2f), Range(1.35f, 1.6f), Boiler, .55f, .012f * i);
+                Plume(at + v * (inner * .58f) + Up * .15f, v * .1f + Up * Range(.7f, 1.2f), Range(1.35f, 1.6f) * inner * .5f, Boiler, .55f, .012f * i);
             }
-            // 두 겹: 안쪽 줄 11개 · 바깥 줄 17개 → 이웃끼리 겹쳐 고리 전체가 김으로 덮임
+            // 두 겹: 안쪽 줄 12개 · 바깥 줄 18개 (김 덩이 지름 = 줄 간격의 1.15배) → 이웃끼리 겹쳐 고리 전체가 김으로 덮임
             for (int ring = 0; ring < 2; ring++)
             {
-                int n = ring == 0 ? 11 : 17;
-                float r = ring == 0 ? 4.45f : 6.1f;
+                int n = ring == 0 ? 12 : 18;
+                float half = (reach - safe) * .25f, r = safe + half * (ring == 0 ? 1 : 3), puff = half * 2.15f;
                 for (int i = 0; i < n; i++)
                 {
                     var v = Yaw(Fwd, a + (i + ring * .5f) * 360f / n + Range(-3, 3));
-                    Plume(at + v * r + Up * .15f, v * .08f + Up * Range(.45f, 1f), Range(1.75f, 2.05f), Boiler,
+                    Plume(at + v * r + Up * .15f, v * .08f + Up * Range(.45f, 1f), Range(.93f, 1.08f) * puff, Boiler,
                         Range(.52f, .66f), .02f + .012f * (i * 5 % 7));
                     if (i % 3 == ring) LightFx.Ray(at + v * r + Up * .1f, Up, Range(2.2f, 3.2f), .9f, Boiler, .9f, .38f, .02f * (i % 4));
                 }

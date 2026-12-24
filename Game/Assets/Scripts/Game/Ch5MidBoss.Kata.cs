@@ -1,11 +1,11 @@
 // 거울 속의 고양이 건카타 V2 (2026-12-22 사용자: "거울 고양이 건카타 액션도 지금 주인공 고양이 기준으로 재구성해서 더 화려하게")
-// 판정(실탄 12발 · 방향 · 4.5m 안 근접 피해) · 전체 길이는 예전 그대로, 보이는 것만 주인공 불릿 파티 V2 방식으로:
+// 판정(실탄 48발 · 6m 안 근접 피해. 2026-12-24 사용자 "반경 좀 더 넓게 · 총알도 더 많이"로 12발 · 4.5m에서 넓힘) · 전체 길이는 예전 그대로, 보이는 것만 주인공 불릿 파티 V2 방식으로:
 //  · 예고    둘레의 거울상 여섯이 본체로 빨려 들어오고 빛 고리가 조여듦
 //  · 12타    한 프레임에 좌우 0.7m로 홱 + 떠난 자리 메아리가 같이 쏨 + 길을 잇는 잔상 4장 + 분신 둘
 //            + 거울 쌍둥이(하늘색): 가운데를 사이에 두고 늘 정반대 자리에서 같은 자세로 쏨 — 주인공에겐 없는 거울 고양이만의 것
 //  · 반 박자 팔을 교차 ↔ 활짝 벌리며 오른손 → 왼손 → 오른손
 //  · 끝      여덟이 본체로 모여 거울빛 번쩍 (패턴은 이미 끝난 뒤라 다음 공격 시각은 그대로)
-// 실탄이 아닌 탄줄기는 근접 위험 범위(4.5m)를 넘지 않음 → 넘어가는 줄기 = 진짜 총알
+// 실탄이 아닌 탄줄기는 근접 위험 범위(6m)를 넘지 않음 → 넘어가는 줄기 = 진짜 총알
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -136,7 +136,7 @@ namespace CatTang
 
         IEnumerator KataV2()
         {
-            float tell = T(0.6f), beat = KataTime / 12f, aim = 0.06f;
+            float tell = T(KataTell), beat = KataTime / 12f, aim = 0.06f;
             var distantWarning = Telegraph.Ring(transform.position, ShotSpawnOffset + KataR, tell, Telegraph.Aim, transform)
                 .Hollow(KataCloseRadius).AreaOpacity(0.33f).NoGlint();
             var closeWarning = Telegraph.Ring(transform.position, KataCloseRadius, tell, Telegraph.Danger, transform).SolidDisc();
@@ -149,11 +149,11 @@ namespace CatTang
                 {
                     var d = Dir(a0 + k * 60); int kt = MirrorPoses[k];
                     mirrorBank.sil = k % 2 == 0 ? silPink : silSky;
-                    KataSil.Gather(mirrorBank, kt, transform, Vector3.zero, d * 3.4f, KataFace(kt, d), Mathf.Max(.05f, tell * .35f), tell * .6f);
+                    KataSil.Gather(mirrorBank, kt, transform, Vector3.zero, d * 4.5f, KataFace(kt, d), Mathf.Max(.05f, tell * .35f), tell * .6f);
                 }
             });
             LightArc.Ring(transform.position + Vector3.up * .2f, KataCloseRadius, .8f, .5f, 1.1f, KataPink, 1f, tell * .95f);
-            LightFx.Glow(transform.position + Vector3.up * .9f, 3.6f, KataViolet, .9f, tell, under: true);
+            LightFx.Glow(transform.position + Vector3.up * .9f, 4.6f, KataViolet, .9f, tell, under: true);
             yield return Wait(tell);
             if (distantWarning && distantWarning.isActiveAndEnabled && distantWarning.TimeLeft <= 0f) distantWarning.Kill();
             if (closeWarning && closeWarning.isActiveAndEnabled && closeWarning.TimeLeft <= 0f) closeWarning.Kill();
@@ -168,7 +168,7 @@ namespace CatTang
             Quiet(() =>
             {
                 float a0 = KR(0, 360);
-                for (int k = 0; k < 4; k++) { var d = Dir(a0 + k * 90 + KR(-20, 20)); int kt = MirrorPoses[k + 2]; Sil(k % 2 == 1, kt, transform.position, transform.position + d * KR(2.1f, 2.8f), KataFace(kt, d), .08f, .18f); }
+                for (int k = 0; k < 4; k++) { var d = Dir(a0 + k * 90 + KR(-20, 20)); int kt = MirrorPoses[k + 2]; Sil(k % 2 == 1, kt, transform.position, transform.position + d * KR(2.8f, 3.8f), KataFace(kt, d), .08f, .18f); }
             });
 
             int prev = 3, side = 1;
@@ -205,7 +205,7 @@ namespace CatTang
                         Sil(false, u < .5f ? prev : kata, p, p, Quaternion.Slerp(rotWas, facing, u), .001f, .1f + .12f * u, .3f + .24f * u, -1, false, -.5f);
                     }
                     // 거울 쌍둥이: 정반대 자리 · 정반대 방향
-                    var twin = c - Effects.Flat(hopper.hop) * 3.1f + Vector3.up * hopper.hop.y; var twinRot = Quaternion.AngleAxis(180, Vector3.up) * facing;
+                    var twin = c - Effects.Flat(hopper.hop) * 4.2f + Vector3.up * hopper.hop.y; var twinRot = Quaternion.AngleAxis(180, Vector3.up) * facing;
                     Sil(true, kata, c, twin, twinRot, .05f, .2f, 1, .06f);
                     StartCoroutine(CloneFire(kata, twin, twinRot, .06f, 2, .9f, true));
                     LightFx.Ray(was + Vector3.up * .7f, now - was, (now - was).magnitude + .8f, 1.1f, KataPink, .9f, .16f);
@@ -214,14 +214,14 @@ namespace CatTang
                 for (float e = 0; e < aim; e += Time.deltaTime) yield return null;
 
                 bool accent = i % 3 == 0 || i == 11;
-                Gun(d, 11f, KataDmg, KataR, right, accent ? 1.1f : 0.91f, kata: true);
+                KataVolley(d, right, accent ? 1.1f : 0.91f);
                 StartCoroutine(BodyFire(!right, .04f, .95f, true));
                 Quiet(() =>
                 {
                     for (int n = 0; n < 2; n++)
                     {
                         mirrorAng += KR(100, 160);
-                        Clone(MirrorPoses[(i * 3 + n * 2 + 1) % 8], c, Quaternion.Euler(0, mirrorAng, 0) * Vector3.forward, KR(1.9f, 2.6f), .22f, n == 0 ? 2 : 1, n == 1);
+                        Clone(MirrorPoses[(i * 3 + n * 2 + 1) % 8], c, Quaternion.Euler(0, mirrorAng, 0) * Vector3.forward, KR(2.5f, 3.5f), .22f, n == 0 ? 2 : 1, n == 1);
                     }
                     KataPartyFx.Mirror = true;
                     if (i % 3 == 1) KataPartyFx.Swirl(c + Vector3.up * KR(.2f, .5f), KR(1.1f, 1.5f), true, i % 2 == 0 ? 700 : -700);
@@ -242,7 +242,7 @@ namespace CatTang
                     {
                         q.rArm = ArmAt(sp.x + KR(-10, 10), KR(-.25f, .05f)); q.lArm = ArmAt(sp.y + KR(-10, 10), KR(-.25f, .05f));
                         mirrorAng += KR(100, 160);
-                        Clone(MirrorPoses[(i * 5 + 3) % 8], c, Quaternion.Euler(0, mirrorAng, 0) * Vector3.forward, KR(1.7f, 2.3f), .16f, 1, i % 2 == 0);
+                        Clone(MirrorPoses[(i * 5 + 3) % 8], c, Quaternion.Euler(0, mirrorAng, 0) * Vector3.forward, KR(2.2f, 3.1f), .16f, 1, i % 2 == 0);
                     });
                     q.twist = Mathf.Clamp((sp.x + sp.y) * .15f, -20, 20); q.headYaw = (sp.x + sp.y) * .3f;
                     poser.Pose(q, .025f);
@@ -271,10 +271,10 @@ namespace CatTang
                 {
                     var d = Quaternion.Euler(0, mirrorAng + k * 45 + KR(-10, 10), 0) * Vector3.forward; int kt = MirrorPoses[k];
                     mirrorBank.sil = k % 2 == 0 ? silPink : silSky;
-                    KataSil.Gather(mirrorBank, kt, transform, Vector3.zero, d * (k % 2 == 0 ? 2.5f : 3.1f), KataFace(kt, d), .06f, k % 2 == 0 ? .22f : .26f);
+                    KataSil.Gather(mirrorBank, kt, transform, Vector3.zero, d * (k % 2 == 0 ? 3.3f : 4.2f), KataFace(kt, d), .06f, k % 2 == 0 ? .22f : .26f);
                 }
             });
-            LightArc.Ring(transform.position + Vector3.up * .2f, 3.6f, .6f, .4f, 1f, KataSky, 1.1f, .32f);
+            LightArc.Ring(transform.position + Vector3.up * .2f, 4.8f, .6f, .4f, 1f, KataSky, 1.1f, .32f);
             yield return new WaitForSeconds(.32f);
             var c = transform.position;
             Quiet(() =>
@@ -286,7 +286,7 @@ namespace CatTang
                 KataPartyFx.Mirror = false;
                 Sil(false, 3, c, c, transform.rotation, .001f, .2f, 1, .02f, false, -.5f);
                 Enemy.Fx3("GlassBurst", c + Vector3.up * .8f, 1.35f);
-                for (int k = 0; k < 10; k++) LightFx.Ray(c + Vector3.up * .9f, Dir(k * 36 + KR(-10, 10)) + Vector3.up * KR(0, .5f), KR(2.4f, 4.2f), .4f, k % 2 == 0 ? KataSky : KataPink, 1.2f, .26f);
+                for (int k = 0; k < 10; k++) LightFx.Ray(c + Vector3.up * .9f, Dir(k * 36 + KR(-10, 10)) + Vector3.up * KR(0, .5f), KR(3.2f, 5.6f), .4f, k % 2 == 0 ? KataSky : KataPink, 1.2f, .26f);
             });
             LightFx.Glow(c + Vector3.up, 4.6f, KataPink, 1.2f, .3f);
             LightArc.Ring(c + Vector3.up * .2f, .6f, KataCloseRadius, 1.6f, .4f, KataPink, 1.3f, .36f);

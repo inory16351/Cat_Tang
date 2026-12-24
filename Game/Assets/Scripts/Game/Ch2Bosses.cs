@@ -223,10 +223,11 @@ namespace CatTang
         IEnumerator LampBack(float after) { yield return new WaitForSeconds(after); BatonLamp(BatonLampIdle); }
 
         // 신호봉 휘두르기: 예고 0.6초, 전방 반원 반경 3.5m, 피해 18
+        const float BatonR = 5f, PunchLen = 4.8f, PunchW = 2.6f, PunchStep = 4f;   // 2026-12-24 사용자 "보스 근처 스킬 범위가 너무 좁음": 3.5 → 5 · 3.6×1.8 → 4.8×2.6
         IEnumerator Baton()
         {
             var d = ToPlayer();
-            Telegraph.Sector(transform.position, d, 3.5f, 90f, T(0.6f), Telegraph.Danger);
+            Telegraph.Sector(transform.position, d, BatonR, 90f, T(0.65f), Telegraph.Danger);
             if (ActionFx.Enabled && self)
             {
                 var r = BatonRig();
@@ -234,11 +235,11 @@ namespace CatTang
                 {
                     // 오른쪽 뒤로 신호봉을 감아 올렸다가(몸도 비틂) 판정 순간 앞 반원을 오른쪽 → 왼쪽으로 가로질러 휘두름.
                     // 칼빛은 반원 끝 3.5m까지 늘림 (짧은 봉이 휘두르는 순간 빛으로 길어짐)
-                    float tell = T(0.6f), act = 0.2f, pause = 0.08f;
+                    float tell = T(0.65f), act = 0.2f, pause = 0.08f;
                     // 칼빛을 끝 너머로 늘리면 봉 끝과 궤적이 어긋남(사용자 "이펙트의 궤적이 무기 끝이랑 안 맞는디") →
                     // 봉 자체를 휘두르는 동안 3.5m까지 늘리고 칼빛은 봉 끝 그대로 (streak 1)
                     float r1 = r.EffectRadius(1f), r0 = r.EffectRadius(0.01f), per = Mathf.Max(0.01f, (r1 - r0) / 0.99f);
-                    float grow = Mathf.Clamp((3.5f - (r1 - per)) / per, 1f, 5f);
+                    float grow = Mathf.Clamp((BatonR - (r1 - per)) / per, 1f, 7f);
                     const float streak = 1f;
                     StartCoroutine(BatonExtend(grow, tell - act - pause, act * 0.5f + pause, act * 0.5f + 0.14f, 0.3f));
                     r.Play(new WeaponSwingRig.Swing
@@ -251,20 +252,20 @@ namespace CatTang
                     BatonLamp(Color.white);
                     StartCoroutine(BatonRigOff(tell + 0.14f + 0.45f + 0.1f));
                 }
-                else self.AnimLead("Special", T(0.6f), 0.6f);
+                else self.AnimLead("Special", T(0.65f), 0.6f);
             }
-            float end = Time.time + T(0.6f);
+            float end = Time.time + T(0.65f);
             while (Time.time < end) { Face(d, 14f); yield return null; }
             var p = P;
             if (p && p.health.Alive)
             {
                 var to = Effects.Flat(p.transform.position - transform.position);
-                if (to.magnitude <= 3.5f && Vector3.Dot(to, d) >= 0) p.health.TakeDamage(18f);
+                if (to.magnitude <= BatonR && Vector3.Dot(to, d) >= 0) p.health.TakeDamage(18f);
             }
-            PropHit.Area(transform.position + d * 1.75f, 2f, 18f);
-            ActionFx.BossBaton(transform.position, d, ActionFx.Enabled && brig && brig.enabled);   // 봉 끝 칼빛이 궤적을 그리면 바닥 호는 뺌
+            PropHit.Area(transform.position + d * BatonR * 0.5f, BatonR * 0.6f, 18f);
+            ActionFx.BossBaton(transform.position, d, BatonR, ActionFx.Enabled && brig && brig.enabled);   // 봉 끝 칼빛이 궤적을 그리면 바닥 호는 뺌
             if (ActionFx.Enabled) BatonLamp(BatonLampIdle, 2.6f);
-            GunkataFx.Swirl(transform.position + Vector3.up + d * 0.8f, 3.5f, 200f);
+            GunkataFx.Swirl(transform.position + Vector3.up + d * 0.8f, BatonR, 200f);
             yield return Wait(T(0.45f));
         }
 
@@ -278,7 +279,7 @@ namespace CatTang
                 var d = ToPlayer();
                 float tele = k == 0 ? T(0.5f) : T(0.25f);
                 var laneFrom = transform.position;
-                Telegraph.Lane(laneFrom, d, 3.6f, 1.8f, tele, Telegraph.Danger);
+                Telegraph.Lane(laneFrom, d, PunchLen, PunchW, tele, Telegraph.Danger);
                 if (ActionFx.Enabled && self)
                 {
                     // 위에서 보면 주먹 뻗기가 몸에 가려 안 보임 → 매 타 신호봉을 머리 위로 들었다가 돌진하며 앞으로 내리찍음 (돌진 0.07초에 닿음)
@@ -302,13 +303,13 @@ namespace CatTang
                 }
                 float end = Time.time + tele;
                 while (Time.time < end) { Face(d, 18f); yield return null; }
-                ActionFx.BossGatePunch(laneFrom, d, k);
+                ActionFx.BossGatePunch(laneFrom, d, k, PunchLen, PunchW);
                 for (float t = 0; t < 0.15f; t += Time.deltaTime)
                 {
-                    transform.position += d * (3f / 0.15f) * Time.deltaTime;
+                    transform.position += d * (PunchStep / 0.15f) * Time.deltaTime;
                     if (rm) transform.position = rm.ClampToRoom(transform.position, 1.5f);
                     float mv = Effects.Flat(transform.position - laneFrom).magnitude;
-                    if (!hit && P && Telegraph.InLane(P.transform.position, laneFrom, d, 3.6f, 1.8f, mv - 1.3f, mv + 1.3f))   // 예고 선과 같게
+                    if (!hit && P && Telegraph.InLane(P.transform.position, laneFrom, d, PunchLen, PunchW, mv - 1.6f, mv + 1.6f))   // 예고 선과 같게
                     {
                         hit = true;                                  // 3연타 중 한 번만 (몸통 접촉 피해 없음 규칙)
                         P.health.TakeDamage(15f);
@@ -534,7 +535,7 @@ namespace CatTang
         void Update()
         {
             var p = PlayerController.Instance;
-            if (p && p.health.Alive && Effects.Flat(p.transform.position - transform.position).magnitude <= radius) p.health.TakeDamage(dps * Time.deltaTime);
+            if (p && p.health.Alive && Effects.Flat(p.transform.position - transform.position).magnitude <= radius) p.health.TakeDot(dps);
             float age = Time.time - born, left = until - Time.time;
             float g = Mathf.Clamp01(age / 0.25f); g = 1 - (1 - g) * (1 - g);
             if (!ending)
@@ -933,6 +934,7 @@ namespace CatTang
 
         // ---------- 패턴 ----------
         // 연결봉 휘두르기: 양옆 부채꼴 100° · 6m, 앞뒤만 안전, 예고 0.8초, 피해 22
+        const float RodR = 8f, RodHalf = 60f;          // 2026-12-24 사용자 "보스 근처 스킬 범위가 너무 좁음": 6m ±50° → 8m ±60°
         IEnumerator Rods()
         {
             bool rodTrail = false;
@@ -944,8 +946,8 @@ namespace CatTang
             bool act = ActionFx.CanRod(self);
             const float Lead = .24f;
             float show = act ? Mathf.Max(.1f, T(0.8f) - Lead) : T(0.8f);
-            Telegraph.Sector(transform.position, right, 6f, 50f, show, Telegraph.Danger, transform);
-            Telegraph.Sector(transform.position, -right, 6f, 50f, show, Telegraph.Danger, transform);
+            Telegraph.Sector(transform.position, right, RodR, RodHalf, show, Telegraph.Danger, transform);
+            Telegraph.Sector(transform.position, -right, RodR, RodHalf, show, Telegraph.Danger, transform);
             if (act)
             {
                 // 2026-12-22 "텔레그래프가 나올 때 준비 모션은 괜찮음": 예고 끝 0.45초 전 두 손에 짧은 시침이 생기고 팔을 뻗어 뒤로 감음 →
@@ -956,8 +958,8 @@ namespace CatTang
                 yield return Wait(Mathf.Max(0, show - Prep));
                 var rod = new Color(1f, .7f, .3f);
                 float strike = Mathf.Min(Prep, show) + .1f;
-                rodTrail = ActionFx.SweepRod(self, strike, 5.6f, rod, .2f, .9f, Quaternion.Euler(0, 50f, 0) * right, -100f, 0.19f, armLock: true, coil: 20f, extend: .1f)
-                         & ActionFx.SweepRod(self, strike, 5.6f, rod, .2f, .9f, Quaternion.Euler(0, -50f, 0) * -right, 100f, 0.19f, true, armLock: true, coil: 20f, extend: .1f);
+                rodTrail = ActionFx.SweepRod(self, strike, RodR - .4f, rod, .2f, .9f, Quaternion.Euler(0, RodHalf, 0) * right, -2f * RodHalf, 0.19f, armLock: true, coil: 20f, extend: .1f)
+                         & ActionFx.SweepRod(self, strike, RodR - .4f, rod, .2f, .9f, Quaternion.Euler(0, -RodHalf, 0) * -right, 2f * RodHalf, 0.19f, true, armLock: true, coil: 20f, extend: .1f);
                 yield return Wait(T(0.8f) - Mathf.Max(0, show - Prep));
             }
             else yield return Wait(T(0.8f));
@@ -965,26 +967,26 @@ namespace CatTang
             if (p && p.health.Alive)
             {
                 var to = Effects.Flat(p.transform.position - transform.position);
-                if (to.magnitude <= 6f && (Vector3.Angle(to, right) <= 50f || Vector3.Angle(to, -right) <= 50f)) p.health.TakeDamage(22f);
+                if (to.magnitude <= RodR && (Vector3.Angle(to, right) <= RodHalf || Vector3.Angle(to, -right) <= RodHalf)) p.health.TakeDamage(22f);
             }
-            PropHit.Area(transform.position + right * 3f, 3f, 22f);
-            PropHit.Area(transform.position - right * 3f, 3f, 22f);
-            ActionFx.BossRods(transform.position, right, rodTrail);
-            GunkataFx.Swirl(transform.position + Vector3.up * 1.4f, 6f, 360f);
+            PropHit.Area(transform.position + right * RodR * .5f, RodR * .5f, 22f);
+            PropHit.Area(transform.position - right * RodR * .5f, RodR * .5f, 22f);
+            ActionFx.BossRods(transform.position, right, RodR, RodHalf, rodTrail);
+            GunkataFx.Swirl(transform.position + Vector3.up * 1.4f, RodR, 360f);
             CameraFollow.Shake(0.12f);
             yield return Wait(T(0.5f));
         }
 
-        // 증기 분출: 몸 주변 반경 7m, 반경 2~3.5m 링만 안전, 예고 1초, 피해 20
+        // 증기 분출: 몸 주변 반경 9m, 반경 2.6~4.2m 링만 안전 (2026-12-24 넓힘, 예전 7 · 2~3.5), 예고 1초, 피해 20
         IEnumerator SteamBurst()
         {
-            const float inner = 2f, safeEdge = 3.5f, reach = 7f;
+            const float inner = 2.6f, safeEdge = 4.2f, reach = 9f;
             float tell = T(1f);
             var center = transform.position;
             Telegraph.Ring(center, reach, tell, Telegraph.Danger).Hollow(safeEdge);
             Telegraph.Ring(center, inner, tell, Telegraph.Danger).NoGlint();
             yield return Wait(tell);
-            ActionFx.BossSteamBurst(center);
+            ActionFx.BossSteamBurst(center, inner, safeEdge, reach);
             Sfx.Play("e_steam", 0.9f);
             var p = P;
             if (p && p.health.Alive)
@@ -1009,7 +1011,7 @@ namespace CatTang
                 bool outer = i >= 6;
                 int index = outer ? i - 6 : i;
                 var dir = Quaternion.AngleAxis((outer ? 17f : 0f) + index * (outer ? 36f : 60f), Vector3.up) * Vector3.forward;
-                float ventRadius = outer ? (index % 2 == 0 ? 4.65f : 6.15f) : 1.04f;
+                float ventRadius = outer ? (index % 2 == 0 ? 5.7f : 7.8f) : 1.3f;
                 var vent = center + dir * ventRadius + Vector3.up * 0.16f;
                 float delay = (index % 3) * 0.024f;
                 DashFx.Emit(jet, FxMesh.Kind.Core, vent, Vector3.up * 1.75f, new Vector3(0.31f, 0.31f, outer ? 1.38f : 1.10f),

@@ -184,7 +184,7 @@ namespace CatTang
                     // 안쪽 끝(메시 반경 .67)이 몸 바깥(BodyR)에서 멈추게
                     float k = .9f + .07f * ((i * 3) % 5), h = 1.3f + .2f * ((i * 2) % 5);
                     var v = Vol("vortex", KWater, BossVolume.Act.Swell, at, Quaternion.Euler(0, phase + 72 * i, 0),
-                        new Vector3(8 * k, .3f, 8 * k), new Vector3(BodyR / .62f * k, h, BodyR / .62f * k), 1.56f);
+                        new Vector3(10 * k, .3f, 10 * k), new Vector3(BodyR / .62f * k, h, BodyR / .62f * k), 1.56f);
                     if (!v) continue;
                     v.grow = 1.5f; v.rise = .3f; v.collapse = .14f; v.fadeIn = .15f; v.fadeOut = .12f;
                     v.spin = -150; v.linear = true; v.phase = i * 1.3f;
@@ -218,7 +218,7 @@ namespace CatTang
                     a.grow = .8f; a.rise = .7f; a.collapse = .2f; a.fadeIn = .15f; a.fadeOut = .14f; a.spin = -260; a.phase = Range(0, 6);
                 }
             // 가닥 바깥 끝에서 물방울이 안으로 끌려 들어 기둥을 타고 오른다.
-            float ring = Mathf.Lerp(7.6f, BodyR + 1.2f, Mathf.Clamp01(age / 1.5f));
+            float ring = Mathf.Lerp(9.6f, BodyR + 1.2f, Mathf.Clamp01(age / 1.5f));
             for (int i = 0; i < 4; i++)
             {
                 var n = Ray(Range(0, 360), i);

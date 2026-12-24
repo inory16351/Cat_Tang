@@ -86,6 +86,9 @@ namespace CatTang
             GuideArrow.ClearGroup(Group); GuideArrow.Clear();
         }
 
+        /// <summary>과녁을 쏘는 동안 총이 닿는 최소 거리 (총 사거리가 더 길면 그대로)</summary>
+        public const float ShotReach = 16f;
+
         // ---------- 자동 점검(StoryMapBot)이 읽음 ----------
         public static bool Walking => inst && inst.kind is Kind.Go or Kind.Line;
         public static bool Shooting => inst && inst.kind == Kind.Aim;
@@ -179,7 +182,7 @@ namespace CatTang
                 Transform near = null; float best = float.MaxValue;
                 foreach (var a in aims) if (a.t) { float d = Effects.Flat(a.t.position - me).magnitude; if (d < best) { best = d; near = a.t; } }
                 var gun = p.rev != null ? p.rev.GunFor(p.rev.next) : null;
-                if (near && best > (gun != null ? gun.Range : 12f) - 0.5f) Flow(me, near.position, 3f, me.y + 0.07f, fade);
+                if (near && best > Mathf.Max(gun != null ? gun.Range : 12f, ShotReach) - 0.5f) Flow(me, near.position, 3f, me.y + 0.07f, fade);
             }
             foreach (var k in picks) if (k.t)
             {

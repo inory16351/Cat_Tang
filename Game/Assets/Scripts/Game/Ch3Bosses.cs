@@ -631,25 +631,26 @@ namespace CatTang
         IEnumerator CardFan()
         {
             var d = ToPlayer();
-            Telegraph.Sector(transform.position, d, 8f, 30f, T(0.6f), Telegraph.Danger);
+            Telegraph.Sector(transform.position, d, 9f, 40f, T(0.6f), Telegraph.Danger);
             Cast(T(0.8f), "CardFan");
             float end = Time.time + T(0.6f);
             while (Time.time < end) { Face(d, 14f); yield return null; }
             ActionFx.BossCardFan(transform.position, d);
-            for (int i = 0; i < 7; i++)
-                Shoot(Quaternion.Euler(0, -30f + i * 10f, 0) * d, 8f, 18f, 1.6f, 14f, EnemyProjectile.Style.Ticket);
+            for (int i = 0; i < 9; i++)
+                Shoot(Quaternion.Euler(0, -40f + i * 10f, 0) * d, 8f, 18f, 1.6f, 14f, EnemyProjectile.Style.Ticket);
             Enemy.Fx3("MirrorFlash", transform.position + Vector3.up * 2.2f + d, 0.8f);
             yield return Wait(T(0.4f));
         }
 
         // 칼 꽂기 상자: 고양이 자리 원 0.8초 → 상자 낙하(18) → 0.5초 뒤 상하좌우 칼 6m(20), 대각선만 안전
+        const float BoxR = 1.9f, BladeLen = 8f, BladeW = 1.5f;   // 2026-12-24 사용자 "보스 근처 스킬 범위가 너무 좁음": 1.2 → 1.9 · 6×0.9 → 8×1.5
         IEnumerator SwordBox()
         {
             var p = P;
             if (!p) yield break;
             var at = Effects.Flat(p.transform.position);
             Cast(T(0.6f), "SwordBox");
-            Telegraph.Ring(at, 1.2f, T(0.8f) + 0.15f, Telegraph.Danger);
+            Telegraph.Ring(at, BoxR, T(0.8f) + 0.15f, Telegraph.Danger);
             yield return Wait(T(0.8f));
             var box = Ch3Fx.Model("SwordBox", null) ?? Ch3Fx.Prim(PrimitiveType.Cube, "SwordBox", null, Vector3.zero, Vector3.one * 1.5f, new Color(0.94f, 0.47f, 0.4f));
             box.transform.position = at + Vector3.up * 6f;
@@ -657,16 +658,16 @@ namespace CatTang
             box.transform.position = at;
             CameraFollow.Shake(0.1f);
             FxBurst.Spawn(at + Vector3.up * 0.4f, 1.6f, FxBurst.Kind.Dust, new Color(1f, 0.85f, 0.85f));
-            HitCircle(at, 1.2f, 18f);
+            HitCircle(at, BoxR, 18f);
             var dirs = new[] { Vector3.forward, Vector3.back, Vector3.right, Vector3.left };
-            foreach (var d in dirs) Telegraph.Lane(at, d, 6f, 0.9f, T(0.5f), Telegraph.Danger).NoGlint();
+            foreach (var d in dirs) Telegraph.Lane(at, d, BladeLen, BladeW, T(0.5f), Telegraph.Danger).NoGlint();
             yield return Wait(T(0.5f));
             var swords = new List<GameObject>();
-            ActionFx.BossSwordBox(at);
+            ActionFx.BossSwordBox(at, BladeLen, BladeW);
             foreach (var d in dirs)
             {
-                if (!ActionFx.ReplaceReach(6f, .9f))
-                    MeleeReachFx.Thrust(at + Vector3.up * 0.7f, d, 0.3f, 6f, 0.9f, 0.045f, Ch3Fx.Light * 1.4f);
+                if (!ActionFx.ReplaceReach(BladeLen, BladeW))
+                    MeleeReachFx.Thrust(at + Vector3.up * 0.7f, d, 0.3f, BladeLen, BladeW, 0.045f, Ch3Fx.Light * 1.4f);
                 var s = Ch3Fx.Model("MagicSword", null) ?? Ch3Fx.Prim(PrimitiveType.Cube, "Sword", null, Vector3.zero, new Vector3(0.15f, 0.06f, 1.8f), new Color(1f, 0.96f, 0.86f));
                 s.transform.rotation = Quaternion.LookRotation(d);
                 swords.Add(s);
@@ -674,8 +675,8 @@ namespace CatTang
             var hit = false;
             for (float t = 0; t < 0.15f; t += Time.deltaTime)
             {
-                for (int i = 0; i < 4; i++) swords[i].transform.position = at + Vector3.up * 0.7f + dirs[i] * Mathf.Lerp(0.3f, 4.7f, t / 0.15f);
-                if (!hit) foreach (var d in dirs) if (Ch2Fx.PlayerInLane(at, d, 6f, 0.9f)) { hit = true; p.health.TakeDamage(20f); break; }
+                for (int i = 0; i < 4; i++) swords[i].transform.position = at + Vector3.up * 0.7f + dirs[i] * Mathf.Lerp(0.3f, BladeLen - 1.3f, t / 0.15f);
+                if (!hit) foreach (var d in dirs) if (Ch2Fx.PlayerInLane(at, d, BladeLen, BladeW)) { hit = true; p.health.TakeDamage(20f); break; }
                 yield return null;
             }
             yield return Wait(T(0.5f));
@@ -1428,21 +1429,22 @@ namespace CatTang
 
         // ---------- 1페이즈 패턴 ----------
         // 꼬리 내려치기: 뒤쪽 120° · 7m, 예고 0.8초, 피해 26 + 물보라 탄 8발(5m/초, 15)
+        const float TailR = 9f, TailHalf = 70f, PullR = 10f, WhirlR = 5.5f, FinIn = 2.5f, FinR = 10f;   // 2026-12-24 넓힘 (예전 7 · 60° / 8 · 4 / 2.5 · 8)
         IEnumerator TailSlam()
         {
             var back = -transform.forward;
             float tell = T(0.8f);
             if (anim) anim.WindUp(tell, false);
-            Telegraph.Sector(transform.position, back, 7f, 60f, tell, Telegraph.Danger, transform);
+            Telegraph.Sector(transform.position, back, TailR, TailHalf, tell, Telegraph.Danger, transform);
             yield return Wait(tell);
-            var tailAt = transform.position + back * 5f;
-            MobyGlassFx.Tail(transform.position, back, 7f, tailAt);
+            var tailAt = transform.position + back * (TailR - 2f);
+            MobyGlassFx.Tail(transform.position, back, TailR, tailAt);
             Sfx.Play("e3b_slam", 0.9f, 0.05f, 2);
             var p = P;
             if (p && p.health.Alive)
             {
                 var to = Effects.Flat(p.transform.position - transform.position);
-                if (to.magnitude <= 7f && Vector3.Angle(to, back) <= 60f) p.health.TakeDamage(26f);
+                if (to.magnitude <= TailR && Vector3.Angle(to, back) <= TailHalf) p.health.TakeDamage(26f);
             }
             CameraFollow.Shake(0.21f);
             for (int i = 0; i < 8; i++)
@@ -1457,22 +1459,22 @@ namespace CatTang
         {
             var c = transform.position;
             if (anim) anim.Play(WhaleAnim.Move.Vortex, T(0.8f) + 1.5f);
-            Telegraph.Ring(c, 8f, T(0.8f), Telegraph.Aim, transform).NoGlint();
+            Telegraph.Ring(c, PullR, T(0.8f), Telegraph.Aim, transform).NoGlint();
             yield return Wait(T(0.8f));
             Sfx.Play("e3b_dive", 0.7f, 0.1f, 2);
-            Telegraph.Ring(c, 4f, 1.5f, Telegraph.Danger, transform);
+            Telegraph.Ring(c, WhirlR, 1.5f, Telegraph.Danger, transform);
             float end = Time.time + 1.5f;
             float nextCrest = Time.time;
             while (Time.time < end)
             {
                 ActionFx.BossVortex(transform.position, ref nextCrest);
                 var p = P;
-                if (p && Effects.Flat(p.transform.position - transform.position).magnitude <= 8f) Ch3Fx.PullPlayer(transform.position, 2.5f);
+                if (p && Effects.Flat(p.transform.position - transform.position).magnitude <= PullR) Ch3Fx.PullPlayer(transform.position, 2.5f);
                 if (Random.value < 0.3f) Enemy.Fx3("Stardust", transform.position + Quaternion.Euler(0, Random.Range(0, 360f), 0) * Vector3.forward * 7f + Vector3.up * 0.5f, 0.4f);
                 yield return null;
             }
-            ActionFx.BossVortexEnd(transform.position, 4f);
-            HitCircle(transform.position, 4f, 26f);
+            ActionFx.BossVortexEnd(transform.position, WhirlR);
+            HitCircle(transform.position, WhirlR, 26f);
             CameraFollow.Shake(0.2f);
             Enemy.Fx3("GlassBurst", transform.position + Vector3.up * 1.5f, 1.6f);
             Ripple(transform.position);
@@ -1555,18 +1557,18 @@ namespace CatTang
             var c = transform.position;
             float tell = T(0.8f);
             if (anim) anim.WindUp(tell, true);
-            Telegraph.Ring(c, 8f, tell, Telegraph.Danger);
-            Telegraph.Ring(c, 2.5f, tell, Ch3Fx.Teal).NoGlint();
+            Telegraph.Ring(c, FinR, tell, Telegraph.Danger);
+            Telegraph.Ring(c, FinIn, tell, Ch3Fx.Teal).NoGlint();
             Height(1f);
             yield return Wait(tell);
-            MobyGlassFx.Sweep(c, transform.forward, 8f);
+            MobyGlassFx.Sweep(c, transform.forward, FinR);
             Sfx.Play("e3b_slam", 0.8f, 0.1f, 2);
             if (anim) anim.rollTarget = 30f;
             var p = P;
             if (p && p.health.Alive)
             {
                 float d = Effects.Flat(p.transform.position - c).magnitude;
-                if (d >= 2.5f && d <= 8f) p.health.TakeDamage(26f);
+                if (d >= FinIn && d <= FinR) p.health.TakeDamage(26f);
             }
             var facing = transform.rotation;
             for (float t = 0; t < 0.6f; t += Time.deltaTime)
@@ -1594,7 +1596,7 @@ namespace CatTang
             if (anim) anim.jawTarget = 1f;
             var lr = new GameObject("LightBreath").AddComponent<LineRenderer>();
             lr.sharedMaterial = Ch2Fx.LineMat();
-            lr.widthMultiplier = 1.5f;
+            lr.widthMultiplier = 2.2f;
             lr.positionCount = 2;
             lr.startColor = new Color(1f, 0.95f, 0.8f, 0.95f); lr.endColor = new Color(1f, 0.7f, 0.9f, 0.5f);
             ActionFx.BossBreath(lr, transform);
@@ -1604,7 +1606,8 @@ namespace CatTang
                 var dir = Quaternion.Euler(0, sign * Mathf.Lerp(-45f, 45f, t / 2f), 0) * d;
                 var from = transform.position + dir * 5f + Vector3.up * 1.6f;
                 lr.SetPosition(0, from); lr.SetPosition(1, from + dir * 16f);
-                if (Time.time >= nextTick && Ch2Fx.PlayerInLane(Effects.Flat(from), dir, 16f, 1.5f)) { P.health.TakeDamage(12f); nextTick = Time.time + 0.25f; }
+                // 폭 1.5 → 2.2 · 입 앞 5m부터였던 판정을 턱 밑(1.5m)부터로 (2026-12-24: 가까이 붙으면 전혀 안 맞았음)
+                if (Time.time >= nextTick && Ch2Fx.PlayerInLane(Effects.Flat(from) - dir * 3.5f, dir, 19.5f, 2.2f)) { P.health.TakeDamage(12f); nextTick = Time.time + 0.25f; }
                 yield return null;
             }
             Destroy(lr.gameObject);

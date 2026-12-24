@@ -80,10 +80,10 @@ namespace CatTang
         public const float CreepSpeed = 0.45f;                               // 평소 이속 배율 (천천히 다가오며 지직거림)
         public const float JitterEvery = 0.9f;                               // 평소 지직 · 짧은 옆 튐 간격
         public const float AmbushDist = 1.8f, AmbushTell = 0.3f, AmbushChance = 0.8f;
-        public const float AmbushRange = 4f, AmbushHalf = 55f, AmbushDmg = 24f;
+        public const float AmbushRange = 5f, AmbushHalf = 60f, AmbushDmg = 24f;
         // 패턴 수치 (기획서 14쪽)
-        public const float CrossTell = 0.7f, CrossRange = 4f, CrossHalf = 50f, CrossDmg = 24f;
-        public const float DropTell = 0.8f, DropR = 1.5f, DropDmg = 26f, WaveLen = 8f, WaveW = 1.5f, WaveDmg = 22f;
+        public const float CrossTell = 0.7f, CrossRange = 5.5f, CrossHalf = 60f, CrossDmg = 24f;
+        public const float DropTell = 0.8f, DropR = 2.4f, DropDmg = 26f, WaveLen = 9f, WaveW = 2.2f, WaveDmg = 22f;
         public const float DiscSpeed = 9f, DiscDmg = 22f;
 
         float nextChain, nextJitter;
@@ -272,7 +272,7 @@ namespace CatTang
         }
 
         // ---------- 패턴 ----------
-        // 진자 십자 베기: 두 칼날을 X자로, 전방 부채꼴 100° · 4m · 예고 0.7 · 피해 24
+        // 진자 십자 베기: 두 칼날을 X자로, 전방 부채꼴 120° · 5.5m (2026-12-24 넓힘, 예전 100° · 4m) · 예고 0.7 · 피해 24
         IEnumerator CrossSlash()
         {
             var d = ToPlayer();

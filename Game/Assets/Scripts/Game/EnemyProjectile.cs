@@ -443,6 +443,8 @@ namespace CatTang
             trail.widthMultiplier = trailWidth * across;
         }
 
+        const float ChestY = 0.9f;      // 고양이 가슴 높이 (탄이 내려와 맞는 높이)
+
         void Update()
         {
             if (ActionFx.Enabled && style == Style.Orb && Ch3)
@@ -505,15 +507,24 @@ namespace CatTang
                 // 엄폐물 · 화약통은 적 탄을 막음 (맞으면 깎임). 관통 탄은 깎기만 하고 지나감
                 if (!hp.isPlayer && !hp.GetComponent<Enemy>() && !hp.GetComponent<PlayerOnlyTarget>() && !pierceCover) { hp.HitFrom(dir); hp.TakeDamage(damage); Pop(hit.point); return; }
             }
+            var was = transform.position;
             transform.position += dir * step;
+            // 보스 손 · 머리(1.4~3.6m)에서 쏜 탄은 날아가며 고양이 가슴 높이로 내려온다 (2026-12-24: 예전엔 그 높이 그대로 머리 위를 지나감)
+            var chest = PlayerController.Instance;
+            if (chest && transform.position.y > chest.transform.position.y + ChestY)
+                transform.position += Vector3.down * Mathf.Min(step * 0.5f, transform.position.y - chest.transform.position.y - ChestY);
             rangeLeft -= step;
             if (rangeLeft <= 0) { Pop(transform.position, true); return; }
             var pl = PlayerController.Instance;
             if (pl && pl.health.Alive)
             {
-                var d = pl.transform.position + Vector3.up * 0.9f - transform.position;
+                // 판정은 위에서 본 거리로만: 높이까지 재면 1.45m보다 높이 쏜 탄은 절대 안 맞고 1.4m 탄도 한가운데만 맞았다 (2026-12-24 보스 피해 점검).
+                // 이번 프레임에 지나간 길 전체를 봐서 빠른 탄이 건너뛰지도 않는다
                 float hitR = style == Style.Pellet ? 0.45f : 0.55f;
-                if (d.sqrMagnitude < hitR * hitR)
+                var gone = Effects.Flat(transform.position - was); var rel = Effects.Flat(pl.transform.position - was);
+                float along = Mathf.Clamp(Vector3.Dot(rel, dir), 0f, gone.magnitude);
+                bool level = Mathf.Abs(pl.transform.position.y + ChestY - transform.position.y) < 4f;
+                if (level && (rel - dir * along).sqrMagnitude < hitR * hitR)
                 {
                     float before = pl.health.hp;
                     DamageTag.Next = srcTag;

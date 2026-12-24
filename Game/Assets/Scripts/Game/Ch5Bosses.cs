@@ -22,12 +22,12 @@ namespace CatTang
 
         // ---------- 수치 (md) ----------
         public const float GaugeStart = 240f, HourglassEvery = 20f, HourglassGain = 20f, GimmickFirst = 12f, GimmickEvery = 25f, StunTime = 4f;
-        public const float ReapRange = 6f, ReapWindup = 0.9f, ReapCut = 10f;
+        public const float ReapRange = 7.5f, ReapStreak = 1.3f, ReapWindup = 0.9f, ReapCut = 10f;
         public const float GhostWind = 1.1f, GhostDash = 11f, GhostDashTime = 0.42f, GhostWidth = 3.2f, GhostCut = 15f;
-        public const float StopR = 4f, StopDur = 3f, StopSlow = 0.6f;
+        public const float StopR = 5.5f, StopDur = 3f, StopSlow = 0.6f;
         public const float DoomSpeed = 5f, DoomHoming = 60f, DoomLife = 5f, DoomDmg = 34f;
         public const float SpearAim = 1f, SpearSpeed = 20f, SpearDmg = 36f;
-        public const float SandR = 4f, SandDur = 3f, SandDps = 10f;
+        public const float SandR = 6f, SandDur = 3f, SandDps = 10f, SandPush = 2.5f;   // SandPush = 밀려나는 빠르기(m/s). 예전 40 → 닿자마자 튕겨 나가 피해가 없었음
         public const float BeamEvery = 3f, BeamAim = 0.8f, BeamDmg = 28f, RewindDmg = 25f, WatchDist = 10f;
         public const float GhostHp = 1500f, GhostLife = 20f;
         public const float SurviveTime = 60f, ShrinkEvery = 15f, ShrinkStep = 2f, ArenaMin = 9f, FlipEvery = 15f, BellEvery = 20f, BellDmg = 30f;
@@ -188,7 +188,7 @@ namespace CatTang
                 if (Time.time >= nextShrink && arenaR > ArenaMin) { nextShrink = Time.time + ShrinkEvery; StartCoroutine(Shrink()); }
                 DrawEdge();
                 var rel = Effects.Flat(p.transform.position - C);
-                if (rel.magnitude > arenaR - 0.3f) { p.health.TakeDamage(10f * Time.deltaTime * 8f); p.health.Knockback(-rel.normalized * 6f); }
+                if (rel.magnitude > arenaR - 0.3f) { p.health.TakeDot(80f); p.health.Knockback(-rel.normalized * 6f); }
                 if (survive <= 0f) Win();
             }
         }
@@ -377,17 +377,22 @@ namespace CatTang
                 {
                     axis = Vector3.up, from = new Vector3(0.82f, -0.04f, -0.57f), sweep = -250f,   // 낫을 눕혀 수평으로 크게 (사용자: 눕혀서 크게)
                     wind = Mathf.Max(0.15f, wu - act - wh), windHold = wh, act = act, actPow = 2.4f, hold = 0.25f, rec = 0.6f,
-                    bodyFollow = rig.BodyOnly ? 0.75f : 0.15f, leanBack = 13f, leanFwd = 17f, lunge = 0.8f, streak = 1f, reachDrive = 0.82f,
+                    bodyFollow = rig.BodyOnly ? 0.75f : 0.15f, leanBack = 13f, leanFwd = 17f, lunge = 0.8f, streak = ReapStreak, reachDrive = 0.82f,
                 };
                 if (!rig.BodyOnly) (rc, rHalf, rR) = rig.Sector(sw, d);
                 sw.streak *= ActionFx.ReaperRigStreak;   // 판정 반경을 구한 뒤 띠만 접는다.
                 rig.Play(sw);
             }
             var t = Telegraph.Sector(transform.position, rc, rR, rHalf, wu, Telegraph.Danger, transform).NoLaser();
-            yield return Wait(wu);
+            // 칼빛은 낫이 지나가는 순간부터 (2026-12-24: 예전엔 낫이 다 지나간 뒤에 나왔음). 피해 시각은 그대로
+            float early = Mathf.Min(0.15f, wu * 0.5f);
+            yield return Wait(wu - early);
+            bool drawn = ActionFx.ReplaceReach(rR, rHalf) && !hp.Stunned;
+            if (drawn) ActionFx.BossReap(transform.position, rc, rR, rHalf, true);
+            yield return Wait(early);
             if (t) t.Kill();
             if (rig) rig.Impact(transform.position + d * rR * 0.55f, 1.3f, StylizedFx.Magenta); else ScytheFlash(0.22f);
-            ReaperFx.BigSlash(transform.position, rc, rR, rHalf, true);   // (2026-11-20 사용자) 최종 보스 포스: 잉크 연기 · 깃털 · 불티 겹 베기
+            ReaperFx.BigSlash(transform.position, rc, rR, rHalf, true, drawn);   // (2026-11-20 사용자) 최종 보스 포스: 잉크 연기 · 깃털 · 불티 겹 베기
             Sfx.Play("e5b_reap_dash", 0.7f, 0.05f, 2);
             var p = P;
             if (p)
@@ -441,6 +446,7 @@ namespace CatTang
             float laneLen = Mathf.Min(GhostDash + 1f, len + 2.5f);
             if (ActionFx.ReplaceReach(laneLen, gw)) ActionFx.BossReapTrail(from, d, laneLen, gw, T(GhostDashTime));
             else MeleeReachFx.Lane(from, d, laneLen, gw, T(GhostDashTime), Magenta, followDash: true);
+            ActionFx.BossReapRide(transform, d, gw * 0.5f, T(GhostDashTime), 0.05f);
             Ghostly(true);
             // 돌진하며 오른쪽 뒤에서 앞을 지나 왼쪽 뒤까지 280° 베어 넘김 (돌진과 같은 시간, 처음 빠르게 → 끝에서 미끄러지며 감속)
             var rig = SRig();
@@ -466,7 +472,6 @@ namespace CatTang
                 yield return null;
             }
             transform.position = to;
-            ActionFx.BossReapEnd(from, d, laneLen, gw);
             ReaperFx.DashEnd(to, d);                                                 // 멈춘 자리 잉크 연기 폭발 · 깃털 · 불티 (예전: Void 충격 고리 + 흔들림 0.15)
             PropHit.Area(to, 3f, 40f);
             Ghostly(false);
@@ -514,7 +519,7 @@ namespace CatTang
             }
         }
 
-        /// <summary>시간 정지장: 고양이 둘레 반경 4m 금빛 돔 3초 — 안에선 60% 느려짐</summary>
+        /// <summary>시간 정지장: 고양이 둘레 반경 5.5m 정지장 3초 — 안에선 60% 느려짐. 안쪽 세계는 보랏빛으로 식고 테두리 띠가 남은 시간만큼 줄어듦</summary>
         IEnumerator TimeStop()
         {
             var p = P; if (!p) yield break;
@@ -522,15 +527,25 @@ namespace CatTang
             Telegraph.Ring(at, StopR, T(0.6f), Telegraph.Danger).Grow();
             yield return Wait(T(0.6f));
             Sfx.Play("e5b_stop", 0.7f);
-            var dome = ActionFx.BossTimeDome(at, StopR, StopDur, StylizedFx.Void.With(pattern: 1, opacity: 0.35f));   // 해로운 장판 = 보라 (금은 이로운 것만, 2026-11-20 사용자: 금빛 고리가 뭘 뜻하는지 헷갈림)
+            // 2026-12-24 사용자 "좀 더 시각적으로 명확하게": 옅은 유리 돔 → 바닥 색 자체가 바뀌는 자홍 정지장 (주인공 시간 정지와 같은 방식, 색만 해로운 쪽)
+            bool field = ActionFx.Enabled && TimeStopFx.Spawn(at, StopR, StopDur, true);
+            bool inside = false; float nextRing = 0;
+            var dome = field ? null : ActionFx.BossTimeDome(at, StopR, StopDur, StylizedFx.Void.With(pattern: 1, opacity: 0.35f));   // 해로운 장판 = 보라 (금은 이로운 것만, 2026-11-20 사용자: 금빛 고리가 뭘 뜻하는지 헷갈림)
             float end = Time.time + StopDur;
             while (Time.time < end)
             {
-                if (p && Effects.Flat(p.transform.position - at).magnitude <= StopR) p.health.ApplySlow(StopSlow, 0.15f);
+                if (p && Effects.Flat(p.transform.position - at).magnitude <= StopR)
+                {
+                    p.health.ApplySlow(StopSlow, 0.15f);
+                    if (!inside) BigLabel.Popup(p.transform.position + Vector3.up * 3f, "느려짐", Magenta);
+                    if (field && Time.time >= nextRing) { nextRing = Time.time + 0.35f; LightArc.Ring(p.transform.position + Vector3.up * 0.1f, 1.5f, 0.5f, 0.2f, 0.45f, Magenta, 1.2f, 0.4f); }   // 발목을 조이는 고리
+                    inside = true;
+                }
+                else inside = false;
                 yield return null;
             }
             if (dome) dome.Release();
-            ActionFx.BossTimeRelease(at, StopR);
+            if (!field) ActionFx.BossTimeRelease(at, StopR);
         }
 
         /// <summary>종말의 탄: 큰 보랏빛 구슬 3개 (5m/초, 초당 60° 유도, 5초)</summary>
@@ -578,13 +593,15 @@ namespace CatTang
             yield return Wait(T(0.4f));
         }
 
-        /// <summary>모래폭풍: 보스 둘레 반경 4m 금빛 회오리 3초, 초당 10 + 밀어냄</summary>
+        /// <summary>모래폭풍: 보스 둘레 반경 6m 모래 회오리 3초 (보스를 따라다님), 초당 10 + 밀어냄</summary>
         IEnumerator Sandstorm()
         {
             Telegraph.Ring(transform.position, SandR, T(0.7f), Telegraph.Danger, transform);
             yield return Wait(T(0.7f));
             Sfx.Play("e5b_sand", 0.7f);
-            StylizedFx.Tornado(transform.position, SandR, 6f, SandDur, StylizedFx.Magenta);
+            // 2026-12-24 사용자 "모래폭풍도 잘 안 보임": 투명한 나선 → 빽빽한 모래벽 + 바닥 위험 원, 보스가 움직이면 같이 움직임 (예전엔 그림만 제자리에 남음)
+            if (!(ActionFx.Enabled && SandstormFx.Spawn(transform, SandR, SandDur)))
+                StylizedFx.Tornado(transform.position, SandR, 6f, SandDur, StylizedFx.Magenta);
             float end = Time.time + SandDur;
             moveWhileBusy = true;
             while (Time.time < end)
@@ -593,7 +610,7 @@ namespace CatTang
                 if (p && p.health.Alive)
                 {
                     var rel = Effects.Flat(p.transform.position - transform.position);
-                    if (rel.magnitude <= SandR) { p.health.TakeDamage(SandDps * Time.deltaTime); p.health.Knockback(rel.normalized * 4f * Time.deltaTime * 10f); }
+                    if (rel.magnitude <= SandR) { p.health.TakeDot(SandDps); p.health.Knockback(rel.normalized * SandPush * Time.deltaTime); }
                 }
                 yield return null;
             }
@@ -663,7 +680,13 @@ namespace CatTang
         IEnumerator Rewind()
         {
             var pts = new List<Vector3>();
-            for (int i = 0; i < trail.Count; i += 3) pts.Add(Effects.Flat(trail[i].p));
+            // 발자취를 1m 간격으로 추림 (2026-12-24: 프레임마다 쌓인 자리를 3개에 하나씩 → 원이 60개 넘게 겹쳐 렉). 지금 선 자리는 반드시 포함
+            if (P) pts.Add(Effects.Flat(P.transform.position));
+            for (int i = trail.Count - 1; i >= 0; i--)
+            {
+                var q = Effects.Flat(trail[i].p);
+                if (pts.Count == 0 || (q - pts[^1]).sqrMagnitude >= 1f) pts.Add(q);
+            }
             Sfx.Play("e5b_stop", 0.5f);
             foreach (var at in pts) Telegraph.Ring(at, 1.1f, 0.8f, Telegraph.Danger).NoGlint();
             yield return Wait(0.8f);

@@ -8,10 +8,11 @@ namespace CatTang
         static readonly Color Ember = new(1f, 0.45f, 0.85f), EmberHot = new(1f, 0.85f, 0.95f), Feather = new(0.22f, 0.12f, 0.32f), Shard = new(0.55f, 0.25f, 0.95f);
 
         /// <summary>대낫 큰 베기. at = 보스 발밑, dir = 벤 방향(호의 가운데), radius = 베기 반지름, cw = 시계 방향으로 휘두르는지</summary>
-        public static void BigSlash(Vector3 at, Vector3 dir, float radius, float halfAngle, bool cw)
+        public static void BigSlash(Vector3 at, Vector3 dir, float radius, float halfAngle, bool cw, bool drawn = false)
         {
             dir.y = 0; if (dir.sqrMagnitude < 1e-4f) dir = Vector3.forward; dir.Normalize();
-            if (ActionFx.ReplaceReach(radius, halfAngle)) ActionFx.BossReap(at, dir, radius, halfAngle, cw);
+            if (drawn) { }                       // 칼빛은 낫과 같은 순간에 이미 그림
+            else if (ActionFx.ReplaceReach(radius, halfAngle)) ActionFx.BossReap(at, dir, radius, halfAngle, cw);
             else MeleeReachFx.Sweep(at, dir, radius, halfAngle, Enemy.Ch5Magenta, reverse: cw);
             // ⑤ 불티: 호를 따라 고르게, 날아가는 방향 = 호의 접선(휘두른 쪽) + 바깥
             var side = Vector3.Cross(Vector3.up, dir) * (cw ? 1f : -1f);

@@ -18,12 +18,12 @@ namespace CatTang
         public override string DisplayName => "미지의 존재";
 
         const float BurstTell = 0.5f, BurstGap = 0.15f, BurstDmg = 10f;
-        const float SlashDash = 5f, SlashR = 2.5f, SlashHalf = 50f, SlashDmg = 28f;
+        const float SlashDash = 5f, SlashR = 4f, SlashHalf = 60f, SlashDmg = 28f;
         const float AimTrack = 0.8f, AimLock = 0.4f, AimSpeed = 14f, AimDmg = 25f;
         const float BounceSpeed = 8f, BounceDmg = 22f;
-        const float KataTime = 2f, KataR = 8f, KataDmg = 8f;
-        const float KataCloseRadius = 4.5f, KataCloseDamage = 6f, KataCloseTick = 0.33f;
-        const float GhostDash = 5f, GhostDmg = 25f, GhostRadius = 1.2f;
+        const float KataTime = 2f, KataTell = 0.85f, KataR = 11f, KataDmg = 8f, KataFan = 9f;   // 2026-12-24 사용자 "반경 더 넓게 · 총알도 더 많이": 실탄 12 → 48발
+        const float KataCloseRadius = 6f, KataCloseDamage = 6f, KataCloseTick = 0.33f;
+        const float GhostDash = 5f, GhostDmg = 25f, GhostRadius = 1.7f;
         static readonly Color GlassLight = new(0.76f, 0.93f, 1.35f);
         static readonly Color MirrorEdge = new(1.55f, 0.22f, 0.94f);
         static readonly Color KataEcho = new(0.52f, 0.30f, 1f, 0.82f);
@@ -242,7 +242,7 @@ namespace CatTang
                 spread.lean = -8f; spread.hips = -0.05f;
                 poser.Pose(spread, 0.06f);
             }
-            for (int i = -1; i <= 1; i += 2) StartCoroutine(BounceBullet(Quaternion.Euler(0, i * 25f, 0) * d));
+            for (int i = -1; i <= 1; i++) StartCoroutine(BounceBullet(Quaternion.Euler(0, i * 25f, 0) * d));   // 가운데 한 발은 곧장 (2026-12-24: 양옆 두 발뿐이라 벽에 튕긴 것 말고는 맞을 일이 없었음)
             Sfx.Play("shot", 0.5f, 0.05f, 2);
             if (poser) { poser.Recoil(true, 0.95f); poser.Recoil(false, 0.95f); poser.BodyKick(0.7f); }
             yield return Wait(T(0.6f));
@@ -302,10 +302,25 @@ namespace CatTang
             }
         }
 
+        /// <summary>한 박자의 실탄 넷: 겨눈 쪽 둘 + 거울상이 등 뒤로 쏘는 둘 (±KataFan)</summary>
+        void KataVolley(Vector3 d, bool right, float kick)
+        {
+            Gun(Quaternion.Euler(0, KataFan, 0) * d, 11f, KataDmg, KataR, right, kick, kata: true);
+            foreach (float a in new[] { -KataFan, 180f - KataFan, 180f + KataFan })
+            {
+                var v = Quaternion.Euler(0, a, 0) * d;
+                Shoot(v, 11f, KataDmg, 1.1f, KataR, EnemyProjectile.Style.Revolver);
+                if (!kataLive) continue;
+                var c = a < 0 ? KataPink : KataSky; var at = transform.position + Vector3.up * 1f + v * 1.2f;
+                LightFx.Glow(at, 2.4f * kick, c, 1.1f, .16f);
+                LightFx.Ray(at, v, 6f, .8f * kick, c, 1.1f, .2f);
+            }
+        }
+
         IEnumerator Kata()
         {
             if (ActionFx.Enabled && KataReady()) { yield return KataV2(); yield break; }
-            float tell = T(0.6f), beat = KataTime / 12f, aim = 0.06f;
+            float tell = T(KataTell), beat = KataTime / 12f, aim = 0.06f;
             if (poser) poser.Snap(5, tell * 0.55f);
             var distantWarning = Telegraph.Ring(transform.position, ShotSpawnOffset + KataR, tell, Telegraph.Aim, transform)
                 .Hollow(KataCloseRadius).AreaOpacity(0.33f).NoGlint();
@@ -344,7 +359,7 @@ namespace CatTang
                 }
                 transform.rotation = facing;
                 bool accent = i % 3 == 0 || i == 11;
-                Gun(d, 11f, KataDmg, KataR, right, accent ? 1.1f : 0.91f, kata: true);
+                KataVolley(d, right, accent ? 1.1f : 0.91f);
                 StartCoroutine(KataReflections(right, d, accent ? 4 : 3));
                 if ((i & 1) == 0 || i == 11)
                 {

@@ -13,6 +13,8 @@ Shader "CatTang/TimeField"
         _Fade ("Fade", Range(0, 1)) = 1
         _Flash ("Flash", Range(0, 1)) = 0
         _Settle ("Settle", Range(0, 1)) = 0
+        _Band ("Border Band", Range(0, 1)) = 0
+        _Left ("Time Left", Range(0, 1)) = 0
         _Cold ("Shadow Color", Color) = (0.1, 0.09, 0.13, 1)
         _Pale ("Light Color", Color) = (0.9, 0.9, 0.93, 1)
         _Edge ("Wave Color", Color) = (1, 0.86, 0.5, 1)
@@ -38,7 +40,7 @@ Shader "CatTang/TimeField"
                 float4 _Center;
                 half4 _Cold, _Pale, _Edge;
                 float _Radius, _Inner, _Reach;
-                half _Fade, _Flash, _Settle;
+                half _Fade, _Flash, _Settle, _Band, _Left;
             CBUFFER_END
             struct Attributes { float4 pos : POSITION; };
             struct Varyings { float4 pos : SV_POSITION; };
@@ -97,6 +99,13 @@ Shader "CatTang/TimeField"
                 light += _Edge.rgb * (exp(-abs(back - 0.07) * 26) * 0.9 + exp(-b * 2.6) * 0.16) * step(-0.02, back) * _Settle;
                 light += _Edge.rgb * (exp(-abs(back - 0.1) * 9) * 1.5 + exp(-b * 1.7) * 0.4) * step(-0.25, back) * moving;
                 light += lerp(_Edge.rgb, 1, 0.3) * exp(-abs(inner - _Inner) * 6) * 1.1 * step(outer, _Radius) * opening;
+
+                // 해로운 정지장: 굵은 테두리 띠가 12시부터 시계 방향으로 남은 시간만큼 남음 + 안쪽에 비스듬한 줄무늬 (_Band 1일 때만)
+                half band = smoothstep(0.915, 0.93, rim) * (1 - smoothstep(0.985, 1.0, rim)) * _Band * _Settle;
+                half lit = step(frac(turn / 12), _Left);
+                light += _Edge.rgb * band * lerp(0.12, 0.95, lit);
+                half hatch = smoothstep(0.42, 0.5, abs(frac((w.x + w.z) * 0.55 - _Time.y * 0.12) - 0.5)) * _Band * _Settle * inside;
+                light += _Edge.rgb * hatch * 0.22;
 
                 half3 want = lerp(lo, cold, inside * _Fade) + light * _Fade;
                 // 원래 화면을 얼마나 남길까: 어느 색도 넘치지 않는 만큼 (굴절된 자리는 0)

@@ -213,20 +213,24 @@ namespace CatTang
         IEnumerator Shotgun()
         {
             var d = ToPlayer();
-            Telegraph.Sector(transform.position, d, 7f, 30f, T(0.45f), Telegraph.Danger);
-            float end = Time.time + T(0.45f);
+            Telegraph.Sector(transform.position, d, 9f, 36f, T(0.5f), Telegraph.Danger);
+            float end = Time.time + T(0.5f);
             while (Time.time < end) { Face(d, 14f); yield return null; }
             ActionFx.BossShotgun(transform.position, d);
-            for (int i = 0; i < 5; i++) Shoot(Quaternion.Euler(0, -30 + 15 * i, 0) * d, 14f, 5f * self.chapterDmg, 1.2f, 7f, EnemyProjectile.Style.Pellet);
+            for (int i = 0; i < 7; i++) Shoot(Quaternion.Euler(0, -36 + 12 * i, 0) * d, 14f, 5f * self.chapterDmg, 1.2f, 9f, EnemyProjectile.Style.Pellet);
             GunkataFx.MuzzleFlash(transform.position + Vector3.up * 1.2f + d * 1.4f, d, 1.2f);
             yield return Wait(T(0.35f));
         }
 
         // 회전 난사: 2초 동안 한 바퀴 반, 0.1초마다 양쪽으로 · 발당 8
+        const float SpinHitR = 3.5f;
         IEnumerator SpinFire()
         {
-            Telegraph.Ring(transform.position, 2.2f, T(0.4f), Telegraph.Danger, transform);
-            yield return Wait(T(0.4f));
+            // 빨간 원 = 돌기 시작할 때 총으로 후려치는 자리 (2026-12-24: 예전엔 원만 뜨고 피해가 없었음)
+            Telegraph.Ring(transform.position, SpinHitR, T(0.5f), Telegraph.Danger, transform);
+            yield return Wait(T(0.5f));
+            HitCircle(transform.position, SpinHitR, 12f * self.chapterDmg);
+            GunkataFx.Swirl(transform.position + Vector3.up, SpinHitR, 720f);
             float dur = 2f, step = T(0.1f), a0 = transform.eulerAngles.y;
             int shots = Mathf.RoundToInt(dur / 0.1f);
             for (int i = 0; i < shots; i++)
@@ -518,7 +522,8 @@ namespace CatTang
             return at;
         }
 
-        // 시계 바늘 휘두르기: 반지름 8m, 안전 부채꼴 90°만 남김 · 예고 0.8초 · 피해 20
+        const float SweepR = 10f, PuddleR = 2.1f;    // 2026-12-24 사용자 "보스 근처 스킬 범위가 너무 좁음": 8 → 10 · 1.5 → 2.1
+        // 시계 바늘 휘두르기: 반지름 10m, 안전 부채꼴 90°만 남김 · 예고 0.8초 · 피해 20
         IEnumerator Sweep()
         {
             var safe = Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.forward;
@@ -526,8 +531,8 @@ namespace CatTang
             // 2026-12-22 사용자 "텔레그래프가 나오고 궤적과 액션이 나와야지 같이 나오는게 아니라": 막대를 쓰면 예고는 휘두름이 시작될 때(0.3초 먼저) 사라지고
             // 그 뒤 0.3초에 시침 생성 · 팔 뻗기 · 한 바퀴 · 칼빛 (피해 시각 impact 그대로)
             float show = ActionFx.CanRod(self) ? T(0.8f) : impact;
-            Telegraph.Ring(transform.position, 8f, show, Telegraph.Danger);
-            Telegraph.Sector(transform.position, safe, 8f, 45f, show, BossFx.Safe).NoGlint();
+            Telegraph.Ring(transform.position, SweepR, show, Telegraph.Danger);
+            Telegraph.Sector(transform.position, safe, SweepR, 45f, show, BossFx.Safe).NoGlint();
             if (ActionFx.Enabled) yield return SweepSynced(safe, T(0.8f));
             else
             {
@@ -544,10 +549,10 @@ namespace CatTang
             if (p && p.health.Alive)
             {
                 var to = Effects.Flat(p.transform.position - transform.position);
-                if (to.magnitude <= 8f && Vector3.Angle(to, safe) > 45f) p.health.TakeDamage(20f * self.chapterDmg);
+                if (to.magnitude <= SweepR && Vector3.Angle(to, safe) > 45f) p.health.TakeDamage(20f * self.chapterDmg);
             }
-            if (!ActionFx.Enabled) ActionFx.BossSweep(transform.position, safe);   // 켜지면 쓸기 시작할 때 이미 그림
-            GunkataFx.Swirl(transform.position + Vector3.up, 8f, 720f);
+            if (!ActionFx.Enabled) ActionFx.BossSweep(transform.position, safe, SweepR);   // 켜지면 쓸기 시작할 때 이미 그림
+            GunkataFx.Swirl(transform.position + Vector3.up, SweepR, 720f);
             yield return Wait(T(0.4f));
         }
 
@@ -576,7 +581,7 @@ namespace CatTang
                 if (rod && !prepped && end - Time.time <= Prep)
                 {
                     prepped = true;
-                    rod = ActionFx.SweepRod(self, (end - Time.time) + .1f, 7.6f, new Color(1f, .64f, .24f), .2f, 1.3f, Quaternion.Euler(0, 45f, 0) * safe, 270f, 0.2f,
+                    rod = ActionFx.SweepRod(self, (end - Time.time) + .1f, SweepR - .4f, new Color(1f, .64f, .24f), .2f, 1.3f, Quaternion.Euler(0, 45f, 0) * safe, 270f, 0.2f,
                         armLock: true, turnBody: true, coil: 35f, otherArm: true, extend: .1f);
                 }
                 float u = Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / Mathf.Max(.05f, tell * .7f)));
@@ -587,9 +592,9 @@ namespace CatTang
                 yield return null;
             }
             if (rod && !prepped)   // 기절 등으로 준비를 못 했으면 지금 바로 (0.1초에 생겨 뻗고 0.2초 한 바퀴)
-                rod = ActionFx.SweepRod(self, .1f, 7.6f, new Color(1f, .64f, .24f), .2f, 1.3f, Quaternion.Euler(0, 45f, 0) * safe, 270f, 0.2f,
+                rod = ActionFx.SweepRod(self, .1f, SweepR - .4f, new Color(1f, .64f, .24f), .2f, 1.3f, Quaternion.Euler(0, 45f, 0) * safe, 270f, 0.2f,
                     armLock: true, turnBody: true, coil: 35f, otherArm: true);
-            ActionFx.BossSweep(transform.position, safe, rod);                // (막대가 있으면 바닥 호 대신 막대 끝 칼빛) 호 두 개가 0.3초 동안 이어 쓸어 감 (바늘과 같은 속도)
+            ActionFx.BossSweep(transform.position, safe, SweepR, rod);                // (막대가 있으면 바닥 호 대신 막대 끝 칼빛) 호 두 개가 0.3초 동안 이어 쓸어 감 (바늘과 같은 속도)
             if (self && !rod) self.StartCoroutine(self.SpinBody(0.34f, 1f, -Coil));
             for (float k = 0; k < 0.3f; k += Time.deltaTime)
             {
@@ -601,23 +606,23 @@ namespace CatTang
             if (hand) hand.localRotation = Quaternion.Euler(0, from + 270f, 0);
         }
 
-        // 녹은 웅덩이: 고양이 주변 원 4개 (반경 1.5) · 예고 0.8초 · 피해 15 → 6초 남아 이속 30% 감소
+        // 녹은 웅덩이: 고양이 주변 원 4개 (반경 2.1) · 예고 0.8초 · 피해 15 → 6초 남아 이속 30% 감소
         IEnumerator Puddles()
         {
             var at = P.transform.position;
             var spots = new List<Vector3> { at };
             for (int i = 0; i < 3; i++)
-                spots.Add(at + Quaternion.Euler(0, i * 120 + Random.Range(-25f, 25f), 0) * Vector3.forward * Random.Range(2.2f, 3.6f));
-            foreach (var s in spots) Telegraph.Ring(s, 1.5f, T(0.8f), Telegraph.Danger);
+                spots.Add(at + Quaternion.Euler(0, i * 120 + Random.Range(-25f, 25f), 0) * Vector3.forward * Random.Range(2.8f, 4.4f));
+            foreach (var s in spots) Telegraph.Ring(s, PuddleR, T(0.8f), Telegraph.Danger);
             yield return Wait(T(0.8f));
             Sfx.Play("e_slam", 0.9f);
             bool hurt = false;
             foreach (var s in spots)
             {
-                if (!hurt) hurt = HitCircle(s, 1.5f, 15f * self.chapterDmg);
+                if (!hurt) hurt = HitCircle(s, PuddleR, 15f * self.chapterDmg);
                 FxBurst.Spawn(s + Vector3.up * 0.2f, 1.6f, FxBurst.Kind.Gold, new Color(1f, 0.6f, 0.2f));
-                ActionFx.BossPuddle(s);
-                MeltPuddle.Spawn(s, 1.5f, 6f, 0.3f);
+                ActionFx.BossPuddle(s, PuddleR);
+                MeltPuddle.Spawn(s, PuddleR, 6f, 0.3f);
             }
             yield return Wait(T(0.4f));
         }

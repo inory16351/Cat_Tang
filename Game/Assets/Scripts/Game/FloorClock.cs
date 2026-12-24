@@ -114,6 +114,8 @@ namespace CatTang
         {
             mpb = new MaterialPropertyBlock();
             all = dialRoot ? dialRoot.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
+            // 입체 시계판 (2026-12-24): 두께가 있는 부분은 그림자를 드리우고 받음
+            foreach (var r in all) { r.receiveShadows = true; if (r.name != "Base" && r.name != "MeltInk") r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; }
             veins = veinRoot ? veinRoot.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
             var sr = new System.Collections.Generic.List<Renderer>();
             if (shield) sr.AddRange(shield.GetComponentsInChildren<Renderer>(true));

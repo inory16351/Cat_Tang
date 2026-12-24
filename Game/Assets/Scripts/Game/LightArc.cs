@@ -23,6 +23,7 @@ namespace CatTang
         Vector3 center, first, axis;
         float r0, r1, turn, w0, w1, power, swing, fade, span, age;
         bool ring, real, counted, crescent;
+        Transform follow; Vector3 followAt;   // 휘두르는 동안 몸을 따라감 (돌진하며 베기), 다 휘두르면 그 자리에 남아 사라짐
         int born;
 
         static GameObject Create()
@@ -52,10 +53,10 @@ namespace CatTang
 
         /// <summary>axis 둘레로 first에서 turn도까지 달리는 빛. SlashArc.Ground와 같은 빠르기. outer = 빛의 바깥 가장자리 반경</summary>
         public static void Sweep(Vector3 center, Vector3 first, float outer, float width, float turn, Color c, float power,
-            float swing, float fade, float delay = 0, float span = .8f, Vector3 axis = default, bool real = false, bool crescent = false)
+            float swing, float fade, float delay = 0, float span = .8f, Vector3 axis = default, bool real = false, bool crescent = false, Transform follow = null)
         {
             float mid = Mathf.Max(.05f, outer - width * .5f);
-            Spawn(center, first, mid, mid, width, width, turn, c, power, swing, fade, delay, span, axis, false, real, crescent);
+            Spawn(center, first, mid, mid, width, width, turn, c, power, swing, fade, delay, span, axis, false, real, crescent, follow);
         }
 
         /// <summary>from에서 to까지 퍼지는(또는 조여드는) 빛 고리</summary>
@@ -64,7 +65,7 @@ namespace CatTang
             Spawn(center, Vector3.right, from, to, widthFrom, widthTo, 360, c, power, life, 0, delay, 1, axis, true, real);
 
         static void Spawn(Vector3 center, Vector3 first, float r0, float r1, float w0, float w1, float turn, Color c, float power,
-            float swing, float fade, float delay, float span, Vector3 axis, bool ring, bool real, bool crescent = false)
+            float swing, float fade, float delay, float span, Vector3 axis, bool ring, bool real, bool crescent = false, Transform follow = null)
         {
             if (!ActionFx.Enabled || ActionFx.Party || live >= MaxLive || !LightFx.Mat) return;
             var go = GameObjectPool.Get("LightArc", factory);
@@ -72,6 +73,7 @@ namespace CatTang
             go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             go.transform.localScale = Vector3.one;
             var a = go.GetComponent<LightArc>();
+            a.follow = follow; if (follow) a.followAt = center - follow.position;
             a.counted = true; live++;
             a.axis = axis == default ? Vector3.up : axis.normalized;
             first = Vector3.ProjectOnPlane(first, a.axis);
@@ -100,6 +102,7 @@ namespace CatTang
             var cam = Camera.main;
             float life = swing + fade;
             if (!ActionFx.Enabled || ActionFx.Party || !cam || now >= life) { GameObjectPool.Release(gameObject); return; }
+            if (follow && now <= swing) center = follow.position + followAt;
             if (now < 0) return;
             float t = Mathf.Clamp01(now / swing), vis, head, tail, r, w;
             if (ring)
