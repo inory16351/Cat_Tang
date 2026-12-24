@@ -53,6 +53,8 @@ namespace CatTang
 
         // 거울 고양이용 색 (2026-12-22): 금빛 화약 대신 유리 같은 하늘 · 자홍 · 보라
         internal static bool Mirror;
+        /// <summary>거울색으로 칠하되 탄줄기 · 탄두 · 폭염은 주인공처럼 전부 (회상의 실루엣)</summary>
+        internal static bool MirrorFull;
         static Material mirBlast, mirFire, mirSlug;
         static Material Blast => Mirror ? Mir(ref mirBlast, blastMat) : blastMat;
         static Material Fire => Mirror ? Mir(ref mirFire, fireMat) : fireMat;
@@ -86,7 +88,7 @@ namespace CatTang
             var ld = Quaternion.AngleAxis(level ? R(-3f, 3f) : 0f, Vector3.up) * d;
             var lr = Quaternion.LookRotation(ld, Vector3.up);
             float rr = level ? reach * R(0.85f, 1.15f) : reach;
-            if (Mirror) return;                                   // 거울 고양이: 탄줄기는 빛으로만 (Ch5MidBoss.MirrorShot)
+            if (Mirror && !MirrorFull) return;                                   // 거울 고양이: 탄줄기는 빛으로만 (Ch5MidBoss.MirrorShot)
             KataPiece.Spawn(KataPiece.Kind.Lance, "fx_kata_lance", Fire, p, lr, new Vector3(0.3f * scale, 0.3f * scale, rr), 0.34f, 0, ld);
             KataPiece.Spawn(KataPiece.Kind.Slug, "fx_kata_slug", Slug, p, lr, new Vector3(0.62f, 0.62f, 0.5f) * scale, 0.3f, 0, ld * rr);
             if (!big) return;

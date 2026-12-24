@@ -54,12 +54,12 @@ namespace CatTang.Dev
         {
             var me = P.transform.position + Vector3.up * 0.9f;
             var d = Effects.Flat(at - P.transform.position).normalized;
-            // 앞 · 옆 · 뒤에서 시간차로 날아오는 탄 → 도는 동안 전부 튕김
+            // 앞 · 옆 · 뒤에서 날아오는 탄: 열 발은 휘두르는 순간 한꺼번에, 다섯 발은 뒤늦게 들어와 튕김
             for (int w = 0; w < 3; w++)
                 for (int k = 0; k < 5; k++)
                 {
                     var o = Quaternion.Euler(0, k * 72f + w * 25f, 0) * d;
-                    EnemyProjectile.Spawn(me + o * (6.2f + w * 2.6f), -o, 12f, 10f);
+                    EnemyProjectile.Spawn(me + o * (w == 0 ? 6f : w == 1 ? 7.3f : 9.6f), -o, 12f, 10f);
                 }
             yield return Wait(0.2f);
             P.DevSkill(at);
