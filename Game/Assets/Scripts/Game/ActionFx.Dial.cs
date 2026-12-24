@@ -37,7 +37,7 @@ namespace CatTang
         {
             if (!Enabled || Party || !BossVolume.Mat || !Begin(4, "TimeBell")) return false;
             at.y = .03f;
-            DialFx.Spawn(at, 2.6f, DialGold, DialFx.Mode.Stop, dur + .3f);
+            // 발밑 시계판은 그림(SkillFloor.StoppedClock)
             LightFx.Glow(at + Up * .3f, 7f, DialGold, .8f, .32f, under: true);
             DialFx.Wave(at, radius, DialGold, .32f, .04f);
             foreach (var en in Enemy.All)

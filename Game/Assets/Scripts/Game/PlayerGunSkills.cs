@@ -113,7 +113,7 @@ namespace CatTang
             skillFace = dir;
             var face = Quaternion.LookRotation(dir);
             bool passing = false;
-            var gold = new Color(SkillGold.r, SkillGold.g, SkillGold.b, 0.6f);
+            var gold = new Color(SkillGold.r, SkillGold.g, SkillGold.b, 0.7f);
             bool Free() => model && !ultimateActive;                                 // 도중에 불릿 파티가 시작되면 몸은 그쪽에 맡김
             try
             {
@@ -162,7 +162,7 @@ namespace CatTang
                             }
                             poser.Pose(pose, 0.045f);
                         }
-                        if ((ghostT += Time.deltaTime) >= 0.035f) { ghostT = 0; Afterimage.Spawn(model, gold, 0.22f); }
+                        if ((ghostT += Time.deltaTime) >= 0.035f) { ghostT = 0; GhostBehind(gold, 0.22f); }
                     }
                     if (fired < shots && u >= VaultShotAt(fired, shots)) { ShootDown(fired, look); fired++; }
                     yield return null;
@@ -176,7 +176,6 @@ namespace CatTang
                 // 착지: 한쪽 무릎 · 한 팔은 앞으로 겨눈 채
                 var at = transform.position;
                 if (Free()) { model.localPosition = Vector3.zero; model.rotation = face; if (poser) poser.Pose(VaultLand, 0.03f); }
-                Afterimage.Spawn(model, gold, 0.3f);
                 KataPartyFx.Swirl(at + Vector3.up * 0.12f, 1.5f, true, -800f);
                 KataPartyFx.Scorch(at, 2.4f, 0.9f);
                 for (int k = 0; k < 5; k++) KataPartyFx.Puff(at + Vector3.up * 0.2f, 0.5f, 0.45f, Quaternion.Euler(0, k * 72, 0) * dir * 3f + Vector3.up * 0.5f);
@@ -193,6 +192,13 @@ namespace CatTang
                 dashing = false;
                 health.guards--;
             }
+        }
+
+        /// <summary>지금 자세의 잔상을 몸 뒤에 남김 (화면 자리는 거의 그대로, 카메라에서 먼 쪽 → 고양이를 덮지 않음)</summary>
+        void GhostBehind(Color c, float life)
+        {
+            var cam = Camera.main;
+            Afterimage.SpawnAt(model, model.root.position + (cam ? cam.transform.forward * 0.9f : Vector3.zero), c, life);
         }
 
         /// <summary>발밑 2.6m 안 가장 가까운 적</summary>
@@ -222,7 +228,7 @@ namespace CatTang
                 var mz = r ? rightMuzzle : leftMuzzle;
                 var from = mz ? mz.position : model.position + Vector3.up * 0.8f;
                 var aim = (at - from).normalized;
-                KataPartyFx.Shot(from, aim, 0.95f, true, Vector3.Distance(from, at), level: false);
+                KataPartyFx.Shot(from, aim, 0.7f, true, Vector3.Distance(from, at), level: false);
                 Tracer.Spawn(from, at, col, 0.12f, true);
                 LightFx.Glow(from, 2.4f, SkillGold, 1f, 0.14f);
                 if (poser) poser.Recoil(r, 1.4f);
@@ -260,13 +266,43 @@ namespace CatTang
                     ActionFx.MirrorSpark(at, back, 1f, ParrySilver);
                     KataPartyFx.Mirror = true; KataPartyFx.Glint(at, 1.6f); KataPartyFx.Mirror = false;
                     LightFx.Glow(at, 2.2f, ParrySilver, 0.9f, 0.18f);
-                    if (poser) poser.Recoil(r, 1f);
+                    if (poser) { poser.Pose(ParryPose[n % 2], 0.03f); poser.Recoil(r, 1f); poser.BodyKick(0.5f); }
                     Sfx.Play(Sfx.Has("e_glass") ? "e_glass" : "crit", 0.7f, 0.1f);
                     CameraFollow.Shake(0.14f);
                     float d = Mathf.Max(dmg, ShotDamage(CurSlot)) * mul;
                     var target = ParryTarget(at, back);
-                    if (target) StartCoroutine(Bolt("FX_ReflectShard", at, back, target, 26f, 0f, ParrySilver, (x, p) => { x.TakeDamage(d); FxBurst.Spawn(p, 1.2f, FxBurst.Kind.Spark, ParrySilver); }));
+                    if (target) StartCoroutine(ParryReturn(at, target, d));
                     else Tracer.Spawn(at, at + back * 7f, ParrySilver, 0.12f, true);
+                }
+                yield return null;
+            }
+            if (poser && !ultimateActive) poser.Release(0.15f);
+        }
+
+        /// <summary>패링 자세: 비스듬히 서서 한 팔은 쏘고 한 팔은 뒤로. 튕길 때마다 좌우가 홱 바뀜 (다리는 그대로 걸음)</summary>
+        static readonly KataPose[] ParryPose =
+        {
+            new() { rArm = PV(0.1f, -0.05f, 1), lArm = PV(-0.8f, 0.35f, -0.6f), twist = -28, lean = 8 },
+            new() { rArm = PV(0.8f, 0.35f, -0.6f), lArm = PV(-0.1f, -0.05f, 1), twist = 28, lean = 8 },
+        };
+
+        /// <summary>튕겨 돌아가는 은빛 탄: 빛줄기로 날아가 꽂힘</summary>
+        IEnumerator ParryReturn(Vector3 pos, Health target, float dmg)
+        {
+            for (float t = 0; t < 1.5f && target && target.Alive; t += Time.deltaTime)
+            {
+                var v = target.transform.position + Vector3.up * 0.9f - pos;
+                float step = 26f * Time.deltaTime, left = v.magnitude;
+                var dir = v / Mathf.Max(left, 1e-3f);
+                pos += dir * Mathf.Min(step, left);
+                LightFx.Ray(pos - dir * 1.7f, dir, 1.7f, 0.6f, ParrySilver, 1.1f, 0.1f);
+                LightFx.Ray(pos - dir * 1.1f, dir, 1.1f, 0.22f, Color.white, 1.4f, 0.07f);
+                if (left <= step + 0.3f)
+                {
+                    target.TakeDamage(dmg);
+                    LightFx.Glow(pos, 2.4f, ParrySilver, 1f, 0.16f);
+                    ActionFx.MirrorSpark(pos, dir, 1f, ParrySilver);
+                    yield break;
                 }
                 yield return null;
             }
@@ -291,9 +327,22 @@ namespace CatTang
         {
             var at = AimPoint(10f);
             float r = sk.Value2 > 0 ? sk.Value2 : 4f, dur = Mathf.Max(0.5f, sk.Duration);
-            FxFlipbook.Spawn("bk_dustring", at + Vector3.up * 0.3f, Vector3.zero, r * 2.4f, 0.5f, false);
+            GroundFlip("bk_dustring", at, r * 2.2f, 0.45f);
             SandField.Spawn(at, r, dur * ControlDurationMul, sk.Value > 0 ? sk.Value : 0.4f);
             Sfx.Play(Sfx.Has("e5b_sand") ? "e5b_sand" : "dash", 0.6f, 0.05f);
+        }
+
+        /// <summary>바닥에 붙는 플립북: 판 아래쪽이 땅에 묻혀 잘리지 않게 카메라 쪽으로 당기고 그만큼 줄임 (GunkataFx.Impact와 같은 방식)</summary>
+        static void GroundFlip(string set, Vector3 at, float size, float life)
+        {
+            var cam = Camera.main;
+            if (cam)
+            {
+                float pull = size * 0.6f, dist = Vector3.Distance(cam.transform.position, at);
+                at -= cam.transform.forward * pull;
+                if (dist > pull * 2) size *= (dist - pull) / dist;
+            }
+            FxFlipbook.Spawn(set, at, Vector3.zero, size, life, false);
         }
 
         // ---------- 지평선 '조준 사격' ----------
@@ -305,16 +354,21 @@ namespace CatTang
             var mz = right ? rightMuzzle : leftMuzzle;
             Vector3 Tip() => mz ? mz.position : transform.position + Vector3.up * 0.9f + aimDir * 0.6f;
             Sfx.Play(Sfx.Has("intro_riser") ? "time_pawl" : "dash", 0.7f, 0.02f);
-            float beat = 0f;
+            float beat = 0f; int turn = 0;
+            if (poser) poser.Pose(ChargePose, 0.1f);
             for (float t = 0; t < charge; t += Time.deltaTime)
             {
-                if (!health.Alive) yield break;
+                if (!health.Alive) { if (poser) poser.Release(0.1f); yield break; }
                 if ((beat -= Time.deltaTime) <= 0f)
                 {
                     float u = t / charge;
                     beat = Mathf.Lerp(0.16f, 0.07f, u);                                // 모일수록 잦아짐
-                    FxBurst.Spawn(Tip(), Mathf.Lerp(0.8f, 1.6f, u), FxBurst.Kind.Converge, HorizonOrange, 0.18f);
-                    LightFx.Glow(Tip(), Mathf.Lerp(0.8f, 2.2f, u), HorizonOrange, 0.7f, 0.14f);
+                    var at = Tip();
+                    KataPartyFx.Swirl(transform.position + Vector3.up * 0.35f, Mathf.Lerp(2f, 0.9f, u), true, turn++ % 2 == 0 ? 800f : -800f);   // 바람이 점점 좁게 감김
+                    KataPartyFx.Glint(at, Mathf.Lerp(0.6f, 1.5f, u));
+                    LightFx.Glow(at, Mathf.Lerp(1.4f, 3.4f, u), HorizonOrange, 1f, 0.2f);
+                    for (int k = 0; k < 4; k++) { var o = Quaternion.Euler(Rnd(-50f, 50f), k * 90f + Rnd(-30f, 30f), 0) * Vector3.forward; LightFx.Ray(at + o * 1.9f, -o, 1.6f, 0.2f, HorizonOrange, 1.2f, 0.13f); }
+                    LightFx.Ray(at, aimDir, 20f, Mathf.Lerp(0.12f, 0.34f, u), HorizonOrange, Mathf.Lerp(0.5f, 1.1f, u), 0.16f);                  // 꿰뚫을 길 예고
                 }
                 yield return null;
             }
@@ -333,10 +387,15 @@ namespace CatTang
             CameraFollow.Shake(0.34f);
             if (poser) { poser.Recoil(right, 1f); poser.BodyKick(1f); }
             if (model) model.localPosition = Vector3.ClampMagnitude(model.localPosition - transform.InverseTransformDirection(aimDir) * 0.3f, 0.35f);   // 뒤로 밀림 (Update가 되돌림)
+            yield return new WaitForSeconds(0.2f);
+            if (poser && !ultimateActive) poser.Release(0.2f);
         }
 
+        /// <summary>두 손으로 앞을 겨누고 낮게 버팀 (다리는 그대로 걸음)</summary>
+        static readonly KataPose ChargePose = new() { rArm = PV(-0.08f, -0.08f, 1), lArm = PV(0.12f, -0.12f, 1), twist = -18, lean = 14, hips = -0.05f };
+
         // ---------- 동경 '회상의 실루엣' ----------
-        // 고양이 실루엣 하나가 앞 2.2m에 서서 제자리 건카타 (2026-12-24 사용자: "제자리에서 건 카타 쓰는 고양이 실루엣 하나 … 데미지는 좀 약하게 …
+        // 고양이 실루엣 하나가 앞 2.7m에 서서 제자리 건카타 (2026-12-24 사용자: "제자리에서 건 카타 쓰는 고양이 실루엣 하나 … 데미지는 좀 약하게 …
         // 거울 고양이 건 카타 액션 좀 따라하면"). Ch5MidBoss.Kata와 같은 방식: 한 프레임에 홱 + 떠난 자리 메아리 + 반 박자마다 다른 자세
         //   0.25초마다 한 발(Value 배, 9m 안의 적을 번갈아), 나머지 총구 불은 연출만
         const float SilBeat = 0.25f;
@@ -356,11 +415,11 @@ namespace CatTang
             if (bank == null) yield break;
             bank.sil = silSummon;
             var home = transform.position;
-            float ahead = 2.2f;
+            float ahead = 2.7f;
             if (Physics.Raycast(home + Vector3.up * 0.9f, aimDir, out var wall, ahead + 0.5f, ~0, QueryTriggerInteraction.Ignore) && !wall.collider.GetComponentInParent<Enemy>()) ahead = Mathf.Max(0f, wall.distance - 0.5f);
             home += aimDir * ahead;
             // 등장: 몸에서 빠져나가 멈춤
-            KataSil.Spawn(bank, 3, transform.position, home, Quaternion.LookRotation(aimDir), 0.12f, 0.12f, 1f, 0.12f);
+            KataSil.Spawn(bank, 3, transform.position, home, Quaternion.LookRotation(aimDir), 0.12f, 0.12f, 1f);
             LightArc.Ring(home + Vector3.up * 0.15f, 0.4f, 1.8f, 0.9f, 0.2f, SilSky, 1.1f, 0.3f);
             LightFx.Glow(home + Vector3.up * 0.9f, 3.2f, SilSky, 0.9f, 0.3f);
             Sfx.Play(Sfx.Has("e4_bell_2") ? "e4_bell_2" : "dash", 0.5f, 0.05f);
@@ -383,9 +442,8 @@ namespace CatTang
                 var was = at; var rotWas = rot;
                 rot = KataFacing(kata, d);
                 at = home + Quaternion.Euler(0, Rnd(-35f, 35f), 0) * new Vector3(i % 2 == 0 ? 0.35f : -0.35f, 0, 0) + Vector3.up * (kata == 4 ? 0.35f : 0f);
-                KataSil.Spawn(bank, prev, was, was, rotWas, 0.001f, 0.2f, 0.45f, -1, false, -0.3f);                                                   // 떠난 자리 메아리
-                KataSil.Spawn(bank, kata, Vector3.Lerp(was, at, 0.5f), Vector3.Lerp(was, at, 0.5f), Quaternion.Slerp(rotWas, rot, 0.5f), 0.001f, 0.12f, 0.35f, -1, false, -0.3f);
-                KataSil.Spawn(bank, kata, at, at, rot, 0.001f, SilBeat * 0.5f + 0.05f, 1f, 0.02f, false, 0.2f);
+                KataSil.Spawn(bank, prev, was, was, rotWas, 0.001f, 0.13f, 0.26f, -1, false, -0.3f);                                                   // 떠난 자리 메아리
+                KataSil.Spawn(bank, kata, at, at, rot, 0.001f, SilBeat * 0.5f + 0.035f, 1f, -1, false, 0.2f);
                 if (foe) Shoot(CurSlot, d, null, mul * SilMul, Mathf.Max(1f, Effects.Flat(foe.transform.position - at).magnitude), true, new Vector3(at.x, home.y, at.z));
                 SilFire(bank, kata, at, rot, 0.85f);
                 Sfx.Play("shot", 0.32f, 0.14f, 2);
@@ -398,7 +456,7 @@ namespace CatTang
                 // 반 박자: 팔을 가른 다른 자세로 한 번 더 홱 (연출만)
                 int half = SilPoses[(i + 3) % SilPoses.Length];
                 rot = Quaternion.AngleAxis(i % 2 == 0 ? 75f : -75f, Vector3.up) * rot;
-                KataSil.Spawn(bank, half, at, at, rot, 0.001f, SilBeat * 0.5f + 0.05f, 1f, 0.02f, false, 0.2f);
+                KataSil.Spawn(bank, half, at, at, rot, 0.001f, SilBeat * 0.5f + 0.035f, 1f, -1, false, 0.2f);
                 SilFire(bank, half, at, rot, 0.6f);
                 prev = half;
                 yield return new WaitForSeconds(SilBeat * 0.5f);
@@ -443,7 +501,7 @@ namespace CatTang
             float r = sk.Value2 > 0 ? sk.Value2 : 8f, dur = Mathf.Max(0.3f, sk.Duration) * ControlDurationMul;
             var at = transform.position;
             if (!(ActionFx.Enabled && ActionFx.TimeBell(at, r, dur))) GunkataFx.Flare(at + Vector3.up, r, SkillGold, true);
-            SkillFloor.Spawn("boss_floor_clock", at, 2.6f, dur + 0.3f);
+            SkillFloor.StoppedClock(at, 3.4f, dur + 0.3f);
             foreach (var en in Enemy.All)                                                          // 멈춘 적 머리 위 회중시계 → 풀릴 때 깨짐
                 if (en && en.health.Alive && Effects.Flat(en.transform.position - at).magnitude < r) StartCoroutine(StopWatch(en, dur));
             Sfx.Play(Sfx.Has("time_stop") ? "time_stop" : "justdodge", 0.9f, 0f);
@@ -469,7 +527,6 @@ namespace CatTang
             f.radius = radius; f.until = Time.time + dur; f.slow = slow;
             SkillFloor.Spawn("skill_sand_floor", at, radius * 1.06f, dur, -55f);                 // 그림 가장자리 = 판정 반경
             SandSwirl.Spawn(at, radius * 0.55f, dur);
-            Telegraph.Ring(at, radius, dur, new Color(1f, 0.8f, 0.4f, 0.7f));                // 금빛 = 고양이에게 이로운 범위
         }
 
         void Update()
