@@ -91,3 +91,8 @@ bash docs/tools/cloud_unity/editor.sh
 - Unity가 건드린 파일이 섞이지 않았는지 `git status`로 보고, 내가 바꾼 것만 커밋한다.
 - 에디터를 끈 뒤(`pkill -x Unity`) `pgrep -x Unity`가 비었는지 보고 다음 실행을 한다. 끄면서 생긴 `Game/mono_crash.*` 파일은 지운다.
 - 컨테이너는 쉬면 사라진다. 남길 것은 커밋 · 푸시하거나 사용자에게 파일로 보낸다. `Library`와 빌드 결과는 올리지 않는다.
+
+## 두 개를 동시에 녹화할 때
+
+- 프로젝트를 복사해 `UNITY_COPY=<복사본/Game>`으로 하나 더 돌릴 수 있다. 단 **`-fxOut` 폴더는 반드시 따로** 쓴다.
+- `BossFxRecorder`는 `<fxOut>/_tmp`에 찍었다가 옮기므로, 같은 폴더를 쓰면 서로의 클립을 가져가 다른 보스가 찍힌 결과가 나온다 (2026-12-24에 29개를 다시 찍음).
