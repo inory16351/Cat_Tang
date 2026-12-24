@@ -259,11 +259,11 @@ blt(1004, "짙어진 그림자", "Common", 11, "MultipleOf", 4, L, T, 1, 9204, d
 blt(1005, "추억미화", "Common", 10, "Prime", 0, D_, M, 2, 9205, desc="아름답게 덧칠된 기억")
 blt(1006, "부서진 맹세", "Common", 12, "LessThan", 8, R, W, 0, 9206, desc="지키지 못한 맹세의 조각")
 blt(1007, "꺼져 가는 등불", "Common", 10, "GreaterThan", 6, L, D_, 2, 9207, desc="꺼져 가는 등불의 마지막 빛")
-blt(1008, "DEAR[ ]", "Common", 10, "Exact", 3, M, U, 2, 9208, desc="받는 이를 비워 둔 편지")
+blt(1008, "DEAR[ ]", "Common", 10, "MultipleOf", 3, M, U, 2, 9208, desc="받는 이를 비워 둔 편지")
 blt(1009, "노스탤지어", "Common", 11, "MultipleOf", 6, W, F, 1, 9209, desc="돌아갈 수 없는 곳을 향한 그리움")
 blt(1010, "녹슨 태엽", "Common", 10, "Odd", 0, U, O, 2, 9210, desc="태엽 열쇠가 꽂힌 녹슨 탄")
 blt(1011, "드라이드 플라워", "Common", 10, "Even", 0, F, M, 1, 9211, desc="말려 둔 꽃, 멈춘 계절")
-blt(1012, "모래시계", "Common", 11, "Negative", 0, T, U, 2, 9212, desc="작은 모래시계가 든 투명한 탄")
+blt(1012, "모래시계", "Common", 11, "LessThan", 6, T, U, 2, 9212, desc="작은 모래시계가 든 투명한 탄")
 # 희귀 10
 blt(1013, "시계태엽 오르골", "Rare", 12, "Even", 0, F, R, 2, 9213, desc="쏘면 오르골 소리가 난다")
 blt(1014, "얼어붙은 시간", "Rare", 12, "GreaterThan", 12, T, O, 1, 9214, desc="서리 낀 시계판이 박힌 탄")

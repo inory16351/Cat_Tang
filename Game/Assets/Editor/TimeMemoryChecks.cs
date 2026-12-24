@@ -73,7 +73,7 @@ namespace CatTang.EditorTools
             Meta.Sandbox = null;
             Meta.TestRoot = Root;
             Wipe();
-            try { Judge(); Memory(); Death(); Life(); Wipe(); Epoch(); Build(); }
+            try { Judge(); Memory(); Death(); Life(); Wipe(); Epoch(); Arrange(); Build(); }
             catch (System.Exception ex) { Check("예외 없이 끝남", false, ex.ToString()); }
             finally
             {
@@ -171,6 +171,25 @@ namespace CatTang.EditorTools
             PlayerPrefs.DeleteKey(Root + "life.rule"); Meta.LifeLeft = 0; Meta.LifeOver = true;
             Meta.GrantLifeOnce();
             Check("예전 저장 이관: 가득 · 이야기 유지", Meta.LifeLeft == LifeTuning.StartLife && !Meta.LifeOver && Meta.StoryEpoch == 0 && Meta.ChaptersCleared == 2);
+        }
+
+        // ---------- 추천 정렬 ----------
+        static void Arrange()
+        {
+            // 홀수 탄은 2시, 짝수 탄은 1시, 3의 배수 탄은 보관함
+            var r = Rev((1, 1002, null), (2, 1001, null));
+            r.slots[1].permanentBonus = 4; r.slots[2].level = 3;
+            var st = new Item[10]; st[0] = Item.Of(Op("Add", 1)); st[4] = Item.Of(Tables.Bullets[1003]);
+            var op = st[0];
+            var snap = new CylinderArrange.Snapshot(r, st);
+            bool ok = CylinderArrange.Apply(r, st);
+            int Slot(int id) { for (int i = 1; i <= 12; i++) if (r.slots[i].bullet != null && r.slots[i].bullet.Id == id) return i; return 0; }
+            Check("추천 정렬: 셋 다 켜짐", ok && CylinderArrange.Active(r) == 3, $"{CylinderArrange.Active(r)}발");
+            Check("추천 정렬: 강화 · 쌓은 피해가 탄을 따라감", Slot(1001) > 0 && r.slots[Slot(1001)].level == 3 && Slot(1002) > 0 && r.slots[Slot(1002)].permanentBonus == 4);
+            Check("추천 정렬: 연산은 그대로 · 밀려난 기본 탄은 보관함", st[0] == op && (st[4] == null || st[4].bullet.Id == 1000));
+            Check("추천 정렬: 더 나은 자리가 없으면 그대로", !CylinderArrange.Apply(r, st));
+            snap.Restore(r, st);
+            Check("추천 정렬: 되돌리기", r.slots[1].bullet.Id == 1002 && r.slots[2].bullet.Id == 1001 && r.slots[2].level == 3 && r.slots[1].permanentBonus == 4 && st[4].bullet.Id == 1003);
         }
 
         // ---------- 빌드 맞추기 ----------

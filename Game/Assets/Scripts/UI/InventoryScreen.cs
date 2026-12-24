@@ -161,6 +161,7 @@ namespace CatTang
                 hour.text = s.ToString();
                 pipRoots[s] = UIKit.MakeRect("Pips", frame.transform, new Vector2(0.5f, 0), new Vector2(0, 2), new Vector2(60, 14));
             }
+            arrangeBtn = UIKit.MakeButton("Arrange", P, new Vector2(0.5f, 0.5f), new Vector2(-795, 310), new Vector2(170, 54), "추천 정렬", Arrange, 18);   // 11시 칸 왼쪽 위 빈 자리
             mainDial = TuneDial.Needles(clock, Vector2.zero, 100f);                     // 끌 때 흰 실선(지금 판정) · 점선(놓을 칸의 예측 판정)
             GunSlot(P, SlotPlace.GunLeft, new Vector2(-700, -260), "왼손 · 2 4 6 8 10 12시");
             GunSlot(P, SlotPlace.GunRight, new Vector2(-420, -260), "오른손 · 1 3 5 7 9 11시");
@@ -382,8 +383,41 @@ namespace CatTang
             if (w && w.icon) StartCoroutine(Shake(w.icon.rectTransform));
         }
 
+        // ---------- 추천 정렬 (2026-12-24, CylinderArrange) ----------
+        Button arrangeBtn;
+        CylinderArrange.Snapshot arrangeUndo;                                      // 정렬 직후에만: 다시 누르면 되돌림 (다른 것을 옮기면 사라짐)
+        void Arrange()
+        {
+            if (!CanEdit) { DenyEdit(null); return; }
+            if (TutLocked) { DenyTut(null); return; }
+            if (enhance) return;
+            var inv = p.inv;
+            if (arrangeUndo != null)
+            {
+                arrangeUndo.Restore(p.rev, inv.storage);
+                CommitEquipment();
+                Gui?.Toast("정렬을 되돌림");
+                return;
+            }
+            var snap = new CylinderArrange.Snapshot(p.rev, inv.storage);
+            int before = CylinderArrange.Active(p.rev);
+            if (!CylinderArrange.Apply(p.rev, inv.storage)) { Gui?.Toast("더 나은 자리를 찾지 못함"); return; }
+            CommitEquipment();
+            arrangeUndo = snap;
+            RefreshArrange();
+            Gui?.Toast($"추천 정렬 — 켜진 탄 {before} → {CylinderArrange.Active(p.rev)}발");
+        }
+
+        void RefreshArrange()
+        {
+            if (!arrangeBtn) return;
+            arrangeBtn.gameObject.SetActive(TutorialGate.Open(TutFeature.Judge));      // 자리 맞추기를 배운 뒤부터
+            arrangeBtn.GetComponentInChildren<Text>().text = arrangeUndo != null ? "되돌리기" : "추천 정렬";
+        }
+
         void CommitEquipment(int hour = 0)
         {
+            arrangeUndo = null;
             if (p && !Meta.InSandbox) MemoryRestore.Evaluate(p.rev);
             Refresh();
             if (hour > 0 && p.rev.slots[hour].bullet is BulletDef b && b.Id != 1000)
@@ -925,6 +959,7 @@ namespace CatTang
                 }
             }
             awInit = true;
+            RefreshArrange();
             if (warnCo == null) { lockText.text = HelpText; lockText.color = UIKit.Muted; }   // 전투 중 경고는 옮기려 할 때만 (DenyEdit → Warn)
             RefreshLifeLine();
             if (MemoryRestore.Pending.Count > 0 && warnCo == null && !TutLocked && !enhance) warnCo = StartCoroutine(MemoryNotice());

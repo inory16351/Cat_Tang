@@ -90,11 +90,11 @@
 | <img src="../../images/icons/bullets_toon/bullet_1005.png" width="48"> | 1005 | **추억미화** | 소수 | 종말 · 추억 | 2 | 10 | [명중] 맞은 적 방어력 -10%, 3초 |
 | <img src="../../images/icons/bullets_toon/bullet_1006.png" width="48"> | 1006 | **부서진 맹세** | 8 미만 | 회상 · 되감기 | 0 | 12 | [명중] 맞으면 조각 2개로 갈라짐 (피해 40%) |
 | <img src="../../images/icons/bullets_toon/bullet_1007.png" width="48"> | 1007 | **꺼져 가는 등불** | 6 초과 | 지연 · 종말 | 2 | 10 | [명중] 3초 동안 초당 피해 5% |
-| <img src="../../images/icons/bullets_toon/bullet_1008.png" width="48"> | 1008 | **DEAR[ ]** | 3시 | 추억 · 미련 | 2 | 10 | [발사] 다음 탄 피해 +20% |
+| <img src="../../images/icons/bullets_toon/bullet_1008.png" width="48"> | 1008 | **DEAR[ ]** | 3의 배수 | 추억 · 미련 | 2 | 10 | [발사] 다음 탄 피해 +20% |
 | <img src="../../images/icons/bullets_toon/bullet_1009.png" width="48"> | 1009 | **노스탤지어** | 6의 배수 | 되감기 · 예지 | 1 | 11 | [명중] 1명 관통 |
 | <img src="../../images/icons/bullets_toon/bullet_1010.png" width="48"> | 1010 | **녹슨 태엽** | 홀수 | 미련 · 망각 | 2 | 10 | [장전] 장전할 때 활성화되어 있으면 열기 +0.1칸 |
 | <img src="../../images/icons/bullets_toon/bullet_1011.png" width="48"> | 1011 | **드라이드 플라워** | 짝수 | 예지 · 추억 | 1 | 10 | [처치] 처치하면 꽃잎 폭발 (피해 50%, 반경 2) |
-| <img src="../../images/icons/bullets_toon/bullet_1012.png" width="48"> | 1012 | **모래시계** | 음수 | 영원 · 미련 | 2 | 11 | [명중] 적 공격 속도 -20%, 2초 |
+| <img src="../../images/icons/bullets_toon/bullet_1012.png" width="48"> | 1012 | **모래시계** | 6시 미만 | 영원 · 미련 | 2 | 11 | [명중] 적 공격 속도 -20%, 2초 |
 | <img src="../../images/icons/bullets_toon/bullet_1037.png" width="48"> | 1037 | **회중시계의 눈금** | 2의 배수 | 예지 · 종말 | 1 | 10 | [상시] 치명타 확률 +6% |
 | <img src="../../images/icons/bullets_toon/bullet_1038.png" width="48"> | 1038 | **낡은 회색 코트** | 홀수 | 영원 · 되감기 | 2 | 10 | [상시] 방어력 +6 |
 | <img src="../../images/icons/bullets_toon/bullet_1039.png" width="48"> | 1039 | **네잎클로버 책갈피** | 소수 | 추억 · 예지 | 1 | 10 | [상시] 효과 발동 확률 +10% |
