@@ -833,7 +833,7 @@ namespace CatTang
 
         IEnumerator LastStandFx(Health h)
         {
-            h.invulnerable = true;
+            h.guards++;
             ui?.Toast("<color=#FFD54A>한 번 더 · 부활</color>");
             if (Sfx.Has("e4_bell_2")) Sfx.Play("e4_bell_2", 0.8f, 0f);
             FxBurst.Spawn(h.transform.position + Vector3.up * 0.9f, 2.4f, FxBurst.Kind.Shield, new Color(1f, 0.85f, 0.4f));
@@ -841,7 +841,7 @@ namespace CatTang
             yield return new WaitForSecondsRealtime(0.5f);
             if (!runOver) Time.timeScale = 1f;
             yield return new WaitForSecondsRealtime(1.0f);
-            if (h) h.invulnerable = false;
+            if (h) h.guards--;
         }
 
         /// <summary>이번 판에서 지금까지 얻은 시간의 조각 (기억 · 코스튬 보너스 포함) — 판이 끝날 때 받는 양</summary>

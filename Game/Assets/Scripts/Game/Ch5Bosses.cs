@@ -176,7 +176,7 @@ namespace CatTang
             if (phase < 3)
             {
                 if (!hp.Stunned) gauge -= Time.deltaTime;
-                if (gauge <= 0f && p.health.Alive) { BossFx.Toast("시간이 다 됐다..."); p.health.invulnerable = false; p.health.TakeDamage(p.health.maxHp * 10f); }
+                if (gauge <= 0f && p.health.Alive && p.health.guards == 0) { BossFx.Toast("시간이 다 됐다..."); p.health.invulnerable = false; p.health.TakeDamage(p.health.maxHp * 10f); }
                 if (Time.time >= nextHourglass) { nextHourglass = Time.time + HourglassEvery; for (int i = 0; i < 2; i++) HourglassPickup.Spawn(RandomSpot(5f), this); }
             }
             if (Time.time >= nextEcho && !hp.Stunned) { nextEcho = Time.time + EchoEvery; StartCoroutine(Echo()); }   // 잔상 맵 패턴 (보스 패턴과 따로 돎)

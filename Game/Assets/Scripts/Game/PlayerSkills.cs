@@ -46,7 +46,7 @@ namespace CatTang
             float dist = sk.Value2 > 0 ? sk.Value2 : 8f, dur = 0.22f * dist / 6f;   // 2026-11-25 사용자: 돌진 6 → 8m (속도는 그대로, 시간이 늘어남)
             var dir = aimDir;
             var start = transform.position;
-            health.invulnerable = true;
+            health.guards++;                                  // 겹친 무적(불릿 파티 · 한 번 더)을 끄지 않게 따로 셈
             Sfx.Play(Sfx.Has("e_steam") ? "e_steam" : "dash", 0.8f, 0.05f);
             if (Sfx.Has("e_whistle")) Sfx.Play("e_whistle", 0.45f, 0.05f);
             Afterimage.Spawn(model, new Color(0.85f, 0.9f, 1f, 0.6f));
@@ -71,7 +71,7 @@ namespace CatTang
                 }
                 yield return null;
             }
-            health.invulnerable = false;
+            health.guards--;
             var end = transform.position + dir * 0.6f;
             float r = 3f;
             if (!FxEffect.Spawn("FX_SteamBlast", end, rot, r / 3f)) GunkataFx.Explosion(end, r, true, SteamWhite);

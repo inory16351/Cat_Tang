@@ -376,7 +376,7 @@ namespace CatTang
             dashFrom = transform.position;                // 극한 회피 리본이 여기서부터 휘감음
             if (ActionFx.Enabled) ActionFx.DashStart(dashFrom, dir);
             dashCharges -= 1;
-            // 대시 무적은 health.dashing 하나로만 (invulnerable은 불릿 파티 · 한 번 더 · 이야기 연출 몫 — 대시가 끝나며 남의 무적을 끄지 않게)
+            // 대시 무적은 health.dashing 하나로만 (invulnerable은 불릿 파티 · 이야기 연출, guards는 한 번 더 · 증기 돌진 몫 — 대시가 끝나며 남의 무적을 끄지 않게)
             int serial = ++dashSerial;
             health.dashing = true;
             float t = 0, ghostT = 0;

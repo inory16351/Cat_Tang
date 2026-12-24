@@ -11,6 +11,8 @@ namespace CatTang
         public float maxHp = 100;
         public float hp;
         public bool invulnerable;
+        /// <summary>짧은 무적이 겹친 수 (증기 돌진 · 한 번 더). 시작 +1 · 끝 -1 — 먼저 끝난 쪽이 불릿 파티 같은 남의 무적(invulnerable)을 끄지 않게 (2026-12-24)</summary>
+        [NonSerialized] public int guards;
         /// <summary>무적일 때 맞음 (1장 보스 시각 패턴 보호막이 번쩍임)</summary>
         public System.Action OnBlocked;
         /// <summary>체력이 이 아래로 안 내려감 (5장 보스: 체력 0 = 3페이즈 '마지막 1분' 버티기로 넘어가며 죽지 않음)</summary>
@@ -138,7 +140,7 @@ namespace CatTang
             if (!unavoidable)
             {
                 if (isPlayer && dashing) { OnJustDodge?.Invoke(); return; }
-                if (invulnerable) { OnBlocked?.Invoke(); return; }
+                if (invulnerable || guards > 0) { OnBlocked?.Invoke(); return; }
             }
             if (isPlayer && PlayerController.Instance)
             {
