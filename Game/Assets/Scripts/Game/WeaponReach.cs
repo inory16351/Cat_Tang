@@ -25,10 +25,13 @@ namespace CatTang
             if (old) { old.Restore(); Destroy(old); }
             var w = weapon.gameObject.AddComponent<WeaponReach>();
             w.weapon = weapon; w.tip = tipLocal; w.target = target;
+            w.host = weapon.GetComponentInParent<Enemy>(); w.hosted = w.host;
             w.scale0 = weapon.localScale; w.rot0 = weapon.localRotation;
             w.strikeIn = Mathf.Max(.01f, strikeIn); w.time = time; w.grow = Mathf.Min(grow, w.strikeIn); w.back = back; w.maxLen = maxLen; w.glow = glow;
             return w;
         }
+
+        Enemy host; bool hosted;                                   // 휘두르다 쓰러지면(Enemy가 먼저 사라짐) 멈춤
 
         void Restore()
         {
@@ -44,7 +47,7 @@ namespace CatTang
         {
             age += Time.deltaTime;
             float end = strikeIn + time;
-            if (!ActionFx.Enabled || age >= end + back) { Stop(); return; }
+            if (!ActionFx.Enabled || !weapon || hosted && !host || age >= end + back) { Stop(); return; }
             float k = age < strikeIn ? Mathf.Clamp01((age - (strikeIn - grow)) / grow) : age < end ? 1 : 1 - Mathf.Clamp01((age - end) / back);
             k = k * k * (3 - 2 * k);
             weapon.localScale = scale0; weapon.localRotation = rot0;

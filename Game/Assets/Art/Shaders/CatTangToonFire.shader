@@ -31,8 +31,68 @@ Shader "CatTang/ToonFire"
         Tags { "RenderType" = "TransparentCutout" "RenderPipeline" = "UniversalPipeline" "Queue" = "AlphaTest+20" }
 
         HLSLINCLUDE
+        #pragma multi_compile_instancing
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
+        // 같은 메시 조각은 한 번에 그림 (GPU 인스턴싱, 2026-12-24 최적화). 값은 조각마다 다르므로 전부 인스턴스 값으로 받아 옴 → 셰이더 본문은 그대로
+        #if defined(UNITY_INSTANCING_ENABLED)
+        UNITY_INSTANCING_BUFFER_START(FxPer)
+            UNITY_DEFINE_INSTANCED_PROP(half4, _ColCore)
+            UNITY_DEFINE_INSTANCED_PROP(half4, _ColHot)
+            UNITY_DEFINE_INSTANCED_PROP(half4, _ColMid)
+            UNITY_DEFINE_INSTANCED_PROP(half4, _ColEdge)
+            UNITY_DEFINE_INSTANCED_PROP(half4, _ColAsh)
+            UNITY_DEFINE_INSTANCED_PROP(half, _Heat)
+            UNITY_DEFINE_INSTANCED_PROP(half, _Dissolve)
+            UNITY_DEFINE_INSTANCED_PROP(half, _NoiseScale)
+            UNITY_DEFINE_INSTANCED_PROP(half, _Seed)
+            UNITY_DEFINE_INSTANCED_PROP(half, _Intensity)
+            UNITY_DEFINE_INSTANCED_PROP(float, _Flicker)
+            UNITY_DEFINE_INSTANCED_PROP(float, _FlickerHeight)
+            UNITY_DEFINE_INSTANCED_PROP(float4, _SurfaceFlow)
+            UNITY_DEFINE_INSTANCED_PROP(float, _SurfaceTime)
+            UNITY_DEFINE_INSTANCED_PROP(float, _SurfaceAge)
+            UNITY_DEFINE_INSTANCED_PROP(half4, _OutlineColor)
+            UNITY_DEFINE_INSTANCED_PROP(half, _OutlineWidth)
+        UNITY_INSTANCING_BUFFER_END(FxPer)
+        static half4 _ColCore;
+        static half4 _ColHot;
+        static half4 _ColMid;
+        static half4 _ColEdge;
+        static half4 _ColAsh;
+        static half _Heat;
+        static half _Dissolve;
+        static half _NoiseScale;
+        static half _Seed;
+        static half _Intensity;
+        static float _Flicker;
+        static float _FlickerHeight;
+        static float4 _SurfaceFlow;
+        static float _SurfaceTime;
+        static float _SurfaceAge;
+        static half4 _OutlineColor;
+        static half _OutlineWidth;
+        void LoadFx()
+        {
+            _ColCore = UNITY_ACCESS_INSTANCED_PROP(FxPer, _ColCore);
+            _ColHot = UNITY_ACCESS_INSTANCED_PROP(FxPer, _ColHot);
+            _ColMid = UNITY_ACCESS_INSTANCED_PROP(FxPer, _ColMid);
+            _ColEdge = UNITY_ACCESS_INSTANCED_PROP(FxPer, _ColEdge);
+            _ColAsh = UNITY_ACCESS_INSTANCED_PROP(FxPer, _ColAsh);
+            _Heat = UNITY_ACCESS_INSTANCED_PROP(FxPer, _Heat);
+            _Dissolve = UNITY_ACCESS_INSTANCED_PROP(FxPer, _Dissolve);
+            _NoiseScale = UNITY_ACCESS_INSTANCED_PROP(FxPer, _NoiseScale);
+            _Seed = UNITY_ACCESS_INSTANCED_PROP(FxPer, _Seed);
+            _Intensity = UNITY_ACCESS_INSTANCED_PROP(FxPer, _Intensity);
+            _Flicker = UNITY_ACCESS_INSTANCED_PROP(FxPer, _Flicker);
+            _FlickerHeight = UNITY_ACCESS_INSTANCED_PROP(FxPer, _FlickerHeight);
+            _SurfaceFlow = UNITY_ACCESS_INSTANCED_PROP(FxPer, _SurfaceFlow);
+            _SurfaceTime = UNITY_ACCESS_INSTANCED_PROP(FxPer, _SurfaceTime);
+            _SurfaceAge = UNITY_ACCESS_INSTANCED_PROP(FxPer, _SurfaceAge);
+            _OutlineColor = UNITY_ACCESS_INSTANCED_PROP(FxPer, _OutlineColor);
+            _OutlineWidth = UNITY_ACCESS_INSTANCED_PROP(FxPer, _OutlineWidth);
+        }
+        #else
         CBUFFER_START(UnityPerMaterial)
             half4 _ColCore, _ColHot, _ColMid, _ColEdge, _ColAsh;
             half _Heat, _Dissolve, _NoiseScale, _Seed, _Intensity;
@@ -42,6 +102,8 @@ Shader "CatTang/ToonFire"
             half4 _OutlineColor;
             half _OutlineWidth;
         CBUFFER_END
+        void LoadFx() { }
+        #endif
         #include "CatTangSurfaceFlow.hlsl"
 
         float Hash(float3 p)
@@ -99,12 +161,13 @@ Shader "CatTang/ToonFire"
             #pragma vertex vert
             #pragma fragment frag
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 positionOS : TEXCOORD0; float3 positionWS : TEXCOORD1; float3 normalWS : TEXCOORD2; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionOS : TEXCOORD0; float3 positionWS : TEXCOORD1; float3 normalWS : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
 
             Varyings vert(Attributes v)
             {
                 Varyings o;
+                UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o); LoadFx();
                 float3 pOS = FlickerOS(v.positionOS.xyz);
                 o.positionOS = v.positionOS.xyz;
                 o.positionWS = TransformObjectToWorld(pOS);
@@ -115,6 +178,7 @@ Shader "CatTang/ToonFire"
 
             half4 frag(Varyings i) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(i); LoadFx();
                 float n = Fbm(i.positionOS);
                 clip(SurfaceCoverage(i.positionOS));
                 clip(n - _Dissolve * 1.05);
@@ -149,12 +213,13 @@ Shader "CatTang/ToonFire"
             #pragma vertex vert
             #pragma fragment frag
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 positionOS : TEXCOORD0; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionOS : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
 
             Varyings vert(Attributes v)
             {
                 Varyings o;
+                UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o); LoadFx();
                 o.positionOS = v.positionOS.xyz;
                 float4 posCS = TransformObjectToHClip(FlickerOS(v.positionOS.xyz));
                 float3 nWS = TransformObjectToWorldNormal(v.normalOS);
@@ -169,6 +234,7 @@ Shader "CatTang/ToonFire"
 
             half4 frag(Varyings i) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(i); LoadFx();
                 clip(Fbm(i.positionOS) - _Dissolve * 1.05);
                 clip(SurfaceCoverage(i.positionOS));
                 return half4(lerp(_ColAsh.rgb * 0.5, _OutlineColor.rgb, _Heat), 1);

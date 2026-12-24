@@ -85,7 +85,9 @@ namespace CatTang
 
             // ① 회중시계 (3시)
             StoryObjective.Set("골목 안쪽 회중시계 쪽으로 가기");                  // 대화를 건너뛰어도 할 일을 알게 (2026-11-28 사용자)
+            StoryGuide.Go(M("Watch").position, 4f, "회중시계");
             yield return WaitNear(M("Watch").position, 4f);
+            StoryGuide.Clear();
             if (!practice)
             {
                 p.InputLocked = true;
@@ -106,7 +108,9 @@ namespace CatTang
 
             // ② 광장 큰 문자판
             StoryObjective.Set("열린 문으로 나가 광장의 큰 문자판으로 가기");
+            StoryGuide.Go(M("Dial2").position, Dial2R + 1.5f, "큰 문자판");
             yield return WaitNear(M("Dial2").position, Dial2R + 1.5f);
+            StoryGuide.Clear();
             adult = Spawn("ShadowAdult", M("Adult"));
             if (!practice)
             {
@@ -183,7 +187,7 @@ namespace CatTang
 
         void Cleanup()
         {
-            StoryObjective.Clear();
+            StoryObjective.Clear(); StoryGuide.Clear();
             foreach (var e in shadows) if (e) Destroy(e.gameObject);
             shadows.Clear();
             if (matchRing) { matchRing.Kill(); matchRing = null; }
@@ -237,6 +241,7 @@ namespace CatTang
             float a = hour * 30f * Mathf.Deg2Rad;
             var dir = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a));
             var ring = matchRing = Telegraph.Sector(dial + Vector3.up * 0.05f, dir, dialR, 15f, dur ?? 9999f, BossFx.Safe);
+            StoryGuide.Go(HourPoint(dial, dialR, hour), 0f, "이 칸에 서기");
             if (!dur.HasValue) ring.Steady();                    // 시간 제한 없는 칸 = 처음부터 꽉 채워 보임 (제한 있으면 차오르는 게 남은 시간)
             while (true)
             {
@@ -255,10 +260,12 @@ namespace CatTang
                     FxBurst.Spawn(p.transform.position + Vector3.up, 2f, FxBurst.Kind.Explosion);
                     ui?.Toast("시각을 놓쳤다 — 다시");
                     matchRing = null;
+                    StoryGuide.Clear();
                     yield break;
                 }
                 yield return null;
             }
+            StoryGuide.Clear();
             if (ring) ring.Kill();
             matchRing = null;
             FxBurst.Spawn(zone + Vector3.up, 2.2f, FxBurst.Kind.Gold, new Color(1f, 0.85f, 0.35f));
@@ -349,7 +356,7 @@ namespace CatTang
                 var e = EnemyFactory.RandomMinion(pos, ch);
                 if (e) shadows.Add(e);
             }
-            StoryObjective.Set("그림자를 모두 쓰러뜨리기", ShadowsLeft);
+            StoryObjective.Set("그림자를 모두 쓰러뜨리기", ShadowsLeft); StoryGuide.Foes(shadows);
             if (trial)
             {
                 yield return new WaitForSeconds(2.5f);
@@ -359,7 +366,7 @@ namespace CatTang
                 BossFx.Toast("시각 패턴 — 바늘이 멈춘 숫자에 서서 발사 시각을 맞춰라");
                 StoryObjective.Set($"시각 패턴 — {h}시 칸에 서서 발사 시각 {h}시에 쏘기", NowHour);
                 yield return Match(c, Dial2R, h, TrialTime);
-                StoryObjective.Set("남은 그림자를 모두 쓰러뜨리기", ShadowsLeft);
+                StoryObjective.Set("남은 그림자를 모두 쓰러뜨리기", ShadowsLeft); StoryGuide.Foes(shadows);
             }
             while (true)
             {

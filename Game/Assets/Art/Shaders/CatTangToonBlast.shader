@@ -32,11 +32,60 @@ Shader "CatTang/ToonBlast"
         #pragma multi_compile_instancing
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
+        // 같은 메시 조각은 한 번에 그림 (GPU 인스턴싱, 2026-12-24 최적화). 값은 조각마다 다르므로 전부 인스턴스 값으로 받아 옴 → 셰이더 본문은 그대로
+        #if defined(UNITY_INSTANCING_ENABLED)
+        UNITY_INSTANCING_BUFFER_START(FxPer)
+            UNITY_DEFINE_INSTANCED_PROP(half4, _Core)
+            UNITY_DEFINE_INSTANCED_PROP(half4, _Mid)
+            UNITY_DEFINE_INSTANCED_PROP(half4, _Edge)
+            UNITY_DEFINE_INSTANCED_PROP(half4, _Rim)
+            UNITY_DEFINE_INSTANCED_PROP(half4, _SmokeA)
+            UNITY_DEFINE_INSTANCED_PROP(half4, _SmokeB)
+            UNITY_DEFINE_INSTANCED_PROP(half4, _InkCol)
+            UNITY_DEFINE_INSTANCED_PROP(half4, _Sand)
+            UNITY_DEFINE_INSTANCED_PROP(half, _Heat)
+            UNITY_DEFINE_INSTANCED_PROP(half, _Burn)
+            UNITY_DEFINE_INSTANCED_PROP(half, _Dissolve)
+            UNITY_DEFINE_INSTANCED_PROP(float, _Seed)
+            UNITY_DEFINE_INSTANCED_PROP(float, _Outline)
+        UNITY_INSTANCING_BUFFER_END(FxPer)
+        static half4 _Core;
+        static half4 _Mid;
+        static half4 _Edge;
+        static half4 _Rim;
+        static half4 _SmokeA;
+        static half4 _SmokeB;
+        static half4 _InkCol;
+        static half4 _Sand;
+        static half _Heat;
+        static half _Burn;
+        static half _Dissolve;
+        static float _Seed;
+        static float _Outline;
+        void LoadFx()
+        {
+            _Core = UNITY_ACCESS_INSTANCED_PROP(FxPer, _Core);
+            _Mid = UNITY_ACCESS_INSTANCED_PROP(FxPer, _Mid);
+            _Edge = UNITY_ACCESS_INSTANCED_PROP(FxPer, _Edge);
+            _Rim = UNITY_ACCESS_INSTANCED_PROP(FxPer, _Rim);
+            _SmokeA = UNITY_ACCESS_INSTANCED_PROP(FxPer, _SmokeA);
+            _SmokeB = UNITY_ACCESS_INSTANCED_PROP(FxPer, _SmokeB);
+            _InkCol = UNITY_ACCESS_INSTANCED_PROP(FxPer, _InkCol);
+            _Sand = UNITY_ACCESS_INSTANCED_PROP(FxPer, _Sand);
+            _Heat = UNITY_ACCESS_INSTANCED_PROP(FxPer, _Heat);
+            _Burn = UNITY_ACCESS_INSTANCED_PROP(FxPer, _Burn);
+            _Dissolve = UNITY_ACCESS_INSTANCED_PROP(FxPer, _Dissolve);
+            _Seed = UNITY_ACCESS_INSTANCED_PROP(FxPer, _Seed);
+            _Outline = UNITY_ACCESS_INSTANCED_PROP(FxPer, _Outline);
+        }
+        #else
         CBUFFER_START(UnityPerMaterial)
             half4 _Core, _Mid, _Edge, _Rim, _SmokeA, _SmokeB, _InkCol, _Sand;
             half _Heat, _Burn, _Dissolve;
             float _Seed, _Outline;
         CBUFFER_END
+        void LoadFx() { }
+        #endif
 
         float Hash31(float3 p) { p = frac(p * 0.1031); p += dot(p, p.yzx + 33.33); return frac((p.x + p.y) * p.z); }
         float Noise3(float3 p)
@@ -69,12 +118,12 @@ Shader "CatTang/ToonBlast"
             #pragma fragment frag
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 normalWS : TEXCOORD0; float3 positionWS : TEXCOORD1; float3 positionOS : TEXCOORD2; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 normalWS : TEXCOORD0; float3 positionWS : TEXCOORD1; float3 positionOS : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
 
             Varyings vert(Attributes v)
             {
                 Varyings o;
-                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o); LoadFx();
                 VertexPositionInputs p = GetVertexPositionInputs(v.positionOS.xyz);
                 o.positionCS = p.positionCS; o.positionWS = p.positionWS;
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
@@ -84,6 +133,7 @@ Shader "CatTang/ToonBlast"
 
             half4 frag(Varyings i) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(i); LoadFx();
                 float3 N = normalize(i.normalWS);
                 float3 V = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 float facing = saturate(dot(N, V));
@@ -125,12 +175,12 @@ Shader "CatTang/ToonBlast"
             #pragma fragment frag
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 positionOS : TEXCOORD0; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionOS : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
 
             Varyings vert(Attributes v)
             {
                 Varyings o;
-                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o); LoadFx();
                 float w = _Outline * (1 - _Dissolve);           // 부서질수록 테두리도 가늘어짐
                 o.positionCS = TransformObjectToHClip(v.positionOS.xyz + normalize(v.normalOS) * w);
                 o.positionOS = v.positionOS.xyz;
@@ -139,6 +189,7 @@ Shader "CatTang/ToonBlast"
 
             half4 frag(Varyings i) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(i); LoadFx();
                 clip(Keep(i.positionOS, 0.35));
                 // 섬광 순간엔 잉크 대신 진홍 테두리 (하얀 덩이가 검게 갇혀 보이지 않게)
                 return half4(lerp(_InkCol.rgb, _Rim.rgb, _Heat), 1);

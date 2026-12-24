@@ -733,7 +733,7 @@ namespace CatTang
                     var hp = h.collider.GetComponentInParent<Health>();
                     // 시작부터 겹친 것(거리 0): 점이 (0,0,0)으로 오므로 가장 가까운 점으로. 몸이 파고든 소품 · 벽은 그냥 지나감 (2026-12-02)
                     var hpt = h.distance > 0 ? h.point : h.collider.ClosestPoint(segFrom);
-                    if (hp == null && h.distance <= 0f) continue;
+                    if (hp == null && (h.distance <= 0f || ShotThrough.Has(h.collider))) continue;   // 스토리 맵의 투명 가장자리 벽은 총알이 지나감
                     if (hp == null) { end = h.distance > 0 ? hpt : segFrom + segDir * 0.5f; stopped = true; break; }
                     if (!hp.Alive || hp.isPlayer || hitSet.Contains(hp)) continue;
                     if (hp.ReflectFrom != null && hp.ReflectFrom(segDir))
@@ -1200,7 +1200,7 @@ namespace CatTang
         public const float UltMoveMul = 0.9f;         // 궁 중 이동 속도 배율
         public const float UltSpinSpeed = 900f;       // 몸 주위 소용돌이 곡선이 도는 속도 (도/초)
         public const int UltClones = 4;               // 한 타에 본체와 동시에 쏘는 실루엣 분신 수
-        const int UltHolesPerTick = 7;               // 한 타에 원 안 아무 데나 생기는 바닥 탄자국 수
+        const int UltHolesPerTick = 5;               // 한 타에 원 안 아무 데나 생기는 바닥 탄자국 수
         public const float UltCloneDist = 1.6f;       // 분신이 본체에서 떨어진 거리 (m)
         static readonly Color UltGold = new Color(1f, 0.82f, 0.38f);
         static readonly Color UltGhost = new Color(1f, 0.68f, 0.22f, 0.95f);    // 궁 분신: 금빛 주황 실루엣 (총구 섬광 ToonFire 노랑~주황에 맞춤)
@@ -1346,7 +1346,7 @@ namespace CatTang
                 bool crit = RollCritPrd(s);
                 ApplyHit(s, h, crit ? baseDmg * CritDamageFor(s) : baseDmg, to, Vector3.Distance(c, to), dir, col, crit);
                 // 한 적에게 여러 발이 쏟아지는 느낌: 몸 주변 탄착 두 개 + 금빛 X
-                for (int k = 0; k < 2; k++)
+                for (int k = 0; k < (foes.Count > 6 ? 1 : 2); k++)
                     FxBurst.Spawn(to + UnityEngine.Random.insideUnitSphere * 0.5f, 0.8f, FxBurst.Kind.Spark, col);
                 if (i % 3 == 0) FxBurst.Spawn(to, 1.4f, FxBurst.Kind.Slash, UltGold);
             }
@@ -1482,7 +1482,6 @@ namespace CatTang
         void OnDestroy()
         {
             if (ultSpin) Sfx.StopLoop(ultSpin, 0.2f);
-            if (kataBank != null) { kataBank.Dispose(); kataBank = null; }    // 불릿 파티 도중 씬이 바뀌면 구운 실루엣 메시 정리
             if (Instance == this) Instance = null;
             Time.timeScale = 1f;
         }

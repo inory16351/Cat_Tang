@@ -47,7 +47,7 @@ namespace CatTang
         bool finished;
         bool practice;                 // 보스 패턴 연습
         StoryPractice pr;
-        Telegraph spotRing;
+        const float ShootSpotR = 3f;
         // 출발 시각
         int departHour; bool departOn, departHit;
 
@@ -68,6 +68,7 @@ namespace CatTang
             var prefab = Resources.Load<GameObject>("Story/StoryPlatform");
             if (!prefab) { Debug.LogWarning("[StoryPlatform] Story/StoryPlatform 프리팹 없음 — 건너뜀"); yield return Finish(false); yield break; }
             map = Instantiate(prefab, Origin, Quaternion.identity).transform;
+            ShotThrough.Mark(map.Find("Edges"));                 // 헤드라이트가 승강장 끝 투명 벽 너머에 있음
             train = G("Train"); engine = train ? train.Find("Engine") : null; car1 = train ? train.Find("Car1") : null;
             Night_On();
             p.Teleport(M("Start").position + Vector3.up * 0.3f);
@@ -88,7 +89,9 @@ namespace CatTang
 
             // ① 청년 그림자 → 연기 고리
             StoryObjective.Set("승강장의 청년 그림자에게 가기");                  // 대화를 건너뛰어도 할 일을 알게 (2026-11-28 사용자)
+            StoryGuide.Go(M("Young").position, 4.5f, "청년 그림자");
             yield return WaitNear(M("Young").position, 4.5f);
+            StoryGuide.Clear();
             if (!practice)
             {
                 p.InputLocked = true;
@@ -100,7 +103,9 @@ namespace CatTang
             }
             ui?.Toast("연기 고리의 빈틈으로 빠져나가세요");
             StoryObjective.Set("연기 고리의 빈틈으로 지나 창가까지 가기");
+            StoryGuide.Go(M("Window").position, 3.2f, "창가");
             yield return SmokeWalk(M("Window").position, 3.2f);
+            StoryGuide.Clear();
 
             // ② 창가: 여인 → 기적 → 출발 막기 두 번
             if (!practice)
@@ -122,12 +127,11 @@ namespace CatTang
                 CameraFollow.FocusOn(null, 0f);
                 p.InputLocked = false;
             }
-            var spot = spotRing = Telegraph.Ring(M("ShootSpot").position + Vector3.up * 0.05f, 2.2f, 9999f, BossFx.Safe);
+            StoryGuide.Go(M("ShootSpot").position, ShootSpotR, "기관차 앞");
             ui?.Toast("기관차 앞으로 — 헤드라이트 시계가 가리키는 시각에 쏜 탄을 헤드라이트에 맞히세요");
             StoryObjective.Set("기관차 앞 빛나는 자리로 가기");
-            yield return WaitNear(M("ShootSpot").position, 6f);
-            if (spot) spot.Kill();
-            spotRing = null;
+            yield return WaitNear(M("ShootSpot").position, ShootSpotR);
+            StoryGuide.Clear();
             for (int ok = 0; ok < 2;)
             {
                 bool hit = false;
@@ -249,6 +253,7 @@ namespace CatTang
             departHour = hour; departHit = false; departOn = true;
             ui?.Toast($"헤드라이트 시계 {hour}시 — 발사 시각이 {hour}시일 때 쏜 탄을 헤드라이트에 맞히세요");
             float end = Time.time + time;
+            StoryGuide.Aim("헤드라이트", 1.3f, -0.4f, M("Headlight"));
             StoryObjective.Set($"{departTag} — 발사 시각 {hour}시에 쏜 탄을 헤드라이트에 맞히기",
                                () => p ? $"{Mathf.Max(0, Mathf.CeilToInt(end - Time.time))}초 · 지금 발사 시각 {p.rev.next}시" : null);
             while (Time.time < end && !departHit && p.health.Alive)
@@ -259,6 +264,7 @@ namespace CatTang
                 yield return null;
             }
             departOn = false;
+            StoryGuide.Clear();
             if (headLabel) headLabel.text = "";
             var head = M("Headlight").position;
             if (departHit)
@@ -314,7 +320,7 @@ namespace CatTang
                 var e = EnemyFactory.RandomMinion(pos, ch);
                 if (e) shadows.Add(e);
             }
-            StoryObjective.Set("그림자 승객을 모두 쓰러뜨리기", ShadowsLeft);
+            StoryObjective.Set("그림자 승객을 모두 쓰러뜨리기", ShadowsLeft); StoryGuide.Foes(shadows);
             if (trial)
             {
                 // 합친 느슨한 패턴: 연기 고리 두 겹(빈틈 = 마당 가운데 쪽) + 출발 시각 한 번 (놓쳐도 이어 감)
@@ -327,7 +333,7 @@ namespace CatTang
                 yield return new WaitForSeconds(1.5f);
                 departTag = "시각 패턴";
                 yield return Departure(TrialDepartTime, _ => { });
-                StoryObjective.Set("남은 그림자 승객을 모두 쓰러뜨리기", ShadowsLeft);
+                StoryObjective.Set("남은 그림자 승객을 모두 쓰러뜨리기", ShadowsLeft); StoryGuide.Foes(shadows);
             }
             while (true)
             {
@@ -401,9 +407,8 @@ namespace CatTang
 
         void Cleanup()
         {
-            StoryObjective.Clear();
+            StoryObjective.Clear(); StoryGuide.Clear();
             if (P) P.OnFired -= OnPlayerFired;
-            if (spotRing) { spotRing.Kill(); spotRing = null; }
             departOn = false;
             foreach (var e in shadows) if (e) Destroy(e.gameObject);
             shadows.Clear();

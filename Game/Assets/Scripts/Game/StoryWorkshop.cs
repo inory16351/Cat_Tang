@@ -137,7 +137,9 @@ namespace CatTang
             var grand = F("GrandClock");
             ui?.Toast("괘종시계 앞으로");
             StoryObjective.Set("공방 안쪽 괘종시계 앞으로 가기");                 // 대화를 건너뛰어도 할 일을 알게 (2026-11-28 사용자)
+            StoryGuide.Go(grand ? new Vector3(grand.position.x, Origin.y, grand.position.z) : Origin, 6f, "괘종시계");
             yield return WaitNear(grand ? grand.position : Origin, 6f);
+            StoryGuide.Clear();
             if (!practice)
             {
                 p.InputLocked = true;
@@ -332,6 +334,7 @@ namespace CatTang
             ui?.Toast("빛난 순서대로, 그 시계 숫자와 같은 시각 탄으로 맞히세요");
             float end = Time.time + SeqTime;
             int done = 0; wrongOrder = false;
+            StoryGuide.Aim("벽시계", 0.9f, 1.1f, seqTargets.ConvertAll(t => t.transform).ToArray());   // 순서는 안 알려 줌
             StoryObjective.Set($"벽시계 {seqTag} — 빛난 순서대로, 그 시계 숫자와 같은 시각 탄으로 맞히기",
                                () => $"{done}/{seqTargets.Count} · {TimeLeft(end)}");
             while (done < seqTargets.Count && Time.time < end && p.health.Alive && !wrongOrder)
@@ -346,11 +349,13 @@ namespace CatTang
                     var pend = Child(clocks[done], "Pendulum");
                     if (pend) StartCoroutine(StopPendulum(pend));
                     Drain(DesatPerStop);
+                    StoryGuide.Done(t.transform);
                     t.gameObject.SetActive(false);
                     done++;
                 }
             }
             needTarget = null; needHour = 0;
+            StoryGuide.Clear();
             bool ok = done >= seqTargets.Count;
             if (!ok) ui?.Toast("순서가 틀렸습니다 — 처음부터");
             foreach (var l in labels) if (l) Destroy(l);
@@ -396,11 +401,13 @@ namespace CatTang
                 if (lb) labels.Add(lb.gameObject);
                 Telegraph.Ring(go.transform.position + Vector3.up * 0.05f, 1.3f, 0.6f, Telegraph.Aim);
             }
+            StoryGuide.Aim("톱니", 1.1f, 1.2f, new List<Health>(gearHour.Keys).ConvertAll(h => h.transform).ToArray());
             ui?.Toast("톱니 숫자와 같은 시각 탄으로 쏘면 돌아갑니다");
             float end = Time.time + GearTime;
             StoryObjective.Set("오르골 톱니 — 톱니 숫자와 같은 시각 탄으로 톱니를 모두 맞히기",
                                () => $"{gearDone.Count}/{gearHour.Count} · {TimeLeft(end)}");
             while (Time.time < end && gearDone.Count < gearHour.Count && p.health.Alive) yield return null;
+            StoryGuide.Clear();
             bool ok = gearHour.Count > 0 && gearDone.Count >= gearHour.Count;
             foreach (var l in labels) if (l) Destroy(l);
             foreach (var kv in gearHour) if (kv.Key) Destroy(kv.Key.gameObject);
@@ -449,7 +456,7 @@ namespace CatTang
             {
                 var h = kv.Key;
                 if (!h || gearDone.Contains(h) || Time.time - h.lastHitAt > 0.001f) continue;
-                if (slot == kv.Value) { gearDone.Add(h); Sfx.Play("e4_clank", 0.8f, 0.05f, 2); FxBurst.Spawn(h.transform.position + Vector3.up, 1.4f, FxBurst.Kind.Spark, Gold); }
+                if (slot == kv.Value) { gearDone.Add(h); StoryGuide.Done(h.transform); Sfx.Play("e4_clank", 0.8f, 0.05f, 2); FxBurst.Spawn(h.transform.position + Vector3.up, 1.4f, FxBurst.Kind.Spark, Gold); }
                 else FxBurst.Spawn(h.transform.position + Vector3.up, 0.8f, FxBurst.Kind.Spark, Color.white);
             }
         }
@@ -475,7 +482,7 @@ namespace CatTang
                 var e = EnemyFactory.RandomMinion(pos, ch);
                 if (e) shadows.Add(e);
             }
-            StoryObjective.Set("시계 그림자를 모두 쓰러뜨리기", ShadowsLeft);
+            StoryObjective.Set("시계 그림자를 모두 쓰러뜨리기", ShadowsLeft); StoryGuide.Foes(shadows);
             float nextShuffle = Time.time + 4f;
             while (true)
             {
@@ -484,7 +491,7 @@ namespace CatTang
                 if (shuffle && Time.time >= nextShuffle && tiles.Count == 12)
                 {
                     yield return Shuffled();
-                    StoryObjective.Set("시계 그림자를 모두 쓰러뜨리기", ShadowsLeft);
+                    StoryObjective.Set("시계 그림자를 모두 쓰러뜨리기", ShadowsLeft); StoryGuide.Foes(shadows);
                     nextShuffle = Time.time + 12f;
                 }
                 yield return null;
@@ -514,6 +521,7 @@ namespace CatTang
                 yield return new WaitForSeconds(0.2f);
             }
             // 기다리는 동안 내 발사 시각 칸을 흐리게 표시하진 않음 (스스로 읽기) — 남은 시간만 링으로
+            StoryGuide.Go(dialC, dialR + 1.6f, "문자판");
             var ring = Telegraph.Ring(dialC + Vector3.up * 0.04f, dialR + 1f, ShuffleWait, Telegraph.Aim);
             yield return new WaitForSeconds(ShuffleWait);
             if (ring) ring.Kill();
@@ -669,7 +677,7 @@ namespace CatTang
 
         void Cleanup()
         {
-            StoryObjective.Clear();
+            StoryObjective.Clear(); StoryGuide.Clear();
             if (P) P.OnFired -= OnPlayerFired;
             seqTargets.Clear(); gearHour.Clear(); needTarget = null; needHour = 0;
             foreach (var e in shadows) if (e) Destroy(e.gameObject);

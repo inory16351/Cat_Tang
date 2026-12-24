@@ -239,11 +239,13 @@ namespace CatTang
         }
 
         /// <summary>화면 자리는 그대로 두고 카메라 쪽으로 당김 → 탄줄기가 폭염을 꿰뚫고 앞에 보임</summary>
+        static int camFrame = -1; static bool camOk; static Vector3 camPos;
         internal static Vector3 Lift(Vector3 p, float m, out float k)
         {
-            var cam = Camera.main; k = 1;
-            if (!cam) return p;
-            var c = cam.transform.position; float dist = Vector3.Distance(c, p);
+            k = 1;
+            if (camFrame != Time.frameCount) { camFrame = Time.frameCount; var cam = Camera.main; camOk = cam; if (cam) camPos = cam.transform.position; }
+            if (!camOk) return p;
+            var c = camPos; float dist = Vector3.Distance(c, p);
             k = 1 - m / Mathf.Max(m + 1, dist);
             return c + (p - c) * k;
         }
@@ -278,7 +280,7 @@ namespace CatTang
                     float tail = Mathf.Clamp01((t - 0.2f) / 0.8f); tail *= tail;
                     float z0 = size.z * tail, z1 = Mathf.Max(z0 + 0.05f, size.z * head);
                     var a = Lift(pos + drift * z0, 1.7f, out float ka); var b = Lift(pos + drift * z1, 1.7f, out _);
-                    p = a; var dir = b - a; r = Quaternion.LookRotation(dir.sqrMagnitude > 1e-6f ? dir : drift, Vector3.up);
+                    p = a; var dir = b - a; r = Quaternion.LookRotation(dir.sqrMagnitude > 1e-6f ? dir : drift.sqrMagnitude > 1e-6f ? drift : Vector3.forward, Vector3.up);
                     float w = size.x * ka * (1 - 0.72f * t);
                     s = new Vector3(w, w, dir.magnitude);
                     heat = 1 - 0.4f * t; dis = S(0.72f, 1, t) * 0.9f;
@@ -321,47 +323,125 @@ namespace CatTang
         }
     }
 
-    /// <summary>건카타 8자세를 구운 묶음 (궁 한 번에 한 번 굽고, 끝나면 버림)</summary>
+    /// <summary>건카타 8자세를 구운 묶음. 2026-12-24 최적화: 몸 · 총을 한 메시로 합치고 실루엣에 안 보이는 잔 삼각형을 줄여
+    /// 미리(판 시작 · 장비가 바뀐 뒤) 한 자세씩 구워 두고 계속 씀 → 분신 하나 = 한 번 그리기, 궁 시작 순간의 굽기 멈칫도 없음</summary>
     public class KataBank
     {
-        public struct Part { public Mesh mesh; public Vector3 pos; public Quaternion rot; public Vector3 scale; }
+        public struct Part { public Mesh mesh; public Vector3 pos; public Quaternion rot; public Vector3 scale; public Material[] mats; }
         public class Shape { public readonly List<Part> parts = new(); public Vector3 muzR, muzL, dirR, dirL; }
-        public readonly Shape[] shapes = new Shape[KataPoser.Kata.Length];
-        readonly List<Mesh> owned = new();
+        public readonly Shape[] shapes;
         internal Material sil;       // 비면 주인공 금빛
         internal Transform body;     // 실루엣이 가리지 않을 몸 (비면 주인공)
-        internal void DisposeLater(float sec) { foreach (var m in owned) if (m) Object.Destroy(m, sec); owned.Clear(); }
+        KataBank(Shape[] s) { shapes = s; }
+
+        /// <summary>구워 둔 묶음은 고양이(KataPoser)마다 하나 — 쓰는 쪽은 색(sil)만 따로 갖는 얇은 껍데기를 받음</summary>
+        public class Cache { internal Shape[] shapes; internal int key; internal readonly List<Mesh> owned = new(); internal void Drop(float sec) { foreach (var m in owned) if (m) Object.Destroy(m, sec); owned.Clear(); shapes = null; } }
 
         public static KataBank Bake(KataPoser poser, Transform model, Transform muzR, Transform muzL)
         {
-            var bank = new KataBank();
             if (!poser || !model) return null;
-            var inv = Quaternion.Inverse(model.rotation); var at = model.position;
-            for (int k = 0; k < bank.shapes.Length; k++)
+            var c = poser.bank ??= new Cache(); int key = Key(model);
+            if (c.shapes == null || c.key != key)
             {
-                int kk = k;
-                poser.WithPose(k, () =>
-                {
-                    var s = bank.shapes[kk] = new Shape();
-                    void Add(Mesh m, Transform t) => s.parts.Add(new Part { mesh = m, pos = inv * (t.position - at), rot = inv * t.rotation, scale = t.lossyScale });
-                    foreach (var mf in model.GetComponentsInChildren<MeshFilter>())
-                    {
-                        var mr = mf.GetComponent<MeshRenderer>();
-                        if (mr && mr.enabled && mf.sharedMesh) Add(mf.sharedMesh, mf.transform);
-                    }
-                    foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>())
-                    {
-                        if (!smr.enabled || !smr.sharedMesh) continue;
-                        var m = new Mesh(); smr.BakeMesh(m, true); bank.owned.Add(m); Add(m, smr.transform);
-                    }
-                    if (muzR) { s.muzR = inv * (muzR.position - at); s.dirR = inv * poser.gunR.forward; }
-                    if (muzL) { s.muzL = inv * (muzL.position - at); s.dirL = inv * poser.gunL.forward; }
-                });
+                c.Drop(3f);                                                       // 떠 있는 실루엣이 끝날 때까지 남김
+                var made = new Shape[KataPoser.Kata.Length];
+                for (int k = 0; k < made.Length; k++) made[k] = One(poser, model, muzR, muzL, k, c.owned);
+                c.shapes = made; c.key = key;
             }
-            return bank;
+            return new KataBank(c.shapes);
         }
 
-        public void Dispose() { foreach (var m in owned) if (m) Object.Destroy(m); owned.Clear(); }
+        /// <summary>한 프레임에 한 자세씩 미리 구움</summary>
+        public static System.Collections.IEnumerator Warm(KataPoser poser, Transform model, Transform muzR, Transform muzL, System.Func<bool> busy = null)
+        {
+            if (!poser || !model) yield break;
+            var c = poser.bank ??= new Cache(); int key = Key(model);
+            if (c.shapes != null && c.key == key) yield break;
+            var made = new Shape[KataPoser.Kata.Length]; var own = new List<Mesh>();
+            for (int k = 0; k < made.Length; k++)
+            {
+                while (busy != null && busy()) yield return null;
+                if (!poser || !model || Key(model) != key) { foreach (var m in own) if (m) Object.Destroy(m); yield break; }
+                made[k] = One(poser, model, muzR, muzL, k, own); yield return null;
+            }
+            c.Drop(3f); c.owned.AddRange(own); c.shapes = made; c.key = key;
+        }
+
+        static readonly List<Renderer> rendBuf = new();
+        /// <summary>겉모습(보이는 메시 묶음)이 바뀌었는지</summary>
+        static int Key(Transform model)
+        {
+            model.GetComponentsInChildren(rendBuf); int h = 17;
+            foreach (var r in rendBuf)
+            {
+                if (!r.enabled) continue;
+                var m = r is SkinnedMeshRenderer s ? s.sharedMesh : r is MeshRenderer && r.TryGetComponent<MeshFilter>(out var f) ? f.sharedMesh : null;
+                if (m) h = h * 31 + m.GetInstanceID();
+            }
+            return h;
+        }
+
+        static Shape One(KataPoser poser, Transform model, Transform muzR, Transform muzL, int k, List<Mesh> owned)
+        {
+            var s = new Shape(); var inv = Quaternion.Inverse(model.rotation); var at = model.position;
+            poser.WithPose(k, () =>
+            {
+                var v = new List<Vector3>(); var n = new List<Vector3>(); var tri = new List<int>();
+                void Add(Mesh m, Transform t, int cells)
+                {
+                    var p = new Part { mesh = m, pos = inv * (t.position - at), rot = inv * t.rotation, scale = t.lossyScale };
+                    if (m.isReadable) Merge(m, Matrix4x4.TRS(p.pos, p.rot, p.scale), cells, v, n, tri);
+                    else s.parts.Add(p);                                       // 읽을 수 없는 메시(빌드)는 예전처럼 따로 그림
+                }
+                foreach (var mf in model.GetComponentsInChildren<MeshFilter>())
+                {
+                    var mr = mf.GetComponent<MeshRenderer>();
+                    if (mr && mr.enabled && mf.sharedMesh) Add(mf.sharedMesh, mf.transform, 30);
+                }
+                foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    if (!smr.enabled || !smr.sharedMesh) continue;
+                    var m = new Mesh(); smr.BakeMesh(m, true); Add(m, smr.transform, 40); Object.Destroy(m);
+                }
+                if (v.Count > 0)
+                {
+                    var one = new Mesh { name = "KataSil_" + k, indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+                    one.SetVertices(v); one.SetNormals(n); one.SetTriangles(tri, 0); one.UploadMeshData(true);
+                    owned.Add(one); s.parts.Add(new Part { mesh = one, rot = Quaternion.identity, scale = Vector3.one });
+                }
+                if (muzR) { s.muzR = inv * (muzR.position - at); s.dirR = inv * poser.gunR.forward; }
+                if (muzL) { s.muzL = inv * (muzL.position - at); s.dirL = inv * poser.gunL.forward; }
+            });
+            return s;
+        }
+
+        static readonly List<Vector3> vb = new(), nb = new(); static readonly List<int> ib = new(); static readonly Dictionary<long, int> cell = new(); static int[] map = new int[0];
+        /// <summary>메시를 긴 변의 1/cells 칸으로 묶어(같은 쪽을 보는 점끼리) 단순하게 만든 뒤 이어 붙임</summary>
+        static void Merge(Mesh m, Matrix4x4 to, int cells, List<Vector3> v, List<Vector3> n, List<int> tri)
+        {
+            m.GetVertices(vb); m.GetNormals(nb); if (nb.Count != vb.Count) { m.RecalculateNormals(); m.GetNormals(nb); }
+            var b = m.bounds; float size = Mathf.Max(b.size.x, b.size.y, b.size.z) / cells; if (size <= 0) return;
+            if (map.Length < vb.Count) map = new int[vb.Count];
+            cell.Clear(); var min = b.min;
+            for (int i = 0; i < vb.Count; i++)
+            {
+                var p = (vb[i] - min) / size; var q = nb[i];
+                long key = (long)p.x | (long)p.y << 12 | (long)p.z << 24 | (q.x > 0 ? 1L : 0) << 40 | (q.y > 0 ? 1L : 0) << 41 | (q.z > 0 ? 1L : 0) << 42;
+                if (!cell.TryGetValue(key, out int at)) { cell[key] = at = v.Count; v.Add(to.MultiplyPoint3x4(vb[i])); n.Add(to.MultiplyVector(q).normalized); }
+                map[i] = at;
+            }
+            for (int sub = 0; sub < m.subMeshCount; sub++)
+            {
+                if (m.GetTopology(sub) != MeshTopology.Triangles) continue;
+                m.GetTriangles(ib, sub);
+                for (int i = 0; i < ib.Count; i += 3)
+                {
+                    int a = map[ib[i]], c = map[ib[i + 1]], d = map[ib[i + 2]];
+                    if (a == c || c == d || a == d) continue;
+                    tri.Add(a); tri.Add(c); tri.Add(d);
+                }
+            }
+        }
     }
 
     /// <summary>실루엣 분신 하나: from → to 로 미끄러져 들어와 딱 멈추고, 쏠 때 번쩍, 서서히 사라짐. 지나간 길에 옅은 꼬리 2장</summary>
@@ -394,8 +474,9 @@ namespace CatTang
                 if (!on) continue;
                 var p = sh.parts[i]; var t = s.rs[i].transform;
                 s.fs[i].sharedMesh = p.mesh;
-                var mats = new Material[p.mesh.subMeshCount]; for (int m = 0; m < mats.Length; m++) mats[m] = bank.sil ? bank.sil : KataPartyFx.silMat;
-                s.rs[i].sharedMaterials = mats;
+                var mat = bank.sil ? bank.sil : KataPartyFx.silMat; int subs = p.mesh.subMeshCount;
+                if (subs == 1) s.rs[i].sharedMaterial = mat;
+                else { var mats = new Material[subs]; System.Array.Fill(mats, mat); s.rs[i].sharedMaterials = mats; }
                 t.localPosition = p.pos; t.localRotation = p.rot; t.localScale = p.scale;
             }
             s.owner = bank.body;

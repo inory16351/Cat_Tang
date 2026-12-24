@@ -536,7 +536,6 @@ namespace CatTang
             }
             bank.sil = silSummon;
             if (model) KataSil.Gather(bank, 3, model, Vector3.zero, home - model.position, rot, 0.02f, 0.24f);
-            bank.DisposeLater(1f);
         }
 
         static void SilSwirl(Vector3 at, float r, float spin, float yaw)

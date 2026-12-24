@@ -255,11 +255,21 @@ namespace CatTang
             }
         }
 
+        const int HitsPerFrame = 5;
+        static int hitFrame = -1, hitCount;
+        static bool HitBudget()
+        {
+            if (hitFrame != Time.frameCount) { hitFrame = Time.frameCount; hitCount = 0; }
+            return hitCount++ < HitsPerFrame;
+        }
+
         /// <summary>총알 타격: 탄 색 섬광 덩어리 + 맞은 면에서 튀어나오는 가시(주로 쏜 쪽 · 옆, 몇 개는 관통 방향) + 탄도에 수직인 충격 고리.
         /// crit = 금빛 네 갈래 별 가시 + 큰 고리 겹침. small = 관통 · 튕김용 작은 불꽃(고리 없음)</summary>
         public static void HitImpact(Vector3 p, Vector3 dir, Color col, bool crit, float scale = 1f, bool small = false)
         {
             if (!Init()) return;
+            // 한 프레임에 여럿을 한꺼번에 맞히면(관통 · 불릿 파티) 다 갖춘 타격은 몇 개만, 나머지는 불똥 하나 (2026-12-24 최적화: 타격 하나가 조각 열댓 개라 16명이면 200개가 넘게 떴음)
+            if (!HitBudget()) { FxBurst.Spawn(p, 0.9f * scale, FxBurst.Kind.Spark, col); return; }
             // 에디터에서 만든 프리팹(블렌더 메시: 만화 충격 별 · 튀는 왕관 · 파편 · 관통 가시 · 반짝임)이 있으면 그걸 꺼냄
             var look = Quaternion.LookRotation(dir.sqrMagnitude > 1e-4f ? dir.normalized : Vector3.forward, Vector3.up);
             if (FxEffect.Spawn(crit ? "FX_HitCrit" : "FX_Hit", p, look, scale * (small ? 0.55f : 1f), col)) return;

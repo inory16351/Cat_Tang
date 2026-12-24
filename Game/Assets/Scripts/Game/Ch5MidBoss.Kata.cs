@@ -301,8 +301,7 @@ namespace CatTang
             kataLive = false;
             if (kataDim) { kataDim = false; KataPartyFx.Dim(0f, 7f); }
             if (hopper) hopper.enabled = false;
-            // 떠 있는 실루엣이 메시를 쓰는 동안은 남겨 둠
-            if (mirrorBank != null) { mirrorBank.DisposeLater(.8f); mirrorBank = null; }
+            mirrorBank = null;
         }
     }
 }

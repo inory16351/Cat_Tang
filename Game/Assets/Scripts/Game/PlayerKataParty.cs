@@ -341,7 +341,6 @@ namespace CatTang
             ultimateActive = false;                       // 총 돌리기는 궁이 끝난 뒤 이어지고, 쏘면 바로 끊김
             yield return new WaitForSeconds(0.6f);
             if (kataBank == bank) kataBank = null;
-            bank.Dispose();
         }
 
         /// <summary>판 시작 때 한 번: 궁 메시 · 재질 · 소리 · 실루엣 셰이더를 미리 불러오고 바닥 밑에 한 번씩 그려 둠.
@@ -361,7 +360,18 @@ namespace CatTang
             if (!ultimateActive) KataPartyFx.Dim(0.004f, 10f);
             yield return new WaitForSeconds(0.3f);
             if (!ultimateActive) KataPartyFx.Dim(0f, 10f);
-            bank.Dispose(); KataWarm = true;
+            KataWarm = true;
+        }
+
+        /// <summary>장비 · 겉모습이 바뀌면 궁 전에 분신 실루엣을 다시 구워 둠 (한 프레임에 한 자세)</summary>
+        public IEnumerator KataKeepBank()
+        {
+            var wait = new WaitForSeconds(1f);
+            while (true)
+            {
+                yield return wait;
+                if (!ultimateActive && poser && model && health.Alive) yield return KataBank.Warm(poser, model, rightMuzzle, leftMuzzle, () => ultimateActive);
+            }
         }
 
         /// <summary>개발용: 열기와 상관없이 불릿 파티 시작</summary>

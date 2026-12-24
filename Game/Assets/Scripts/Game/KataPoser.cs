@@ -127,6 +127,9 @@ namespace CatTang
             weight = weightTarget = aimWeight;
         }
 
+        internal KataBank.Cache bank;                             // 구워 둔 분신 실루엣
+        void OnDestroy() => bank?.Drop(3f);
+
         /// <summary>자세 k를 지금 뼈에 바로 입힌 채 act를 부르고 원래대로 되돌림 (분신 실루엣 8자세 굽기, KataBank)</summary>
         public void WithPose(int k, System.Action act)
         {

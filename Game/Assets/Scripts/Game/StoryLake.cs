@@ -76,6 +76,7 @@ namespace CatTang
             var prefab = Resources.Load<GameObject>("Story/StoryLake");
             if (!prefab) { Debug.LogWarning("[StoryLake] Story/StoryLake 프리팹 없음 — 건너뜀"); yield return Finish(false); yield break; }
             map = Instantiate(prefab, Origin, Quaternion.identity).transform;
+            ShotThrough.Mark(map.Find("Edges"));                 // 과녁이 모두 물 위 = 투명 벽 너머에 있음
             Day_On();
             p.Teleport(M("Start").position + Vector3.up * 0.3f);
             CameraFollow.SnapZoom(1f);
@@ -95,7 +96,9 @@ namespace CatTang
             // ① 잔교 끝: 물에 비친 시각
             ui?.Toast("잔교 끝으로");
             StoryObjective.Set("잔교 끝으로 가기");                               // 대화를 건너뛰어도 할 일을 알게 (2026-11-28 사용자)
+            StoryGuide.Go(M("JettyEnd").position, 4.5f, "잔교 끝");
             yield return WaitNear(M("JettyEnd").position, 4.5f);
+            StoryGuide.Clear();
             if (!practice)
             {
                 p.InputLocked = true;
@@ -234,12 +237,14 @@ namespace CatTang
             numerals = ReflectedClock.Show(at, 2.6f, 999f);
             Enemy.Fx3("MirrorFlash", at + Vector3.up * 0.3f, 1f);
             var ring = MakeTarget(M("Circle"));
+            if (ring) StoryGuide.Aim("물 위 동그라미", 0.9f, 1.1f, ring.transform);
             ui?.Toast($"물에 비친 시계는 좌우가 뒤집혀 있어요 — 실제 시각에 쏜 탄을 물 위 동그라미에 맞히세요");
             needHour = real; targetHit = false;
             float end = Time.time + ClockTime;
             StoryObjective.Set($"물에 비친 시계 {reflTag} — 좌우를 뒤집은 실제 시각에 쏜 탄을 물 위 동그라미에 맞히기", () => TimeLeft(end));
             while (Time.time < end && !targetHit && p.health.Alive) yield return null;
             needHour = 0;
+            StoryGuide.Clear();
             if (numerals) numerals.Sink();
             numerals = null;
             Destroy(clock, 0.4f);
@@ -276,7 +281,7 @@ namespace CatTang
             {
                 var h = kv.Key;
                 if (!h || lilyDone.Contains(h) || Time.time - h.lastHitAt > 0.001f) continue;
-                if (slot == kv.Value) { lilyDone.Add(h); StartCoroutine(Bloom(h)); }
+                if (slot == kv.Value) { lilyDone.Add(h); StoryGuide.Done(h.transform); StartCoroutine(Bloom(h)); }
                 else FxBurst.Spawn(h.transform.position + Vector3.up * 0.6f, 0.7f, FxBurst.Kind.Spark, Ch3Fx.Light);
             }
             if (needHour == 0 || targetHit || !target) return;
@@ -337,6 +342,7 @@ namespace CatTang
             if (stone) Destroy(stone, 0.2f);
             // 돌이 멈춘 부표가 빛남
             var bt = MakeTarget(buoy);
+            if (bt) StoryGuide.Aim("빛나는 부표", 0.9f, 1.1f, bt.transform);
             var glow = Ch3Fx.Prim(PrimitiveType.Sphere, "BuoyGlow", buoy, Vector3.up * 1.1f, Vector3.one * 0.6f, Ch3Fx.Gold, 0f);
             ui?.Toast("돌이 튄 횟수만큼의 시각에 쏜 탄을 부표에 맞히세요");
             needHour = n; targetHit = false;
@@ -376,12 +382,12 @@ namespace CatTang
                 var e = EnemyFactory.RandomMinion(pos, ch);
                 if (e) shadows.Add(e);
             }
-            StoryObjective.Set("물에서 일어선 그림자를 모두 쓰러뜨리기", ShadowsLeft);
+            StoryObjective.Set("물에서 일어선 그림자를 모두 쓰러뜨리기", ShadowsLeft); StoryGuide.Foes(shadows);
             if (lilies)
             {
                 yield return new WaitForSeconds(2f);
                 yield return Lilies();
-                StoryObjective.Set("남은 그림자를 모두 쓰러뜨리기", ShadowsLeft);
+                StoryObjective.Set("남은 그림자를 모두 쓰러뜨리기", ShadowsLeft); StoryGuide.Foes(shadows);
             }
             while (true)
             {
@@ -415,6 +421,7 @@ namespace CatTang
                 if (lb) labels.Add(lb.gameObject);
                 RippleRing.Spawn(go.transform.position + Vector3.up * 0.02f, 3f, 0f, 2f, 0.2f, Ch3Fx.Pink);
             }
+            StoryGuide.Aim("연잎", 0.8f, 0.7f, System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(lilyNum.Keys, h => h.transform)));
             ui?.Toast("숫자 연잎 — 연잎 숫자와 같은 시각 탄으로 맞히면 피어나요");
             float end = Time.time + LilyTime;
             StoryObjective.Set("숫자 연잎 — 연잎 숫자와 같은 시각 탄으로 연잎을 모두 맞히기",
@@ -513,7 +520,7 @@ namespace CatTang
 
         void Cleanup()
         {
-            StoryObjective.Clear();
+            StoryObjective.Clear(); StoryGuide.Clear();
             if (P) P.OnFired -= OnPlayerFired;
             if (targetRing) { targetRing.Kill(); targetRing = null; }
             if (numerals) { Destroy(numerals.gameObject); numerals = null; }

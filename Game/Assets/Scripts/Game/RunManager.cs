@@ -208,7 +208,7 @@ namespace CatTang
                 FxBurst.Prewarm(FxBurst.Kind.Hit, count, 4); yield return null;
                 XpOrb.Prewarm(count, 2); yield return null;
             }
-            var kp = PlayerController.Instance; if (kp) kp.StartCoroutine(kp.KataPrewarm());      // 첫 불릿 파티 멈칫 방지
+            var kp = PlayerController.Instance; if (kp) { kp.StartCoroutine(kp.KataPrewarm()); kp.StartCoroutine(kp.KataKeepBank()); }     // 첫 불릿 파티 멈칫 방지
             poolWarmup = null;
         }
 

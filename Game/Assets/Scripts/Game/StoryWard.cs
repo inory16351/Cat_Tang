@@ -100,7 +100,9 @@ namespace CatTang
             {
                 ui?.Toast("침대 쪽으로");
                 StoryObjective.Set("병실 침대 쪽으로 가기");                          // 대화를 건너뛰어도 할 일을 알게 (2026-11-28 사용자)
+                StoryGuide.Go(At("BedFront", Origin), 3.5f, "침대");
                 yield return WaitNear(At("BedFront", Origin), 3.5f);
+                StoryGuide.Clear();
                 p.InputLocked = true;
                 CameraFollow.FocusOn(At("OldManLying", Origin), 0.8f);
                 yield return Say("고양이#의문::...누구지.");
@@ -247,6 +249,7 @@ namespace CatTang
             temp.Add(go);
             clockTarget = Ch3Fx.Target(go, 1.1f, 2.6f);
             needHour = h; hourHit = false;
+            StoryGuide.Aim("시계 표적", 1.1f, 1.2f, go.transform);
             var lb = BigLabel.Show(go.transform, new Vector3(0, 2.8f, 0), h.ToString(), Gold, 1.1f, BigLabel.Frame.Hour);
             Telegraph.Ring(go.transform.position + Vector3.up * 0.05f, 1.2f, 0.6f, Telegraph.Aim);
             Sfx.Play("e4_bell", 0.5f, 0f, 2);
@@ -256,6 +259,7 @@ namespace CatTang
             StoryObjective.Set($"벽시계 {hourTag} — 벽시계가 가리킨 {h}시에 쏜 탄으로 시계 앞 표적 맞히기", () => TimeLeft(end));
             while (Time.time < end && !hourHit && p.health.Alive) { if (lb) lb.text = $"{h}  {Mathf.CeilToInt(end - Time.time)}"; yield return null; }
             needHour = 0;
+            StoryGuide.Clear();
             if (lb) Destroy(lb.gameObject);
             if (go) Destroy(go);
             clockTarget = null;
@@ -303,7 +307,9 @@ namespace CatTang
                     {
                         int s; do s = Random.Range(0, spots.Count); while (spots.Count > 1 && s == lastSpot);
                         lastSpot = s;
-                        glasses.Add((SpawnGlass(spots[s]), Time.time));
+                        var glass = SpawnGlass(spots[s]);
+                        StoryGuide.Pick(glass.transform, 1.5f, "모래시계");
+                        glasses.Add((glass, Time.time));
                     }
                 }
                 for (int i = glasses.Count - 1; i >= 0; i--)
@@ -326,6 +332,7 @@ namespace CatTang
                 if (survive <= 0f) { ok = true; break; }
                 yield return null;
             }
+            StoryGuide.Clear();
             foreach (var (go, _) in glasses) if (go) Destroy(go);
             if (gaugeLb) Destroy(gaugeLb.gameObject);
             if (ivLb) Destroy(ivLb.gameObject);
@@ -385,7 +392,7 @@ namespace CatTang
             yield return new WaitForSeconds(RunManager.WavePreview);
             var ch = Tables.Chapter(5);
             foreach (var pos in spots) { var e = EnemyFactory.RandomMinion(pos, ch); if (e) shadows.Add(e); }
-            StoryObjective.Set("침대로 몰려드는 그림자를 모두 쓰러뜨리기", ShadowsLeft);
+            StoryObjective.Set("침대로 몰려드는 그림자를 모두 쓰러뜨리기", ShadowsLeft); StoryGuide.Foes(shadows);
             float nextSeal = Time.time + 5f;
             Coroutine seal = null;
             bool sealing = false;
@@ -426,6 +433,7 @@ namespace CatTang
             }
             ui?.Toast("숫자 인장 — 그 시각 탄을 쏘고 인장 위에 서세요 (순서대로)");
             int doneN = 0; float end = Time.time + SealTime;
+            StoryGuide.Go(spots[0], 1.6f, "1번 인장");
             StoryObjective.Set("숫자 인장 — 순서대로, 인장 숫자 시각에 쏜 뒤 그 인장 위에 서기",
                                () => $"{doneN}/3 · 다음 {(doneN < 3 ? nums[doneN] + "시" : "-")} · {TimeLeft(end)}");
             while (Time.time < end && doneN < 3 && p.health.Alive)
@@ -438,10 +446,12 @@ namespace CatTang
                     Snd("e5b_seal", 0.6f);
                     if (marks[doneN]) Destroy(marks[doneN]);
                     doneN++;
+                    if (doneN < 3) StoryGuide.Go(spots[doneN], 1.6f, $"{doneN + 1}번 인장");
                     if (doneN < 3 && labels[doneN]) labels[doneN].color = Gold;
                 }
                 yield return null;
             }
+            StoryGuide.Foes(shadows);
             foreach (var m in marks) if (m) Destroy(m);
             if (doneN >= 3)
             {
@@ -543,7 +553,7 @@ namespace CatTang
 
         void Cleanup()
         {
-            StoryObjective.Clear();
+            StoryObjective.Clear(); StoryGuide.Clear();
             if (P) P.OnFired -= OnPlayerFired;
             foreach (var e in shadows) if (e) Destroy(e.gameObject);
             shadows.Clear();
