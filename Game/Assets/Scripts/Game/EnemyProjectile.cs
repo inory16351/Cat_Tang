@@ -48,6 +48,26 @@ namespace CatTang
             return n;
         }
 
+        /// <summary>반사탄 패링: from → to 폭 radius 안 적 탄을 지우고 (자리, 날아온 쪽, 피해)를 돌려줌</summary>
+        public static List<(Vector3 at, Vector3 back, float damage)> Parry(Vector3 from, Vector3 to, float radius)
+        {
+            var hit = new List<(Vector3, Vector3, float)>();
+            var seg = Effects.Flat(to - from);
+            float len = seg.magnitude;
+            if (len < 0.01f || All.Count == 0) return hit;
+            var d = seg / len;
+            foreach (var p in All.ToArray())
+            {
+                if (!p || !p.enabled) continue;
+                var rel = Effects.Flat(p.transform.position - from);
+                float along = Vector3.Dot(rel, d);
+                if (along < -0.3f || along > len || (rel - d * along).magnitude > radius) continue;
+                hit.Add((p.transform.position, -p.dir, p.damage));
+                p.Pop(p.transform.position, true);
+            }
+            return hit;
+        }
+
         public static int ShootDown(Vector3 from, Vector3 to, float radius = 0.7f)
         {
             int n = 0;

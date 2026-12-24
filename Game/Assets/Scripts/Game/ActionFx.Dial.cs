@@ -32,6 +32,26 @@ namespace CatTang
             return true;
         }
 
+        /// <summary>마지막 종소리 '시간 정지': 발밑 시계가 멈추고 반경만큼 파동 → 안의 적 발밑에 멈춘 표시</summary>
+        public static bool TimeBell(Vector3 at, float radius, float dur)
+        {
+            if (!Enabled || Party || !BossVolume.Mat || !Begin(4, "TimeBell")) return false;
+            at.y = .03f;
+            DialFx.Spawn(at, 2.6f, DialGold, DialFx.Mode.Stop, dur + .3f);
+            LightFx.Glow(at + Up * .3f, 7f, DialGold, .8f, .32f, under: true);
+            DialFx.Wave(at, radius, DialGold, .32f, .04f);
+            foreach (var en in Enemy.All)
+            {
+                if (!en || !en.health || !en.health.Alive) continue;
+                var p = en.transform.position;
+                float d = Effects.Flat(p - at).magnitude;
+                if (d >= radius) continue;
+                p.y = .03f;
+                DialFx.Spawn(p, .72f, DialGold, DialFx.Mode.Mark, dur, .04f + .32f * Mathf.Sqrt(d / radius), en.transform);
+            }
+            return true;
+        }
+
         /// <summary>지연 전이를 받은 적: 발밑 호박색 시계가 0.6초 동안 조여 들며 바늘이 빨라짐 → 터지는 순간 빛</summary>
         static void DelayDial(Vector3 p, Transform follow)
         {

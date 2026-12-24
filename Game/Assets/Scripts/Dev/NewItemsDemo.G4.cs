@@ -31,6 +31,34 @@ namespace CatTang.Dev
                 c => Skill(c + new Vector3(0.3f, 0, 2.4f)));
         }
 
+        /// <summary>총 2002~2008 스킬 시연 (NewItemsDemo.All(폴더, 10, 장면): turn · vault · parry · sand · charge · sil · stop)</summary>
+        static IEnumerator RunG10(NewItemsDemo host, string folder)
+        {
+            string[] names = { "turn", "vault", "parry", "sand", "charge", "sil", "stop" };
+            int[] frames = { 40, 45, 45, 110, 55, 130, 80 };
+            for (int i = 0; i < names.Length; i++)
+            {
+                int gun = 2002 + i; bool parry = i == 2, around = i == 0 || i == 5;
+                yield return Scene(host, folder, names[i], frames[i], () =>
+                {
+                    Load(1000); Guns(gun, 2001);
+                    var at = P.transform.position;
+                    if (around) { Foe(at + new Vector3(0, 0, 4f)); Foe(at + new Vector3(0, 0, -4f)); }
+                    else Pack(Cl(at));
+                },
+                c => parry ? ParryScene(Cl(c)) : Skill(Cl(c)));
+            }
+        }
+
+        static IEnumerator ParryScene(Vector3 at)
+        {
+            var me = P.transform.position + Vector3.up * 0.9f;
+            var d = Effects.Flat(at - P.transform.position).normalized;
+            for (int k = -1; k <= 1; k++) EnemyProjectile.Spawn(me + Quaternion.Euler(0, k * 8f, 0) * d * 7f, -(Quaternion.Euler(0, k * 8f, 0) * d), 12f, 10f);
+            yield return Wait(0.25f);
+            P.DevSkill(at);
+        }
+
         static IEnumerator Skill(Vector3 at)
         {
             yield return Wait(0.2f);

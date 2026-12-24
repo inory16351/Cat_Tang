@@ -305,7 +305,7 @@ namespace CatTang
             var mv2 = bot ? BotInput.Move : KeyBinds.Move();                  // 단축키 설정 (KeyBinds) — 기본 WASD
             var mv = new Vector3(mv2.x, 0, mv2.y);
             if (mv.sqrMagnitude > 1) mv.Normalize();
-            var faceDir = combatEnabled ? aimDir : (mv.sqrMagnitude > 0.01f ? mv : (model ? model.forward : aimDir));
+            var faceDir = skillFace.HasValue ? skillFace.Value : combatEnabled ? aimDir : (mv.sqrMagnitude > 0.01f ? mv : (model ? model.forward : aimDir));
             if (model && !ultimateActive && faceDir.sqrMagnitude > 0.001f) model.rotation = Quaternion.Slerp(model.rotation, Quaternion.LookRotation(faceDir), 20f * Time.deltaTime);
 
             if (anim) anim.SetFloat("Speed", dashing ? 1f : mv.magnitude);
@@ -681,9 +681,10 @@ namespace CatTang
             foreach (var e in Effects.For(this, s, "OnHit")) { if (e.Type == "Pierce") pierce += Mathf.RoundToInt(e.Value); if (e.Type == "Ricochet") ricochet += Mathf.RoundToInt(e.Value); if (e.Type == "RicochetByJudgeTime" && Mathf.Abs(judge) >= e.Value) ricochet += 1; }
             foreach (var e in Effects.For(this, s, "Passive")) if (e.Type == "Ricochet" && (!e.Borrowed || Effects.Roll(e))) ricochet += Mathf.RoundToInt(e.Value);
             var train = ghost ? null : TrainOf(s);                                  // 마지막 기차: 모든 적 관통 · 관통마다 피해 성장 · 끝 공명 폭발 (PlayerSkills.cs)
-            if (train != null || prophecyShot) pierce = 999;                       // 예견탄: 모든 적 관통
+            float beam = skillBeam; skillBeam = 0f;                                  // 조준 사격: 이 한 발만
+            if (train != null || prophecyShot || beam > 0f) pierce = 999;                       // 예견탄: 모든 적 관통
             bool homing = Effects.Passive(this, s, "Homing") > 0;
-            float range = gun != null ? gun.Range : 12f;
+            float range = Mathf.Max(gun != null ? gun.Range : 12f, beam);
 
             var aimPoint = basePos + dir * (targetDist > 0 ? targetDist : aimDist);
             aimPoint.y = castFrom.y;
