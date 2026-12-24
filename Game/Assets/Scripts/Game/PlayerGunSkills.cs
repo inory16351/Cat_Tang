@@ -291,7 +291,7 @@ namespace CatTang
         {
             var at = AimPoint(10f);
             float r = sk.Value2 > 0 ? sk.Value2 : 4f, dur = Mathf.Max(0.5f, sk.Duration);
-            ExtraFx.GroundWave(at, r, SandGold);
+            FxFlipbook.Spawn("bk_dustring", at + Vector3.up * 0.3f, Vector3.zero, r * 2.4f, 0.5f, false);
             SandField.Spawn(at, r, dur * ControlDurationMul, sk.Value > 0 ? sk.Value : 0.4f);
             Sfx.Play(Sfx.Has("e5b_sand") ? "e5b_sand" : "dash", 0.6f, 0.05f);
         }
@@ -430,11 +430,22 @@ namespace CatTang
         }
 
         // ---------- 마지막 종소리 '시간 정지' ----------
+        static IEnumerator StopWatch(Enemy en, float dur)
+        {
+            Vector3 Up() => en.transform.position + Vector3.up * 2.4f;
+            FxFlipbook.Spawn("bk_memclock", Up(), Vector3.zero, 1.7f, dur, false);
+            yield return new WaitForSeconds(dur);
+            if (en && en.health.Alive) FxFlipbook.Spawn("bk_memshatter", Up(), Vector3.zero, 2f, 0.6f, false);
+        }
+
         void TimeStopSkill(SkillDef sk)
         {
             float r = sk.Value2 > 0 ? sk.Value2 : 8f, dur = Mathf.Max(0.3f, sk.Duration) * ControlDurationMul;
             var at = transform.position;
             if (!(ActionFx.Enabled && ActionFx.TimeBell(at, r, dur))) GunkataFx.Flare(at + Vector3.up, r, SkillGold, true);
+            SkillFloor.Spawn("boss_floor_clock", at, 2.6f, dur + 0.3f);
+            foreach (var en in Enemy.All)                                                          // 멈춘 적 머리 위 회중시계 → 풀릴 때 깨짐
+                if (en && en.health.Alive && Effects.Flat(en.transform.position - at).magnitude < r) StartCoroutine(StopWatch(en, dur));
             Sfx.Play(Sfx.Has("time_stop") ? "time_stop" : "justdodge", 0.9f, 0f);
             if (Sfx.Has("e4_bell_1")) Sfx.Play("e4_bell_1", 0.7f, 0f);
             CameraFollow.Shake(0.2f);
@@ -456,7 +467,8 @@ namespace CatTang
             go.transform.position = at;
             var f = go.AddComponent<SandField>();
             f.radius = radius; f.until = Time.time + dur; f.slow = slow;
-            SandSwirl.Spawn(at, radius, dur);
+            SkillFloor.Spawn("skill_sand_floor", at, radius * 1.06f, dur, -55f);                 // 그림 가장자리 = 판정 반경
+            SandSwirl.Spawn(at, radius * 0.55f, dur);
             Telegraph.Ring(at, radius, dur, new Color(1f, 0.8f, 0.4f, 0.7f));                // 금빛 = 고양이에게 이로운 범위
         }
 
