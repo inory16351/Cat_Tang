@@ -653,7 +653,7 @@ namespace CatTang
         public float SkillCooldownLeftR => Mathf.Max(0, nextSkillR - Time.time);
         public float SkillCooldownLeftL => Mathf.Max(0, nextSkillL - Time.time);
 
-        static readonly HashSet<string> NewActions = new() { "TurnShot", "VaultShot", "Parry", "SlowField", "ChargeShot", "SummonSilhouette", "TimeStop", "LanternField", "SteamDash", "MirrorTarget", "NebulaShot", "FreezeFrame", "MeteorScatter", "EarlyArrival", "MemoryEngrave", "DoubleExposure", "Requiem" };
+        static readonly HashSet<string> NewActions = new() { "VaultShot", "Parry", "SlowField", "ChargeShot", "SummonSilhouette", "TimeStop", "LanternField", "SteamDash", "MirrorTarget", "NebulaShot", "FreezeFrame", "MeteorScatter", "EarlyArrival", "MemoryEngrave", "DoubleExposure", "Requiem" };
 
         /// <summary>게임에 있는 총 스킬인지 (표에만 있고 안 만든 스킬 = false)</summary>
         public static bool IsNewSkill(SkillDef sk) => sk != null && NewActions.Contains(sk.Action);
@@ -678,8 +678,7 @@ namespace CatTang
             if (poser) poser.Recoil(right, 0.8f);
             switch (sk.Action)
             {
-                case "TurnShot": yield return TurnShot(sk); break;                    // 2002~2008 = PlayerGunSkills.cs
-                case "VaultShot": yield return VaultShot(sk); break;
+                case "VaultShot": yield return VaultShot(sk); break;                  // 2003~2008 = PlayerGunSkills.cs
                 case "Parry": yield return ParryShot(sk); break;
                 case "SlowField": SlowFieldSkill(sk); break;
                 case "ChargeShot": yield return ChargeShot(sk, right); break;
