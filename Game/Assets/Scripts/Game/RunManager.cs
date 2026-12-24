@@ -490,7 +490,7 @@ namespace CatTang
             strong.RemoveAll(b => BulletLevel.Maxed(player, b));                              // 풀강한 총탄은 빠짐
             if (strong.Count == 0) strong = Tables.Bullets.Values.Where(b => b.Grade == "Rare" && Meta.BulletUnlocked(b.Id) && !SynthOnly(b) && !BulletLevel.Maxed(player, b)).ToList();
             if (strong.Count == 0 && RandomBullet() is BulletDef rb) strong = new List<BulletDef> { rb };
-            if (strong.Count > 0) list.Add(ItemOption(Item.Of(BuildAffinity.Pick(strong, b => BuildAffinity.Weight(player, b)))));
+            if (strong.Count > 0) list.Add(ItemOption(Item.Of(strong[Random.Range(0, strong.Count)])));
             var guns = Tables.Guns.Values.Where(g => g.Grade != "Common" && Meta.GunUnlocked(g.Id)).ToList();   // 해금한 총만 (총포상 묶음)
             list.Add(ItemOption(Item.Of(guns.Count > 0 ? guns[Random.Range(0, guns.Count)] : RandomGun())));
             int s = 20 + 10 * chapter;
@@ -569,13 +569,14 @@ namespace CatTang
 
         void SpawnMerchant(RoomBuilder.RoomInfo r)
         {
+            bool first = !merchantSeen;                                    // 장마다 첫 상인 = 모으는 특성 한 칸
             merchantSeen = merchantHere = true;
             Sfx.Play("merchant", 0.8f, 0f);
             var go = RoomBuilder.MerchantNpc(r.root, MerchantSpot(r));
             var m = go.AddComponent<Merchant>();
             m.prompt = "상인";
             m.radius = 2.8f;
-            m.Restock(player);
+            m.Restock(player, first);
             go.AddComponent<EdgeMarker>().Init("UI/coin");                 // 화면 밖이면 가장자리 화살표
             ui?.Toast((chapter >= 4 ? "오르골이 울리며 상인이 나타났다" : chapter >= 3 ? "거울 너머에 상인이 나타났다" : "상인이 나타났다") + $" ({KeyBinds.Name(Act.Interact)})");
         }
@@ -906,7 +907,9 @@ namespace CatTang
             var pl = PlayerController.Instance;
             var pool = Tables.Bullets.Values.Where(b => b.Id != 1000 && Meta.BulletUnlocked(b.Id) && !SynthOnly(b) && !BulletLevel.Maxed(pl, b)).ToList();   // 탄약 공방에서 해금한 묶음만 · 풀강(+5)한 총탄은 빠짐
             if (pool.Count == 0) return null;                                                                 // 전부 풀강
-            return BuildAffinity.Pick(pool, b => weights[b.Grade] * BuildAffinity.Weight(pl, b));             // 모으는 특성이면 더 잘 나옴 (2026-12-24)
+            float total = pool.Sum(b => weights[b.Grade]), r = Random.value * total;
+            foreach (var b in pool) { r -= weights[b.Grade]; if (r <= 0) return b; }
+            return pool[0];
         }
 
         public static GunDef RandomGun()

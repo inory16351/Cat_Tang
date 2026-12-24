@@ -133,10 +133,10 @@ namespace CatTang.EditorTools
             // 3시 편지(켜짐) · 8시 비활성 · 음수 모래시계(켜짐) · 0 개기일식(켜짐)
             var r = Rev((3, 1008, null), (8, 1006, null), (2, 1012, new[] { Op("Sub", 4) }), (4, 1018, new[] { Op("Sub", 4) }));
             var t = DeathRewind.Count(r);
-            Check("켜진 3발(음수 · 0 포함) = +15초, 꺼진 탄 제외", t.active == 3 && t.granted == 15 && t.specials == 4 && t.Loss == 45, $"켜짐 {t.active} · 지급 {t.granted} · 손실 {t.Loss}");
-            Check("기본 탄만 = 60초 그대로 떨어짐", DeathRewind.Count(Rev()).granted == 0 && DeathRewind.Count(Rev()).Loss == 60);
+            Check("켜진 3발(음수 · 0 포함) = +9초, 꺼진 탄 제외", t.active == 3 && t.granted == 9 && t.specials == 4 && t.Loss == 81, $"켜짐 {t.active} · 지급 {t.granted} · 손실 {t.Loss}");
+            Check("기본 탄만 = 90초 그대로 떨어짐", DeathRewind.Count(Rev()).granted == 0 && DeathRewind.Count(Rev()).Loss == 90);
             var full = Rev(); for (int i = 1; i <= 12; i++) full.slots[i].bullet = Tables.Bullets[1082];
-            Check("12발 다 켜면 줄지 않음", DeathRewind.Count(full).Loss == 0);
+            Check("12발 다 켜도 조금은 떨어짐", DeathRewind.Count(full).Loss == 54);
             Meta.LifeStarted = false; Meta.GrantLifeOnce();
             DeathRewind.Settle(r, false);
             Check("규칙을 배우기 전엔 떨어지지 않음", !Meta.HasRewind && Meta.LifeLeft == LifeTuning.StartLife);
@@ -144,10 +144,10 @@ namespace CatTang.EditorTools
             Meta.LifeLeft = 300;
             DeathRewind.Settle(r, false);
             DeathRewind.Settle(r, false);
-            Check("05:00 → 04:15 정확히 1회", System.Math.Abs(Meta.LifeLeft - 255) < 1e-6 && LifeTuning.Format(Meta.LifeLeft) == "04:15", $"{LifeTuning.Format(Meta.LastRewind.before)} → {LifeTuning.Format(Meta.LifeLeft)}");
+            Check("05:00 → 03:39 정확히 1회", System.Math.Abs(Meta.LifeLeft - 219) < 1e-6 && LifeTuning.Format(Meta.LifeLeft) == "03:39", $"{LifeTuning.Format(Meta.LastRewind.before)} → {LifeTuning.Format(Meta.LifeLeft)}");
             Check("연출 미재생 기록 분리", !Meta.LastRewind.played);
             Meta.MarkRewindPlayed();
-            Check("재접속 = 정산 후 잔량 유지", Meta.LastRewind.played && System.Math.Abs(Meta.LifeLeft - 255) < 1e-6);
+            Check("재접속 = 정산 후 잔량 유지", Meta.LastRewind.played && System.Math.Abs(Meta.LifeLeft - 219) < 1e-6);
             Meta.RunEnded(); Meta.LifeLeft = 40;
             DeathRewind.Settle(Rev(), false);
             Check("0 아래로 안 내려감 → 자정", Meta.LifeLeft == 0 && Resistance.StoryTier == Resistance.Midnight && !Meta.LifeOver);
@@ -183,13 +183,11 @@ namespace CatTang.EditorTools
                 var p = go.AddComponent<PlayerController>();
                 p.rev = Rev(); p.inv = new Inventory();
                 var b = Tables.Bullets[1001];
-                Check("빈 빌드 = 가중치 1 · 확정 없음", BuildAffinity.Weight(p, b) == 1f && BuildAffinity.Guaranteed(p) == null && BuildAffinity.CardLine(p, b) == "");
+                Check("빈 빌드 = 확정 없음", BuildAffinity.Guaranteed(p) == null && BuildAffinity.CardLine(p, b) == "");
                 int t = b.Trait1;
                 var same = new List<BulletDef>();
                 foreach (var x in Tables.Bullets.Values) if (x.Id != b.Id && !RunManager.SynthOnly(x) && (x.Trait1 == t || x.Trait2 == t)) same.Add(x);
                 p.rev.slots[1].bullet = same[0]; p.rev.slots[2].bullet = same[1];
-                Check("모은 특성이면 더 잘 나옴", BuildAffinity.Weight(p, b) >= 1f + BuildAffinity.PerBullet * 2 - 1e-4f, $"×{BuildAffinity.Weight(p, b):0.00}");
-                Check("가진 총탄(강화)은 가중 없음", BuildAffinity.Weight(p, same[0]) == 1f);
                 Check("카드 줄 2 → 3", BuildAffinity.CardLine(p, b).Contains("2 → 3"), BuildAffinity.CardLine(p, b));
             }
             finally { Object.DestroyImmediate(go); }

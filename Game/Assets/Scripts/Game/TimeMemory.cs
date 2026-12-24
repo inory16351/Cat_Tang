@@ -1,7 +1,7 @@
 // 11:59 추억 복원 · 사망 되감기 계산 (2026-12-15, docs/Claude/1159_Time_and_Memories/00_Claude.md 4 · 6, 02_Memories.md)
 // - 추억 복원 = 수집 기록. 실제 실린더 상태가 바뀐 프레임에 12칸 최종 판정을 다시 보고, 아직 기록 없는 조건 충족 특수탄을 전부 저장 → 표시 요청
 //   (드래그 중 임시 교환은 실제 데이터를 안 바꾸므로 제외, 한 프레임 안 일괄 교체는 중간 상태를 건너뜀. 개발용 강제 활성 · 보관함 · 연습판 제외)
-// - 사망 되감기 = 쓰러지면 모래가 60초 떨어지고, 그때 켜져 있던 특수탄 한 발마다 5초가 거슬러 오름 (2026-12-24 사용자). 추억 복원 여부와 무관
+// - 사망 되감기 = 쓰러지면 모래가 90초 떨어지고, 그때 켜져 있던 특수탄 한 발마다 3초가 거슬러 오름 (2026-12-24 사용자). 추억 복원 여부와 무관
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -150,7 +150,7 @@ namespace CatTang
             public int Loss => Mathf.Max(0, LifeTuning.DeathCost - granted);
         }
 
-        /// <summary>장착 중인 특수탄(1000 제외) 가운데 시각 조건이 맞아 켜진 탄 수 → 한 발에 5초씩 되돌림. 보관함 · 바닥 · 기본 탄 · 꺼진 탄은 제외</summary>
+        /// <summary>장착 중인 특수탄(1000 제외) 가운데 시각 조건이 맞아 켜진 탄 수 → 한 발에 SecondsPerActive초씩 되돌림. 보관함 · 바닥 · 기본 탄 · 꺼진 탄은 제외</summary>
         public static Tally Count(Revolver r)
         {
             var t = new Tally { rows = new List<(BulletDef, bool)>() };

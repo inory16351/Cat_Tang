@@ -13,12 +13,12 @@ namespace CatTang
 
         public override void Interact(PlayerController p) => FindFirstObjectByType<GameUI>()?.OpenShop(this);
 
-        public void Restock(PlayerController p)
+        public void Restock(PlayerController p, bool buildShelf = false)
         {
             stock.Clear(); sold.Clear();
             // 총탄 3개: 서로 다른 것 · 풀강한 총탄 빼고 (BulletLevel). 전부 풀강이면 그만큼 비움
             var picked = new List<BulletDef>();
-            if (BuildAffinity.Guaranteed(p) is BulletDef fit) picked.Add(fit);               // 첫 칸 = 모으는 특성 (2026-12-24)
+            if (buildShelf && BuildAffinity.Guaranteed(p) is BulletDef fit) picked.Add(fit);               // 장마다 첫 상인의 첫 진열 (2026-12-24)
             for (int tries = 0; picked.Count < 3 && tries < 40; tries++)
                 if (RunManager.RandomBullet() is BulletDef b && !picked.Contains(b)) picked.Add(b);
             foreach (var b in picked) stock.Add(Item.Of(b));

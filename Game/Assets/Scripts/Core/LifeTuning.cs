@@ -12,9 +12,9 @@ namespace CatTang
         /// <summary>모래시계 가득 (초) — 11분 59초. 광장 시계의 극 중 시각 11시 59분과 별개</summary>
         public const double StartLife = 719;
         /// <summary>쓰러질 때(전투 포기 포함) 떨어지는 모래 (초)</summary>
-        public const int DeathCost = 60;
-        /// <summary>쓰러질 때 켜져 있던 특수탄 한 발이 되돌리는 모래 (초). 12발을 다 켜면 DeathCost와 같음</summary>
-        public const int SecondsPerActive = 5;
+        public const int DeathCost = 90;
+        /// <summary>쓰러질 때 켜져 있던 특수탄 한 발이 되돌리는 모래 (초). 12발을 다 켜도 DeathCost보다 작아야 함 — 배치를 잘하면 3장부터 거의 다 켜지므로, 같으면 자정이 영영 오지 않음</summary>
+        public const int SecondsPerActive = 3;
 
         /// <summary>남은 시간 표시 mm:ss (양수면 올림)</summary>
         public static string Format(double sec)
@@ -31,8 +31,8 @@ namespace CatTang
         /// <summary>이 잔량 이하로 떨어지면 1 · 2 · 3단계. 0이면 자정</summary>
         static readonly double[] Below = { 540, 360, 180 };
         static readonly float[] HpMul = { 1f, 1.05f, 1.1f, 1.2f, 1.3f };
-        static readonly float[] DmgMul = { 1f, 1.05f, 1.1f, 1.15f, 1.25f };
-        static readonly float[] CountMul = { 1f, 1.05f, 1.1f, 1.15f, 1.25f };      // 웨이브 마릿수 (MaxPerWave 상한은 그대로)
+        static readonly float[] DmgMul = { 1f, 1.05f, 1.1f, 1.15f, 1.2f };
+        static readonly float[] CountMul = { 1f, 1f, 1.05f, 1.1f, 1.15f };      // 웨이브 마릿수 (MaxPerWave 상한은 그대로)
         static readonly float[] ShardGain = { 1f, 1.1f, 1.2f, 1.3f, 1.5f };        // 거셀수록 시간의 조각도 더
 
         public static int TierAt(double left)
