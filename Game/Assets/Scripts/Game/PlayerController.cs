@@ -50,6 +50,7 @@ namespace CatTang
         public float NextRange { get { var g = rev != null ? rev.GunFor(rev.next) : null; return g != null ? g.Range : 12f; } }
         float nextFireTime, reloadStart, reloadDur, dashCharges = 3, dashTimer;
         bool dashing, ultimateActive;
+        int dashSerial;                               // 몇 번째 대시인지 (연속 대시: 마지막 대시만 무적을 끝냄)
         AudioSource ultSpin;                                   // 건카타 회전음 (판이 도중에 끝나도 OnDestroy에서 끔)
         Vector3 dashFrom;
         // 효과 상태
@@ -375,7 +376,8 @@ namespace CatTang
             dashFrom = transform.position;                // 극한 회피 리본이 여기서부터 휘감음
             if (ActionFx.Enabled) ActionFx.DashStart(dashFrom, dir);
             dashCharges -= 1;
-            health.invulnerable = true;
+            // 대시 무적은 health.dashing 하나로만 (invulnerable은 불릿 파티 · 한 번 더 · 이야기 연출 몫 — 대시가 끝나며 남의 무적을 끄지 않게)
+            int serial = ++dashSerial;
             health.dashing = true;
             float t = 0, ghostT = 0;
             Afterimage.Spawn(model, SilDash);
@@ -415,8 +417,7 @@ namespace CatTang
             Afterimage.Spawn(model, SilDashEnd);
             if (ActionFx.Enabled) ActionFx.DashEnd(dashFrom, transform.position, dir);
             yield return new WaitForSeconds(JustDodgeWindow);
-            health.dashing = false;
-            health.invulnerable = ultimateActive;         // 불릿 파티 중 대시는 무적을 풀지 않음
+            if (serial == dashSerial) health.dashing = false;   // 기다리는 사이 다음 대시를 시작했으면 그 대시가 끝냄
         }
 
         void JustDodge()
