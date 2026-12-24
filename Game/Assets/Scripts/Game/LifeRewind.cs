@@ -30,53 +30,55 @@ namespace CatTang
             // The persisted death transaction is authoritative even during a live village preview.
             if (LifeClock.I) LifeClock.I.Reload();
             LifeClock.Pause("rewind");
-            bool firstPositive = rec.granted > 0 && !Meta.StorySeen(KeyFirstPositive);
+            double fallen = rec.flipped ? rec.before : System.Math.Max(0, rec.before - rec.cost);   // 떨어진 뒤 (되감기 전)
+            int back = rec.flipped ? 0 : Mathf.Max(0, (int)System.Math.Round(rec.after - fallen));    // 실제로 거슬러 오른 초
+            bool firstPositive = back > 0 && !Meta.StorySeen(KeyFirstPositive);
             bool learned = Meta.StorySeen(KeyFirstPositive);
             if (LifeHud.I) LifeHud.I.showOverride = rec.before;                     // 연출이 끝날 때까지 정산 전 잔량을 보임
             // 광장과 HUD는 검은 막 뒤에 있다. 되감기 동안 카메라는 고양이를 향한 채 유지한다.
             bool reduce = GameSettings.ReduceFlash;
             bool skip = false;
-            float t = 0;
             // 씬 전환 직전 클릭은 건너뛰기로 쓰지 않는다.
             yield return null;
             if (Sfx.Has("heartbeat")) Sfx.Play("heartbeat", 0.6f, 0f);
-            while (t < 0.3f && !skip) { t += LifeTuning.Dt; skip |= SkipPressed(); yield return null; }
-            if (rec.granted > 0)
+            for (float t = 0; t < 0.3f && !skip; t += LifeTuning.Dt) { skip |= SkipPressed(); yield return null; }
+
+            // 1) 모래가 떨어짐 → 2) 켜져 있던 탄만큼 거슬러 오름 (자정의 판 뒤엔 뒤집혀 가득 참)
+            var rc = RewindCounter.Create(rec.before, rec.after);
+            yield return rc.Fade(1f, reduce ? 0.05f : 0.18f);
+            // ease-out: 다라라라… 락 (2026-12-15 사용자: 실제 수치가 움직이는 걸 명확하게). 효과 축소면 숫자만 교체
+            IEnumerator Roll(double from, double to, float dur)
             {
-                // 0.30~ 역류 + 큰 숫자판이 1초씩 '다라라락' 차오름 (2026-12-15 사용자: 실제 수치가 차는 걸 명확하게)
-                //   길이는 돌아온 초에 비례 (1.2~2.8초), 처음엔 빠르게 · 끝에서 느려지며 한 자리씩 멎음. 효과 축소면 숫자만 교체
-                var rc = RewindCounter.Create(rec.before, rec.after);
-                yield return rc.Fade(1f, reduce ? 0.05f : 0.18f);
-                float dur = Mathf.Clamp(1.24f + rec.granted * 0.032f, 1.46f, 2.65f);
-                float t1 = 0;
-                while (t1 < dur && !skip && !reduce)
+                for (float t = 0; t < dur && !skip && !reduce; t += LifeTuning.Dt)
                 {
-                    t1 += LifeTuning.Dt;
-                    float x = Mathf.Clamp01(t1 / dur);
-                    float u = 1f - Mathf.Pow(1f - x, 2.6f);                       // ease-out: 다라라라… 락
-                    int add = Mathf.Min(rec.granted, Mathf.FloorToInt((float)rec.granted * u + 0.0001f));
-                    double v = rec.before + add;
-                    rc.Roll(v, x, t1);
+                    float x = Mathf.Clamp01(t / dur);
+                    rc.Roll(from + (to - from) * (1f - Mathf.Pow(1f - x, 2.6f)), x, t);
                     skip |= SkipPressed();
                     yield return null;
                 }
-                yield return rc.LockDigits(rec.after,rec.granted,skip || reduce);
-                for (float h=0; h < (skip ? .25f : .84f); h+=LifeTuning.Dt)
-                {
-                    if (SkipPressed()) break;
-                    yield return null;
-                }
-                yield return rc.Fade(0f, reduce ? .13f : .34f);
-                Object.Destroy(rc.gameObject);
             }
-            else
+            if (rec.before - fallen >= 1)
             {
-                // 0초: 역류 · 축하 소리 없음. 처음엔 이유를 한 줄로
-                string why = learned ? "거슬러 오른 모래 없음"
-                           : !rec.hadSpecial ? "장착한 특수탄이 없어 모래가 거슬러 오르지 않았습니다."
-                           : "판정 합계가 0 이하여서 모래가 그대로입니다.";
+                yield return Roll(rec.before, fallen, 1.1f);
+                for (float h = 0; h < 0.3f && !skip && !reduce; h += LifeTuning.Dt) yield return null;
+            }
+            if (rec.after - fallen >= 1) yield return Roll(fallen, rec.after, rec.flipped ? 1.9f : Mathf.Clamp(1.24f + back * 0.032f, 1.46f, 2.65f));
+            yield return rc.LockDigits(rec.after, back, skip || reduce);
+            for (float h = 0; h < (skip ? .25f : .84f); h += LifeTuning.Dt)
+            {
+                if (SkipPressed()) break;
+                yield return null;
+            }
+            yield return rc.Fade(0f, reduce ? .13f : .34f);
+            Object.Destroy(rc.gameObject);
+
+            string why = rec.flipped ? "자정이 지나 모래시계가 뒤집혔습니다. 적의 저항이 가라앉습니다."
+                       : rec.after <= 0 ? "자정입니다. 다음 판, 적의 저항이 가장 거셉니다."
+                       : back == 0 && !learned ? "켜진 특수탄이 없어 모래가 거슬러 오르지 않았습니다." : null;
+            if (why != null)
+            {
                 StoryOverlay.I?.SetCaption(why);
-                for (float h = 0; h < (learned ? 1.0f : 2.4f); h += LifeTuning.Dt) yield return null;
+                for (float h = 0; h < 2.4f; h += LifeTuning.Dt) { if (h > 0.4f && SkipPressed()) break; yield return null; }
             }
             StoryOverlay.I?.SetCaption("");
             if (LifeHud.I) LifeHud.I.showOverride = null;
@@ -87,7 +89,7 @@ namespace CatTang
             cuckooFirst?.Invoke(firstPositive);
         }
 
-        /// <summary>첫 양수 정산에만: 실제 장착 특수탄을 모아 보여 줌 (기본 탄 · 보관함은 빠짐, 비활성 특수탄은 합산에 포함)</summary>
+        /// <summary>모래가 처음 거슬러 올랐을 때만: 켜져 있던 특수탄을 모아 보여 줌</summary>
         public static IEnumerator Breakdown(Meta.RewindRecord rec)
         {
             var go = new GameObject("RewindBreakdown", typeof(Canvas), typeof(CanvasScaler));
@@ -96,28 +98,21 @@ namespace CatTang
             var dim = UIKit.Stretch("Dim", go.transform).gameObject.AddComponent<Image>(); dim.color = new Color(0, 0, 0, 0.55f);
             var panel = UIKit.Panel("Panel", go.transform, new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(980, 520), false);
             var head = UIKit.Label("Head", panel.transform, new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(900, 50), 30, TextAnchor.MiddleCenter, true, UIKit.Cream);
-            head.text = "장착한 특수탄의 판정 시각을 더합니다.";
+            head.text = $"켜진 특수탄 한 발이 {LifeTuning.SecondsPerActive}초를 되돌립니다.";
             var rows = Meta.RewindDetail.Split(';', System.StringSplitOptions.RemoveEmptyEntries);
             var body = UIKit.Label("Rows", panel.transform, new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(860, 240), 24, TextAnchor.MiddleCenter, false, UIKit.Cream);
-            var formula = new System.Text.StringBuilder();
             var list = new System.Text.StringBuilder();
             int shown = 0;
             foreach (var r in rows)
             {
-                var f = r.Split(':');
-                if (f.Length < 3 || !int.TryParse(f[0], out int id) || !int.TryParse(f[1], out int j)) continue;
-                bool act = f[2] == "1";
-                string nm = Tables.Bullets.TryGetValue(id, out var b) ? b.Name : id.ToString();
-                if (shown < 6) list.Append(act ? $"{nm}  ·  {j}시\n" : $"<color=#9C8F9C>{nm}  ·  {j}시 (비활성 · 포함)</color>\n");
-                shown++;
-                if (formula.Length == 0) formula.Append(j);
-                else formula.Append(j < 0 ? $" − {-j}" : $" + {j}");
+                if (!int.TryParse(r, out int id)) continue;
+                if (shown++ < 6) list.Append(Tables.Bullets.TryGetValue(id, out var b) ? b.Name : r).Append('\n');
             }
             if (shown > 6) list.Append($"<color=#9C8F9C>외 {shown - 6}발</color>\n");
-            list.Append("<color=#9C8F9C>기본 탄 · 보관함은 빠집니다</color>");
-            body.text = shown <= 6 ? list.ToString() : $"특수탄 {shown}발\n<color=#9C8F9C>기본 탄 · 보관함은 빠집니다</color>";
+            list.Append("<color=#9C8F9C>기본 탄 · 보관함 · 꺼진 탄은 빠집니다</color>");
+            body.text = list.ToString();
             var sum = UIKit.Label("Sum", panel.transform, new Vector2(0.5f, 0), new Vector2(0, 103), new Vector2(900, 46), 30, TextAnchor.MiddleCenter, true, UIKit.Gold);
-            sum.text = shown <= 6 ? $"{formula} = {rec.sum}" : $"합계 {rec.sum}";
+            sum.text = $"{rec.active}발 × {LifeTuning.SecondsPerActive}초";
             RewindType.Award(panel.transform, rec.granted, -215, 54);
             UIKit.Label("Continue", panel.transform, new Vector2(1, 0), new Vector2(-122, 48),
                 new Vector2(190, 36), 19, TextAnchor.MiddleCenter, false, UIKit.Muted).text = "클릭  계속";
@@ -249,7 +244,7 @@ namespace CatTang
                     for(float t=0;t<.066f;t+=LifeTuning.Dt) yield return null;
                 }
             }
-            RewindType.Award(transform, award, -201, 96);
+            if (award > 0) RewindType.Award(transform, award, -201, 96);
         }
         public IEnumerator Fade(float to,float dur)
         {
@@ -270,10 +265,10 @@ namespace CatTang
         void OnDestroy(){ if(drums!=null) foreach(var m in drums) if(m) Destroy(m); }
     }
 
-    /// <summary>첫 마을 A~D (01_Tutorial.md 2): 기존 저장도 첫 방문에 한 번. 끝나면 조작 반환과 동시에 카운트 시작</summary>
+    /// <summary>모래시계 규칙 안내 (첫 마을 · 바뀐 규칙을 못 본 기존 저장에 한 번): 자정까지 남은 모래 → 줄수록 적이 거세짐 → 쓰러질 때만 떨어짐</summary>
     public static class LifeIntro
     {
-        public const string Key = "learn_life_intro";
+        public const string Key = "learn_sand_intro";
         const string Cuckoo = "태엽 풀린 뻐꾸기";
 
         public static IEnumerator Run(GameUI ui)
@@ -286,18 +281,18 @@ namespace CatTang
             if (hg) CameraFollow.FocusOn(hg.transform.position + Vector3.up * hg.height * 0.45f + Vector3.back * 1.5f, 0.7f);
             for (float t = 0; t < 0.7f; t += Time.unscaledDeltaTime) yield return null;
             if (hud) hud.Highlight(2.5f);
-            yield return Say(ui, "태엽 풀린 뻐꾸기#엄숙::저 모래가 네게 남은 시간이야.");
-            // B. 위험: 위쪽이 비는 모습 → '게임 오버' 실루엣 → 실제 가득 찬 상태로 (저장값은 그대로)
+            yield return Say(ui, "태엽 풀린 뻐꾸기#엄숙::저 모래가 자정까지 남은 시간이야.");
+            // B. 위험: 위쪽이 비는 모습 → '자정' → 실제 가득 찬 상태로 (저장값은 그대로)
             if (hg)
             {
                 hg.flow = LifeHourglass.Flow.Stopped;
                 for (float t = 0; t < 0.9f; t += Time.unscaledDeltaTime) { hg.fractionOverride = Mathf.Lerp(1f, 0f, t / 0.9f); yield return null; }
                 hg.fractionOverride = 0;
             }
-            StoryOverlay.I?.SetCaption("<color=#E0705A>게임 오버</color>");
+            StoryOverlay.I?.SetCaption("<color=#E0705A>자정</color>");
             for (float t = 0; t < 0.7f; t += Time.unscaledDeltaTime) yield return null;
-            StoryOverlay.I?.SetCaption("모래가 다 떨어지면 이야기가 처음부터 시작됩니다.");
-            if (hud) hud.Note("영구 성장과 복원한 추억은 남습니다", 6f);           // 보존 범위 = 같은 자리의 선택 도움말
+            StoryOverlay.I?.SetCaption("모래가 줄수록 적의 저항이 거세집니다.");
+            if (hud) hud.Note($"쓰러질 때마다 모래 {LifeTuning.DeathCost}초 · 켜진 탄이 되돌립니다", 6f);
             if (hg) { hg.fractionOverride = null; hg.flow = LifeHourglass.Flow.Normal; }
             for (float t = 0; t < 0.6f; t += Time.unscaledDeltaTime) yield return null;
             for (float w = 0; !AnyAdvance() && !(GameUI.DevAutoAdvance && w > 1.3f); w += Time.unscaledDeltaTime) yield return null;
@@ -306,7 +301,7 @@ namespace CatTang
             // C. 행동: 시간의 문에 길 안내 화살표, 화면 구석에 실제 수명만
             var gate = Object.FindFirstObjectByType<ChapterGate>();
             if (gate) CameraFollow.FocusOn(gate.transform.position + Vector3.back * 1.5f, 0.8f);
-            yield return Say(ui, "태엽 풀린 뻐꾸기#다정::마을에선 계속 흘러. 저 문을 지나면 멎어.");
+            yield return Say(ui, "태엽 풀린 뻐꾸기#다정::마을에선 멎어 있어. 문 너머에서 쓰러질 때마다 떨어지지.");
             CameraFollow.FocusOn(null, 0f);
             if (gate) GuideArrow.Show(gate.transform, "시간의 문");
             Meta.MarkStory(Key);

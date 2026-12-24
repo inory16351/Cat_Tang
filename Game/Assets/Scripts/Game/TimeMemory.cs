@@ -1,7 +1,7 @@
 // 11:59 추억 복원 · 사망 되감기 계산 (2026-12-15, docs/Claude/1159_Time_and_Memories/00_Claude.md 4 · 6, 02_Memories.md)
 // - 추억 복원 = 수집 기록. 실제 실린더 상태가 바뀐 프레임에 12칸 최종 판정을 다시 보고, 아직 기록 없는 조건 충족 특수탄을 전부 저장 → 표시 요청
 //   (드래그 중 임시 교환은 실제 데이터를 안 바꾸므로 제외, 한 프레임 안 일괄 교체는 중간 상태를 건너뜀. 개발용 강제 활성 · 보관함 · 연습판 제외)
-// - 사망 되감기 = 사망 확정 때 장착 특수탄(1000 제외, 비활성 포함) 판정 시각 합계 → max(0, 합) × 1초. 추억 복원 여부와 무관
+// - 사망 되감기 = 쓰러지면 모래가 60초 떨어지고, 그때 켜져 있던 특수탄 한 발마다 5초가 거슬러 오름 (2026-12-24 사용자). 추억 복원 여부와 무관
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -142,36 +142,53 @@ namespace CatTang
 
     public static class DeathRewind
     {
-        public struct Tally { public int sum, granted, specials; public List<(int slot, BulletDef b, int judge, bool active)> rows; }
+        public struct Tally
+        {
+            public int active, specials, granted;
+            public List<(BulletDef b, bool active)> rows;
+            /// <summary>쓰러지면 실제로 줄어드는 초</summary>
+            public int Loss => Mathf.Max(0, LifeTuning.DeathCost - granted);
+        }
 
-        /// <summary>장착 중인 특수탄(1000 제외, 비활성 포함, 3장에 잠깐 삼켜진 칸 포함)의 최종 판정 시각 합계. 보관함 · 바닥 · 기본 탄 제외</summary>
+        /// <summary>장착 중인 특수탄(1000 제외) 가운데 시각 조건이 맞아 켜진 탄 수 → 한 발에 5초씩 되돌림. 보관함 · 바닥 · 기본 탄 · 꺼진 탄은 제외</summary>
         public static Tally Count(Revolver r)
         {
-            var t = new Tally { rows = new List<(int, BulletDef, int, bool)>() };
+            var t = new Tally { rows = new List<(BulletDef, bool)>() };
             if (r == null) return t;
             for (int i = 1; i <= 12; i++)
             {
                 var b = r.slots[i].bullet;
                 if (b == null || b.Id == 1000) continue;
-                int j = r.JudgeTime(i);
-                t.sum += j;
+                bool on = r.MeetsCond(i);
                 t.specials++;
-                t.rows.Add((i, b, j, r.MeetsCond(i)));
+                if (on) t.active++;
+                t.rows.Add((b, on));
             }
-            t.granted = Mathf.Max(0, t.sum) * LifeTuning.SecondsPerJudge;          // 부호 그대로 더한 뒤 음수면 0 (절댓값 · 나머지 X)
+            t.granted = t.active * LifeTuning.SecondsPerActive;
             return t;
         }
 
-        /// <summary>정상 사망 확정(EndRun(false)) 때 한 번: 장비 정리 · 씬 전환 전에 계산하고 바로 저장. 판 식별자 = 정산 직전 누적 판 수</summary>
-        public static void Settle(Revolver r)
+        /// <summary>쓰러짐 · 전투 포기가 확정됐을 때 한 번: 장비 정리 · 씬 전환 전에 계산하고 바로 저장. 판 식별자 = 정산 직전 누적 판 수.
+        /// 자정의 판이었으면 모래시계가 뒤집혀 가득 참</summary>
+        public static void Settle(Revolver r, bool midnight)
         {
-            if (Meta.InSandbox) return;
-            Meta.GrantLifeOnce();                                                   // (예외) 수명 부여 전 사망이면 먼저 부여
+            if (Meta.InSandbox || !Meta.LifeStarted || LifeClock.StoryDone) return;
+            Meta.GrantLifeOnce();
             var t = Count(r);
-            if (!Meta.CommitRewind(Meta.Runs, t.sum, t.granted, t.specials > 0)) return;
+            if (!Meta.CommitRewind(Meta.Runs, t.active, t.granted, LifeTuning.DeathCost, t.specials > 0, midnight)) return;
             var sb = new StringBuilder();
-            foreach (var row in t.rows) sb.Append(row.b.Id).Append(':').Append(row.judge).Append(':').Append(row.active ? 1 : 0).Append(';');
+            foreach (var row in t.rows) if (row.active) sb.Append(row.b.Id).Append(';');
             Meta.RewindDetail = sb.ToString();
+        }
+
+        /// <summary>자정의 판을 장 돌파로 끝냄: 모래시계가 뒤집혀 가득 참 (되감기 연출 없음)</summary>
+        public static void EndMidnight()
+        {
+            if (Meta.InSandbox || !Meta.LifeStarted) return;
+            Meta.LifeLeft = LifeTuning.StartLife;
+            Meta.LifeTierSeen = 0;
+            LifeClock.FlipNote = true;
+            PlayerPrefs.Save();
         }
     }
 }

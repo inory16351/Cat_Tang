@@ -16,7 +16,7 @@ namespace CatTang
                 p.combatEnabled = false;
                 p.health.ResetHp(p.MaxHp);
                 FindFirstObjectByType<GameUI>()?.BindVillage(p);
-                LifeClock.Attach(gameObject);                        // 수명 모래시계 (2026-12-15): 마을 체류분만 셈, 깨어남 · 되감기 동안 멎음
+                LifeClock.Attach(gameObject);                        // 모래시계 (2026-12-24): 쓰러질 때만 떨어짐, 여기선 보여 주고 단계 알림만
                 LifeHourglass.Ensure(p.transform.position);
                 if (StoryInner.EnterWhite) { StoryInner.EnterWhite = false; StoryInner.FromDream = true; }   // 꿈4 뒤: 하얀 화면 그대로 내면 맵으로 (깨어남은 내면 맵이 끝난 뒤)
                 else VillageWake.Play(p);                            // 연기 속에서 깨어남 (로비에서 · 판이 끝나고 들어올 때마다)

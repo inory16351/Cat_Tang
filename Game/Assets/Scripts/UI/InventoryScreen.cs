@@ -825,10 +825,10 @@ namespace CatTang
             if (enhPredict.text != "") PredictShown++;
         }
 
-        // ---------- 쓰러지면 +N초 (실제 배치 기준, 세부는 요청할 때만) ----------
+        // ---------- 쓰러지면 모래 −N초 (실제 배치 기준, 세부는 요청할 때만) ----------
         void RefreshLifeLine(Revolver preview = null)
         {
-            if (Meta.InSandbox || !p) return;
+            if (Meta.InSandbox || !p || LifeClock.StoryDone) return;
             var t = DeathRewind.Count(p.rev);
             var next = preview == null ? t : DeathRewind.Count(preview);
             if (t.specials == 0 && next.specials == 0) { if (lifeLine) lifeLine.gameObject.SetActive(false); return; }   // 첫 특수탄이 실전 장착된 뒤부터 조용히
@@ -841,18 +841,18 @@ namespace CatTang
                 {
                     var c = DeathRewind.Count(p.rev);
                     var parts = new List<string>();
-                    foreach (var row in c.rows) parts.Add($"{row.b.Name} {row.judge}{(row.active ? "" : " <color=#8A7F8A>(비활성 · 포함)</color>")}");
-                    SetTip(UIKit.Spr("slot_round"), "쓰러지면 거슬러 오르는 모래",
-                        $"쓰러질 때 장착한 특수탄의 판정 시각을 더해 그만큼 모래시계의 모래가 거슬러 오른다.\n기본 탄 · 보관함은 빠지고, 비활성 특수탄은 들어간다. 합계가 0 이하면 그대로.\n\n{string.Join("\n", parts)}\n\n합계 {c.sum}  →  <b>+{c.granted}초</b>");
+                    foreach (var row in c.rows) parts.Add(row.active ? $"{row.b.Name} +{LifeTuning.SecondsPerActive}초" : $"<color=#8A7F8A>{row.b.Name} (꺼짐)</color>");
+                    SetTip(UIKit.Spr("slot_round"), "쓰러지면 떨어지는 모래",
+                        $"쓰러지면 모래시계의 모래가 {LifeTuning.DeathCost}초 떨어지고, 켜져 있던 특수탄 한 발마다 {LifeTuning.SecondsPerActive}초가 거슬러 오른다.\n모래가 줄수록 적의 저항이 거세진다.\n\n{string.Join("\n", parts)}\n\n−{LifeTuning.DeathCost} + {c.granted}  →  <b>−{c.Loss}초</b>");
                 };
                 hk.exit = () => ShowTip(null);
             }
             lifeLine.gameObject.SetActive(true);
-            lifeLine.text = $"쓰러지면 +{t.granted}초";
-            if (next.granted != t.granted)
+            lifeLine.text = t.Loss > 0 ? $"쓰러지면 모래 −{t.Loss}초" : "쓰러져도 모래가 줄지 않음";
+            if (next.Loss != t.Loss)
             {
-                string tint = next.granted > t.granted ? "89E7DE" : "FF9D88";
-                lifeLine.text += $"  →  <color=#{tint}>+{next.granted}초</color>";
+                string tint = next.Loss < t.Loss ? "89E7DE" : "FF9D88";
+                lifeLine.text += $"  →  <color=#{tint}>−{next.Loss}초</color>";
             }
         }
 

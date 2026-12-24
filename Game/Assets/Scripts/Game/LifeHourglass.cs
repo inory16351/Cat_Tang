@@ -78,7 +78,9 @@ namespace CatTang
                     grains[i] = Prim(PrimitiveType.Sphere, "Grain" + i, art, Vector3.up * 2.5f, Vector3.one * .05f, grainMat);
             }
             else BuildPlaceholder();
-            if (LifeClock.I) shownF = LifeClock.I.Fraction;
+            // 쓰러지고 돌아온 참이면 떨어지기 전 모래에서 시작해, 깨어난 뒤 광장에서 실제로 흘러내림
+            if (LifeRewind.Pending) shownF = Mathf.Clamp01((float)(Meta.LastRewind.before / LifeTuning.StartLife));
+            else if (LifeClock.I) shownF = LifeClock.I.Fraction;
         }
 
         static Material Mat(Color c, bool glass = false)
@@ -140,7 +142,9 @@ namespace CatTang
         {
             // 거울 마을: 부모가 좌우로 뒤집혀도 위아래는 그대로 (모양이 좌우 대칭이라 그대로 둠)
             float f = fractionOverride ?? (LifeClock.I ? LifeClock.I.Fraction : 1f);
-            shownF = fractionOverride.HasValue ? f : Mathf.MoveTowards(shownF, f, LifeTuning.Dt * 0.5f);
+            bool falling = !fractionOverride.HasValue && shownF > f + 0.0005f;
+            if (fractionOverride.HasValue) shownF = f;
+            else if (!LifeClock.Held) shownF = Mathf.MoveTowards(shownF, f, LifeTuning.Dt * (falling ? 0.03f : 0.5f));
             if (authored)
             {
                 // Keep sand inside the glass neck. Do not flatten the full bowl into a disc.
@@ -156,8 +160,7 @@ namespace CatTang
                 if (sandTop) sandTop.localScale = new Vector3(Mathf.Lerp(0.55f, 1f, shownF), Mathf.Max(0.001f, shownF), Mathf.Lerp(0.55f, 1f, shownF));
                 if (sandBot) sandBot.localScale = new Vector3(1, Mathf.Max(0.02f, 1 - shownF), 1);
             }
-            bool running = LifeClock.I && LifeClock.I.Running;
-            bool show = flow == Flow.Reverse || (flow == Flow.Normal && running && shownF > 0.001f);
+            bool show = flow == Flow.Reverse || (flow == Flow.Normal && falling && !LifeClock.Held);
             if (stream) stream.gameObject.SetActive(show && flow == Flow.Normal);
             float H = authored ? 5f : height, neck = H * 0.5f;
             if (show) grainT += LifeTuning.Dt * (flow == Flow.Reverse ? -2.2f - 2.6f * glow : 1.3f);

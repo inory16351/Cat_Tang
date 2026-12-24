@@ -69,7 +69,6 @@ namespace CatTang
         /// <summary>로비 진행 표시 = 지금 회차에서 넘은 장</summary>
         public static int SlotChapters(int s) => PlayerPrefs.GetInt(EpochPrefix(s) + "chapters", 0);
         public static int SlotEpoch(int s) => EpochOf(s);
-        public static bool SlotLifeOver(int s) => PlayerPrefs.GetInt(EpochPrefix(s) + "life.over", 0) == 1;
         public static int SlotShards(int s) => PlayerPrefs.GetInt(SlotPrefix(s) + "shards", 0);
         public static int SlotRuns(int s) => PlayerPrefs.GetInt(SlotPrefix(s) + "runs", 0);
         public static string SlotLastPlayed(int s) => PlayerPrefs.GetString(SlotPrefix(s) + "last", "");
@@ -285,28 +284,35 @@ namespace CatTang
             get => System.Math.Max(LifeTuning.StartLife, PlayerPrefs.GetFloat(E + "life.max", 0));
             set => PlayerPrefs.SetFloat(E + "life.max", (float)value);
         }
-        /// <summary>온전한 수명 한 번 부여 (신규 · 기존 슬롯 첫 적용 · 새 회차). 이미 부여했으면 아무 일 없음 (저장 재진입으로 다시 충전 X)</summary>
+        /// <summary>모래시계 규칙 판 (2 = 2026-12-24 쓰러질 때만 떨어짐). 예전 규칙으로 줄어든 모래 · 게임 오버는 가득 찬 상태로 옮김</summary>
+        const int LifeRule = 2;
+        /// <summary>가득 찬 모래 한 번 부여 (신규 · 기존 슬롯 첫 적용 · 규칙 바뀜). 이미 부여했으면 아무 일 없음 (저장 재진입으로 다시 충전 X)</summary>
         public static void GrantLifeOnce()
         {
-            if (LifeGranted) return;
+            if (LifeGranted && PlayerPrefs.GetInt(E + "life.rule", 1) >= LifeRule) return;
             PlayerPrefs.SetInt(E + "life.init", 1);
+            PlayerPrefs.SetInt(E + "life.rule", LifeRule);
+            PlayerPrefs.SetInt(E + "life.over", 0);
             LifeLeft = LifeTuning.StartLife;
             LifeCapacity = LifeTuning.StartLife;
+            LifeTierSeen = 0;
+            if (HasRewind) PlayerPrefs.SetInt(E + "rw.played", 1);                  // 예전 규칙의 정산 연출은 건너뜀
             PlayerPrefs.Save();
         }
-        /// <summary>마을 카운트가 시작됐는지 (첫 마을 안내가 끝난 뒤)</summary>
+        /// <summary>모래시계 규칙이 시작됐는지 (첫 마을 안내가 끝난 뒤)</summary>
         public static bool LifeStarted { get => PlayerPrefs.GetInt(E + "life.started", 0) == 1; set { PlayerPrefs.SetInt(E + "life.started", value ? 1 : 0); PlayerPrefs.Save(); } }
         /// <summary>모래가 다 떨어져 게임 오버된 회차 (다시 시작 · 이어하기에서 새 회차로)</summary>
         public static bool LifeOver { get => !InSandbox && PlayerPrefs.GetInt(E + "life.over", 0) == 1; set { PlayerPrefs.SetInt(E + "life.over", value ? 1 : 0); PlayerPrefs.Save(); } }
-        /// <summary>경고 구간(120초 · 30초)을 이미 알렸는지 — 비트</summary>
-        public static int LifeWarned { get => PlayerPrefs.GetInt(E + "life.warn", 0); set => PlayerPrefs.SetInt(E + "life.warn", value); }
+        /// <summary>마을에서 이미 알린 적의 저항 단계</summary>
+        public static int LifeTierSeen { get => PlayerPrefs.GetInt(E + "life.tier", 0); set => PlayerPrefs.SetInt(E + "life.tier", value); }
 
         // ---------- 사망 정산 기록 (회차 안, 00_Claude.md 6) ----------
         public struct RewindRecord
         {
             public int slot, epoch, run;          // 판 식별자 = 정산 직전 누적 판 수
             public double before, after;
-            public int sum, granted;              // 판정값 부호 포함 합계 · 실제 지급 초
+            public int active, granted, cost;     // 켜진 특수탄 수 · 되돌린 초 · 떨어진 초
+            public bool flipped;                  // 자정의 판이 끝나 모래시계가 뒤집혔는지 (가득)
             public bool hadSpecial;               // 장착 특수탄이 있었는지 (0초 문구 구분)
             public bool played;                   // 마을 귀환 되감기 연출을 이미 봤는지
         }
@@ -316,28 +322,31 @@ namespace CatTang
             slot = ActiveSlot, epoch = StoryEpoch,
             run = PlayerPrefs.GetInt(E + "rw.run", -1),
             before = PlayerPrefs.GetFloat(E + "rw.before", 0), after = PlayerPrefs.GetFloat(E + "rw.after", 0),
-            sum = PlayerPrefs.GetInt(E + "rw.sum", 0), granted = PlayerPrefs.GetInt(E + "rw.grant", 0),
+            active = PlayerPrefs.GetInt(E + "rw.sum", 0), granted = PlayerPrefs.GetInt(E + "rw.grant", 0),
+            cost = PlayerPrefs.GetInt(E + "rw.cost", 0), flipped = PlayerPrefs.GetInt(E + "rw.flip", 0) == 1,
             hadSpecial = PlayerPrefs.GetInt(E + "rw.special", 0) == 1,
             played = PlayerPrefs.GetInt(E + "rw.played", 1) == 1,
         };
         /// <summary>정산을 한 번에 저장: 잔량 · 기록 · 판 수 증가가 같은 Save 안에 들어감. 같은 판(run)이면 더하지 않고 false</summary>
-        public static bool CommitRewind(int run, int sum, int granted, bool hadSpecial)
+        public static bool CommitRewind(int run, int active, int granted, int cost, bool hadSpecial, bool flipped)
         {
             if (HasRewind && PlayerPrefs.GetInt(E + "rw.run", -1) == run) return false;
-            double before = LifeLeft, after = before + granted;
+            double before = LifeLeft, after = flipped ? LifeTuning.StartLife : System.Math.Max(0, before - cost + granted);
             PlayerPrefs.SetInt(E + "rw.run", run);
             PlayerPrefs.SetFloat(E + "rw.before", (float)before);
             PlayerPrefs.SetFloat(E + "rw.after", (float)after);
-            PlayerPrefs.SetInt(E + "rw.sum", sum);
+            PlayerPrefs.SetInt(E + "rw.sum", active);
+            PlayerPrefs.SetInt(E + "rw.cost", cost);
+            PlayerPrefs.SetInt(E + "rw.flip", flipped ? 1 : 0);
             PlayerPrefs.SetInt(E + "rw.grant", granted);
             PlayerPrefs.SetInt(E + "rw.special", hadSpecial ? 1 : 0);
             PlayerPrefs.SetInt(E + "rw.played", 0);
             LifeLeft = after;
-            if (after > LifeCapacity) LifeCapacity = after;
+            if (flipped) LifeTierSeen = 0;
             return true;
         }
         public static void MarkRewindPlayed() { PlayerPrefs.SetInt(E + "rw.played", 1); PlayerPrefs.Save(); }
-        /// <summary>정산 내역 (첫 양수 정산 설명용): "탄ID:판정:활성;…"</summary>
+        /// <summary>정산 내역 (첫 양수 정산 설명용): 켜져 있던 탄 "탄ID;…"</summary>
         public static string RewindDetail { get => PlayerPrefs.GetString(E + "rw.detail", ""); set => PlayerPrefs.SetString(E + "rw.detail", value ?? ""); }
 
         // ---------- 추억 복원 (회차 밖 · 영구, 02_Memories.md) ----------

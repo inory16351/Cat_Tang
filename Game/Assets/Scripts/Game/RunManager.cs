@@ -79,6 +79,7 @@ namespace CatTang
             lastStandLeft = Meta.HasTech(Meta.TechLastStand);   // 기억의 방 기술 노드 (판마다 1번)
             RerollLeft = Meta.HasTech(Meta.TechReroll);
             frontier = Mathf.Min(Meta.ChapterCount, clearedAtStart + 1);
+            resistTier = Resistance.StoryTier;                  // 적의 저항: 떠날 때 남은 모래로 정해져 이 판 동안 그대로 (2026-12-24)
             chapter = 1;
             Chapter = Tables.Chapter(chapter);
             player.combatEnabled = true;
@@ -88,9 +89,17 @@ namespace CatTang
             ui?.OnRunStart(player);
             Music.PlayFor("stage", chapter);
             BuildStage(0, RewardKind.Gold);
+            if (resistTier > 0) ui?.Toast(Resistance.Line(resistTier));
             StoryRun.OnRunStart(this);                   // 판 1 오프닝 · 판 2 안내 (2026-11-23 스토리 기획서)
             gameObject.AddComponent<MemoryRestore.Watcher>();   // 추억 복원: 실제 실린더가 바뀐 프레임마다 재평가 (2026-12-15)
         }
+
+        int resistTier;
+        /// <summary>이번 판 적의 저항 단계 (스토리 맵 · 연출 중엔 0)</summary>
+        public int ResistTier => StoryHold ? 0 : resistTier;
+        /// <summary>개발용: 이번 판의 저항 단계를 바꿈 (다음에 나오는 적부터)</summary>
+        public void DevResist(int tier) => resistTier = Mathf.Clamp(tier, 0, Resistance.Midnight);
+        bool MidnightRun => resistTier >= Resistance.Midnight;
 
         // ---------- 스테이지 ----------
         bool HasMidBoss => chapter <= 5;                 // 1장 술집 · 2장 대합실 · 3장 거울 극장 · 4장 진자 홀 · 5장 거울 대전
@@ -159,7 +168,7 @@ namespace CatTang
         /// <summary>이번 스테이지 하수인이 강화형인지 (중간 보스 뒤 전부 · 중간 보스가 없는 장은 스테이지 3부터)</summary>
         bool WaveElite => (midBossDone || !HasMidBoss) && stageIndex >= 2;
         /// <summary>이번 스테이지 웨이브 최대 마릿수 (SpawnWave 식의 위쪽 끝)</summary>
-        int WaveMax => Mathf.Min(Mathf.RoundToInt((6 + stageIndex + (chapter - 1)) * WaveSizeMul), MaxPerWave);
+        int WaveMax => Mathf.Min(Mathf.RoundToInt((6 + stageIndex + (chapter - 1)) * WaveSizeMul * Resistance.Count), MaxPerWave);
 
         Coroutine poolWarmup;
         static readonly EnemyProjectile.Style[][] warmStyles =
@@ -276,7 +285,7 @@ namespace CatTang
             // 웨이브당 적: 예전(1장 기획서: 스테이지 1은 4~6마리 → 스테이지 4는 6~9마리, 뒤 장은 +1씩, 최대 11) × 1.4, 최대 16
             //   (2026-11-28 사용자: 웨이브 횟수를 줄인 만큼 한 번에 더 나와 방 전체 마릿수는 비슷하게)
             int lo = 4 + Mathf.RoundToInt(stageIndex * 2f / 3f), hi = 6 + stageIndex;
-            int n = Mathf.Min(Mathf.RoundToInt((Random.Range(lo, hi + 1) + (chapter - 1)) * WaveSizeMul), MaxPerWave);
+            int n = Mathf.Min(Mathf.RoundToInt((Random.Range(lo, hi + 1) + (chapter - 1)) * WaveSizeMul * Resistance.Count), MaxPerWave);
             var spots = new List<Vector3>();
             // 2장: 굳은 승객 몇 명이 금 가며 깨지고 그 자리에서 나옴 (웨이브의 60%까지, 모자라면 바닥 원)
             var wake = FrozenPassenger.Pick(current, player.transform.position, 4.5f);
@@ -481,7 +490,7 @@ namespace CatTang
             strong.RemoveAll(b => BulletLevel.Maxed(player, b));                              // 풀강한 총탄은 빠짐
             if (strong.Count == 0) strong = Tables.Bullets.Values.Where(b => b.Grade == "Rare" && Meta.BulletUnlocked(b.Id) && !SynthOnly(b) && !BulletLevel.Maxed(player, b)).ToList();
             if (strong.Count == 0 && RandomBullet() is BulletDef rb) strong = new List<BulletDef> { rb };
-            if (strong.Count > 0) list.Add(ItemOption(Item.Of(strong[Random.Range(0, strong.Count)])));
+            if (strong.Count > 0) list.Add(ItemOption(Item.Of(BuildAffinity.Pick(strong, b => BuildAffinity.Weight(player, b)))));
             var guns = Tables.Guns.Values.Where(g => g.Grade != "Common" && Meta.GunUnlocked(g.Id)).ToList();   // 해금한 총만 (총포상 묶음)
             list.Add(ItemOption(Item.Of(guns.Count > 0 ? guns[Random.Range(0, guns.Count)] : RandomGun())));
             int s = 20 + 10 * chapter;
@@ -509,7 +518,7 @@ namespace CatTang
                 ItemKind.Gun => $"{UIKit.GradeKo(it.gun.Grade)} · 공격 ×{it.gun.DamageMul:0.00} · 사거리 {it.gun.Range:0}m\n<i>{it.gun.Desc}</i>",
                 _ => "탄에 끼워 판정 시각을 바꾼다"
             } + "\n<size=15><color=#8A6A4A>마우스를 올리면 자세히</color></size>";
-            if (it.kind == ItemKind.Bullet) { var head = BulletOwnedLine(it.bullet); desc = head + desc; }   // 가진 총탄이면 맨 위에 강화 줄 (원문 틀은 그대로 두어 사전에서 찾게)
+            if (it.kind == ItemKind.Bullet) { var head = BulletOwnedLine(it.bullet); desc = head + BuildAffinity.CardLine(player, it.bullet) + desc; }   // 가진 총탄이면 맨 위에 강화 줄 (원문 틀은 그대로 두어 사전에서 찾게)
             var icon = it.kind switch { ItemKind.Bullet => UIKit.BulletIcon(it.bullet), ItemKind.Gun => UIKit.GunIcon(it.gun), _ => UIKit.Spr("op_token") };
             var o = new RewardOption { label = it.Name, desc = desc, icon = icon, item = it };
             if (it.kind == ItemKind.Bullet)
@@ -835,13 +844,14 @@ namespace CatTang
         }
 
         /// <summary>이번 판에서 지금까지 얻은 시간의 조각 (기억 · 코스튬 보너스 포함) — 판이 끝날 때 받는 양</summary>
-        public int ShardGainPreview => Mathf.RoundToInt(shardsThisRun * (1 + Meta.Stat("ShardGain") + PlayerController.CostumeStat("MemoryShardGainAdd")));
+        public int ShardGainPreview => Mathf.RoundToInt(shardsThisRun * (1 + Meta.Stat("ShardGain") + PlayerController.CostumeStat("MemoryShardGainAdd")) * Resistance.Shards(resistTier));
 
         /// <summary>전투 포기 (ESC 확인 창의 '예', 2026-11-19 사용자): 판 끝 처리 + 얻은 조각만 챙겨 결과 창 없이 마을로</summary>
         public void GiveUp()
         {
             if (runOver) return;
             runOver = true;
+            if (!MidnightRun) DeathRewind.Settle(player ? player.rev : null, false);   // 포기도 쓰러진 것과 같이 모래가 떨어짐 (죽기 직전 포기로 피하지 못하게). 자정은 포기로 넘길 수 없음
             Meta.Shards += ShardGainPreview;
             Meta.RunEnded();
             ReturnToVillage();
@@ -853,7 +863,8 @@ namespace CatTang
             runOver = true;
             if (!win) StoryRun.PendingDeath = (chapter, IsBossRoom ? 2 : IsMidBossRoom ? 1 : 0);   // 마을에서 뻐꾸기가 쓰러진 곳에 한 줄
             // 사망 되감기 (2026-12-15): 정상 사망 확정 · 중복 방지 뒤, 장비 정리 · 씬 전환 전에 계산 → 잔량 · 기록 · 판 수가 같은 저장에 (포기 · 승리 · 조용한 끝 · 판 1 기절 · '한 번 더'는 여기 안 옴)
-            if (!win) DeathRewind.Settle(player ? player.rev : null);
+            if (!win) DeathRewind.Settle(player ? player.rev : null, MidnightRun);
+            else if (MidnightRun) DeathRewind.EndMidnight();
             int gain = ShardGainPreview;
             shardsThisRun = gain;
             Meta.Shards += gain;
@@ -871,6 +882,7 @@ namespace CatTang
         {
             if (runOver) return 0;
             runOver = true;
+            if (MidnightRun) DeathRewind.EndMidnight();
             int gain = ShardGainPreview;
             shardsThisRun = gain;
             Meta.Shards += gain;
@@ -894,9 +906,7 @@ namespace CatTang
             var pl = PlayerController.Instance;
             var pool = Tables.Bullets.Values.Where(b => b.Id != 1000 && Meta.BulletUnlocked(b.Id) && !SynthOnly(b) && !BulletLevel.Maxed(pl, b)).ToList();   // 탄약 공방에서 해금한 묶음만 · 풀강(+5)한 총탄은 빠짐
             if (pool.Count == 0) return null;                                                                 // 전부 풀강
-            float total = pool.Sum(b => weights[b.Grade]), r = Random.value * total;
-            foreach (var b in pool) { r -= weights[b.Grade]; if (r <= 0) return b; }
-            return pool[0];
+            return BuildAffinity.Pick(pool, b => weights[b.Grade] * BuildAffinity.Weight(pl, b));             // 모으는 특성이면 더 잘 나옴 (2026-12-24)
         }
 
         public static GunDef RandomGun()

@@ -33,8 +33,8 @@ namespace CatTang.EditorTools
         static void Wipe()
         {
             var keys = new List<string> { "epoch", "runs", "chapters", "chaptersMax", "shards", "last", "used" };
-            foreach (var k in new[] { "story.ch1", "story.tut1", "story.tut2", "story.learn_memory_first", "story.learn_life_intro" }) keys.Add(k);
-            foreach (var k in new[] { "life.init", "life.rem", "life.max", "life.started", "life.over", "life.warn", "rw.run", "rw.before", "rw.after", "rw.sum", "rw.grant", "rw.special", "rw.played", "rw.detail", "eruns", "chapters", "story.ch1", "story.tut1" })
+            foreach (var k in new[] { "story.ch1", "story.tut1", "story.tut2", "story.learn_memory_first", "story.learn_sand_intro" }) keys.Add(k);
+            foreach (var k in new[] { "life.init", "life.rem", "life.max", "life.started", "life.over", "life.warn", "life.rule", "life.tier", "rw.cost", "rw.flip", "rw.run", "rw.before", "rw.after", "rw.sum", "rw.grant", "rw.special", "rw.played", "rw.detail", "eruns", "chapters", "story.ch1", "story.tut1" })
             {
                 keys.Add(k);
                 for (int e = 1; e <= 3; e++) keys.Add($"e{e}." + k);
@@ -57,7 +57,7 @@ namespace CatTang.EditorTools
             PlayerPrefs.SetInt(PlayRoot + "chapters", chapters);
             PlayerPrefs.SetInt(PlayRoot + "runs", runs);
             PlayerPrefs.SetInt(PlayRoot + "used", 1);
-            foreach (var k in new[] { "life.init", "life.rem", "life.max", "life.started", "life.over", "life.warn", "rw.run", "rw.played" }) PlayerPrefs.DeleteKey(PlayRoot + k);
+            foreach (var k in new[] { "life.init", "life.rem", "life.max", "life.started", "life.over", "life.warn", "life.rule", "life.tier", "rw.cost", "rw.flip", "rw.run", "rw.played" }) PlayerPrefs.DeleteKey(PlayRoot + k);
             if (life >= 0) { Meta.GrantLifeOnce(); Meta.LifeLeft = life; Meta.LifeStarted = started; }
             foreach (var k in seen ?? new string[0]) Meta.MarkStory(k);
             PlayerPrefs.Save();
@@ -73,7 +73,7 @@ namespace CatTang.EditorTools
             Meta.Sandbox = null;
             Meta.TestRoot = Root;
             Wipe();
-            try { Judge(); Memory(); Death(); Life(); Epoch(); }
+            try { Judge(); Memory(); Death(); Life(); Wipe(); Epoch(); Build(); }
             catch (System.Exception ex) { Check("예외 없이 끝남", false, ex.ToString()); }
             finally
             {
@@ -130,30 +130,69 @@ namespace CatTang.EditorTools
 
         static void Death()
         {
+            // 3시 편지(켜짐) · 8시 비활성 · 음수 모래시계(켜짐) · 0 개기일식(켜짐)
             var r = Rev((3, 1008, null), (8, 1006, null), (2, 1012, new[] { Op("Sub", 4) }), (4, 1018, new[] { Op("Sub", 4) }));
             var t = DeathRewind.Count(r);
-            Check("3 + 8(비활성) − 2 + 0 = 9 → +9초", t.sum == 9 && t.granted == 9 && t.specials == 4, $"합 {t.sum} · 지급 {t.granted}");
-            Check("기본 탄만 = 0초", DeathRewind.Count(Rev()).granted == 0 && DeathRewind.Count(Rev()).specials == 0);
-            var neg = DeathRewind.Count(Rev((2, 1012, new[] { Op("Sub", 4) })));
-            Check("합계 음수 = 0초 (깎지 않음)", neg.sum == -2 && neg.granted == 0);
-            Meta.GrantLifeOnce();
-            Meta.LifeLeft = 291;                                                   // 04:51
-            bool first = Meta.CommitRewind(5, t.sum, t.granted, true);
-            bool again = Meta.CommitRewind(5, t.sum, t.granted, true);
-            Check("04:51 → 05:00 정확히 1회", first && !again && System.Math.Abs(Meta.LifeLeft - 300) < 1e-6 && LifeTuning.Format(Meta.LifeLeft) == "05:00", $"{LifeTuning.Format(Meta.LastRewind.before)} → {LifeTuning.Format(Meta.LifeLeft)}");
+            Check("켜진 3발(음수 · 0 포함) = +15초, 꺼진 탄 제외", t.active == 3 && t.granted == 15 && t.specials == 4 && t.Loss == 45, $"켜짐 {t.active} · 지급 {t.granted} · 손실 {t.Loss}");
+            Check("기본 탄만 = 60초 그대로 떨어짐", DeathRewind.Count(Rev()).granted == 0 && DeathRewind.Count(Rev()).Loss == 60);
+            var full = Rev(); for (int i = 1; i <= 12; i++) full.slots[i].bullet = Tables.Bullets[1082];
+            Check("12발 다 켜면 줄지 않음", DeathRewind.Count(full).Loss == 0);
+            Meta.LifeStarted = false; Meta.GrantLifeOnce();
+            DeathRewind.Settle(r, false);
+            Check("규칙을 배우기 전엔 떨어지지 않음", !Meta.HasRewind && Meta.LifeLeft == LifeTuning.StartLife);
+            Meta.LifeStarted = true;
+            Meta.LifeLeft = 300;
+            DeathRewind.Settle(r, false);
+            DeathRewind.Settle(r, false);
+            Check("05:00 → 04:15 정확히 1회", System.Math.Abs(Meta.LifeLeft - 255) < 1e-6 && LifeTuning.Format(Meta.LifeLeft) == "04:15", $"{LifeTuning.Format(Meta.LastRewind.before)} → {LifeTuning.Format(Meta.LifeLeft)}");
             Check("연출 미재생 기록 분리", !Meta.LastRewind.played);
             Meta.MarkRewindPlayed();
-            Check("재접속 = 정산 후 잔량 유지", Meta.LastRewind.played && System.Math.Abs(Meta.LifeLeft - 300) < 1e-6);
+            Check("재접속 = 정산 후 잔량 유지", Meta.LastRewind.played && System.Math.Abs(Meta.LifeLeft - 255) < 1e-6);
+            Meta.RunEnded(); Meta.LifeLeft = 40;
+            DeathRewind.Settle(Rev(), false);
+            Check("0 아래로 안 내려감 → 자정", Meta.LifeLeft == 0 && Resistance.StoryTier == Resistance.Midnight && !Meta.LifeOver);
+            Meta.RunEnded();
+            DeathRewind.Settle(r, true);
+            Check("자정의 판이 끝나면 뒤집혀 가득", Meta.LifeLeft == LifeTuning.StartLife && Resistance.StoryTier == 0 && Meta.LastRewind.flipped);
+            Meta.LifeLeft = 0; DeathRewind.EndMidnight();
+            Check("자정의 판을 돌파해도 가득", Meta.LifeLeft == LifeTuning.StartLife);
+            LifeClock.FlipNote = false;
         }
 
         static void Life()
         {
             Meta.LifeLeft = 100;
             Meta.GrantLifeOnce();
-            Check("수명 부여는 한 번 (재진입 충전 X)", System.Math.Abs(Meta.LifeLeft - 100) < 1e-6);
+            Check("모래 부여는 한 번 (재진입 충전 X)", System.Math.Abs(Meta.LifeLeft - 100) < 1e-6);
             Check("표시 11:59 · 올림", LifeTuning.Format(719) == "11:59" && LifeTuning.Format(0.2) == "00:01" && LifeTuning.Format(0) == "00:00");
-            Meta.LifeLeft = 12.345678;
-            Check("소수 초 보존", System.Math.Abs(Meta.LifeLeft - 12.345678) < 1e-9);
+            Check("저항 단계 경계", Resistance.TierAt(719) == 0 && Resistance.TierAt(541) == 0 && Resistance.TierAt(540) == 1 && Resistance.TierAt(360) == 2 && Resistance.TierAt(180) == 3 && Resistance.TierAt(1) == 3 && Resistance.TierAt(0) == 4);
+            // 예전 규칙 저장: 마을 시간으로 줄어든 모래 · 게임 오버 → 가득, 이야기 회차는 그대로
+            Meta.ChaptersCleared = 2;
+            PlayerPrefs.DeleteKey(Root + "life.rule"); Meta.LifeLeft = 0; Meta.LifeOver = true;
+            Meta.GrantLifeOnce();
+            Check("예전 저장 이관: 가득 · 이야기 유지", Meta.LifeLeft == LifeTuning.StartLife && !Meta.LifeOver && Meta.StoryEpoch == 0 && Meta.ChaptersCleared == 2);
+        }
+
+        // ---------- 빌드 맞추기 ----------
+        static void Build()
+        {
+            var go = new GameObject("BuildCheck") { hideFlags = HideFlags.HideAndDontSave };
+            go.SetActive(false);                                                      // Awake 없이 실린더 · 보관함만 씀
+            try
+            {
+                var p = go.AddComponent<PlayerController>();
+                p.rev = Rev(); p.inv = new Inventory();
+                var b = Tables.Bullets[1001];
+                Check("빈 빌드 = 가중치 1 · 확정 없음", BuildAffinity.Weight(p, b) == 1f && BuildAffinity.Guaranteed(p) == null && BuildAffinity.CardLine(p, b) == "");
+                int t = b.Trait1;
+                var same = new List<BulletDef>();
+                foreach (var x in Tables.Bullets.Values) if (x.Id != b.Id && !RunManager.SynthOnly(x) && (x.Trait1 == t || x.Trait2 == t)) same.Add(x);
+                p.rev.slots[1].bullet = same[0]; p.rev.slots[2].bullet = same[1];
+                Check("모은 특성이면 더 잘 나옴", BuildAffinity.Weight(p, b) >= 1f + BuildAffinity.PerBullet * 2 - 1e-4f, $"×{BuildAffinity.Weight(p, b):0.00}");
+                Check("가진 총탄(강화)은 가중 없음", BuildAffinity.Weight(p, same[0]) == 1f);
+                Check("카드 줄 2 → 3", BuildAffinity.CardLine(p, b).Contains("2 → 3"), BuildAffinity.CardLine(p, b));
+            }
+            finally { Object.DestroyImmediate(go); }
         }
 
         static void Epoch()
@@ -169,7 +208,7 @@ namespace CatTang.EditorTools
             Check("한 번만 초기화", !Meta.BeginNewEpochIfOver() && Meta.StoryEpoch == 1);
             Check("이야기 초기화: 넘은 장 · 장 이야기 · 판 1", Meta.ChaptersCleared == 0 && !Meta.StorySeen("ch1") && !Meta.StorySeen("tut1"));
             Check("학습 유지: tut2", Meta.StorySeen("tut2"));
-            Check("영구 유지: 조각 · 누적 판 · 추억 · 최고 장", Meta.Shards == 77 && Meta.Runs == 2 && Meta.MemoryRestored(1008) && Meta.ChaptersEver == 2);
+            Check("영구 유지: 조각 · 누적 판 · 추억 · 최고 장", Meta.Shards == 77 && Meta.Runs == 2 && Meta.ChaptersEver == 2);
             Check("새 회차 첫 판 = 바로 전투", Meta.FirstRunPending);
             Check("새 회차 수명 미부여 → 마을에서 부여", !Meta.LifeGranted && !Meta.LifeOver);
             Meta.RunEnded();

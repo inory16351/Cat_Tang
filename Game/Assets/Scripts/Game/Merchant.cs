@@ -18,6 +18,7 @@ namespace CatTang
             stock.Clear(); sold.Clear();
             // 총탄 3개: 서로 다른 것 · 풀강한 총탄 빼고 (BulletLevel). 전부 풀강이면 그만큼 비움
             var picked = new List<BulletDef>();
+            if (BuildAffinity.Guaranteed(p) is BulletDef fit) picked.Add(fit);               // 첫 칸 = 모으는 특성 (2026-12-24)
             for (int tries = 0; picked.Count < 3 && tries < 40; tries++)
                 if (RunManager.RandomBullet() is BulletDef b && !picked.Contains(b)) picked.Add(b);
             foreach (var b in picked) stock.Add(Item.Of(b));
@@ -26,7 +27,7 @@ namespace CatTang
             foreach (var _ in stock) sold.Add(false);
         }
 
-        public int RerollCost => 30 + 15 * rerolls;
+        public int RerollCost => 20 + 10 * rerolls;               // 2026-12-24: 30 + 15n → 20 + 10n (빌드를 찾아 돌리기 쉽게)
         // 하트 (2026-11-17 사용자: 상인도 하트 판매). 하나 = 최대 체력 HeartPickup.HealPct, 상인 한 명당 3개
         public const int HeartCost = 25;
         public int heartsLeft = 3;

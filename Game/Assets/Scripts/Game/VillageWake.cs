@@ -33,7 +33,7 @@ namespace CatTang
         {
             running = true;
             p.InputLocked = true;
-            LifeClock.Pause("wake");                                      // 귀환 전환 · 강제 깨어남 동안 수명 정지
+            LifeClock.Pause("wake");                                      // 깨어나는 동안 모래 움직임 · 단계 알림을 미룸
             yaw = p.model ? p.model.eulerAngles.y : 180f;
             CameraFollow.SnapZoom(0.42f);
             BuildHaze();

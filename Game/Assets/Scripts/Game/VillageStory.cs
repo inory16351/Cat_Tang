@@ -175,8 +175,8 @@ namespace CatTang
             // 대화 없이 열린 다리가 남았으면 (예: 장을 한 번에 여러 개 넘음) 마저 이음
             foreach (var br in FindObjectsByType<IslandBridge>(FindObjectsSortMode.None))
                 if (br.Pending) { p.InputLocked = true; yield return br.Reconnect(); }
-            // 수명 카운트 시작 (첫 귀환 · 기존 저장 첫 적용 · 새 회차): 핵심 위험을 먼저 알리고(배운 적 없으면) 조작 반환과 동시에
-            if (LifeClock.I && !Meta.LifeStarted && !LifeClock.StoryDone)
+            // 모래시계 시작 (첫 귀환 · 새 회차 · 바뀐 규칙을 아직 못 본 기존 저장): 규칙을 먼저 알리고 조작 반환과 동시에
+            if (LifeClock.I && !LifeClock.StoryDone && (!Meta.LifeStarted || !Meta.StorySeen(LifeIntro.Key)))
             {
                 if (!Meta.StorySeen(LifeIntro.Key)) yield return LifeIntro.Run(ui);
                 LifeClock.I.Begin();

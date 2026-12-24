@@ -146,6 +146,7 @@ namespace CatTang
                 if (!unavoidable && UnityEngine.Random.value < p.DodgeChance) { OnChanceDodge?.Invoke(); return; }
                 dmg *= p.DamageTakenMul;
                 dmg *= BossBrain.DamageScale;                                   // 보스전 피해 배율 (Chapter.csv BossDmgMul, 보스가 살아 있을 때만)
+                dmg *= Resistance.Damage;                                       // 적의 저항 (모래시계)
                 if (p.Defense > 0.5f) FxBurst.Spawn(transform.position + Vector3.up * 0.9f, 1.4f + p.Defense * 0.01f, FxBurst.Kind.Shield, Color.white);
             }
             if (Time.time < defDownUntil) dmg *= 1f + defDown;

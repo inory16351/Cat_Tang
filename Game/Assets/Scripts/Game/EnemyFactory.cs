@@ -20,7 +20,7 @@ namespace CatTang
             col.height = height;
             col.center = new Vector3(0, height / 2, 0);
             var h = go.AddComponent<Health>();
-            h.maxHp = hp;
+            h.maxHp = hp * Resistance.Hp;               // 적의 저항 (모래시계)
             var e = go.AddComponent<Enemy>();
             e.kind = kind;
             if (kind != Enemy.Kind.Boss) EnemyHpBar.Attach(h, height + 0.45f);

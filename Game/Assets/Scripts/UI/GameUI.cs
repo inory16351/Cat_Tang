@@ -913,16 +913,6 @@ namespace CatTang
             return resultsOpen || rewardOpen ? null : OpenScreen(name);
         }
 
-        /// <summary>수명이 다함 (LifeClock): 대화 · 창 · 미확정 거래 · 출발을 한 번에 끝내고 입력을 받지 않음 (2026-12-15)</summary>
-        public void AbortForGameOver()
-        {
-            StopAllCoroutines();
-            resultsOpen = false;
-            CloseAll();
-            if (player) player.InputLocked = true;
-            enabled = false;
-        }
-
         public void CloseAll()
         {
             if (resultsOpen) return;
@@ -995,6 +985,13 @@ namespace CatTang
                         ItemKind.Gun => $"{UIKit.GradeKo(it.gun.Grade)} · ×{it.gun.DamageMul:0.00}",
                         _ => "탄에 끼워 판정 시각을 바꿈"
                     };
+                    if (it.kind == ItemKind.Bullet && !upgrade && BuildAffinity.CardLine(player, it.bullet) is { Length: > 0 } line)     // 모으던 특성이 몇 발이 되는지
+                    {
+                        var fit = UIKit.Label("Fit", card.transform, new Vector2(0, 0.5f), new Vector2(78, -76), new Vector2(130, 48), 17, TextAnchor.MiddleCenter, false, new Color(0.3f, 0.2f, 0.12f));
+                        fit.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                        fit.text = line.Trim().Replace("   ", "\n");
+                        foreach (var sh in fit.GetComponents<Shadow>()) Destroy(sh);
+                    }
                     foreach (var t in new[] { nm, ds }) foreach (var sh in t.GetComponents<Shadow>()) Destroy(sh);
                     bool needSpace = it.kind != ItemKind.Gun && !upgrade;
                     var btn = UIKit.MakeButton("Buy", card.transform, new Vector2(0.5f, 0), new Vector2(55, 36), new Vector2(240, 64),
@@ -1435,8 +1432,10 @@ namespace CatTang
             var q = UIKit.Label("Question", panel.transform, new Vector2(0.5f, 0.5f), new Vector2(0, 50), new Vector2(700, 50), 30, TextAnchor.MiddleCenter, true, UIKit.Cream);
             q.text = "전투를 포기하고 마을로 돌아가시겠습니까?";
             var rm = RunManager.Instance;
-            var info = UIKit.Label("Info", panel.transform, new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(700, 36), 22, TextAnchor.MiddleCenter, false, UIKit.Muted);
+            var info = UIKit.Label("Info", panel.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -12), new Vector2(700, 64), 22, TextAnchor.MiddleCenter, false, UIKit.Muted);
             info.text = rm ? $"이번 판에서 얻은 시간의 조각 {rm.ShardGainPreview}개만 가져갑니다" : "";
+            if (rm && !Meta.InSandbox && Meta.LifeStarted && !LifeClock.StoryDone)
+                info.text += rm.ResistTier >= Resistance.Midnight ? "\n포기하면 자정이 지나지 않습니다" : "\n쓰러진 것과 같이 모래가 떨어집니다";
             UIKit.MakeButton("Yes", panel.transform, new Vector2(0.5f, 0.5f), new Vector2(-150, -100), new Vector2(260, 84), "예", () =>
             {
                 if (leaving) return;
@@ -1501,16 +1500,15 @@ namespace CatTang
             }
             UIKit.MakeButton("Go", panel.transform, new Vector2(0.5f, 0), new Vector2(0, 70), new Vector2(420, 90), "출발 — 1장부터", () =>
             {
-                if (!LifeClock.TryDepart()) return;                             // 최종 출발 입력에서 잔량을 먼저 갱신 → 0이면 게임 오버가 먼저 (2026-12-15)
                 Meta.SelectedChapter = 1;
                 Time.timeScale = 1f;
                 Sfx.Play("gate_depart", 0.9f, 0f);
-                if (SceneManager.LoadSceneAsync("Run") == null) LifeClock.CancelDepart();   // 로드 실패 = 마을로 복구
+                SceneManager.LoadSceneAsync("Run");
             }, 30);
-            if (LifeClock.I && Meta.LifeStarted)
+            if (Resistance.StoryTier > 0)                                      // 이번 판 적의 저항 (남은 모래)
             {
-                var stop = UIKit.Label("LifeStop", panel.transform, new Vector2(0.5f, 0), new Vector2(0, 132), new Vector2(900, 30), 22, TextAnchor.MiddleCenter, true, new Color(0.65f, 0.2f, 0.1f));
-                stop.text = "출발하면 모래가 멈춥니다";
+                var stop = UIKit.Label("LifeStop", panel.transform, new Vector2(0.5f, 0), new Vector2(0, 132), new Vector2(1100, 30), 22, TextAnchor.MiddleCenter, true, new Color(0.65f, 0.2f, 0.1f));
+                stop.text = Resistance.Line(Resistance.StoryTier);
                 foreach (var sh in stop.GetComponents<Shadow>()) Destroy(sh);
             }
         }
