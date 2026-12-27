@@ -633,7 +633,7 @@ namespace CatTang
                     loop = 0.55f;
                     GunkataFx.Smoke(transform.position + Random.insideUnitSphere * 0.6f, 1.4f, 0.8f);
                 }
-                foreach (var e in Enemy.All)
+                foreach (var e in Enemy.All.ToArray())                    // 이 피해로 죽으며 목록이 바뀔 수 있음
                 {
                     if (!e || !e.health.Alive) continue;
                     if (Effects.Flat(e.transform.position - transform.position).sqrMagnitude > Radius * Radius) continue;

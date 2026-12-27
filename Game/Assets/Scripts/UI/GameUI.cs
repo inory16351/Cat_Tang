@@ -385,7 +385,7 @@ namespace CatTang
                 if (KeyBinds.Down(Act.Inventory))
                 {
                     if (inventory) CloseInventory();
-                    else if (!current && TutorialGate.Open(TutFeature.Inventory)) OpenInventory();   // 튜토리얼에서 Tab을 배우기 전엔 무시
+                    else if (!current && !player.InputLocked && TutorialGate.Open(TutFeature.Inventory)) OpenInventory();   // 튜토리얼에서 Tab을 배우기 전엔 무시. 보스 등장 · 스토리 연출 중에도 안 열림 (닫을 때 조작이 풀려 연출이 꼬이던 것, 2026-12-27)
                 }
                 if (KeyBinds.Down(Act.LevelUp) && !resultsOpen && !TestPanel.ZeroHeld)   // T + 0 = 테스트 패널
                 {

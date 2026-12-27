@@ -725,7 +725,6 @@ namespace CatTang
             CameraFollow.Shake(0.15f);
 
             // 슬로우 (실제 시간 기준으로 연출)
-            float savedTimeScale = Time.timeScale;
             Time.timeScale = 0.15f;
             CameraFollow.Zoom(0.82f);
 
@@ -743,6 +742,7 @@ namespace CatTang
             float deadline = Time.unscaledTime + 10f;
             while (hp.Alive && Time.unscaledTime < deadline)
             {
+                if (Time.timeScale == 0f) deadline += Time.unscaledDeltaTime;      // 멈춤 창을 연 동안은 세지 않음 (2026-12-27)
                 // 계속 글리치 · 떨림
                 if (model && Random.value < 0.1f)
                 {
@@ -763,8 +763,8 @@ namespace CatTang
 
             yield return new WaitForSecondsRealtime(0.3f);
 
-            // 시간 · 카메라 복구
-            Time.timeScale = 1f;
+            // 시간 · 카메라 복구 (그 사이 멈춤 창을 열었으면 멈춘 채로)
+            if (Time.timeScale > 0f) Time.timeScale = 1f;
             CameraFollow.Zoom(1f);
 
             // 모델 기울기 되돌림 (Die에서 파괴되지만 혹시 남으면)

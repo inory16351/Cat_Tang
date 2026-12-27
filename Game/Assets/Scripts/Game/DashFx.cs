@@ -101,7 +101,7 @@ namespace CatTang
                     if (p.pos.y < 0.03f && p.vel.y < 0) { p.pos.y = 0.03f; p.vel = new Vector3(p.vel.x * 0.55f, -p.vel.y * 0.32f, p.vel.z * 0.55f); p.spin *= 0.5f; }
                 }
                 p.pos += p.vel * dt;
-                if (p.spin != 0) p.rot = Quaternion.AngleAxis(p.spin * dt, p.spinAxis) * p.rot;
+                if (p.spin != 0) p.rot = (Quaternion.AngleAxis(p.spin * dt, p.spinAxis) * p.rot).normalized;   // 매 프레임 곱하면 길이가 어긋나 안 그려짐 (2026-12-27)
                 if (p.kind == FxMesh.Kind.Spike && p.vel.sqrMagnitude > 0.01f) p.rot = Quaternion.LookRotation(p.vel);   // 불티는 날아가는 쪽으로 길게
                 FxMesh.Evaluate(p.kind, p.size, t, out var sc, out float heat, out float dis);
                 mpb.Clear();

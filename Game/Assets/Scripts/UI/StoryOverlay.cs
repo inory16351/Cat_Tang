@@ -150,7 +150,8 @@ namespace CatTang
             var p = PlayerController.Instance;
             if (!p || !p.health.Alive || BotInput.Active) yield break;
             bool locked = p.InputLocked;
-            float speed = Time.timeScale;
+            // 피격 멈칫 · 극한 회피 슬로우(실제 시간으로 스스로 풀림) 도중에 뜨면 그 느린 값을 되살려 게임이 계속 느려지던 것 → 보통 속도로 (2026-12-27 검수)
+            const float speed = 1f;
             HintOpen = true;
             p.InputLocked = true;
             Time.timeScale = 0;
@@ -393,7 +394,6 @@ namespace CatTang
         {
             var lines = reveal ? body.Split('\n') : null;
             if (reveal) body = lines[0];
-            float ts = Time.timeScale;
             Time.timeScale = 0f;
             var p = PlayerController.Instance; bool locked = p && p.InputLocked;
             if (p) p.InputLocked = true;
@@ -481,7 +481,7 @@ namespace CatTang
             var ui = FindFirstObjectByType<GameUI>();
             bool screen = ui && ui.ScreenOpen;                // 인벤토리 위에서 띄웠으면 계속 멈춘 채로
             if (p) p.InputLocked = locked || screen;
-            Time.timeScale = screen ? 0f : ts <= 0 ? 1f : ts;
+            Time.timeScale = screen ? 0f : 1f;                // 멈칫 · 슬로우 도중에 떠도 보통 속도로 (CombatPrompt와 같음)
         }
 
         // ---------- 오프닝 몽타주 ----------

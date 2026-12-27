@@ -839,7 +839,7 @@ namespace CatTang
             FxBurst.Spawn(h.transform.position + Vector3.up * 0.9f, 2.4f, FxBurst.Kind.Shield, new Color(1f, 0.85f, 0.4f));
             Time.timeScale = 0.35f;
             yield return new WaitForSecondsRealtime(0.5f);
-            if (!runOver) Time.timeScale = 1f;
+            if (!runOver && Time.timeScale > 0f) Time.timeScale = 1f;      // 그 사이 멈춤 창 · 인벤토리를 열었으면 멈춘 채로 (2026-12-27)
             yield return new WaitForSecondsRealtime(1.0f);
             if (h) h.guards--;
         }

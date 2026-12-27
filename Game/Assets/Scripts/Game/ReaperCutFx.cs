@@ -87,8 +87,9 @@ namespace CatTang
             for (int k = 0; k < K; k++)
             {
                 float q = (float)k / (K - 1);
+                // 끝(q = 1)에서 Sin(PI)가 아주 작은 음수라 그대로 거듭제곱하면 NaN → 메시 전체가 화면 밖으로 버려짐 (2026-12-27 검수)
                 float along = (q - 0.5f) * length * reveal + slide - length * 0.5f * (1 - reveal);
-                float w = width * Mathf.Pow(Mathf.Sin(Mathf.PI * q), 0.75f) * Mathf.Lerp(1f, 0.55f, age);
+                float w = width * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(Mathf.PI * q)), 0.75f) * Mathf.Lerp(1f, 0.55f, age);
                 var p = center + dir * along + side * (bow * Mathf.Sin(Mathf.PI * q) + offset);
                 vs.Add(p + side * w * from); cs.Add(c); uvs.Add(new Vector2(q, 0));
                 vs.Add(p + side * w * to); cs.Add(c); uvs.Add(new Vector2(q, 1));

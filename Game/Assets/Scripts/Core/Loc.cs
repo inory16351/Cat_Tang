@@ -166,6 +166,13 @@ namespace CatTang
         {
             if (!HasHangul(s)) return s;
             if (One(s, depth, out var r)) return r;
+            // 빈칸 두 개로 이어 붙인 글("방 1/4  <color>· 다음 방 …</color>")은 덩어리마다 (2026-12-27: 영어 화면 위 안내가 한국어로 남던 것)
+            if (s.Trim().Contains("  "))
+            {
+                var parts = s.Split(new[] { "  " }, StringSplitOptions.None);
+                for (int i = 0; i < parts.Length; i++) parts[i] = Piece(parts[i], depth);
+                return string.Join("  ", parts);
+            }
             if (s.Contains(" · "))
             {
                 var parts = s.Split(new[] { " · " }, StringSplitOptions.None);
@@ -173,7 +180,7 @@ namespace CatTang
                 for (int i = 0; i < parts.Length; i++) { if (One(parts[i], depth, out var p)) { parts[i] = p; any = true; } }
                 if (any) return string.Join(" · ", parts);
             }
-            if (depth == 0) Misses.Add(s);
+            if (Misses.Count < 4000) Misses.Add(s);
             return s;
         }
 

@@ -123,6 +123,8 @@ namespace CatTang
         static readonly float[] FacadeW = { 5f, 6f, 3f, 4f, 3f, 4f, 5f, 4f };
         const float FacadeFront = 1.1f;     // 정면 본체 앞면 (조각 원점 기준 +Z)
 
+        const float SouthWallMax = 2.0f;    // 카메라 쪽 벽의 가장 높은 키 (m)
+
         static bool BuildingRow(ChapterDef ch, GameObject wallCube, Vector3 inward, bool hideCube)
         {
             var t = wallCube.transform;
@@ -207,8 +209,11 @@ namespace CatTang
                 float front = borrowed ? FacadeFront : (ch2 || ch3 || ch4) ? Mathf.Min(LocalBounds(prefab).max.z, 1.4f) : FacadeFront;
                 go.transform.localPosition = axis * (x + w / 2) + inward * (face - front - back);
                 go.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+                // 남쪽 벽은 배율만으로는 키 큰 정면(4장 문자판 뒤 회랑 6m × 0.85)이 고양이를 통째로 가려서 높이도 막음 (2026-12-27 검수)
+                float tall = go.transform.localScale.y * R(0.88f, 1.15f) * hMul;
+                if (inward.z > 0.5f) tall = Mathf.Min(tall, SouthWallMax / Mathf.Max(0.5f, LocalBounds(prefab).max.y));
                 var s0 = go.transform.localScale;
-                go.transform.localScale = new Vector3(s0.x * w / widths[pick] * (borrowed ? -1f : 1f), s0.y * R(0.88f, 1.15f) * hMul, s0.z);
+                go.transform.localScale = new Vector3(s0.x * w / widths[pick] * (borrowed ? -1f : 1f), tall, s0.z);
                 foreach (var c in go.GetComponentsInChildren<Collider>()) Object.Destroy(c);
                 x += w; last = pick;
             }
