@@ -645,10 +645,12 @@ namespace CatTang
             }
             void Finish() { if (hudRoot) hudRoot.gameObject.SetActive(hudWas); done?.Invoke(); }
             yield return new WaitForSecondsRealtime(0.28f);
+            if (!go) { Finish(); yield break; }                     // 창이 뜨는 사이 ESC로 닫힘: 예전엔 오류가 나고 done이 안 불려 이야기가 멈췄음 (2026-12-27 검수)
             foreach (var raw in lines)
             {
                 // "이름#표정::대사" = 이 줄의 화자 · 표정 (2026-11-23 스토리 기획서)
                 var (whoNow, expr, line) = ParseLine(raw, speaker);
+                line = Loc.T(line);                                    // 먼저 번역하고 한 글자씩: 예전엔 외국어에서 한국어가 흐르다 끝에 번역으로 바뀌었음 (2026-12-27 검수)
                 if (whoNow != active)
                 {
                     if (active != null) { nameSwap = Time.unscaledTime; nameNext = whoNow; }   // 사라졌다가 새 자리에 (글자는 바뀌는 순간에)

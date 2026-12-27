@@ -54,6 +54,7 @@ namespace CatTang
 
         static readonly Regex Hangul = new("[가-힣]", RegexOptions.Compiled);
         static readonly Regex Hole = new(@"\{(\d+)\}", RegexOptions.Compiled);
+        static readonly Regex Wrapped = new(@"^(\s*(?:<[^<>]+>\s*)*(?:[◆●✓·]\s*)?)([^<>]+?)(\s*(?:</[^<>]+>\s*)*)$", RegexOptions.Compiled);
         static readonly Regex Num = new(@"-?\d+(?:\.\d+)?", RegexOptions.Compiled);
 
         public static bool HasHangul(string s) => !string.IsNullOrEmpty(s) && Hangul.IsMatch(s);
@@ -82,19 +83,22 @@ namespace CatTang
                 {
                     // {0} 자리마다 아무 글(가장 짧게) — 앞뒤 글은 그대로
                     var sb = new StringBuilder("^");
-                    int last = 0, holes = 0;
+                    int last = 0, holes = 0, rank = Regex.Escape(e.ko).Length;
                     foreach (Match m in Hole.Matches(e.ko))
                     {
                         sb.Append(Regex.Escape(e.ko.Substring(last, m.Index - last)));
-                        sb.Append("(?<h").Append(m.Groups[1].Value).Append(">.+?)");
+                        // 자리가 맞붙은 틀("조건: {1}{2}"): 앞 자리는 낱말 끝까지, 뒤 자리는 비어도 됨 — 예전엔 "누 | 적 처형 50회"로 쪼개져 번역이 안 됐음 (2026-12-27)
+                        bool glued = holes > 0 && m.Index == last, glues = m.NextMatch().Success && m.NextMatch().Index == m.Index + m.Length;
+                        string any = glued || glues ? ".*?" : ".+?";
+                        sb.Append("(?<h").Append(m.Groups[1].Value).Append('>').Append(glues ? any + "(?:(?=[<\\n(]| {2}|$)|(?<=· ))|" + any : any).Append(')');
                         last = m.Index + m.Length; holes++;
                     }
                     sb.Append(Regex.Escape(e.ko.Substring(last))).Append('$');
-                    try { templates.Add((new Regex(sb.ToString(), RegexOptions.Singleline), tr, holes)); } catch { }
+                    try { templates.Add((new Regex(sb.ToString(), RegexOptions.Singleline), tr, rank + holes * 8)); } catch { }
                 }
                 else if (Num.IsMatch(e.ko)) numeric[Generalize(e.ko, out _)] = tr;
             }
-            templates.Sort((a, b) => b.re.ToString().Length.CompareTo(a.re.ToString().Length));   // 글자가 많이 박힌 틀부터
+            templates.Sort((a, b) => b.Item3.CompareTo(a.Item3));   // 글자가 많이 박힌 틀부터
         }
 
         /// <summary>CSV 읽기: 따옴표 칸(안의 , · 줄바꿈 · "" = ") 지원, 첫 줄 BOM 뗌</summary>
@@ -166,6 +170,9 @@ namespace CatTang
         {
             if (!HasHangul(s)) return s;
             if (One(s, depth, out var r)) return r;
+            // 태그 · ◆ 로 감싼 글("<size=40>이름</size>", "<color>◆ 지연</color>")은 속만 찾음 (2026-12-27)
+            var w = Wrapped.Match(s);
+            if (w.Success && w.Groups[1].Length + w.Groups[3].Length > 0) return w.Groups[1].Value + Piece(w.Groups[2].Value, depth) + w.Groups[3].Value;
             // 빈칸 두 개로 이어 붙인 글("방 1/4  <color>· 다음 방 …</color>")은 덩어리마다 (2026-12-27: 영어 화면 위 안내가 한국어로 남던 것)
             if (s.Trim().Contains("  "))
             {

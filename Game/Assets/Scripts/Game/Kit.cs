@@ -105,7 +105,9 @@ namespace CatTang
                     float J(float lo, float hi) => lo + (float)jr.NextDouble() * (hi - lo);
                     // 3장 호수 기슭은 남쪽 벽(카메라 쪽)이 고양이를 가리지 않게 낮춤
                     float southMul = inward.z > 0.5f && Ch3Kit.Is(ch) ? 0.5f : 1f;
-                    go.transform.localScale = new Vector3(w / modW * J(1f, 1.18f), J(0.8f, 1.35f) * southMul, J(0.9f, 1.15f));
+                    float jx = J(1f, 1.18f), tall = J(0.8f, 1.35f) * southMul;
+                    if (inward.z > 0.5f) tall = Mathf.Min(tall, SouthWallMax / Mathf.Max(0.5f, LocalBounds(prefab).max.y));   // 2장 첫 스테이지 승강장 난간이 고양이를 통째로 가리던 것 (2026-12-27)
+                    go.transform.localScale = new Vector3(w / modW * jx, tall, J(0.9f, 1.15f));
                     go.transform.localPosition += -inward * J(0f, 0.6f);
                 }
             }
@@ -211,7 +213,7 @@ namespace CatTang
                 go.transform.localRotation = Quaternion.Euler(0, yaw, 0);
                 // 남쪽 벽은 배율만으로는 키 큰 정면(4장 문자판 뒤 회랑 6m × 0.85)이 고양이를 통째로 가려서 높이도 막음 (2026-12-27 검수)
                 float tall = go.transform.localScale.y * R(0.88f, 1.15f) * hMul;
-                if (inward.z > 0.5f) tall = Mathf.Min(tall, SouthWallMax / Mathf.Max(0.5f, LocalBounds(prefab).max.y));
+                if (inward.z > 0.5f) tall = Mathf.Min(tall, (names[pick].StartsWith("@") || !(ch2 || ch3 || ch4) ? 1.5f : SouthWallMax) / Mathf.Max(0.5f, LocalBounds(prefab).max.y));   // 서부 건물은 차양이 0.4 더 나와 더 낮게
                 var s0 = go.transform.localScale;
                 go.transform.localScale = new Vector3(s0.x * w / widths[pick] * (borrowed ? -1f : 1f), tall, s0.z);
                 foreach (var c in go.GetComponentsInChildren<Collider>()) Object.Destroy(c);

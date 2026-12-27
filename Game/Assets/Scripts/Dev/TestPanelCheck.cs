@@ -1,5 +1,6 @@
 // 테스트 패널 점검: 실행 인자 -panelCheck <폴더> 일 때만. 탭마다 화면을 찍고, 모든 장 이동 · 보스 패턴 · 적 소환을 돌려 오류를 셈
 // -panelCh <장> = 그 장만 (여러 개를 나란히 돌릴 때) · -panelPart2 = 보스 패턴
+// -panelWalls = 남쪽 벽에 붙여 찍기만
 // 짧게: -panelQuick (이동 2곳 · 보스 1). 결과 줄: "[Panel] ..." , 마지막 "[Smoke] 끝"
 using System.Collections;
 using System.IO;
@@ -66,6 +67,26 @@ namespace CatTang.Dev
             Debug.Log($"[Panel] 0만 눌러 방금 패턴 다시={again} · 오류 {errors}");
         }
 
+        // 카메라 쪽(남쪽) 벽에 고양이를 붙여 세우고 찍음: 벽이 고양이를 가리는지 (-panelWalls, 장마다 스테이지 4개)
+        IEnumerator Walls(TestPanel t)
+        {
+            for (int ch = 1; ch <= 5; ch++)
+                for (int s = 0; s < 4; s++)
+                {
+                    t.Go(ch, s, false); float e = Time.unscaledTime + 6; while (Time.unscaledTime < e && Enemy.All.Count == 0) yield return null;
+                    TestPanel.KillAll(); yield return new WaitForSeconds(.8f);
+                    var p = PlayerController.Instance; var from = p.transform.position; float far = 0; Vector3 best = from;
+                    for (int k = -8; k <= 8; k++)                                        // 소품에 안 막히고 가장 멀리 내려가는 줄
+                    {
+                        var o = from + Vector3.up * .9f + Vector3.right * k * .8f;
+                        if (k != 0 && Physics.Linecast(from + Vector3.up * .9f, o, ~0, QueryTriggerInteraction.Ignore)) continue;
+                        if (Physics.SphereCast(o, .4f, Vector3.back, out var h, 60, ~0, QueryTriggerInteraction.Ignore) && h.distance > far) { far = h.distance; best = from + Vector3.right * k * .8f + Vector3.back * (h.distance - .05f); }
+                    }
+                    var cc = p.GetComponent<CharacterController>(); if (cc) cc.enabled = false; p.transform.position = best; if (cc) cc.enabled = true;
+                    yield return new WaitForSeconds(1.2f); yield return Shot($"wall{ch}_{s + 1}");
+                }
+        }
+
         IEnumerator Shot(string name)
         {
             yield return null; yield return null;
@@ -93,6 +114,7 @@ namespace CatTang.Dev
             if (a.Contains("-panelUi")) { t.Boss(4, false); float w = Time.unscaledTime + 15; while (Time.unscaledTime < w && TestPanel.Patterns().Count == 0) yield return null; yield return new WaitForSeconds(.5f); tabF.SetValue(null, 1); t.Show(); yield return Shot("tab1_boss"); t.Close(); yield return Shot("hint"); Debug.Log("[Smoke] 끝"); Application.Quit(); yield break; }
             t.Close(); Debug.Log($"[Panel] 닫힘={!t.Open} 시간={Time.timeScale} 입력잠김={PlayerController.Instance.InputLocked}");
 
+            if (a.Contains("-panelWalls")) { yield return Walls(t); Debug.Log("[Smoke] 끝"); Application.Quit(); yield break; }
             for (int ch = 1; ch <= 5; ch++)
             {
                 if (quick && ch != 4 || only > 0 && ch != only) continue;
