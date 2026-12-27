@@ -153,15 +153,21 @@ namespace CatTang
             return r;
         }
 
+        static int HangulCount(string s) { int n = 0; foreach (char c in s) if (HasHangul(c.ToString())) n++; return n; }
+
         static string Lines(string s, int depth)
         {
-            if (One(s, depth, out var r)) return r;
+            bool whole = One(s, depth, out var r);
+            if (whole && !HasHangul(r)) return r;
             if (s.IndexOf('\n') >= 0)
             {
                 var parts = s.Split('\n');
                 for (int i = 0; i < parts.Length; i++) parts[i] = Piece(parts[i], depth);
-                return string.Join("\n", parts);
+                var byLine = string.Join("\n", parts);
+                // 한 줄짜리 틀이 줄바꿈을 넘어 맞아 뒷줄이 한국어로 남으면("총 스킬 … (재사용 12초)\n… 3초") 줄마다 옮긴 쪽 (2026-12-27)
+                return whole && HangulCount(byLine) >= HangulCount(r) ? r : byLine;
             }
+            if (whole) return r;
             return Piece(s, depth);
         }
 

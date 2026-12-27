@@ -1,6 +1,6 @@
 // 테스트 패널 점검: 실행 인자 -panelCheck <폴더> 일 때만. 탭마다 화면을 찍고, 모든 장 이동 · 보스 패턴 · 적 소환을 돌려 오류를 셈
 // -panelCh <장> = 그 장만 (여러 개를 나란히 돌릴 때) · -panelPart2 = 보스 패턴
-// -panelWalls = 남쪽 벽에 붙여 찍기만
+// -panelWalls = 남쪽 벽에 붙여 찍기만 · -panelMemory = 추억 창만 (모든 언어)
 // 짧게: -panelQuick (이동 2곳 · 보스 1). 결과 줄: "[Panel] ..." , 마지막 "[Smoke] 끝"
 using System.Collections;
 using System.IO;
@@ -87,6 +87,39 @@ namespace CatTang.Dev
                 }
         }
 
+        // 추억 창을 언어마다 84개 다 펼쳐 글자가 얼마나 줄었는지 · 잘린 글이 있는지 세고, 가장 긴 것과 목록을 찍음 (-panelMemory)
+        IEnumerator Memories()
+        {
+            var parent = new GameObject("MemoryCheck", typeof(RectTransform), typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler)).transform; Time.timeScale = 0;
+            var pc = parent.GetComponent<Canvas>(); pc.renderMode = RenderMode.ScreenSpaceOverlay; pc.sortingOrder = 2000;
+            var cs = parent.GetComponent<UnityEngine.UI.CanvasScaler>(); cs.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize; cs.referenceResolution = new Vector2(1920, 1080);
+            string back = Loc.Lang; var ids = MemoryRestore.Scripts.Keys.OrderBy(x => x).ToList();
+            foreach (var id in ids) Meta.MarkMemoryRestored(id);                               // 테스트 판이라 저장은 안 바뀜
+            foreach (var (code, _) in Loc.Languages)
+            {
+                Loc.Lang = code; int worst = ids[0], longest = 0, small = 99, cut = 0, hangul = 0;
+                foreach (var id in ids)
+                {
+                    var g = MemoryView.Open(parent, id); foreach (var b in g.GetComponentsInChildren<UnityEngine.UI.Button>()) if (b.name == "More") b.onClick.Invoke();
+                    Canvas.ForceUpdateCanvases();
+                    foreach (var x in g.GetComponentsInChildren<UnityEngine.UI.Text>())
+                    {
+                        if (x.name != "Line" && x.name != "Scene") continue;
+                        var gen = x.cachedTextGenerator; if (code != "ar" && gen.characterCountVisible < x.text.Length) cut++;      // 아랍어는 글자를 붙여 그려 글자 수로 못 셈 → 가장 긴 것 사진으로
+                        if (code != "ko" && Loc.HasHangul(x.text)) hangul++;
+                        if (x.name != "Scene") continue;
+                        small = Mathf.Min(small, gen.fontSizeUsedForBestFit); if (x.text.Length > longest) { longest = x.text.Length; worst = id; }
+                    }
+                    DestroyImmediate(g);
+                }
+                Debug.Log($"[Panel] 추억 {code}: 가장 작은 글자 {small} (칸 비율 {pc.scaleFactor:0.00}) · 가장 긴 탄 {worst} ({longest}자) · 잘림 {cut} · 한글 남음 {hangul} · 오류 {errors}");
+                var w = MemoryView.Open(parent, worst); foreach (var b in w.GetComponentsInChildren<UnityEngine.UI.Button>()) if (b.name == "More") b.onClick.Invoke();
+                yield return Shot("memory_" + code); DestroyImmediate(w);
+                var l = MemoryView.OpenList(parent); yield return Shot("list_" + code); DestroyImmediate(l);
+            }
+            Loc.Lang = back; Time.timeScale = 1; Destroy(parent.gameObject);
+        }
+
         IEnumerator Shot(string name)
         {
             yield return null; yield return null;
@@ -115,6 +148,7 @@ namespace CatTang.Dev
             t.Close(); Debug.Log($"[Panel] 닫힘={!t.Open} 시간={Time.timeScale} 입력잠김={PlayerController.Instance.InputLocked}");
 
             if (a.Contains("-panelWalls")) { yield return Walls(t); Debug.Log("[Smoke] 끝"); Application.Quit(); yield break; }
+            if (a.Contains("-panelMemory")) { yield return Memories(); Debug.Log("[Smoke] 끝"); Application.Quit(); yield break; }
             for (int ch = 1; ch <= 5; ch++)
             {
                 if (quick && ch != 4 || only > 0 && ch != only) continue;

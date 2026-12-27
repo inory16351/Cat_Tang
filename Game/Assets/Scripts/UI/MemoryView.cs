@@ -10,7 +10,7 @@ namespace CatTang
 {
     public static class MemoryView
     {
-        static readonly Color Brown = new(0.27f, 0.17f, 0.1f);
+        static readonly Color Brown = new(0.27f, 0.17f, 0.1f);       // 밝은 칸 위에만 (판은 어두운 바탕이라 밝은 글씨)
 
         static RectTransform Layer(Transform parent, string name, int order)
         {
@@ -31,15 +31,15 @@ namespace CatTang
             var dim = UIKit.Dim(root, 0.7f);
             var panel = UIKit.Panel("Panel", root, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1000, 560), true);
             var P = panel.transform;
-            UIKit.Banner("추억", P, new Vector2(0.5f, 1), new Vector2(0, 10), 360);
+            UIKit.Banner("추억 기록", P, new Vector2(0.5f, 1), new Vector2(0, 10), 360);
             UIKit.CloseButton(P, () => { Object.Destroy(root.gameObject); onClose?.Invoke(); });
-            var ic = UIKit.MakeRect("Icon", P, new Vector2(0.5f, 1), new Vector2(-380, -170), new Vector2(150, 150)).gameObject.AddComponent<Image>();
+            var ic = UIKit.MakeRect("Icon", P, new Vector2(0.5f, 1), new Vector2(-380, -100), new Vector2(150, 150)).gameObject.AddComponent<Image>();
             ic.sprite = UIKit.BulletIcon(b); ic.preserveAspect = true; ic.raycastTarget = false;
-            var nm = UIKit.Label("Name", P, new Vector2(0.5f, 1), new Vector2(60, -120), new Vector2(760, 44), 28, TextAnchor.MiddleLeft, true, Brown);
+            var nm = UIKit.Label("Name", P, new Vector2(0.5f, 1), new Vector2(60, -120), new Vector2(760, 44), 28, TextAnchor.MiddleLeft, true, UIKit.Gold);
             nm.text = $"{b.Name}  <size=20>{UIKit.CondKo(b)}</size>";
-            var line = UIKit.Label("Line", P, new Vector2(0.5f, 0.5f), new Vector2(60, 70), new Vector2(760, 120), 32, TextAnchor.MiddleLeft, false, Brown);
+            var line = UIKit.Label("Line", P, new Vector2(0.5f, 0.5f), new Vector2(60, 70), new Vector2(760, 120), 32, TextAnchor.MiddleLeft, false, UIKit.Cream);
             line.text = $"“{d.Line}”";
-            var scene = UIKit.Label("Scene", P, new Vector2(0.5f, 0.5f), new Vector2(0, -90), new Vector2(860, 150), 24, TextAnchor.UpperLeft, false, new Color(0.35f, 0.24f, 0.15f));
+            var scene = UIKit.Label("Scene", P, new Vector2(0.5f, 0.5f), new Vector2(0, -90), new Vector2(860, 150), 24, TextAnchor.UpperLeft, false, new Color(0.86f, 0.8f, 0.7f));
             scene.text = "";
             Button more = null;
             more = UIKit.MakeButton("More", P, new Vector2(0.5f, 0), new Vector2(0, 70), new Vector2(300, 76), "펼쳐 읽기", () =>
@@ -60,7 +60,7 @@ namespace CatTang
             var P = panel.transform;
             UIKit.Banner("추억 기록", P, new Vector2(0.5f, 1), new Vector2(0, 10), 480);
             UIKit.CloseButton(P, () => Object.Destroy(root.gameObject));
-            var head = UIKit.Label("Head", P, new Vector2(0.5f, 1), new Vector2(0, -130), new Vector2(1300, 36), 22, TextAnchor.MiddleCenter, false, Brown);
+            var head = UIKit.Label("Head", P, new Vector2(0.5f, 1), new Vector2(0, -130), new Vector2(1300, 36), 22, TextAnchor.MiddleCenter, false, UIKit.Cream);
             var grid = UIKit.MakeRect("Grid", P, new Vector2(0.5f, 0.5f), new Vector2(0, -40), new Vector2(1320, 640));
             void Draw()
             {
@@ -81,6 +81,7 @@ namespace CatTang
                     ic.sprite = UIKit.BulletIcon(b); ic.preserveAspect = true; ic.raycastTarget = false;
                     ic.color = got ? Color.white : new Color(0.15f, 0.12f, 0.12f, 0.55f);       // 미복원 = 실루엣
                     var lb = UIKit.Label("N", cell, new Vector2(0.5f, 0), new Vector2(0, 10), new Vector2(cw, 22), 14, TextAnchor.MiddleCenter, false, Brown);
+                    var sh = lb.GetComponent<Shadow>(); if (sh) sh.enabled = false;               // 밝은 칸 위 갈색 글씨: 검은 그림자가 번져 보임
                     lb.text = got ? (b != null ? b.Name : id.ToString()) : "?";
                     if (got && !Meta.MemoryRead(id))
                     {
