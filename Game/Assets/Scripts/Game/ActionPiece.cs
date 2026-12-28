@@ -38,11 +38,12 @@ namespace CatTang
         internal static void Spawn(Motion motion, Mesh mesh, Material mat, Vector3 p, Quaternion rot,
             Vector3 scale, Vector3 offset, float duration, float delay, float spin, float arc, bool unscaled, FxEffect source)
         {
+            if (motion is Motion.Chip or Motion.Curl && !source && FxLoad.Skip()) return;
             var go = GameObjectPool.Get("ActionPiece", factory);
             go.layer = VividLayer.Id;
             var a = go.GetComponent<ActionPiece>();
             a.counted = true;
-            Live++;
+            Live++; FxLoad.Live++;
             a.filter.sharedMesh = mesh;
             a.rend.sharedMaterial = mat;
             a.rend.enabled = false;
@@ -66,7 +67,7 @@ namespace CatTang
 
         void OnDisable()
         {
-            if (counted) Live--;
+            if (counted) { Live--; FxLoad.Live--; }
             counted = false;
             beam = null;
         }

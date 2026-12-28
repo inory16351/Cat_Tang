@@ -49,7 +49,10 @@ namespace CatTang
         MeshFilter mf;
         bool cached;
         public Vector3 BaseScale { get { CachePose(); return originalScale; } }
-        public void SuppressVisual() { started=false; if(mr)mr.enabled=false; }
+        public void SuppressVisual() { Count(false); started=false; enabled=false; if(mr)mr.enabled=false; }
+        bool counted;
+        void Count(bool on) { if (counted == on) return; counted = on; FxLoad.Live += on ? 1 : -1; }
+        void OnDisable() => Count(false);
         void Awake() => CachePose();
 
         internal void CachePose()
@@ -101,7 +104,8 @@ namespace CatTang
             born = Time.time;
             baseLocal = transform.localPosition;
             driftAcc = Vector3.zero;
-            started = true;
+            enabled = true;   // 끝난 조각은 재워 둠 (2026-12-28: 떠 있는 건 400개인데 1,900개가 매 프레임 불리고 있었음)
+            started = true; Count(true);
             shown = mr.enabled;
             Pose(-1);
         }
@@ -118,7 +122,7 @@ namespace CatTang
         {
             if (!started) return;
             float t = (Time.time - born - delay) / Mathf.Max(0.01f, life * lifeK);
-            if (t >= 1) { mr.enabled = shown = false; started = false; return; }
+            if (t >= 1) { mr.enabled = shown = false; started = false; enabled = false; return; }
             if (t >= 0)
             {
                 driftAcc += worldDrift * Time.deltaTime;

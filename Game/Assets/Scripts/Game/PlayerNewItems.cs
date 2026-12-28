@@ -947,7 +947,7 @@ namespace CatTang
                     fx.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(dir));
                     fx.transform.localScale = new Vector3(1f, 1f, Mathf.Lerp(0.45f, 1.4f, Mathf.InverseLerp(vMin, vMax, spd)));
                 }
-                if (dustOn && (moved += step) >= 0.35f) { moved = 0; FxEffect.Spawn("FX_MeteorDust", pos, Quaternion.LookRotation(dir), 1f, col); }
+                if (dustOn && (moved += step) >= 0.35f) { moved = 0; if (!FxLoad.Skip()) FxEffect.Spawn("FX_MeteorDust", pos, Quaternion.LookRotation(dir), 1f, col); }
                 t += dt;
                 yield return null;
             }
@@ -1077,7 +1077,7 @@ namespace CatTang
                 prevP = pos;
                 if (fx) fx.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(vel.sqrMagnitude > 1e-4f ? vel : Vector3.forward));
                 else if ((trail += Time.deltaTime) > 0.03f) { trail = 0; FxBurst.Spawn(pos, 0.35f, FxBurst.Kind.Spark, col, 0.2f); }
-                if (meteor && (dust += Time.deltaTime) >= 0.05f) { dust = 0; FxEffect.Spawn("FX_MeteorDust", pos, Quaternion.LookRotation(vel.sqrMagnitude > 1e-4f ? vel : Vector3.forward), 1f, col); }
+                if (meteor && (dust += Time.deltaTime) >= 0.05f) { dust = 0; if (!FxLoad.Skip()) FxEffect.Spawn("FX_MeteorDust", pos, Quaternion.LookRotation(vel.sqrMagnitude > 1e-4f ? vel : Vector3.forward), 1f, col); }
                 if ((aim - pos).sqrMagnitude < 0.5f * 0.5f)
                 {
                     if (fx) fx.ReleaseNow();

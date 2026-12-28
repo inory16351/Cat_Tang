@@ -51,6 +51,7 @@ namespace CatTang.EditorTools
 
         static IEnumerator Run()
         {
+            FxLoad.Off = Environment.GetCommandLineArgs().Contains("-perfNoCut");
             var p = PlayerController.Instance; var rm = RunManager.Instance; p.health.invulnerable = true; Revolver.DevAllAwake = true;
             var home = rm.ClampToRoom(rm.RoomCenter, 7f); home.y = p.transform.position.y; p.Teleport(home);
             float w = 0; while (!PlayerController.KataWarm && w < 15f) { w += Time.unscaledDeltaTime; yield return null; }
@@ -114,6 +115,37 @@ namespace CatTang.EditorTools
             }
         }
 
+        /// <summary>-perfBatch 파일: 화면을 멈추고 재질 위에서 -perfTop 개를 하나씩 빼 보며 실제 그리기 · 재질 바꿈 수를 잼 (무엇이 안 묶이나)</summary>
+        static IEnumerator Batches(string name)
+        {
+            Time.timeScale = 0f; yield return null; yield return null;
+            var cam = Camera.main; var rt = new RenderTexture(1280, 720, 24); var sb = new StringBuilder(); int d0 = 0, p0 = 0;
+            var pl = GeometryUtility.CalculateFrustumPlanes(cam);
+            var rs = UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(r => r.enabled && r.sharedMaterial && GeometryUtility.TestPlanesAABB(pl, r.bounds)).ToList();
+            (int, int) Go() { var old = cam.targetTexture; cam.targetTexture = rt; cam.Render(); cam.targetTexture = old; return (0, 0); }
+            for (int i = 0; i < 2; i++) { Go(); yield return null; } d0 = UnityStats.drawCalls; p0 = UnityStats.setPassCalls;
+            sb.AppendLine($"== {name}: 그리기 {d0} · 재질 바꿈 {p0} · 렌더러 {rs.Count}");
+            foreach (var g in rs.GroupBy(r => r.sharedMaterial.shader.name + " | " + r.sharedMaterial.name.Replace(" (Instance)", "") + " | inst " + r.sharedMaterial.enableInstancing + " | " + System.Text.RegularExpressions.Regex.Replace(r.name, "[0-9]+", "#")).OrderByDescending(g => g.Count()).Take(int.Parse(Arg("-perfTop", "14"))))
+            {
+                foreach (var r in g) r.forceRenderingOff = true; Go(); yield return null; Go(); yield return null;
+                sb.AppendLine($"{g.Count()}개  그리기 {d0 - UnityStats.drawCalls}  재질 바꿈 {p0 - UnityStats.setPassCalls}  {g.Key}"); foreach (var r in g) if (r) r.forceRenderingOff = false;
+            }
+            File.AppendAllText(Arg("-perfBatch", ""), sb.ToString()); Time.timeScale = 1f; UnityEngine.Object.DestroyImmediate(rt);
+        }
+
+        /// <summary>-perfShot 폴더: 붐비는 화면을 몇 장 찍음 (재는 값에는 섞지 말 것). -perfNoCut = 솎지 않은 그림 (비교용)</summary>
+        static void Shot(string name, int f)
+        {
+            string dir = Arg("-perfShot", ""); if (dir == "") return;
+            if (f != 60 && f != 110 && f != 160) return;
+            Directory.CreateDirectory(dir); var cam = Camera.main; var rt = RenderTexture.GetTemporary(1280, 720, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); var old = cam.targetTexture;
+            cam.targetTexture = rt; cam.Render(); int dc = UnityStats.drawCalls, bt = UnityStats.batches, sp = UnityStats.setPassCalls; cam.targetTexture = old; RenderTexture.active = rt;
+            var t = new Texture2D(1280, 720, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); t.Apply(); RenderTexture.active = null;
+            File.WriteAllBytes(Path.Combine(dir, name.Replace(' ', '_').Replace('/', '_') + "_" + f.ToString("000") + ".png"), t.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(t); RenderTexture.ReleaseTemporary(rt);
+            Debug.Log($"[Perf] {name} f{f} 실제 그리기 {dc} · 묶음 {bt} · 재질 바꿈 {sp} · 떠 있는 조각 {FxLoad.Live} · 솎는 비율 {FxLoad.Cut:0.00} · 솎은 수 {FxLoad.Dropped}");
+        }
+
         static IEnumerator Measure(string name, string outp, bool deep, int frames, Action<int> act)
         {
             var rec = Marks.Select(m => ProfilerRecorder.StartNew(ProfilerCategory.Scripts, m, 1)).ToArray(); var gcr = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame", 1); var objs = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Object Count", 1);
@@ -121,7 +153,7 @@ namespace CatTang.EditorTools
             var ms = new List<double>(); var fr = new List<double>(); double gc = 0; int rn = 0, rmax = 0, dmax = 0, psm = 0, pm = 0, lm = 0, k = 0; long o0 = objs.LastValue; var watch = System.Diagnostics.Stopwatch.StartNew(); var census = new Dictionary<string, (int n, int d)>();
             for (int f = 0; f < frames; f++)
             {
-                act(f); watch.Restart(); yield return null; bool own = f % 10 == 6; if (!own) fr.Add(watch.Elapsed.TotalMilliseconds);      // 바로 앞에서 아래 집계를 한 프레임은 뺌
+                act(f); Shot(name, f); if (f == 150 && Arg("-perfBatch", "") != "") yield return Batches(name); watch.Restart(); yield return null; bool own = f % 10 == 6; if (!own) fr.Add(watch.Elapsed.TotalMilliseconds);      // 바로 앞에서 아래 집계를 한 프레임은 뺌
                 if (f > 0 && !own) { ms.Add(rec.Sum(r => r.LastValue) / 1e6); gc += gcr.LastValue / 1024.0; }
                 if (f % 10 != 5) continue;
                 k++; int c = 0, d = 0, ps = 0, pc = 0; var pl = GeometryUtility.CalculateFrustumPlanes(Camera.main);
@@ -161,7 +193,7 @@ namespace CatTang.EditorTools
             var sb = new StringBuilder("-- 자기 시간 ms · 전체 ms · 횟수 · GC KB (프레임당)\n");
             foreach (var kv in self.OrderByDescending(x => x.Value.s).Take(110)) sb.AppendLine($"{kv.Value.s / n:0.000}  {kv.Value.t / n:0.000}  x{kv.Value.c / n:0.0}  {kv.Value.g / n / 1024:0.0}  {kv.Key}");
             sb.AppendLine("-- 쓰레기"); foreach (var kv in self.OrderByDescending(x => x.Value.g).Take(15)) sb.AppendLine($"{kv.Value.g / n / 1024:0.0}  {kv.Key}");
-            sb.AppendLine("-- 화면에 그려진 것 (표본 평균: 렌더러 · 그리는 횟수)"); foreach (var kv in census.OrderByDescending(x => x.Value.d).Take(45)) sb.AppendLine($"{(float)kv.Value.n / k:0.0}  {(float)kv.Value.d / k:0.0}  {kv.Key}");
+            sb.AppendLine("-- 화면에 그려진 것 (표본 평균: 렌더러 · 그리는 횟수)"); foreach (var kv in census.OrderByDescending(x => x.Value.d).Take(int.Parse(Arg("-perfTop", "14")))) sb.AppendLine($"{(float)kv.Value.n / k:0.0}  {(float)kv.Value.d / k:0.0}  {kv.Key}");
             File.AppendAllText(outp, sb.ToString());
         }
     }

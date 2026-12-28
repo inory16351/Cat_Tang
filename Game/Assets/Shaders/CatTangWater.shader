@@ -28,28 +28,43 @@ Shader "CatTang/Water"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #pragma multi_compile_instancing
+        // 얼음 파편 수백 개를 메시마다 한 번에 그림 (GPU 인스턴싱, 2026-12-28 최적화). 조각마다 다른 값은 셋뿐
+        #if defined(UNITY_INSTANCING_ENABLED)
+        half4 _Rim, _Tint, _OutlineColor;
+        float _OutlinePx, _Alpha, _Flow, _FoamY;
+        UNITY_INSTANCING_BUFFER_START(FxPer)
+            UNITY_DEFINE_INSTANCED_PROP(half4, _Shallow)
+            UNITY_DEFINE_INSTANCED_PROP(half4, _Deep)
+            UNITY_DEFINE_INSTANCED_PROP(float, _Fade)
+        UNITY_INSTANCING_BUFFER_END(FxPer)
+        static half4 _Shallow; static half4 _Deep; static float _Fade;
+        void LoadFx() { _Shallow = UNITY_ACCESS_INSTANCED_PROP(FxPer, _Shallow); _Deep = UNITY_ACCESS_INSTANCED_PROP(FxPer, _Deep); _Fade = UNITY_ACCESS_INSTANCED_PROP(FxPer, _Fade); }
+        #else
         CBUFFER_START(UnityPerMaterial)
             half4 _Shallow, _Deep, _Rim, _Tint, _OutlineColor;
             float _OutlinePx, _Alpha, _Flow, _FoamY, _Fade;
         CBUFFER_END
+        void LoadFx() { }
+        #endif
         ENDHLSL
 
         // 1) 외곽선: 뒷면을 화면 픽셀 두께만큼 밀어냄
         Pass
         {
             Name "WaterOutline"
-            Tags { "LightMode" = "SRPDefaultUnlit" }
+            Tags { "LightMode" = "CatTangFxInk" }   // 렌더러 기능 "Fx Ink"가 따로 모아 그림 (ToonFire 참고)
             Cull Front
             ZWrite Off
             Blend SrcAlpha OneMinusSrcAlpha
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            struct A { float4 pos : POSITION; float3 n : NORMAL; };
-            struct Vo { float4 pos : SV_POSITION; };
+            struct A { float4 pos : POSITION; float3 n : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Vo { float4 pos : SV_POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
             Vo vert(A i)
             {
-                Vo o;
+                Vo o; UNITY_SETUP_INSTANCE_ID(i); UNITY_TRANSFER_INSTANCE_ID(i, o);
                 float4 c = TransformObjectToHClip(i.pos.xyz);
                 float3 nW = TransformObjectToWorldNormal(i.n);
                 float2 nC = mul((float3x3)UNITY_MATRIX_VP, nW).xy;
@@ -58,7 +73,7 @@ Shader "CatTang/Water"
                 o.pos = c;
                 return o;
             }
-            half4 frag(Vo i) : SV_Target { return half4(_OutlineColor.rgb, 0.85 * _Fade); }
+            half4 frag(Vo i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); LoadFx(); return half4(_OutlineColor.rgb, 0.85 * _Fade); }
             ENDHLSL
         }
 
@@ -73,11 +88,11 @@ Shader "CatTang/Water"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            struct A { float4 pos : POSITION; float3 n : NORMAL; };
-            struct Vo { float4 pos : SV_POSITION; float3 nW : TEXCOORD0; float3 pW : TEXCOORD1; float3 pO : TEXCOORD2; };
+            struct A { float4 pos : POSITION; float3 n : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Vo { float4 pos : SV_POSITION; float3 nW : TEXCOORD0; float3 pW : TEXCOORD1; float3 pO : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
             Vo vert(A i)
             {
-                Vo o;
+                Vo o; UNITY_SETUP_INSTANCE_ID(i); UNITY_TRANSFER_INSTANCE_ID(i, o);
                 o.pW = TransformObjectToWorld(i.pos.xyz);
                 o.pos = TransformWorldToHClip(o.pW);
                 o.nW = TransformObjectToWorldNormal(i.n);
@@ -86,6 +101,7 @@ Shader "CatTang/Water"
             }
             half4 frag(Vo i) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(i); LoadFx();
                 float3 N = normalize(i.nW);
                 float3 V = normalize(GetWorldSpaceViewDir(i.pW));
                 Light L = GetMainLight();

@@ -1048,7 +1048,7 @@ namespace CatTang
         public static FxMesh Spawn(Mesh mesh, Material mat, Vector3 pos, Quaternion rot, Vector3 size, float life, float delay, Vector3 drift, Kind kind)
         {
             if (!mesh || !mat) return null;
-            if (Mute)
+            if (Mute || (kind is Kind.Flame or Kind.Ball or Kind.Spike) && FxLoad.Skip())
             {
                 Random.Range(0f, 100f);
                 if (kind == Kind.Flame) Random.Range(-240f, 240f); else if (kind == Kind.Ball) Random.Range(-120f, 120f);
@@ -1070,6 +1070,9 @@ namespace CatTang
             f.Pose(-1);
             return f;
         }
+
+        void OnEnable() => FxLoad.Live++;
+        void OnDisable() => FxLoad.Live--;
 
         void LateUpdate()
         {

@@ -82,6 +82,7 @@ namespace CatTang
         }
 
         FxPart[] parts;
+        bool[] small;          // 화면이 붐빌 때 건너뛰어도 되는 잔조각 (FxLoad)
         /// <summary>이름이 prefix로 시작하는 조각을 안 그림 (ActionFx가 그림 같은 조각을 입체 이펙트로 바꿀 때, 2026-12-22)</summary>
         internal void MuteParts(params string[] prefix)
         {
@@ -102,6 +103,8 @@ namespace CatTang
             modelMotion = GetComponent<FxModelMotion>();
             nodes = GetComponentsInChildren<Transform>(true);
             foreach (var p in parts) p.CachePose();
+            small = new bool[parts.Length];
+            for (int i = 0; i < parts.Length; i++) small[i] = !parts[i].hold && FxLoad.Small(parts[i].name);
         }
 
         void SetLayer()
@@ -146,10 +149,12 @@ namespace CatTang
         internal void Play(Color? tint)
         {
             float end = 0;
-            foreach (var p in parts)
+            for (int i = 0; i < parts.Length; i++)
             {
+                var p = parts[i];
                 p.Begin(tintable ? tint : null);
                 end = Mathf.Max(end, p.EndTime);
+                if (small[i] && FxLoad.Skip()) p.SuppressVisual();
             }
             releaseAt = Time.time + end + 0.05f;
             if (particleFx)

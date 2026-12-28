@@ -192,8 +192,8 @@ namespace CatTang
         MeshFilter mf; MeshRenderer mr; MaterialPropertyBlock mpb;
         Kind kind; Vector3 pos, size, drift; Quaternion rot; float born, life, delay, yaw, rush;
         static readonly List<KataPiece> live = new();
-        void OnEnable() => live.Add(this);
-        void OnDisable() => live.Remove(this);
+        void OnEnable() { live.Add(this); FxLoad.Live++; }
+        void OnDisable() { live.Remove(this); FxLoad.Live--; }
         /// <summary>c 둘레 r 안의 폭염 · 연기를 빨리 태워 없앰 (모이는 동안 고양이가 안 가리게)</summary>
         public static void Hush(Vector3 c, float r)
         {
@@ -214,6 +214,7 @@ namespace CatTang
         {
             var m = DashFx.M(mesh);
             if (!m || !mat) return;
+            if (kind == Kind.Puff && FxLoad.Skip()) { Random.Range(0f, 50f); return; }
             var go = GameObjectPool.Get("KataPiece", factory);
             go.layer = kind == Kind.Scorch ? 0 : VividLayer.Id;
             var k = go.GetComponent<KataPiece>();

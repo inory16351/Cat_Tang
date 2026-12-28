@@ -29,6 +29,7 @@ namespace CatTang
             var sh = Shader.Find("CatTang/Water");
             if (!sh) return null;
             var m = new Material(sh) { name = chunk ? "IceChunk" : "IceBlock" };
+            m.enableInstancing = true;
             m.SetColor("_Shallow", new Color(0.86f, 0.97f, 1f));
             m.SetColor("_Deep", new Color(0.46f, 0.76f, 0.98f));
             m.SetColor("_Rim", Color.white);
@@ -40,6 +41,15 @@ namespace CatTang
             m.SetFloat("_FoamY", 99f);
             if (chunk) chunkMat = m; else iceMat = m;
             return m;
+        }
+
+        // 파편은 메시마다 그리는 차례를 따로 줘서 같은 모양끼리 이어 그려지게 함 → 수백 개가 여섯 번에 그려짐 (투명이라 거리순으로 섞이면 안 묶임)
+        static readonly Dictionary<Mesh, Material> chunkMats = new();
+        static Material ChunkMat(Mesh mesh)
+        {
+            if (chunkMats.TryGetValue(mesh, out var m) && m) return m;
+            var b = IceMat(true); if (!b) return null;
+            return chunkMats[mesh] = new Material(b) { name = "IceChunk", renderQueue = b.shader.renderQueue + chunkMats.Count % 8 };
         }
 
         public static Material FlashMat()
@@ -208,9 +218,10 @@ namespace CatTang
             go.transform.localScale = Vector3.one * size;
             go.AddComponent<MeshFilter>().sharedMesh = m;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = IceMat(true);
+            r.sharedMaterial = ChunkMat(m);
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
+            FxLoad.Live++;
             list.Add(new IceShatter.Piece { t = go.transform, r = r, b = new MaterialPropertyBlock(), v = vel, spin = Random.onUnitSphere * Random.Range(360f, 900f), life = life });
         }
 
@@ -269,6 +280,7 @@ namespace CatTang
         {
             string[] chunks = { "fx_ice_chunk_0", "fx_ice_chunk_1", "fx_ice_chunk_2" };
             string[] thin = { "fx_glass_0", "fx_glass_1", "fx_glass_2" };
+            n = Mathf.Max(3, Mathf.RoundToInt(n * (1f - FxLoad.Cut)));   // 여럿이 한꺼번에 깨질 때 조각 수를 줄임
             for (int j = 0; j < n; j++)
             {
                 var d = Random.onUnitSphere; d.y = Mathf.Abs(d.y);
@@ -287,7 +299,7 @@ namespace CatTang
             foreach (var p in pieces)
             {
                 if (!p.t) continue;
-                if (t > p.life) { Destroy(p.t.gameObject); continue; }
+                if (t > p.life) { Destroy(p.t.gameObject); p.t = null; FxLoad.Live--; continue; }
                 alive = true;
                 p.v.y -= 20f * dt;
                 p.t.position += p.v * dt;
@@ -298,6 +310,7 @@ namespace CatTang
             }
             if (!alive && t > 0.2f) Destroy(gameObject);
         }
+        void OnDestroy() { foreach (var p in pieces) if (p.t is not null) FxLoad.Live--; }
     }
 
     /// <summary>1~5단계 가둠: 얼음 감옥 — 갇힌 동안 유지(Health.TimeLocked), 풀리거나 죽으면 깨짐 (2026-11-18 사용자: 풀릴 때도 깨지게)</summary>
@@ -511,7 +524,7 @@ namespace CatTang
             transform.position = ground;
             if (ActionFx.Enabled) ActionFx.Encase(ground, radius, true);
             mpb = new MaterialPropertyBlock();
-            var pf = Src();
+            var pf = srcPf = Src();
             if (pf)
             {
                 var go = Instantiate(pf, transform);
@@ -571,13 +584,16 @@ namespace CatTang
             {
                 // 얼어붙으며 피어남: 서리판이 가운데부터 번지고 → 수정이 안쪽부터 바깥으로 빙글 돌며 밑동에서 자라 오름(끝에 살짝 넘침)
                 //   → 갇힌 동안 살짝 반짝이며 숨 쉼 → 차오를 때 부풂
-                foreach (var g in grows)
+                bool grown = true;
+                if (!merged) foreach (var g in grows)
                 {
                     if (!g.t) continue;
                     float x = Mathf.Clamp01((t - g.delay) / g.len);
                     float k = x <= 0 ? 0f : 1f - Mathf.Pow(1f - x, 3f) + Mathf.Sin(x * Mathf.PI) * 0.08f;
                     g.t.localScale = g.full * Mathf.Max(0.0001f, k);
+                    grown &= x >= 1f;
                 }
+                if (!merged && grown) Merge();
                 float breathe = 1f + Mathf.Sin(t * 9f) * 0.015f + charge * 0.08f;
                 cluster.localScale = size * breathe;
                 mpb.SetColor(ShallowId, Color.Lerp(new Color(0.86f, 0.97f, 1f), Color.white, charge * charge));
@@ -585,6 +601,43 @@ namespace CatTang
                 foreach (var r in clusterR) if (r) r.SetPropertyBlock(mpb);
             }
             if (releasedAt >= 0 && t >= releasedAt + Charge) Break();
+        }
+
+        // 2026-12-28 최적화: 다 자란 수정은 모양이 더 안 변하므로 조각 수십 개를 한 덩이로 합쳐 그림 (합친 메시는 원본 셋에 하나씩만 만들어 다 같이 씀)
+        bool merged; GameObject srcPf;
+        static readonly Dictionary<GameObject, (Mesh mesh, Material[] mats)> whole = new();
+        void Merge()
+        {
+            merged = true;
+            if (!whole.TryGetValue(srcPf, out var w) || !w.mesh)
+            {
+                var by = new Dictionary<Material, List<CombineInstance>>(); var inv = cluster.worldToLocalMatrix;
+                foreach (var r in clusterR)
+                {
+                    var mf = r.GetComponent<MeshFilter>(); if (!mf || !mf.sharedMesh || !mf.sharedMesh.isReadable) return;   // 못 읽는 메시면 예전대로 조각째
+                    var ms = r.sharedMaterials;
+                    for (int i = 0; i < mf.sharedMesh.subMeshCount && i < ms.Length; i++)
+                    {
+                        if (!by.TryGetValue(ms[i], out var l)) by[ms[i]] = l = new();
+                        l.Add(new CombineInstance { mesh = mf.sharedMesh, subMeshIndex = i, transform = inv * r.localToWorldMatrix });
+                    }
+                }
+                var subs = new List<CombineInstance>(); var mats = new List<Material>();
+                foreach (var m in new[] { frostMat, bodyMat, tipMat })
+                {
+                    if (!by.TryGetValue(m, out var l)) continue;
+                    var sub = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; sub.CombineMeshes(l.ToArray(), true, true);
+                    subs.Add(new CombineInstance { mesh = sub }); mats.Add(m);
+                }
+                var mesh = new Mesh { name = "IceBloomWhole", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; mesh.CombineMeshes(subs.ToArray(), false, false);
+                foreach (var c in subs) Destroy(c.mesh);
+                whole[srcPf] = w = (mesh, mats.ToArray());
+            }
+            foreach (var r in clusterR) r.enabled = false;
+            var go = new GameObject("Whole") { layer = clusterR[0].gameObject.layer }; go.transform.SetParent(cluster, false);
+            go.AddComponent<MeshFilter>().sharedMesh = w.mesh; var one = go.AddComponent<MeshRenderer>(); one.sharedMaterials = w.mats;
+            one.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; one.receiveShadows = false;
+            clusterR = new Renderer[] { one };
         }
 
         void Break()
@@ -595,7 +648,7 @@ namespace CatTang
             string[] chunks = { "fx_ice_chunk_0", "fx_ice_chunk_1", "fx_ice_chunk_2" };
             string[] thin = { "fx_glass_0", "fx_glass_1", "fx_glass_2" };
             // 수정 무더기 자리에서 조각: 별 꼭짓점마다 바깥으로 각진 덩어리 2 + 얇은 조각 1, 안쪽 곧은 수정은 위로
-            int n = 14;
+            int n = Mathf.Max(5, Mathf.RoundToInt(14 * (1f - FxLoad.Cut)));   // 여럿이 한꺼번에 깨질 때 (한 마리에 조각 42개) 줄임
             float a0 = Random.Range(0f, 360f);
             for (int i = 0; i < n; i++)
             {

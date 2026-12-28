@@ -60,6 +60,7 @@ namespace CatTang
             // size = 쿼드 지름이었으므로 반경은 절반. 작은 폭발(시계 칸 등)은 파편 없이
             if (kind == Kind.Explosion && BlastFx.Spawn(pos, size * 0.5f, tint, size >= 1.6f, size >= 1.6f)) return;
             if (!EnsureMat()) return;
+            if (kind is Kind.Dust or Kind.Spark && FxLoad.Skip()) { Random.Range(0f, 100f); return; }
             var go = GameObjectPool.Get(poolKeys[(int)kind], factory);
             go.transform.position = pos;
             go.transform.localScale = Vector3.one * size;
@@ -74,10 +75,14 @@ namespace CatTang
             f.Face();
         }
 
+        void OnEnable() => FxLoad.Live++;
+        void OnDisable() => FxLoad.Live--;
+
+        static int camFrame = -1; static bool camOk; static Quaternion camRot;
         void Face()
         {
-            var cam = Camera.main;
-            if (cam) transform.rotation = cam.transform.rotation;
+            if (camFrame != Time.frameCount) { camFrame = Time.frameCount; var cam = Camera.main; camOk = cam; if (cam) camRot = cam.transform.rotation; }
+            if (camOk) transform.rotation = camRot;
         }
 
         void Update()

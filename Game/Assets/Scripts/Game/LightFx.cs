@@ -65,7 +65,7 @@ namespace CatTang
 
         static void Spawn(Vector3 at, Vector3 dir, float size, float width, Color c, float power, float life, float delay, bool ray, bool real, bool under)
         {
-            if (!ActionFx.Enabled || ActionFx.Party || live >= MaxLive || !Init()) return;
+            if (!ActionFx.Enabled || ActionFx.Party || live >= MaxLive || !Init() || !real && FxLoad.Skip(0.6f)) return;
             var go = GameObjectPool.Get("LightFx", factory);
             go.layer = VividLayer.Id;
             var f = go.GetComponent<LightFx>();

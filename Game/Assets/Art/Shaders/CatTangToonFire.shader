@@ -205,7 +205,8 @@ Shader "CatTang/ToonFire"
         Pass
         {
             Name "Outline"
-            Tags { "LightMode" = "SRPDefaultUnlit" }
+            // 몸통과 같은 렌더 패스에서 두 겹을 그리면 유니티가 인스턴싱으로 묶지 않음(30개 = 60번) → 렌더러 기능 "Fx Ink"가 외곽선만 따로 모아 그림 (30개 = 1번, 2026-12-28)
+            Tags { "LightMode" = "CatTangFxInk" }
             Cull Front
             ZWrite On
 

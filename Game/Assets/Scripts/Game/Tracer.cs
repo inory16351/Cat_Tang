@@ -74,6 +74,8 @@ namespace CatTang
             line.enabled = true; line.useWorldSpace = true;
             line.startWidth = line.endWidth = 0f; line.startColor = line.endColor = Color.white;
         }
+        void OnEnable() => FxLoad.Live++;
+        void OnDisable() => FxLoad.Live--;
         public void OnDespawned() { path = null; haloCol = null; if (last == this) last = null; }
 
         Vector3[] path;                 // 곡선 궤적 (자동 추적 탄, 2026-11-18 사용자): 꺾은선, 탄두가 이 선을 따라 날아감
@@ -106,6 +108,7 @@ namespace CatTang
 
         public static void Spawn(Vector3 a, Vector3 b, Color c, float width, bool doubleLine)
         {
+            if (FxLoad.Skip(0.75f)) { last = null; return; }
             EnsureMats();
             var go = GameObjectPool.Get("Tracer", factory);
             var t = go.GetComponent<Tracer>();
