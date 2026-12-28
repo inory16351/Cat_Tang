@@ -55,6 +55,13 @@ namespace CatTang.EditorTools
 
         static Mesh Source(string n) => AssetDatabase.LoadAllAssetsAtPath(Dir(n) + Src(n) + ".fbx").OfType<Mesh>().OrderByDescending(m => m.vertexCount).First();
 
+        /// <summary>이미 있는 메시 에셋을 새 내용으로 (주소 유지). CopySerialized는 정점 수가 바뀌면 정점 자료가 옛것으로 남는 일이 있어 (짐꾼 트렁크 색이 깨짐) 하나씩 넣음</summary>
+        internal static void Refill(Mesh to, Mesh m)
+        {
+            to.Clear(); to.name = m.name; to.indexFormat = m.indexFormat; to.vertices = m.vertices; to.normals = m.normals; to.tangents = m.tangents; to.uv = m.uv; to.colors = m.colors;
+            to.boneWeights = m.boneWeights; to.bindposes = m.bindposes; to.triangles = m.triangles; to.RecalculateBounds(); EditorUtility.SetDirty(to);
+        }
+
         static void Edit(string n, System.Action<SkinnedMeshRenderer> act)
         {
             var root = PrefabUtility.LoadPrefabContents(Prefab(n));
@@ -74,7 +81,7 @@ namespace CatTang.EditorTools
             var m = new Mesh { name = file, vertices = Enumerable.Range(0, nv).Select(i => L.MultiplyPoint3x4(P(d.v, i))).ToArray(), normals = Enumerable.Range(0, nv).Select(i => L.MultiplyVector(P(d.n, i)).normalized).ToArray(),
                 tangents = Enumerable.Range(0, nv).Select(i => { Vector4 o = L.MultiplyVector(P(d.s, i)).normalized; o.w = 1; return o; }).ToArray(), uv = Enumerable.Range(0, nv).Select(i => new Vector2(d.uv[i * 2], d.uv[i * 2 + 1])).ToArray(), triangles = tri }; m.RecalculateBounds();
             var had = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (had) { EditorUtility.CopySerialized(m, had); Object.DestroyImmediate(m); EditorUtility.SetDirty(had); return had; }
+            if (had) { Refill(had, m); Object.DestroyImmediate(m); return had; }
             AssetDatabase.CreateAsset(m, path); return m;
         }
 
@@ -118,7 +125,7 @@ namespace CatTang.EditorTools
                 var m = new Mesh { name = file, vertices = Enumerable.Range(0, nv).Select(i => L.MultiplyVector(P(d.v, i))).ToArray(), normals = Enumerable.Range(0, nv).Select(i => L.MultiplyVector(P(d.n, i)).normalized).ToArray(),
                     tangents = Enumerable.Range(0, nv).Select(i => { Vector4 o = L.MultiplyVector(P(d.s, i)).normalized; o.w = 1; return o; }).ToArray(), uv = Enumerable.Range(0, nv).Select(i => new Vector2(d.uv[i * 2], d.uv[i * 2 + 1])).ToArray(), triangles = tri }; m.RecalculateBounds();
                 string mp = dir + file + ".asset"; var had = AssetDatabase.LoadAssetAtPath<Mesh>(mp);
-                if (had) { EditorUtility.CopySerialized(m, had); Object.DestroyImmediate(m); m = had; EditorUtility.SetDirty(had); } else AssetDatabase.CreateAsset(m, mp);
+                if (had) { Refill(had, m); Object.DestroyImmediate(m); m = had; EditorUtility.SetDirty(had); } else AssetDatabase.CreateAsset(m, mp);
                 var t = root.Find(child); if (!t) { t = new GameObject(child, typeof(MeshFilter), typeof(MeshRenderer)).transform; t.SetParent(root, false); }
                 t.gameObject.layer = smr.gameObject.layer; t.GetComponent<MeshFilter>().sharedMesh = m; var r = t.GetComponent<MeshRenderer>(); string pp = dir + file + "_Palette.png"; r.sharedMaterial = File.Exists(pp) ? Skin(file, pp, AssetDatabase.LoadAssetAtPath<Material>(dir + "Ch3_Knight_Toon.mat")) : mat; r.shadowCastingMode = smr.shadowCastingMode; r.renderingLayerMask = smr.renderingLayerMask; return t;
             }
@@ -221,7 +228,7 @@ namespace CatTang.EditorTools
                     var used = tr.Distinct().OrderBy(i => i).ToArray(); var to = new int[nv]; for (int i = 0; i < used.Length; i++) to[used[i]] = i;   // 안 쓰는 정점은 뺌
                     var mesh = new Mesh { name = MeshName(n) + suffix, indexFormat = used.Length > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16, vertices = used.Select(i => V[i]).ToArray(), normals = used.Select(i => N[i]).ToArray(), tangents = used.Select(i => T[i]).ToArray(), uv = used.Select(i => U[i]).ToArray(), boneWeights = used.Select(i => W[i]).ToArray(), triangles = tr.Select(i => to[i]).ToArray(), bindposes = bp }; mesh.RecalculateBounds();
                     string op = Dir(n) + n + "_Blender" + suffix + ".asset"; var had = AssetDatabase.LoadAssetAtPath<Mesh>(op);
-                    if (had) { EditorUtility.CopySerialized(mesh, had); Object.DestroyImmediate(mesh); mesh = had; EditorUtility.SetDirty(had); } else AssetDatabase.CreateAsset(mesh, op);
+                    if (had) { Refill(had, mesh); Object.DestroyImmediate(mesh); mesh = had; } else AssetDatabase.CreateAsset(mesh, op);
                     return mesh;
                 }
                 if (porter)

@@ -137,13 +137,13 @@ namespace CatTang
             // 총구를 탄도에 맞춤 (2026-12-28 사용자 "무기 들고 있는 애들 꼼꼼히": 조준 클립의 총이 조준선에서 25°쯤 벌어져 있었음).
             // 상체가 좌우 차이의 절반을 돌고 나머지는 팔이 맞춤
             float hold = aiming ? tension : 1f - WeaponSwingRig.Ease((sinceFire - 0.15f) / 0.13f);
-            bool gun = style == Style.Rifle && !leftHand && FindBarrel();
+            bool gun = (style == Style.Rifle || style == Style.Sidearm) && !leftHand && FindBarrel();
             float yaw = gun ? Mathf.Clamp(Vector3.SignedAngle(Effects.Flat(Barrel), direction, Vector3.up), -70f, 70f) * 0.5f * hold : 0f;
             chest.Turn(Quaternion.AngleAxis(torso * 0.74f, side) * Quaternion.AngleAxis(yaw, Vector3.up));
             var aim = gun ? Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(Barrel, direction), hold) : Quaternion.identity;
-            if (fired && leftHand)
+            if (fired && leftHand || gun && gunLeft)
             {
-                leftArm.Pitch(side, shoulder);
+                leftArm.Turn(Quaternion.AngleAxis(shoulder, side) * aim);
                 leftFore.Pitch(side, forearm);
             }
             else
@@ -151,10 +151,10 @@ namespace CatTang
                 rightArm.Turn(Quaternion.AngleAxis(shoulder, side) * aim);
                 rightFore.Pitch(side, forearm);
             }
-            if (style == Style.Rifle && !leftHand) leftArm.Pitch(side, shoulder * 0.52f);
+            if (style == Style.Rifle && !leftHand && !gunLeft) leftArm.Pitch(side, shoulder * 0.52f);
         }
 
-        Transform barrel; Vector3 barrelAxis; bool barrelSought;
+        Transform barrel; Vector3 barrelAxis; bool barrelSought, gunLeft;
         Vector3 Barrel => barrel.TransformDirection(barrelAxis);
         /// <summary>오른손에 쥔 Weapon_ 총과 그 긴 축</summary>
         bool FindBarrel()
@@ -172,7 +172,42 @@ namespace CatTang
                 a = w.InverseTransformDirection(mf.transform.TransformDirection(a)); if (Vector3.Dot(a, w.InverseTransformPoint(mf.transform.TransformPoint(b.center))) < 0f) a = -a;
                 barrel = w; barrelAxis = a; return true;
             }
+            // 권총이 몸 메시에 함께 있는 적 (1장 무법자): 손이 팔뚝뼈에 묶여 있으므로 그 정점들에서 총열을 찾음
+            foreach (var skin in animator.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!skin.enabled || !skin.sharedMesh) continue;
+                var (left, axis) = Baked(skin.sharedMesh, skin.bones); if (axis == Vector3.zero) continue;
+                barrel = animator.GetBoneTransform(left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm); barrelAxis = axis; gunLeft = left; return true;
+            }
             return false;
+        }
+
+        static readonly System.Collections.Generic.Dictionary<Mesh, (bool left, Vector3 axis)> baked = new();
+        /// <summary>메시에서 총열이 튀어나온 팔과 그 방향 (팔뚝뼈 기준). 없으면 0. 메시마다 한 번만 셈</summary>
+        (bool left, Vector3 axis) Baked(Mesh mesh, Transform[] bones)
+        {
+            if (baked.TryGetValue(mesh, out var known)) return known;
+            (bool, Vector3) best = (false, Vector3.zero); float bestFar = 0f;
+            if (mesh.isReadable)
+            {
+                var v = mesh.vertices; var bw = mesh.boneWeights; var bind = mesh.bindposes; var pts = new System.Collections.Generic.List<Vector3>();
+                foreach (bool left in new[] { false, true })
+                {
+                    var fore = animator.GetBoneTransform(left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm); var hand = animator.GetBoneTransform(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+                    int b = fore && hand ? System.Array.IndexOf(bones, fore) : -1; if (b < 0) continue;
+                    var wrist = fore.InverseTransformPoint(hand.position); pts.Clear();
+                    for (int i = 0; i < v.Length; i++) if (bw[i].boneIndex0 == b && bw[i].weight0 > 0.9f) pts.Add(bind[b].MultiplyPoint3x4(v[i]) - wrist);
+                    if (pts.Count < 40) continue;
+                    pts.Sort((x, y) => x.sqrMagnitude.CompareTo(y.sqrMagnitude));
+                    float far = pts[^1].magnitude, mid = pts[pts.Count / 2].magnitude; if (far < mid * 2.5f || far <= bestFar) continue;   // 맨손은 1.5배쯤
+                    var tip = Vector3.zero; foreach (var q in pts) if (q.magnitude > far * 0.9f) tip += q;
+                    tip.Normalize();
+                    Vector3 Band(float lo, float hi) { var sum = Vector3.zero; int n = 0; foreach (var q in pts) { float d = Vector3.Dot(q, tip) / far; if (d >= lo && d <= hi) { sum += q; n++; } } return n > 0 ? sum / n : Vector3.zero; }
+                    var axis = Band(0.88f, 2f) - Band(0.5f, 0.65f);                    // 총구 쪽 - 총열 가운데
+                    if (axis.sqrMagnitude > 1e-12f) { bestFar = far; best = (left, axis.normalized); }
+                }
+            }
+            return baked[mesh] = best;
         }
     }
 }

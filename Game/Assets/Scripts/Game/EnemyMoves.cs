@@ -140,7 +140,9 @@ namespace CatTang
             BraceShot(0.6f / AtkMul, EnemyShotPose.Style.Sidearm);
             tele = Telegraph.Lane(transform.position + dir * 0.6f, dir, Mathf.Min(dist + 2f, 12f), 0.22f, 0.6f, Telegraph.Aim);
             bool ok = false;
-            yield return Hold(0.6f, r => ok = r);
+            var hold = StartCoroutine(Hold(0.6f, r => ok = r)); bool turned = false;
+            while (!turned) { Face(dir); turned = Vector3.Angle(transform.forward, dir) < 3f || !tele || !health.Alive || health.Stunned; yield return null; }   // 예고 동안 쏠 쪽으로 돌아섬 (옆을 본 채 서 있다가 쏠 때 홱 돌았음)
+            yield return hold;
             var d = dir;
             if (ok) Sfx.Play("e_fan", 0.5f);                                       // 부채질 3연발 (한 번에)
             for (int i = 0; ok && i < 3; i++)

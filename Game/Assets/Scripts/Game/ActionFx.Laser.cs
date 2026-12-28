@@ -190,14 +190,6 @@ namespace CatTang
             LightFx.Glow(body.position + Up * .3f, radius * 2.3f, BladeStreak.Ch4Base, .75f, duration + .15f, under: true);
         }
 
-        /// <summary>한 바퀴 벤 끝: 반경 전체에 붉은 막 + 가장자리 빛 고리</summary>
-        internal static void LaserImpact(Vector3 at, Vector3 dir, float radius)
-        {
-            if (!Enabled) return;
-            RedFilm(() => MeleeReachFx.Impact(at, dir, radius, 180f, BladeStreak.Ch4Base));
-            LightArc.Ring(at + Up * .25f, radius * .45f, radius * .8f, radius * .7f, radius * .4f, BladeStreak.Ch4Base, 1.15f, .36f);
-        }
-
         internal static void LaserDash(Transform body, Vector3 from, Vector3 dir, float len, float speed, bool hour, float span)
         {
             if (!Enabled || !body) return;

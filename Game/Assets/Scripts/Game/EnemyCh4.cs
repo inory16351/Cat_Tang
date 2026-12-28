@@ -559,8 +559,9 @@ namespace CatTang
             busy = true;
             nextSpecial = Time.time + WhirlCd;
             Anim("Whirl");
-            tele = Telegraph.Ring(transform.position, WhirlRadius, WhirlWindup / AtkMul, Telegraph.Danger, transform);
-            var rig = PkRig();
+            // 예고 · 판정 · 궤적 = 낫날이 실제로 지나는 원 (3m 고정이라 커진 낫날이 원 밖으로 나가 있었음, 2026-12-28). 조종기가 없으면 예전 3m
+            var rig = PkRig(); float radius = Mathf.Max(WhirlRadius, rig ? rig.EffectRadius() : 0f);
+            tele = Telegraph.Ring(transform.position, radius, WhirlWindup / AtkMul, Telegraph.Danger, transform);
             if (rig) rig.Play(new WeaponSwingRig.Swing
             {
                 axis = Vector3.up, from = new Vector3(0.85f, -0.1f, -0.5f), sweep = 80f,
@@ -571,13 +572,12 @@ namespace CatTang
             if (ok)
             {
                 StartCoroutine(SpinBody(0.32f, 1f, heavy: true));
-                if (ActionFx.ReplaceReach(WhirlRadius, 180f)) { ActionFx.LaserSpin(transform, rig, WhirlRadius, 0.32f, 360f, 0.43f); ActionFx.LaserImpact(transform.position, transform.forward, WhirlRadius); }
-                else MeleeReachFx.Impact(transform.position, transform.forward, WhirlRadius, 180f, BladeStreak.Ch4Base);
-                Sfx.Play("e4_whirl", 0.7f);
-                var trail = GetComponent<EyeTrail>(); if (trail) trail.Hot(0.4f);
-                if (p && p.health.Alive && Effects.Flat(p.transform.position - transform.position).magnitude <= WhirlRadius) p.health.TakeDamage(WhirlDmg, hitStop: 0.047f);
+                if (ActionFx.ReplaceReach(radius, 180f)) ActionFx.LaserSpin(transform, rig, radius, 0.32f, 360f, 0.43f);
+                else MeleeReachFx.Impact(transform.position, transform.forward, radius, 180f, BladeStreak.Ch4Base);
+                Sfx.Play("e4_whirl", 0.7f);                                        // 제자리 회전엔 눈빛 꼬리를 켜지 않음 (몸을 감싼 고리가 됨)
+                if (p && p.health.Alive && Effects.Flat(p.transform.position - transform.position).magnitude <= radius) p.health.TakeDamage(WhirlDmg, hitStop: 0.047f);
                 if (!rig) Streak("PendulumScythe", 0.34f);                          // 한 바퀴 내내 낫에 붙은 칼빛 (조종기가 있으면 조종기가 그림)
-                PropHit.Area(transform.position, WhirlRadius, WhirlDmg);
+                PropHit.Area(transform.position, radius, WhirlDmg);
                 yield return new WaitForSeconds(0.7f);
             }
             nextAttack = Time.time + 0.4f;

@@ -67,7 +67,7 @@ namespace CatTang.EditorTools
                     var m = new Mesh { name = f, indexFormat = V.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
                     m.SetVertices(V); m.SetNormals(N); m.SetTangents(T); m.SetUVs(0, U); m.subMeshCount = subs.Count; for (int s = 0; s < subs.Count; s++) m.SetTriangles(subs[s], s); m.RecalculateBounds();
                     string mp = ArtDir(p) + f + "_Blender.asset"; var had = AssetDatabase.LoadAssetAtPath<Mesh>(mp);
-                    if (had) { EditorUtility.CopySerialized(m, had); Object.DestroyImmediate(m); m = had; EditorUtility.SetDirty(had); } else AssetDatabase.CreateAsset(m, mp);
+                    if (had) { BlenderEnemyBuilder.Refill(had, m); Object.DestroyImmediate(m); m = had; EditorUtility.SetDirty(had); } else AssetDatabase.CreateAsset(m, mp);
                     int was = r.sharedMaterials.Length; mf.sharedMesh = m; r.sharedMaterials = mats.ToArray(); PrefabUtility.SaveAsPrefabAsset(root, p); Debug.Log($"[Weapon] {f}: 재질 {was} → {mats.Count}");
                 }
                 finally { PrefabUtility.UnloadPrefabContents(root); }

@@ -348,6 +348,11 @@ namespace CatTang
                 turnDegrees = 0f;
                 plantPending = false;
             }
+            if (thrusting)       // 겨눈 채 돌진하면 디딘 발도 몸과 함께 나아감 (발만 뒤에 남아 늘어나지 않게)
+            {
+                var go = transform.position - plantOrigin; plantOrigin = transform.position;
+                leftLeg.plant += go; leftLeg.pole += go; rightLeg.plant += go; rightLeg.pole += go;
+            }
             body.localRotation = bodyRest * Quaternion.Euler(lean * HipShare, bodyYaw * HipShare, 0);
             PoseLegs();
 
@@ -476,6 +481,23 @@ namespace CatTang
             thrustTell = Mathf.Max(0.1f, tell); thrustTick = tick; thrustReach = reachTo; thrustAt = Time.time; thrustHit = -1; thrustSide = thrustNext = 0;
             cur = StartCoroutine(StabRun(total));
             return true;
+        }
+        /// <summary>평소엔 클립을 쓰는 적의 한 번 베기 (OnDemand): 지금 들고 있는 방향에서 이어받아 베고, 끝나면 팔 · 무기를 클립에 돌려줌</summary>
+        internal bool Cut(Swing s)
+        {
+            if (!ready || bodyOnly || !weapon) return false;
+            if (!onDemand) { Play(s); return true; }
+            if (cur != null) StopCoroutine(cur);
+            hitAfterPose = null; thrusting = onlyBody = false;
+            dir = body.InverseTransformDirection(weapon.TransformDirection(longL)).normalized; flat = body.InverseTransformDirection(weapon.TransformDirection(flatL)).normalized;
+            enabled = true; weapon.SetParent(body.parent ? body.parent : transform, true);
+            cur = StartCoroutine(CutRun(s));
+            return true;
+        }
+        IEnumerator CutRun(Swing s)
+        {
+            yield return Run(s);
+            SetGrow(1f); GoHome(); legWeight = 0f; bodyYaw = lean = 0f; dir = restDir; flat = restFlat; cur = null; enabled = false;
         }
         /// <summary>판정 순간. next = 다음 찌르기가 향할 옆자리(m)</summary>
         internal void Beat(float next) { thrustHit = Time.time; thrustSide = thrustNext; thrustNext = next; }

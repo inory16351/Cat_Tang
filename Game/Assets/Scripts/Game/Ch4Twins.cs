@@ -496,8 +496,7 @@ namespace CatTang
                 transform.Rotate(0, to - spun, 0); spun = to;
                 yield return null;
             }
-            if (ActionFx.ReplaceReach(spinR, 180f)) ActionFx.LaserImpact(transform.position, transform.forward, spinR);
-            else
+            if (!ActionFx.ReplaceReach(spinR, 180f))            // 궤적은 LaserSpin이 이미 그림
                 MeleeReachFx.Impact(transform.position, transform.forward, spinR, 180f, BladeStreak.Ch4Base);
             if (r) r.Impact(transform.position, 1.1f, StylizedFx.BlastRed);
             HitCircle(transform.position, spinR, SpinDmg);
@@ -619,9 +618,19 @@ namespace CatTang
                 var d = ToPlayer();
                 float len = Mathf.Min(Ch4Kit.ArenaR, Dist() + 4f);
                 Telegraph.Lane(transform.position, d, len, DashRadius * 2f, T(DashTell), Telegraph.Danger).RoundEnds().NoLaser();
-                if (self) self.AnimLead(isHour ? "SwingR" : "Blink", T(DashTell), isHour ? 0.55f : 0.22f);   // 웅크렸다 튀어 나감 / 시침은 대검을 젖혔다 휘두르며 돌진
+                // 분침은 칼끝을 돌진 방향으로 겨눴다가 뻗은 채 꿰뚫고 지나감 (예전엔 칼이 옆 · 위로 벌어진 채 미끄러졌음, 2026-12-28)
+                float run = len / DashSpeed;
+                var thrust = StabArm; if (thrust && !thrust.Stab(T(DashTell), Mathf.Max(0.35f, run * 3f), run + 0.05f, 2.4f)) thrust = null;
+                // 시침은 대검을 옆 뒤로 끌어 감았다가 돌진하며 앞을 쓸어 벰 (예전엔 칼을 늘어뜨린 채 미끄러지기만 했음)
+                if (isHour && Rig) Rig.Play(new WeaponSwingRig.Swing
+                {
+                    axis = Vector3.up, from = new Vector3(0.88f, -0.12f, -0.46f), sweep = -190f, wind = T(DashTell) - 0.08f, windHold = 0.08f, act = Mathf.Max(0.18f, run), actPow = 1.4f,
+                    hold = 0.08f, rec = 0.35f, leanBack = 8f, leanFwd = 16f, bodyFollow = 0.15f, streak = 1f, reachDrive = 0.5f, pointed = true,
+                });
+                if (!thrust && self) self.AnimLead(isHour ? "SwingR" : "Blink", T(DashTell), isHour ? 0.55f : 0.22f);   // 웅크렸다 튀어 나감 / 시침은 대검을 젖혔다 휘두르며 돌진
                 float end = Time.time + T(DashTell);
                 while (Time.time < end) { Face(d, 14f); yield return null; }
+                if (thrust) thrust.Beat(0);
                 Sfx.Play("e5_giant_dash", 0.7f, 0.1f, 2);
                 var trail = GetComponent<EyeTrail>(); if (trail) trail.Hot(0.4f);
                 if (ActionFx.ReplaceReach(len, DashRadius * 2f))
@@ -645,7 +654,16 @@ namespace CatTang
             var d = ToPlayer();
             var tell = Telegraph.Sector(transform.position, d, 8f, 25f, T(0.5f), Telegraph.Danger);
             ActionFx.LaserThrowTell(tell);
-            if (self) self.AnimLead("BackStab", T(0.5f), 0.66f);   // 팔을 뒤로 감았다가 채찍처럼 바늘 부채를 뿌림
+            // 분침을 오른쪽 뒤로 감았다가 부채꼴을 가르며 바늘을 뿌림 (예전: 팔을 든 채 바늘만 따로 날아감, 2026-12-28)
+            const float cut = 0.2f; float tellFor = T(0.5f);
+            var arm = StabArm;
+            bool cutting = arm && arm.Cut(new WeaponSwingRig.Swing
+            {
+                axis = Vector3.up, from = new Vector3(0.86f, 0.16f, -0.48f), sweep = -165f,
+                wind = Mathf.Max(0.1f, tellFor - cut * 0.4f - 0.08f), windHold = 0.08f, act = cut, hold = 0.14f, rec = 0.3f,
+                bodyFollow = 0.32f, leanBack = 6f, leanFwd = 10f, lunge = 0.25f, streak = 1f, reachDrive = 0.75f,
+            });
+            if (!cutting && self) self.AnimLead("BackStab", tellFor, 0.66f);
             yield return Wait(T(0.5f));
             for (int i = 0; i < 7; i++)
             {
