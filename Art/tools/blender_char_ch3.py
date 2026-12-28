@@ -105,15 +105,16 @@ def shooter():
     hand(Lw + Vector((.03, -.01, -.045)), (.62, -.12, -.75), .078, 'glove', 'Left', palm=(.5, .8, .3), thumb=-1, bend=.25)
     Rw = P3(P, 98, 330, -.10); limb([P3(P, 162, 232, 0), P3(P, 124, 284, .02), Rw], [.085, .078, .07], 'dark', None)
     cuff(P3(P, 112, 312, -.06), P3(P, 84, 340, -.13), .09, .112, 'gold', 'mixamorig:RightForeArm', 0)
-    hand(Rw + Vector((-.045, -.03, -.03)), (-.62, -.25, -.45), .08, 'glove', 'Right', fist=True, palm=(-.3, .3, .9), thumb=1)
-    # 손거울 (주먹에 쥠)
-    q = Vector(P3(P, 66, 372, -.17)); RH = 'mixamorig:RightHand'
-    lathe([(.012, -.1), (.032, -.08), (.024, -.05), (.024, .12), (.036, .15), (.03, .18)], 'gold', RH, q, n=12)
-    m = q + Vector((0, 0, .36)); torus(m, .135, .026, 'gold', RH, sx=1, sz=1.2, n=24)
+    # 손거울 (자루를 감아 쥠)
+    RH = 'mixamorig:RightHand'; r = .088; d = Vector((-.55, -.45, -.5)).normalized(); q = Rw + d * 1.95 * r; grip(q, (-.05, -.12, 1), d, r, 'Right')
+    lathe([(.012, -.17), (.036, -.155), (.036, -.125), (.022, -.11), (.024, .10), (.042, .13), (.034, .17), (.03, .20)], 'gold', RH, q, n=12)
+    n0 = len(parts); m = q + Vector((0, 0, .36)); torus(m, .135, .026, 'gold', RH, sx=1, sz=1.2, n=24)
     lathe([(.13, -.012), (.13, .012)], 'gold2', RH, n=24, M4=Matrix.Translation(m) @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Diagonal((1, 1.2, 1, 1)))
     ring = [(m.x + .118 * math.sin(2 * math.pi * i / 18), m.z + .142 * math.cos(2 * math.pi * i / 18)) for i in range(18)]
     cracked(ring, [((m.x - .1, m.z - .05), (m.x + .1, m.z + .09)), ((m.x - .06, m.z + .12), (m.x + .03, m.z - .12))], m.y - .024, .014, RH)
+    MB = Matrix.Translation(m) @ Matrix.Rotation(math.pi, 4, 'Z') @ Matrix.Translation(-m); cracked(ring, [((m.x - .1, m.z + .02), (m.x + .1, m.z - .1)), ((m.x + .04, m.z + .12), (m.x + .0, m.z - .12))], m.y - .024, .014, RH, M4=MB)   # 뒷면도 거울
     gem([(m.x, m.z + .27), (m.x + .042, m.z + .2), (m.x, m.z + .145), (m.x - .042, m.z + .2)], m.y - .01, .035, 'gem', RH, back=.8)
+    for o in parts[n0:]: tf(o, Matrix.Translation(q) @ Matrix.Rotation(math.radians(-40), 4, 'Z') @ Matrix.Translation(-q))   # 던지는 동작에서 거울 면이 앞을 보게
     # 다리 · 장화
     for sx, side in ((1, 'Left'), (-1, 'Right')):
         x = sx * .245; tube([(sx * .15, .03, Z(430)), (x * .95, .03, Z(470)), (x, .03, Z(500))], [.1, .095, .09], 'dark', f'mixamorig:{side}Leg', n=16)
@@ -176,10 +177,10 @@ def blade():
     # 팔 + 검
     Rw = P3(P, 640, 318, -.10); limb([P3(P, 716, 224, 0), P3(P, 672, 268, .02), Rw], [.09, .085, .075], 'dark', None)
     cuff(P3(P, 684, 252, .01), P3(P, 664, 278, .01), .105, .108, 'gold', 'mixamorig:RightArm', 6); cuff(P3(P, 660, 284, -.03), P3(P, 644, 312, -.09), .10, .098, 'gold', 'mixamorig:RightForeArm', 6)
-    hand(Rw + Vector((-.01, -.02, -.02)), (-.2, -.35, -.9), .08, 'glove', 'Right', fist=True, palm=(-.8, .4, 0), thumb=1)
-    g0, g1 = P3(P, 632, 336, -.17), P3(P, 582, 528, -.24); D = (g1 - g0).normalized(); M = Matrix.Translation(g0) @ D.to_track_quat('Z', 'Y').to_matrix().to_4x4(); LN = (g1 - g0).length * 1.25   # 거울 검객 칼날은 판정에 맞춰 원화보다 길게
-    lathe([(.03, -.17), (.045, -.15), (.026, -.12), (.026, -.01)], 'gold', SW, n=10, M4=M)
-    M2 = Matrix.Translation(g0) @ Matrix.Rotation(-math.atan2(D.x, -D.z), 4, 'Y')
+    r = .092; d = Vector((-.35, -.35, -.87)).normalized(); G = Rw + d * 1.95 * r; D = Vector((-.34, -.74, -.58)).normalized(); LN = (P3(P, 582, 528, -.24) - P3(P, 632, 336, -.17)).length * 1.25   # 거울 검객 칼날은 판정에 맞춰 원화보다 길게
+    grip(G, D, d, r, 'Right'); g0 = G + D * .125; M = Matrix.Translation(g0) @ D.to_track_quat('Z', 'Y').to_matrix().to_4x4()
+    lathe([(.012, -.29), (.048, -.27), (.044, -.235), (.024, -.215), (.024, -.01)], 'gold', SW, n=10, M4=M)
+    ZM = -D; XM = (Vector((1, 0, 0)) - ZM * ZM.x).normalized(); YM = ZM.cross(XM); M2 = Matrix.Translation(g0) @ Matrix((XM, YM, ZM)).transposed().to_4x4()   # 칼날 넓은 면이 옆에서도 보이게
     plate([(-.15, .03), (-.10, -.02), (0, .015), (.10, -.02), (.15, .03), (.12, -.07), (.04, -.09), (-.04, -.09), (-.12, -.07)], -.035, .07, 'gold', SW, M4=M2, bevel=.012); gem(diamond(0, -.035, .035, .05), -.04, .03, 'gem', SW, M4=M2)
     bl = [(-.062, -.08), (.062, -.08), (.075, -LN * .55), (.07, -LN * .8), (0, -LN), (-.07, -LN * .8), (-.075, -LN * .55)]
     cracked(bl, [((-.1, -.25), (.1, -.33)), ((-.1, -.52), (.1, -.40)), ((-.1, -.62), (.1, -.70))], -.02, .04, SW, M4=M2, under='glass2')
@@ -233,9 +234,20 @@ def knight():
         p = [P3(P, *pts[0], 0), P3(P, *pts[1], .02), P3(P, *pts[2], -.08)]; limb(p, [.13, .15, .13], 'dark', None, n=18)
         A = f'mixamorig:{side}ForeArm'; q = lambda t: p[1].lerp(p[2], t) if t >= 0 else p[1].lerp(p[0], -t)
         cuff(q(-.18), q(.12), .172, .182, 'gold', A, 6); cuff(q(.18), q(.68), .172, .172, 'cloth2', A); cuff(q(.72), q(1.0), .172, .182, 'gold', A)
-        hand(p[2] + Vector((0, -.01, -.03)), (sx * .05, -.15, -1), .125, 'glove', side, fist=True, palm=(sx * .9, .3, 0), thumb=-sx)
+        if sx < 0: hand(p[2] + Vector((0, -.01, -.03)), (sx * .05, -.15, -1), .125, 'glove', side, fist=True, palm=(sx * .9, .3, 0), thumb=-sx)
+    # 다리
+    legs(P, Z, .30, Z(390), .30, w=.21, l=.34, foot=.18, r=.15, boot_top=.26)
+    for sx, side in ((1, 'Left'), (-1, 'Right')):
+        x = sx * .30; B = f'mixamorig:{side}Leg'; cuff((x, .02, .24), (x, .02, .31), .19, .195, 'gold', f'mixamorig:{side}Foot'); lathe([(.17, .31), (.18, .32), (.185, .44), (.16, .47)], 'cloth2', B, (x, .02, 0), n=18)
+        plate([(x - .13, .47), (x, .54), (x + .13, .47), (x + .1, .37), (x, .33), (x - .1, .37)], -.19, .05, 'cloth', B, bevel=.014)
+        pass
+    key((.02, .25, Z(230)), (.42, .55, .72), .10, .40, roll=.5)
+
+
+def knight_mirror():
+    """거울 방패 (손잡이 막대 가운데가 원점, 앞 = -Y). 게임에서 KnightShield가 늘 세워 둠"""
     # 거울 방패
-    LA = 'mixamorig:LeftForeArm'; M = Matrix.Translation(P3(P, 1566, 314, -.20)) @ Matrix.Rotation(-.35, 4, 'Z')
+    LA = None; M = Matrix.Translation((0, -.17, 0))
     fr = [(-.23, .40), (-.18, .46), (.18, .46), (.23, .40), (.23, -.40), (.18, -.46), (-.18, -.46), (-.23, -.40)]
     plate(fr, .0, .09, 'gold2', LA, M4=M, bevel=.02)
     gl = [(-.15, .34), (-.11, .37), (.11, .37), (.15, .34), (.15, -.34), (.11, -.37), (-.11, -.37), (-.15, -.34)]
@@ -246,13 +258,14 @@ def knight():
     for x in (-.18, .18):
         for z in (-.38, .38): ball(M @ Vector((x, -.055, z)), .03, 'gold2', LA, n=8, s=(1, .6, 1))
     for z in (.47, -.47): gem(star(0, z, .11, .05), -.03, .04, 'gold', LA, M4=M, back=1.2); gem(diamond(0, z, .042, .07), -.06, .035, 'gem', LA, M4=M)
-    # 다리
-    legs(P, Z, .30, Z(390), .30, w=.21, l=.34, foot=.18, r=.15, boot_top=.26)
-    for sx, side in ((1, 'Left'), (-1, 'Right')):
-        x = sx * .30; B = f'mixamorig:{side}Leg'; cuff((x, .02, .24), (x, .02, .31), .19, .195, 'gold', f'mixamorig:{side}Foot'); lathe([(.17, .31), (.18, .32), (.185, .44), (.16, .47)], 'cloth2', B, (x, .02, 0), n=18)
-        plate([(x - .13, .47), (x, .54), (x + .13, .47), (x + .1, .37), (x, .33), (x - .1, .37)], -.19, .05, 'cloth', B, bevel=.014)
-        pass
-    key((.02, .25, Z(230)), (.42, .55, .72), .10, .40, roll=.5)
+    plate([(x * .86, z * .9) for x, z in fr], .085, .03, 'cloth', LA, M4=M, bevel=.01)
+    tube([(-.21, 0, 0), (.21, 0, 0)], [.03, .03], 'gold', LA, n=10)
+    for x in (-.2, .2): tube([(x, .0, 0), (x, -.09, 0)], [.045, .055], 'gold', LA, n=10)
+
+
+def knight_fist():
+    """막대를 쥔 왼손. 막대 = X축, 손목 = +Y (뒤)"""
+    grip((0, 0, 0), (-1, 0, 0), (0, -1, 0), .125, 'Left', bone=None)
 
 
 def mage():
@@ -335,6 +348,12 @@ def trickster():
     for sx, side in ((1, 'Left'), (-1, 'Right')):
         p = [P3(P, 197 + sx * 44, 790, 0), P3(P, 197 + sx * 82, 838, .03), P3(P, 197 + sx * 118, 878, -.05)]; limb(p, [.08, .078, .072], 'cloth', None)
         cuff(p[1].lerp(p[2], .45), p[1].lerp(p[2], .98), .095, .125, 'gold', f'mixamorig:{side}ForeArm', 5)
+        if sx < 0:
+            r = .08; d = Vector((-.7, -.4, -.35)).normalized(); G = p[2] + d * 1.95 * r; h = Vector((-.12, -.1, 1)).normalized(); grip(G, h, d, r, 'Right')
+            for i in range(3):
+                M = Matrix.Translation(G + Vector((0, -.012 * i - .01, .02))) @ Matrix.Rotation((i - 1) * .42, 4, 'Y'); cd = [(-.062, .06), (.062, .06), (.062, .27), (-.062, .27)]
+                plate(cd, 0, .012, 'gold', 'mixamorig:RightHand', M4=M, bevel=.004); cracked([(x * .78, .165 + (z - .165) * .84) for x, z in cd], [((-.1, .12), (.1, .2))], -.008, .012, 'mixamorig:RightHand', M4=M)
+            continue
         hand(p[2] + Vector((sx * .02, -.01, -.02)), (sx * .85, -.25, -.55), .078, 'glove', side, palm=(sx * .1, .95, .2), thumb=sx * 1, spread=.55)
     # 다리 · 뾰족구두
     for sx, side in ((1, 'Left'), (-1, 'Right')):
@@ -345,7 +364,7 @@ def trickster():
     key((.02, .20, Z(822)), (.6, .55, .45), .085, .28, roll=.5)
 
 
-ALL = dict(shooter=('Ch3_Shooter', shooter, PAL), blade=('Ch3_Blade', blade, PAL), knight=('Ch3_Knight', knight, PAL), mage=('Ch3_Mage', mage, PAL), trickster=('Ch3_Trickster', trickster, PAL))
+ALL = dict(knight_mirror=('Ch3_Knight_Mirror', knight_mirror, PAL), knight_fist=('Ch3_Knight_Fist', knight_fist, PAL), shooter=('Ch3_Shooter', shooter, PAL), blade=('Ch3_Blade', blade, PAL), knight=('Ch3_Knight', knight, PAL), mage=('Ch3_Mage', mage, PAL), trickster=('Ch3_Trickster', trickster, PAL))
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:]
     for k in (ALL if a[0] == 'all' else a[0].split(',')):

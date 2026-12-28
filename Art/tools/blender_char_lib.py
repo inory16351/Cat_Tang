@@ -248,6 +248,18 @@ def hand(wrist, d, r, mat='glove', side='Left', fist=False, palm=(0, 1, 0), thum
         tube([P(.3, .6, -.05), P(.8, 1.15, -.15), P(1.25, 1.35, -.2)], [r * .3, r * .28, r * .22], mat, b, n=m8, sub=2)
 
 
+def grip(c, h, d, r, side='Right', mat='glove', bone='', tilt=0):
+    """손잡이를 감아 쥔 주먹. c = 손잡이 위 손 가운데, h = 엄지 쪽 손잡이 방향(칼날 · 거울이 나가는 쪽), d = 팔뚝 → 손 방향. 손목 자리를 돌려줌"""
+    b = f'mixamorig:{side}Hand' if bone == '' else bone; c = Vector(c); z = Vector(h).normalized(); d = Vector(d).normalized(); y = (d - z * d.dot(z)).normalized(); x = y.cross(z) * (1 if side == 'Right' else -1); w = c - d * r * 1.95
+    P = lambda i, j, k: c + (x * i + y * j + z * k) * r
+    tube([w - d * r * .5, w, P(.22, -1.0, .02), P(.52, -.35, 0), P(.60, .12, 0)], [r * .62, r * .70, r * .86, r * .92, r * .72], mat, b, n=14, flat=.72, up=x)
+    for i in range(4):
+        k = .75 - i * .5; q = (0, .04, .01, -.06)[i]; a = r * (.27, .285, .275, .24)[i]
+        tube([P(.66, -.25, k), P(.80, .25 + q, k), P(.62, .72 + q, k), P(.10, .92 + q, k), P(-.42, .74 + q, k), P(-.62, .28, k), P(-.50, -.08, k)], [a, a * 1.1, a * 1.12, a * 1.08, a * 1.05, a, a * .8], mat, b, n=8, sub=2, up=z)
+    tube([P(.05, -.95, .55), P(-.45, -.55, .78), P(-.80, .05, .66), P(-.84, .52, .34)], [r * .34, r * .33, r * .30, r * .24], mat, b, n=9, sub=2, up=z)
+    return w
+
+
 def eye(cx, cz, w, h, y, side, bone='mixamorig:Head', tilt=.3, t=.02, mat='eye', curve=None):
     """아몬드 눈"""
     p = []

@@ -2069,6 +2069,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2223348690549558522}
+  - component: {fileID: 6088183788613094646}
   m_Layer: 0
   m_Name: Ch3_Blade
   m_TagString: Untagged
@@ -2092,6 +2093,27 @@ Transform:
   - {fileID: 1549898861124171803}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6088183788613094646
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8871103759350508549}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4d2cf078d37fa65cb6b06c3410c5ed2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CatTang.ArmClear
+  hips: {fileID: 5573527183677871530}
+  leftArm: {fileID: 8530671436074509874}
+  leftHand: {fileID: 1303549555454356588}
+  rightArm: {fileID: 4536000720657094902}
+  rightHand: {fileID: 1220662295794477604}
+  waist: {x: 0.92823106, y: 0.4010875, z: 0.35524893}
+  hem: {x: 0.48130497, y: 0.6302804, z: 0.5042243}
+  leftFist: {x: -0.039444786, y: 0.14901313, z: -0.20559365}
+  rightFist: {x: -0.054046653, y: 0.28317624, z: 0.041100103}
 --- !u!1 &8903599770696222653
 GameObject:
   m_ObjectHideFlags: 0

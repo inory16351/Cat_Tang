@@ -13,6 +13,7 @@ namespace CatTang.EditorTools
     {
         const string Dir = "Assets/Art/Characters/Ch1/";
 
+        // 중간보스 · 보스는 텍스처에서 바꿔 여기 없음 (Art/tools/recolor_ch1_boss.py, 2026-12-28)
         // 재질 · 목표 색상(도) · 채도 × · 명도 ×
         static readonly (string mat, float hue, float sat, float val)[] Plan1 =
         {
@@ -22,8 +23,6 @@ namespace CatTang.EditorTools
             ("Ch1_Brute_Plus_Toon", 290, 1.15f, 1.0f),
             ("Ch1_Bomber_Toon", 45, 1.2f, 1.35f),
             ("Ch1_Bomber_Plus_Toon", 38, 1.35f, 1.2f),
-            ("Ch1_MidBoss_Toon", 230, 0.3f, 0.75f),
-            ("Ch1_Boss_Toon", 245, 0.9f, 1.05f),
         };
 
         static readonly (string mat, float hue, float sat, float val)[] Plan2 =
@@ -34,8 +33,6 @@ namespace CatTang.EditorTools
             ("Ch1_Brute_Plus_Toon", 265, 0.8f, 1.05f),
             ("Ch1_Bomber_Toon", 255, 0.6f, 1.15f),
             ("Ch1_Bomber_Plus_Toon", 265, 0.8f, 1.05f),
-            ("Ch1_MidBoss_Toon", 250, 0.45f, 0.85f),
-            ("Ch1_Boss_Toon", 270, 0.85f, 1.0f),
         };
 
         [MenuItem("CatTang/적 배색/1안 종류별 색")] public static void ApplyPlan1() => Apply(Plan1, 1f);
@@ -52,8 +49,7 @@ namespace CatTang.EditorTools
         {
             if (!m.HasProperty("_RecolorAmount")) return;
             m.SetFloat("_RecolorAmount", amount);
-            bool boss = e.mat.StartsWith("Ch1_Boss");                       // 보스 텍스처는 주황 갈색이 많아 범위를 조금 옮김
-            m.SetFloat("_RecolorFrom", boss ? 0.01f : 0.985f);
+            m.SetFloat("_RecolorFrom", 0.985f);
             m.SetFloat("_RecolorWidth", 0.075f);
             m.SetFloat("_RecolorHue", e.hue / 360f);
             m.SetFloat("_RecolorSat", e.sat);

@@ -1728,6 +1728,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1073097552711222604}
+  - component: {fileID: 4120969637676926986}
   m_Layer: 0
   m_Name: Ch1_Outlaw_Plus
   m_TagString: Untagged
@@ -1751,6 +1752,27 @@ Transform:
   - {fileID: 5906303964760378558}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4120969637676926986
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6452858217510950309}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4d2cf078d37fa65cb6b06c3410c5ed2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CatTang.ArmClear
+  hips: {fileID: 2075002674117001865}
+  leftArm: {fileID: 3816873771615493616}
+  leftHand: {fileID: 8897426649505684199}
+  rightArm: {fileID: 8074281736712637474}
+  rightHand: {fileID: 200931267057408715}
+  waist: {x: 1.2412117, y: 0.42201197, z: 0.3723635}
+  hem: {x: 0.5833695, y: 0.6702543, z: 0.59578156}
+  leftFist: {x: -0.011037885, y: 0.21206151, z: 0.007077125}
+  rightFist: {x: -0.04034407, y: 0.1881539, z: -0.013844757}
 --- !u!1 &6494785290561306553
 GameObject:
   m_ObjectHideFlags: 0
@@ -1839,7 +1861,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: b038cfee2c800df40a3280e2a6c86680, type: 2}
+  - {fileID: 2100000, guid: 1f30e1f7ec44e8398ad1df9685caa631, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1866,7 +1888,7 @@ SkinnedMeshRenderer:
   m_Quality: 0
   m_UpdateWhenOffscreen: 0
   m_SkinnedMotionVectors: 1
-  m_Mesh: {fileID: -7260045943480919328, guid: 49138fa9126f0ec49b81cc91892f2d06, type: 3}
+  m_Mesh: {fileID: 4300000, guid: f542f7eb8c14ba43f801637e8e921735, type: 2}
   m_Bones:
   - {fileID: 2075002674117001865}
   - {fileID: 4478838979216685972}
@@ -1920,7 +1942,7 @@ SkinnedMeshRenderer:
   m_RootBone: {fileID: 2075002674117001865}
   m_AABB:
     m_Center: {x: 0.012754649, y: -0.007969141, z: 0.025996134}
-    m_Extent: {x: 0.35874444, y: 0.58563733, z: 0.43252575}
+    m_Extent: {x: 0.4804893, y: 0.7073822, z: 0.5542706}
   m_DirtyAABB: 0
 --- !u!1 &6862483076751798967
 GameObject:

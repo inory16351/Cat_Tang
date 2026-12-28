@@ -1052,6 +1052,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7457179905427730029}
+  - component: {fileID: 4179844056212264835}
   m_Layer: 0
   m_Name: Ch3_Trickster
   m_TagString: Untagged
@@ -1075,6 +1076,27 @@ Transform:
   - {fileID: 2524659053820061186}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4179844056212264835
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3383937015116164446}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4d2cf078d37fa65cb6b06c3410c5ed2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CatTang.ArmClear
+  hips: {fileID: 3241008374232626189}
+  leftArm: {fileID: 5580053618749570438}
+  leftHand: {fileID: 1053584486865208986}
+  rightArm: {fileID: 6113164437673212108}
+  rightHand: {fileID: 8629366883268621529}
+  waist: {x: 0.99543613, y: 0.3571859, z: 0.32205287}
+  hem: {x: 0.31619737, y: 0.66752774, z: 0.5621286}
+  leftFist: {x: -0.042330265, y: 0.15391059, z: 0.01498938}
+  rightFist: {x: -0.061099056, y: 0.16310097, z: -0.030937856}
 --- !u!1 &3549622708770159095
 GameObject:
   m_ObjectHideFlags: 0

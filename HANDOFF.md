@@ -1,5 +1,16 @@
 # 핸드오프 — 1장 적 · 보스 · Tripo 모델 · 리깅 · 적 탄 이펙트
 
+## 2026-12-28 — ▶ 1장 졸개 6종 블렌더 재제작 · 3장 무기 쥔 손 · 1장 보스 색 (Unity 정지 사진으로 확인, 실제 플레이는 아직)
+
+- 사용자 확인: 코덱스 시안 `Art/concepts/remodel/` 3장. 강화형 천은 진홍 대신 **보라**. 깡패가 "너무 뚱뚱, 망토 디테일" → 몸통 약 20% 줄이고 망토를 주름 · 찢긴 끝 · 두 겹으로 다시.
+- 전후 비교: `docs/images/compare/ch1_blender_20261228.jpg` · `ch3_blender_20261228.jpg` · `ch1_boss_color_20261228.jpg` ("전"도 지금 셰이더로 찍음).
+- **만드는 순서**: `Art/tools/blender_char_ch1.py`(1장) · `blender_char_ch3.py`(3장) → `blender_char_bind.py`(원래 뼈대에 묶어 json) / `blender_char_piece.py`(뼈대 없는 방패) → Unity `BlenderEnemyBuilder.BuildAll`(메시 · 재질 · 프리팹). json은 `Art/models/char/`라 git에 안 올라감 — 다시 만들려면 위 도구를 돌릴 것.
+- **손 · 무기 · 소매는 팔뚝 뼈에 100% 고정.** 자동 리깅의 손목 뼈는 방향이 제멋대로라 무기가 꺾임. 앞으로도 Hand 뼈에 붙이지 말 것.
+- `ArmClear`: 주먹이 코트 안에 들어간 만큼만 윗팔을 벌림. `KnightShield`: 기사 방패를 늘 세움(자식 이름 "Mirror"를 `EnemyCh3`가 찾아 숨기므로 이름 바꾸지 말 것).
+- `CombatTrim`: 블렌더 1장 모델에는 옛 장식(등 톱니 · 어깨 시계)을 안 붙임. 기사 정예 장식은 방패 윗변에.
+- 1장 중간보스 · 보스는 모델 그대로 두고 텍스처 색만 정리(`Art/tools/recolor_ch1_boss.py`) → 셰이더 색 바꾸기는 0, `EnemyPalette`에서 뺌.
+- **남은 일**: 2장 문지기 · 중간보스 태엽 열쇠, 2장 보스 허리 파편 리깅, NPC 황토색 텍스처, MSAA 4, 실제 플레이로 무기 동작 확인.
+
 ## 2026-12-28 모델 검수 · 3장 적 5종 블렌더 재제작 시험 (게임에는 아직 안 넣음)
 
 - 비교 사진 `docs/images/compare/remodel_ch3_20261228.png` (게임 카메라 17m 위 · 11m 뒤, 시야 40도, 대기 자세).

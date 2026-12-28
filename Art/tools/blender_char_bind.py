@@ -13,7 +13,7 @@ pre = 'mixamorig:'; J = {b.name.split(':')[-1]: arm.matrix_world @ b.head_local 
 fwd = (J['LeftToeBase'] - J['LeftFoot'] + J['RightToeBase'] - J['RightFoot']); fwd.z = 0; fx = abs(fwd.x) > abs(fwd.y)      # 원래 모델이 보는 방향 (+X 또는 -Y)
 OV = [old.matrix_world @ v.co for v in old.data.vertices]; z0, z1 = min(v.z for v in OV), max(v.z for v in OV)
 NZ = [v.co.z for v in new.data.vertices]; k = (z1 - z0) / (max(NZ) - min(NZ)); c = J['Hips']; m0 = min(NZ)
-def M(p, d=False):
+def M(p, d=False):   # m = 새 모델 좌표 → 묶음 좌표 (원점, x · y · z 축)
     o = Vector((0, 0, 0)) if d else Vector((c.x, c.y, z0)); q = Vector((-p.y, p.x, p.z)) if fx else Vector(p)
     return q if d else o + (q - Vector((0, 0, m0))) * k
 BODY = ('Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg')
@@ -46,7 +46,9 @@ def limb_of(g):
 for v in me.vertices:
     L = limb_of(ng[v.groups[0].group])
     if L: parts.setdefault(L, []).append(M(v.co))
-for L, ps in parts.items():                          # 손(검 · 방패 · 소매 포함) · 발은 한 덩어리로 움직이게
+for L, ps in parts.items():
+    if L[1] == 'arm': RIGID[L] = {L[0] + 'ForeArm': 1.0}; continue   # 자동 리깅의 손목 뼈는 방향이 엉뚱해 무기가 꺾임 → 손 · 무기 · 소매는 팔뚝에 고정
+    # 손(검 · 방패 · 소매 포함) · 발은 한 덩어리로 움직이게
     acc = {}; q = J[L[0] + ('Hand' if L[1] == 'arm' else 'Foot')]; ps = sorted(ps, key=lambda p: (p - q).length)[:max(20, len(ps) // 3)]
     for p in ps[::max(1, len(ps) // 60)]:
         for b, x in near(p, *L).items(): acc[b] = acc.get(b, 0) + x
@@ -79,6 +81,6 @@ for t in me.loop_triangles:
             seen[key] = len(seen); V += [round(x, 5) for x in M(me.vertices[vi].co)]; N += [round(x, 3) for x in M(n, True)]; q = SM.get(tuple(round(x, 4) for x in me.vertices[vi].co), Vector(n)); SN += [round(x, 3) for x in M(q.normalized() if q.length > 1e-6 else Vector(n), True)]; U += [round(x, 5) for x in uv[l].uv]
             w = W[vi] + [(bones[0], 0)] * (4 - len(W[vi])); BI += [bi[b] for b, _ in w]; BW += [round(x, 4) for _, x in w]
         T.append(seen[key])
-out = dict(v=V, n=N, s=SN, uv=U, bi=BI, bw=BW, t=T, bones=bones, jn=list(J), jp=[round(x, 6) for b in J for x in J[b]])
+out = dict(v=V, n=N, s=SN, uv=U, bi=BI, bw=BW, t=T, bones=bones, m=[round(x, 6) for q in (M(Vector((0, 0, 0))), *(M(Vector(e), True) * k for e in ((1, 0, 0), (0, 1, 0), (0, 0, 1)))) for x in q], jn=list(J), jp=[round(x, 6) for b in J for x in J[b]])
 with gzip.GzipFile(a[2], 'wb', mtime=0) as f: f.write(json.dumps(out, separators=(',', ':')).encode())
 print('BIND', a[2].split('/')[-1], len(V) // 3, '정점', len(T) // 3, '삼각형', {L[0][0] + L[1]: {b: round(x / sum(w.values()), 2) for b, x in w.items()} for L, w in RIGID.items()})
