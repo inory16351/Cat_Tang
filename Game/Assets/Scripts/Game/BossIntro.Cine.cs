@@ -252,6 +252,12 @@ namespace CatTang
         {
             if (!lens) return;
             Destroy(lens.profile); Destroy(lens.gameObject); lens = null;
+        }
+
+        /// <summary>하늘은 카메라가 게임 시점으로 다 돌아온 뒤에 치움 (먼저 치우면 돌아오는 0.4초 동안 뒤가 까맣게 빔)</summary>
+        void SkyOff()
+        {
+            if (!sky) return;
             BossIntroSky.Remove(sky); sky = null;
             if (!cam) return;
             cam.farClipPlane = farClip;

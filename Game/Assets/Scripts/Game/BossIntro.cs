@@ -748,6 +748,7 @@ namespace CatTang
             Time.timeScale = 1f;
             StopAllCoroutines();
             StopCine();
+            SkyOff();
             RestoreGround();
             if (canvas) Destroy(canvas.gameObject);
             canvas = null; streakLines.Clear();
