@@ -57,7 +57,9 @@ for L, ps in parts.items():
     RIGID[L] = acc
 for v in me.vertices:
     p = M(v.co); g = ng[v.groups[0].group] if v.groups else '_auto'; side = 'Left' if v.co.x > 0 else 'Right'
-    if g in ('~arm', '~leg'): w = near(p, side, g[1:], 14)
+    if g.endswith('!'): w = {g[:-1].split(':')[-1]: 1}          # 따로 붙은 무기(Weapon_*)를 쥔 주먹: 무기와 같은 손 뼈
+    elif '+' in g: w = {b.split(':')[-1]: .5 for b in g.split('+')}      # 두 뼈에 반반 (견갑 = 어깨 + 위팔)
+    elif g in ('~arm', '~leg'): w = near(p, side, g[1:], 14)
     elif limb_of(g): w = RIGID[limb_of(g)]
     elif g == '_auto':
         w = {}

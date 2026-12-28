@@ -378,7 +378,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 5a87a9c7519bda946b6398a2646cd88e, type: 2}
+  - {fileID: 2100000, guid: a49a54248509ea5d68636924ecd3768a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -405,7 +405,7 @@ SkinnedMeshRenderer:
   m_Quality: 0
   m_UpdateWhenOffscreen: 0
   m_SkinnedMotionVectors: 1
-  m_Mesh: {fileID: 1701882409889082448, guid: d48419ffb48e78141b24cc61ce5903dd, type: 3}
+  m_Mesh: {fileID: 4300000, guid: df25779a90c389c4fab9bad7f031cd2d, type: 2}
   m_Bones:
   - {fileID: 8627696799895983377}
   - {fileID: 4467295514600649897}
@@ -450,7 +450,7 @@ SkinnedMeshRenderer:
   m_RootBone: {fileID: 8627696799895983377}
   m_AABB:
     m_Center: {x: 0.04280241, y: 0.0029629767, z: -0.023878485}
-    m_Extent: {x: 0.38442242, y: 0.66010606, z: 0.5607295}
+    m_Extent: {x: 0.52656186, y: 0.8022455, z: 0.70286894}
   m_DirtyAABB: 0
 --- !u!1 &1704267525069036574
 GameObject:
@@ -483,6 +483,37 @@ Transform:
   m_Children:
   - {fileID: 421308532726590711}
   m_Father: {fileID: 8454683981543358612}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1756803932629900001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7416927941332830722}
+  m_Layer: 0
+  m_Name: Muzzle
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7416927941332830722
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1756803932629900001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.023646068, y: 0.36087528, z: 0.02350232}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8577173494332780376}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1867065568730968815
 GameObject:
@@ -2046,6 +2077,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 8454683981543358612}
+  - {fileID: 7416927941332830722}
   m_Father: {fileID: 317897956483776672}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8427597889772650894

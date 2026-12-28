@@ -104,6 +104,9 @@ namespace CatTang
         float legWeight, stepLength, leadStep, rearStep, weightShift, compression, rearPivot, brace;
         Vector3 longL, flatL;
         Vector3? glowTip, glowGrip;
+        // 2026-12-28 사용자 "기사 손동작 … 무기 휘두를 때 뒤틀린다": 주먹이 자루를 쥔 모양 그대로 무기를 따라 돎
+        bool gripHand;
+        Vector3 gripAxis, gripArm, gripAlong, gripOffset;   // 손 뼈 기준: 자루 방향 · 팔뚝이 뻗은 방향 · 자루를 쥔 자리
         float lenL, armLen;
         Vector3 dir, flat;
         float bodyYaw, lean, activeReach;
@@ -235,6 +238,25 @@ namespace CatTang
                 restDir = body.InverseTransformDirection(weapon.TransformDirection(longL)).normalized;
                 restFlat = body.InverseTransformDirection(weapon.TransformDirection(flatL)).normalized;
             }
+            if (weapon.IsChildOf(hand))
+            {
+                // 쥔 모양은 모델을 묶은 기준 자세의 것: 손 뼈와 팔뚝 뼈의 묶음 행렬에서 읽음 (동작 중에 만들어져도 같게)
+                var fore = hand.InverseTransformDirection(hand.position - lArm.position);
+                foreach (var smr in body.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    int h = System.Array.IndexOf(smr.bones, hand), f = System.Array.IndexOf(smr.bones, lArm);
+                    if (h < 0 || f < 0 || !smr.sharedMesh || smr.sharedMesh.bindposes.Length <= Mathf.Max(h, f)) continue;
+                    var bp = smr.sharedMesh.bindposes;
+                    fore = -bp[h].MultiplyPoint3x4(bp[f].inverse.GetColumn(3));
+                    break;
+                }
+                gripAxis = hand.InverseTransformDirection(weapon.TransformDirection(longL)).normalized;
+                gripAlong = fore.normalized;
+                gripArm = Vector3.ProjectOnPlane(gripAlong, gripAxis);
+                if (Vector3.Angle(gripAlong, gripAxis) > 100f) gripAlong = gripArm.normalized;
+                gripOffset = hand.InverseTransformPoint(weapon.position);
+                gripHand = gripArm.sqrMagnitude > 0.01f;
+            }
             weapon.SetParent(body.parent ? body.parent : transform, true);   // 모델 루트 아래 (죽을 때 모델과 같이 사라지게, 손 뼈는 아님)
             dir = restDir.normalized; flat = restFlat.normalized;
             ready = true;
@@ -331,7 +353,12 @@ namespace CatTang
             if (two) grip -= wd * handGap * 0.45f;                                         // 두 손 사이가 어깨 앞에 오게 손잡이를 조금 내림
             var pole = uArm.position + (body.right * sd - body.up * 0.5f - body.forward * 0.5f) * armLen;
             TwoBone(uArm, lArm, hand, grip, pole);
-            weapon.SetPositionAndRotation(hand.position, Quaternion.LookRotation(wf, wd) * Quaternion.Inverse(Quaternion.LookRotation(flatL, longL)));
+            if (gripHand)
+            {
+                // 자루를 축으로 손목이 가장 덜 꺾이는 쪽으로 주먹을 돌림. 칼 면(wf)은 손 안에서 자루가 도는 것으로
+                hand.rotation = WeaponGrip.Fit(hand, lArm, wd, gripAxis, gripArm, gripAlong, out _);
+            }
+            weapon.SetPositionAndRotation(gripHand ? hand.TransformPoint(gripOffset) : hand.position, Quaternion.LookRotation(wf, wd) * Quaternion.Inverse(Quaternion.LookRotation(flatL, longL)));
             if (two)
             {
                 var pole2 = uArm2.position + (-body.right * sd - body.up * 0.5f - body.forward * 0.3f) * armLen;

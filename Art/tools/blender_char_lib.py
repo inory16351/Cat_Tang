@@ -2,13 +2,13 @@
 # - 앞 = -Y, 위 = +Z, 그림의 오른쪽 = +X. 키 = 2
 # - UV: 모든 캐릭터가 같은 색표 한 장(8x4칸)을 씀. 칸 = 재질, 칸 안 세로 = 위아래 명암 → 색만 바꾸려면 색표만 바꾸면 됨
 # - 부품마다 뼈 이름을 달아 두면 finish()가 그 뼈에 100% 묶음. 뼈 이름이 없는 천 · 몸은 원래 모델의 가중치를 옮겨 받음
-import bpy, bmesh, math
+import bpy, bmesh, math, os
 from mathutils import Vector, Matrix
 from mathutils.geometry import tessellate_polygon
 
 SLOTS = ['cloth', 'cloth2', 'cloth_in', 'dark', 'black', 'gold', 'gold2', 'red', 'red2', 'glass', 'glass2', 'gem', 'eye', 'leather', 'skin', 'metal',
-         'metal2', 'white', 'cream', 'wood', 'brown', 'brown2', 'glove', 'boot', 'pink', 'green', 'green2', 'paper', 'glow', 'lampR', 'lampY', 'sole']
-COLS, ROWS = 8, 4
+         'metal2', 'white', 'cream', 'wood', 'brown', 'brown2', 'glove', 'boot', 'pink', 'green', 'green2', 'paper', 'glow', 'lampR', 'lampY', 'sole', 'stone', 'stone2', 'stoned']
+COLS, ROWS = 8, 5
 parts = []
 
 
@@ -248,10 +248,10 @@ def hand(wrist, d, r, mat='glove', side='Left', fist=False, palm=(0, 1, 0), thum
     b = f'mixamorig:{side}Hand'; w = Vector(wrist); d = Vector(d).normalized(); u = Vector(palm); u = (u - d * u.dot(d)).normalized(); s = d.cross(u) * thumb
     P = lambda a, c, e: w + d * a * r + s * c * r + u * e * r
     if fist:
-        tube([P(-.2, 0, 0), P(.5, 0, 0), P(1.25, 0, 0)], [r * .62, r * .95, r * .8], mat, b, n=14, flat=.85, up=u)
+        tube([P(-.4, 0, 0), P(.2, 0, 0), P(.9, 0, -.08), P(1.45, 0, -.12), P(1.62, 0, -.12)], [r * .72, r * .88, r * 1.02, r * .92, r * .5], mat, b, n=16, flat=.88, up=u)
         for i in range(4):
-            c = (.78 - i * .5); tube([P(1.2, c, .35), P(1.72, c, .05), P(1.5, c, -.62), P(.95, c, -.68)], [r * .27, r * .3, r * .29, r * .24], mat, b, n=m8, sub=2)
-        tube([P(.45, .85, -.2), P(.95, 1.02, -.62), P(1.3, .5, -.95)], [r * .3, r * .3, r * .25], mat, b, n=m8, sub=2)
+            c = .76 - i * .50; tube([P(.85, c, .58), P(1.40, c, .52), P(1.72, c, .10), P(1.66, c, -.45), P(1.20, c, -.78), P(.80, c, -.66)], [r * .20, r * .29, r * .31, r * .31, r * .30, r * .22], mat, b, n=9, sub=2, up=s)
+        tube([P(.15, .85, -.15), P(.75, 1.02, -.60), P(1.25, .72, -.98), P(1.42, .22, -1.02), P(1.42, .0, -.95)], [r * .36, r * .38, r * .34, r * .30, r * .16], mat, b, n=10, sub=2)
     else:
         tube([P(-.2, 0, 0), P(.5, 0, 0), P(1.35, 0, 0)], [r * .55, r * .85, r * .78], mat, b, n=14, flat=.6, up=u)
         for i in range(4):
@@ -264,11 +264,12 @@ def grip(c, h, d, r, side='Right', mat='glove', bone='', tilt=0):
     """손잡이를 감아 쥔 주먹. c = 손잡이 위 손 가운데, h = 엄지 쪽 손잡이 방향(칼날 · 거울이 나가는 쪽), d = 팔뚝 → 손 방향. 손목 자리를 돌려줌"""
     b = f'mixamorig:{side}Hand' if bone == '' else bone; c = Vector(c); z = Vector(h).normalized(); d = Vector(d).normalized(); y = (d - z * d.dot(z)).normalized(); x = y.cross(z) * (1 if side == 'Right' else -1); w = c - d * r * 1.95
     P = lambda i, j, k: c + (x * i + y * j + z * k) * r
-    tube([w - d * r * .5, w, P(.22, -1.0, .02), P(.52, -.35, 0), P(.60, .12, 0)], [r * .62, r * .70, r * .86, r * .92, r * .72], mat, b, n=14, flat=.72, up=x)
+    # 시안의 두툼한 장갑: 손잡이가 손 한가운데를 지나고, 손목 → 손바닥 → 손가락이 빈틈없이 이어짐
+    tube([w - d * r * .35, w, c - y * r * .35, c + y * r * .15], [r * .74, r * .80, r * .92, r * .80], mat, b, n=16, up=x); ball(c, r, mat, b, n=18, s=(.86, .84, .98), M4=None) if False else tube([c - z * r * 1.02, c - z * r * .8, c, c + z * r * .8, c + z * r * 1.02], [r * .45, r * .74, r * .84, r * .76, r * .45], mat, b, n=16)
     for i in range(4):
-        k = .75 - i * .5; q = (0, .04, .01, -.06)[i]; a = r * (.27, .285, .275, .24)[i]
-        tube([P(.66, -.25, k), P(.80, .25 + q, k), P(.62, .72 + q, k), P(.10, .92 + q, k), P(-.42, .74 + q, k), P(-.62, .28, k), P(-.50, -.08, k)], [a, a * 1.1, a * 1.12, a * 1.08, a * 1.05, a, a * .8], mat, b, n=8, sub=2, up=z)
-    tube([P(.05, -.95, .55), P(-.45, -.55, .78), P(-.80, .05, .66), P(-.84, .52, .34)], [r * .34, r * .33, r * .30, r * .24], mat, b, n=9, sub=2, up=z)
+        k = .74 - i * .49; q = (0, .05, .03, -.05)[i]; a = r * (.300, .315, .305, .275)[i]
+        tube([P(.50, -.55, k), P(.80, -.05 + q, k), P(.74, .52 + q, k), P(.22, .84 + q, k), P(-.38, .76 + q, k), P(-.74, .34, k), P(-.66, -.10, k)], [a * .8, a, a * 1.08, a * 1.1, a * 1.08, a * 1.02, a * .8], mat, b, n=9, sub=2, up=z)
+    tube([P(-.15, -1.15, .45), P(-.72, -.62, .72), P(-1.02, -.02, .55), P(-1.00, .46, .22), P(-.90, .62, .06)], [r * .40, r * .42, r * .37, r * .33, r * .18], mat, b, n=10, sub=2, up=z)
     return w
 
 
@@ -310,6 +311,53 @@ def palette_png(path, colors, cell=32):
     im.pixels[:] = px; im.filepath_raw = path; im.file_format = 'PNG'; im.save(); return im
 
 
+DETAIL = os.environ.get('CHAR_DETAIL', '2048') != '0' and int(os.environ.get('CHAR_DETAIL', '2048'))
+CLOTH, METAL, PLAIN = ('cloth', 'cloth2', 'red', 'red2', 'dark', 'leather', 'cloth_in'), ('gold', 'gold2', 'metal', 'metal2', 'brown', 'brown2'), ('eye', 'glow', 'lampR', 'lampY', 'black', 'glass')
+
+
+def bake_detail(o, m, pal, path):
+    """색표 색 위에 시안 같은 선 · 그늘을 구워 전용 텍스처 한 장으로: 부품이 맞닿는 곳 = 잉크 선, 파인 곳 = 그늘 한 단, 볼록한 모서리 = 밝은 선, 천 = 세로 주름, 금속 = 위아래 두 단"""
+    me = o.data; new = me.uv_layers.new(name='Bake'); me.uv_layers.active = new; new.active_render = False
+    bpy.context.view_layer.objects.active = o; o.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=.0015, area_weight=0, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
+    nt = m.node_tree; nt.nodes.clear(); N = lambda t, **k: [setattr(n, a, b) for n in [nt.nodes.new(t)] for a, b in k.items()] and None or nt.nodes[-1]; L = nt.links.new
+    def math_(op, a, b=None, clamp=True):
+        n = nt.nodes.new('ShaderNodeMath'); n.operation = op; n.use_clamp = clamp
+        for i, v in enumerate((a, b)):
+            if v is None: continue
+            if isinstance(v, (int, float)): n.inputs[i].default_value = v
+            else: L(v, n.inputs[i])
+        return n.outputs[0]
+    def step(v, lo, hi):
+        n = nt.nodes.new('ShaderNodeMapRange'); n.interpolation_type = 'SMOOTHSTEP'; L(v, n.inputs['Value']); n.inputs['From Min'].default_value = lo; n.inputs['From Max'].default_value = hi; return n.outputs['Result']
+    def ao(d, smp):
+        n = nt.nodes.new('ShaderNodeAmbientOcclusion'); n.samples = smp; n.inputs['Distance'].default_value = d; return n.outputs['AO']
+    def lerp(a, b, t): return math_('ADD', a, math_('MULTIPLY', t, b - a, False), False)     # a, b 숫자
+    uv = nt.nodes.new('ShaderNodeUVMap'); uv.uv_map = 'UVMap'; tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = pal; tx.interpolation = 'Closest'; L(uv.outputs[0], tx.inputs[0])
+    mk = nt.nodes.new('ShaderNodeVertexColor'); mk.layer_name = 'mk'; sp = nt.nodes.new('ShaderNodeSeparateColor'); L(mk.outputs[0], sp.inputs[0]); cl, mt, pl = sp.outputs; body = mk.outputs['Alpha']
+    geo = nt.nodes.new('ShaderNodeNewGeometry'); sn = nt.nodes.new('ShaderNodeSeparateXYZ'); L(geo.outputs['Normal'], sn.inputs[0]); nz = sn.outputs[2]
+    na = ao(.030, 12); nb = ao(.010, 12); near = math_('ADD', math_('MULTIPLY', na, body), math_('MULTIPLY', nb, math_('SUBTRACT', 1, body)));       # 팔 · 다리: 기준 자세에서 옷에 닿은 자리가 얼룩지지 않게 가까운 틈만
+    ink = step(near, .56, .70)                                   # 0 = 잉크
+    wide = math_('MAXIMUM', step(ao(.22, 16), .34, .50), math_('SUBTRACT', 1, body))                                                 # 0 = 그늘
+    bv = nt.nodes.new('ShaderNodeBevel'); bv.samples = 6; bv.inputs['Radius'].default_value = .011; dt = nt.nodes.new('ShaderNodeVectorMath'); dt.operation = 'DOT_PRODUCT'; L(bv.outputs[0], dt.inputs[0]); L(geo.outputs['Normal'], dt.inputs[1])
+    edge = math_('MULTIPLY', math_('SUBTRACT', 1, step(dt.outputs['Value'], .90, .975)), step(near, .80, .95))   # 볼록한 모서리
+    # 천 주름: 세로로 길게 늘인 무늬를 두 단으로
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (8.5, 8.5, .32); L(tc.outputs['Object'], mp.inputs[0]); ns = nt.nodes.new('ShaderNodeTexNoise'); ns.inputs['Scale'].default_value = 1; ns.inputs['Detail'].default_value = 0; L(mp.outputs[0], ns.inputs[0])
+    side = math_('SUBTRACT', 1, step(math_('ABSOLUTE', nz), .60, .80)); gap = nt.nodes.new('ShaderNodeTexNoise'); gap.inputs['Scale'].default_value = 4.5; gap.inputs['Detail'].default_value = 0; L(tc.outputs['Object'], gap.inputs[0])
+    d5 = math_('ABSOLUTE', math_('SUBTRACT', ns.outputs[0], .5, False), None, False); thin = nt.nodes.new('ShaderNodeMapRange'); L(gap.outputs[0], thin.inputs['Value']); thin.inputs['From Min'].default_value = .46; thin.inputs['From Max'].default_value = .72; thin.inputs['To Max'].default_value = .013      # 선이 가늘어지며 사라짐
+    crease = math_('MULTIPLY', math_('MULTIPLY', math_('LESS_THAN', d5, thin.outputs[0]), cl), side); fold = math_('MULTIPLY', math_('MULTIPLY', math_('SUBTRACT', 1, step(ns.outputs[0], .425, .435)), cl), side); lit = math_('MULTIPLY', math_('MULTIPLY', step(ns.outputs[0], .61, .62), cl), side)
+    ld = nt.nodes.new('ShaderNodeVectorMath'); ld.operation = 'DOT_PRODUCT'; L(geo.outputs['Normal'], ld.inputs[0]); ld.inputs[1].default_value = (-.42, -.38, .82); dark_ = math_('SUBTRACT', 1, step(ld.outputs['Value'], -.17, -.13))      # 시안처럼 오른쪽 아래가 그늘
+    under = math_('MULTIPLY', math_('SUBTRACT', 1, step(nz, -.42, -.34)), mt)          # 금속 아랫면
+    f = lerp(.62, 1.0, wide); f = math_('MINIMUM', f, lerp(1.0, .72, dark_), False); f = math_('MULTIPLY', f, lerp(1.0, .52, crease), False); f = math_('MULTIPLY', f, lerp(1.0, .84, fold), False); f = math_('MULTIPLY', f, lerp(1.0, 1.10, lit), False); f = math_('MULTIPLY', f, lerp(1.0, .74, under), False); f = math_('MULTIPLY', f, lerp(1.0, 1.42, edge), False); f = math_('MULTIPLY', f, lerp(.10, 1.0, ink), False)
+    f = math_('ADD', math_('MULTIPLY', f, math_('SUBTRACT', 1, pl), False), math_('MULTIPLY', pl, lerp(.35, 1.0, ink), False), False)
+    mx = nt.nodes.new('ShaderNodeVectorMath'); mx.operation = 'SCALE'; L(tx.outputs[0], mx.inputs[0]); L(f, mx.inputs['Scale']); em = nt.nodes.new('ShaderNodeEmission'); L(mx.outputs[0], em.inputs[0]); out = nt.nodes.new('ShaderNodeOutputMaterial'); L(em.outputs[0], out.inputs[0])
+    img = bpy.data.images.new('bake', DETAIL, DETAIL); tgt = nt.nodes.new('ShaderNodeTexImage'); tgt.image = img; nt.nodes.active = tgt
+    s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.samples = 3; s.cycles.use_denoising = False; s.render.bake.margin = 6; s.render.bake.margin_type = 'EXTEND'; bpy.ops.object.bake(type='EMIT', use_clear=True)
+    img.filepath_raw = path; img.file_format = 'PNG'; img.save(); img.pack()
+    nt.nodes.clear(); u2 = nt.nodes.new('ShaderNodeUVMap'); u2.uv_map = 'Bake'; t2 = nt.nodes.new('ShaderNodeTexImage'); t2.image = img; L(u2.outputs[0], t2.inputs[0]); b = nt.nodes.new('ShaderNodeBsdfPrincipled'); b.inputs['Roughness'].default_value = 1; L(t2.outputs[0], b.inputs['Base Color']); ou = nt.nodes.new('ShaderNodeOutputMaterial'); L(b.outputs[0], ou.inputs[0])
+    me.uv_layers.active = me.uv_layers['Bake']; me.uv_layers['Bake'].active_render = True
+
+
 def finish(name, pal_path, colors):
     img = palette_png(pal_path, colors)
     zs = [v.co.z for o in parts for v in o.data.vertices]; Z0, Z1 = min(zs), max(zs)
@@ -325,11 +373,15 @@ def finish(name, pal_path, colors):
         else: o.vertex_groups.new(name='_auto').add(range(len(me.vertices)), 1, 'REPLACE')
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; t = nt.nodes.new('ShaderNodeTexImage'); t.image = img
     nt.links.new(t.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color']); nt.nodes['Principled BSDF'].inputs['Roughness'].default_value = 1
-    for o in parts:
+    for o in parts:       # 천 · 금속 표시 (디테일 굽기용)
+        a = o.data.attributes.new('mk', 'FLOAT_COLOR', 'CORNER'); K = [SLOTS[p.material_index] for p in o.data.polygons]; limb = any(('Arm' in g.name or 'Hand' in g.name or g.name in ('~arm', '~leg') or 'Leg' in g.name or 'Foot' in g.name) for g in o.vertex_groups)
+        for p, k in zip(o.data.polygons, K):
+            for l in p.loop_indices: a.data[l].color = (k in CLOTH, k in METAL, k in PLAIN, 0 if limb else 1)
         for p in o.data.polygons: p.material_index = 0
         o.data.materials.clear(); o.data.materials.append(m)
     bpy.ops.object.select_all(action='DESELECT')
     for o in parts: o.select_set(True)
     bpy.context.view_layer.objects.active = parts[0]; bpy.ops.object.join(); o = bpy.context.object; o.name = name
     o.data.use_auto_smooth = True; o.data.calc_loop_triangles(); print('MODEL', name, '삼각형', len(o.data.loop_triangles))
+    if DETAIL: bake_detail(o, m, img, pal_path)
     return o

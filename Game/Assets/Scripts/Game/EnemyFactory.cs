@@ -40,6 +40,7 @@ namespace CatTang
             m.name = "Model";
             foreach (var c in m.GetComponentsInChildren<Collider>()) Object.Destroy(c);
             e.SetModel(m.transform);
+            WeaponGrip.Attach(m);   // 주먹이 자루를 따라가게
             // 발을 바닥에 맞춤 (프리팹 Mesh가 올라가 있어 뜨던 것). 시간의 주인은 원래 떠 있는 사신이라 뺌
             if (!res.Contains("LordOfTime") && res != "Ch5_Boss") GroundFeet.Add(m);
             return true;
@@ -359,7 +360,7 @@ namespace CatTang
                 1 => Make4("Enemy_BellRinger", "Ch4_Ringer", pos, ch, elite, 156, Enemy.Kind.BellRinger, 0.55f, 2.4f, 2.4f, Enemy.RingDmg, 0),
                 2 => Make4("Enemy_MusicDancer", "Ch4_Dancer", pos, ch, elite, 208, Enemy.Kind.MusicDancer, 0.55f, 2.6f, 2.2f, Enemy.DancerDmg, 0),
                 3 => Make4("Enemy_TickAssassin", "Ch4_Assassin", pos, ch, elite, 156, Enemy.Kind.TickAssassin, 0.55f, 2.6f, 0f, 0, Enemy.StabDmg),
-                4 => Make4("Enemy_PendulumKnight", "Ch4_Knight", pos, ch, elite, 416, Enemy.Kind.PendulumKnight, 0.95f, 3.0f, 2.8f, 0, Enemy.PKDmg),
+                4 => Make4("Enemy_PendulumKnight", "Ch4_Knight", pos, ch, elite, 416, Enemy.Kind.PendulumKnight, 1.1f, 3.5f, 2.8f, 0, Enemy.PKDmg),
                 _ => Make4("Enemy_Repairman", "Ch4_Repairman", pos, ch, elite, 156, Enemy.Kind.Repairman, 0.55f, 2.3f, 3.0f, Enemy.TossDmg, 0),
             };
         }
@@ -415,7 +416,7 @@ namespace CatTang
             {
                 0 => Make5("Enemy_ShardGunner", "Ch5_Gunner", pos, ch, elite, 204, Enemy.Kind.ShardGunner, 0.55f, 2.5f, 2.8f, Enemy.ShardDmg, 0),
                 1 => Make5("Enemy_StarWitch", "Ch5_Witch", pos, ch, elite, 204, Enemy.Kind.StarWitch, 0.55f, 2.5f, 2.4f, Enemy.StarDmg, 0),
-                2 => Make5("Enemy_RuinGiant", "Ch5_Giant", pos, ch, elite, 544, Enemy.Kind.RuinGiant, 1.0f, 3.4f, 3.2f, 0, Enemy.SlamDmg),
+                2 => Make5("Enemy_RuinGiant", "Ch5_Giant", pos, ch, elite, 544, Enemy.Kind.RuinGiant, 1.15f, 4.1f, 3.2f, 0, Enemy.SlamDmg),
                 3 => Make5("Enemy_RiftAssassin", "Ch5_Assassin", pos, ch, elite, 272, Enemy.Kind.RiftAssassin, 0.55f, 2.6f, 3.4f, 0, Enemy.RiftSlashDmg),
                 4 => Make5("Enemy_RiftCaster", "Ch5_Caster", pos, ch, elite, 204, Enemy.Kind.RiftCaster, 0.55f, 2.5f, 3.0f, Enemy.VoidDmg, 0),
                 _ => MirrorPhantom(pos, ch, elite),

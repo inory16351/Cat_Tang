@@ -1,9 +1,9 @@
-# 뼈에 묶지 않고 따로 붙이는 조각(방패 · 손)을 유니티용 묶음으로: blender -b -P blender_char_piece.py -- <새.blend> <출력.json.gz>
+# 뼈에 묶지 않고 따로 붙이는 조각(방패 · 손)을 유니티용 묶음으로: blender -b -P blender_char_piece.py -- <새.blend> <출력.json.gz> [부품 이름]
 import bpy, sys, json, gzip
 from mathutils import Vector
 a = sys.argv[sys.argv.index('--') + 1:]
 with bpy.data.libraries.load(a[0]) as (f, t): t.objects = f.objects
-me = [o for o in t.objects if o and o.type == 'MESH'][0].data; me.calc_normals_split(); me.calc_loop_triangles(); SM = {}; uv = me.uv_layers.active.data
+ob = [o for o in t.objects if o and o.type == 'MESH'][0]; me = ob.data; me.calc_normals_split(); me.calc_loop_triangles(); SM = {}; uv = me.uv_layers.active.data
 K = lambda p: tuple(round(x, 4) for x in p)
 for t in me.loop_triangles:
     P = [me.vertices[i].co for i in t.vertices]
@@ -11,7 +11,9 @@ for t in me.loop_triangles:
         u, v = P[(i + 1) % 3] - P[i], P[(i + 2) % 3] - P[i]
         if u.length > 1e-7 and v.length > 1e-7: SM[K(P[i])] = SM.get(K(P[i]), Vector()) + t.normal * u.angle(v)
 V, N, S, U, T, seen = [], [], [], [], [], {}
+G = ob.vertex_groups if len(a) > 2 else None; want = G[a[2]].index if G else -1
 for t in me.loop_triangles:
+    if G and me.vertices[t.vertices[0]].groups[0].group != want: continue
     for l in t.loops:
         i = me.loops[l].vertex_index; n = me.loops[l].normal; k = (i, *K(n), *K(uv[l].uv))
         if k not in seen:

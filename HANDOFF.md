@@ -1,5 +1,15 @@
 # 핸드오프 — 1장 적 · 보스 · Tripo 모델 · 리깅 · 적 탄 이펙트
 
+## 2026-12-28 — ▶ 4 · 5장 졸개와 전 장 보스 · 중간 보스 블렌더 재제작 · 무기 쥔 손 (전체 액션 · 이펙트 점검은 아래 "점검" 줄)
+
+- 시안(코덱스): `Art/concepts/remodel/remodel_ch{4,5}_{base,plus}_{a,b}_v1.png` · `remodel_ch{1,2,3}_boss_v1.png` · `remodel_ch4_boss_a_v1.png` · `remodel_ch45_boss_b_v1.png`. 도구 `Art/tools/blender_char_ch4.py` · `ch5.py` · `boss.py`.
+- **디테일 굽기**(`blender_char_lib.py`): 단색 색표 대신 2048 그림에 접힌 자국 · 모서리 밝기 · 틈 그늘을 구움 (사용자 "디테일이 너무 죽었잖아"). 빨리 볼 때는 `CHAR_DETAIL=512`.
+- **무기 쥔 손**: 뼈 이름 뒤 `!` = 손 뼈에 100%(`blender_char_bind.py`). `WeaponGrip`이 주먹만 자루 둘레로 돌려 팔뚝과 이어 줌(무기 방향은 그대로), `WeaponSwingRig`는 휘두를 때 손이 무기를 따라감. 아래 1장 항목의 "Hand 뼈에 붙이지 말 것"은 이 두 조종기가 있는 적(손 밑에 `Weapon_*`)에는 해당 없음.
+- **크기**: 추시계 기사 1.2배, 폐허 거인 1.2배(판정도 같이). 기사는 낫이 닿는 거리와 예고도 약 20% 길어짐 — 체감 확인 필요.
+- 거울 허상(5장)은 뼈 없는 네 조각 + `PhantomParts`. 역무장 신호봉은 프리팹 오른손 밑 `Weapon_Baton`(등은 신호 줄 때만 빛남). 처형자의 쌍날은 몸 메시에 들어 있고 손 뼈에 묶임(`ExecutionerArms`가 끝점을 잼).
+- 현상금 사냥꾼 오른손은 옛 메시에 손 뼈가 없어 팔뚝에 묶임.
+- 안 바꾼 것: 거울 고양이(앞서 고침), 3장 고래(손으로 만든 키트).
+
 ## 2026-12-28 — ▶ 2장 졸개 6종 블렌더 재제작 · 방패 든 적 크게 · 이펙트를 손끝에서 (실제 플레이 녹화로 확인)
 
 - 시안 `Art/concepts/remodel/remodel_ch2_{base,plus}_v1.png`, 비교 `docs/images/compare/ch2_blender_vs_concept.png`. 만드는 도구 `Art/tools/blender_char_ch2.py`.

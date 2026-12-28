@@ -11,11 +11,15 @@ namespace CatTang.EditorTools
     public static class BlenderEnemyBuilder
     {
         static readonly string[] Names = { "Ch1_Outlaw", "Ch1_Brute", "Ch1_Bomber", "Ch1_Outlaw_Plus", "Ch1_Brute_Plus", "Ch1_Bomber_Plus", "Ch3_Shooter", "Ch3_Blade", "Ch3_Knight", "Ch3_Mage", "Ch3_Trickster",
-            "Ch2_Conductor", "Ch2_Porter", "Ch2_Signal", "Ch2_Conductor_Plus", "Ch2_Porter_Plus", "Ch2_Signal_Plus" };
+            "Ch2_Conductor", "Ch2_Porter", "Ch2_Signal", "Ch2_Conductor_Plus", "Ch2_Porter_Plus", "Ch2_Signal_Plus",
+            "Ch4_Soldier", "Ch4_Ringer", "Ch4_Dancer", "Ch4_Assassin", "Ch4_Knight", "Ch4_Repairman", "Ch4_Soldier_Plus", "Ch4_Ringer_Plus", "Ch4_Dancer_Plus", "Ch4_Assassin_Plus", "Ch4_Knight_Plus", "Ch4_Repairman_Plus",
+            "Ch5_Gunner", "Ch5_Witch", "Ch5_Giant", "Ch5_Assassin", "Ch5_Caster", "Ch5_Gunner_Plus", "Ch5_Witch_Plus", "Ch5_Giant_Plus", "Ch5_Assassin_Plus", "Ch5_Caster_Plus",
+            "Ch1_Boss", "Ch1_MidBoss", "Ch2_Boss", "Ch2_MidBoss", "Ch3_MidBoss", "Ch4_Executioner", "Ch4_HourHand", "Ch4_MinuteHand", "Ch5_LordOfTime" };   // 보스 · 중간 보스 (Art/tools/blender_char_boss.py)
         /// <summary>기본형 뼈대를 쓰는 강화형: 프리팹 = 기본형 프리팹 사본 × 배율 (옛 강화형 자동 리깅은 목 · 팔이 어긋나 있음)</summary>
-        static readonly System.Collections.Generic.Dictionary<string, (string rig, float scale)> Rig = new() { { "Ch2_Conductor_Plus", ("Ch2_Conductor", 1.12f) }, { "Ch2_Porter_Plus", ("Ch2_Porter", 1.10f) }, { "Ch2_Signal_Plus", ("Ch2_Signal", 1.15f) } };
+        static readonly System.Collections.Generic.Dictionary<string, (string rig, float scale)> Rig = new() { { "Ch2_Conductor_Plus", ("Ch2_Conductor", 1.12f) }, { "Ch2_Porter_Plus", ("Ch2_Porter", 1.10f) }, { "Ch2_Signal_Plus", ("Ch2_Signal", 1.15f) },
+            { "Ch4_Soldier_Plus", ("Ch4_Soldier", 1.15f) }, { "Ch4_Ringer_Plus", ("Ch4_Ringer", 1.18f) }, { "Ch4_Dancer_Plus", ("Ch4_Dancer", 1.14f) }, { "Ch4_Assassin_Plus", ("Ch4_Assassin", 1.12f) }, { "Ch4_Repairman_Plus", ("Ch4_Repairman", 1.12f) } };
         /// <summary>시안에서 고양이보다 훨씬 큰 방패 든 적 · 너무 작던 신호수를 키움 (2026-12-28 사용자 "좀 작아 보이는듯 … 방패 들고 있는 애들"): 원래 Mesh 배율, 곱할 값. 판정 = EnemyFactory 키 · 반지름</summary>
-        static readonly System.Collections.Generic.Dictionary<string, (float was, float mul)> Size = new() { { "Ch3_Knight", (2.4808f, 1.28f) }, { "Ch2_Porter", (2.341958f, 1.25f) }, { "Ch2_Signal", (1.697363f, 1.30f) } };
+        static readonly System.Collections.Generic.Dictionary<string, (float was, float mul)> Size = new() { { "Ch3_Knight", (2.4808f, 1.28f) }, { "Ch2_Porter", (2.341958f, 1.25f) }, { "Ch2_Signal", (1.697363f, 1.30f) }, { "Ch4_Knight", (2.6332574f, 1.20f) }, { "Ch4_Knight_Plus", (3.028246f, 1.18f) }, { "Ch5_Giant", (2.8691852f, 1.20f) }, { "Ch5_Giant_Plus", (3.2911243f, 1.18f) } };
         static string Src(string n) => Rig.TryGetValue(n, out var r) ? r.rig : n;
         /// <summary>코트 폭 (블렌더 좌표, 키 2): 허리 높이 · 가로 · 앞뒤, 밑단 높이 · 가로 · 앞뒤, 왼 주먹 · 오른 주먹 자리 → ArmClear가 손을 이 바깥에 둠</summary>
         static readonly System.Collections.Generic.Dictionary<string, float[]> Coat = new() {
@@ -32,7 +36,7 @@ namespace CatTang.EditorTools
         static string MeshName(string n) => n == "Ch3_Blade" ? Enemy.MirrorBladeLongMeshName : n + "_Blender";
 
         [MenuItem("CatTang/블렌더 적 모델 넣기")]
-        public static void BuildAll() { foreach (var n in Names) Build(n); }
+        public static void BuildAll() { foreach (var n in Names) Build(n); Phantom("Ch5_Phantom", 1.25f); Phantom("Ch5_Phantom_Plus", 1.42f); }
 
         [MenuItem("CatTang/블렌더 적 모델 되돌리기 (Tripo)")]
         public static void RevertAll()
@@ -62,6 +66,44 @@ namespace CatTang.EditorTools
         /// <summary>블렌더 모델 1 단위 = 프리팹 뿌리 기준 몇</summary>
         static float Unit(SkinnedMeshRenderer smr, Matrix4x4 A) => (smr.transform.root.worldToLocalMatrix * smr.transform.localToWorldMatrix * A).MultiplyVector(Vector3.forward).magnitude;
 
+        static Mesh PieceMesh(string file, Matrix4x4 L, string path)
+        {
+            var d = JsonUtility.FromJson<Data>(GunHandBuilder.Read("../Art/models/char/" + file + ".json.gz")); int nv = d.v.Length / 3;
+            Vector3 P(float[] a, int i) => new(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]);
+            var tri = d.t; if (L.determinant < 0) for (int i = 0; i < tri.Length; i += 3) (tri[i], tri[i + 1]) = (tri[i + 1], tri[i]);
+            var m = new Mesh { name = file, vertices = Enumerable.Range(0, nv).Select(i => L.MultiplyPoint3x4(P(d.v, i))).ToArray(), normals = Enumerable.Range(0, nv).Select(i => L.MultiplyVector(P(d.n, i)).normalized).ToArray(),
+                tangents = Enumerable.Range(0, nv).Select(i => { Vector4 o = L.MultiplyVector(P(d.s, i)).normalized; o.w = 1; return o; }).ToArray(), uv = Enumerable.Range(0, nv).Select(i => new Vector2(d.uv[i * 2], d.uv[i * 2 + 1])).ToArray(), triangles = tri }; m.RecalculateBounds();
+            var had = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (had) { EditorUtility.CopySerialized(m, had); Object.DestroyImmediate(m); EditorUtility.SetDirty(had); return had; }
+            AssetDatabase.CreateAsset(m, path); return m;
+        }
+
+        /// <summary>거울 허상: 뼈 없이 떠다니는 네 조각 (몸 · 두 손 · 궤도). 손과 궤도는 PhantomParts가 움직임</summary>
+        static readonly (string child, Vector3 pivot)[] PhantomPieces = { ("Body", Vector3.zero), ("Hand_L", new Vector3(0.50f, 1.03f, -0.12f)), ("Hand_R", new Vector3(-0.50f, 1.03f, -0.12f)), ("Orbit", new Vector3(0, 1.56f, 0.02f)) };
+        static void Phantom(string n, float scale)
+        {
+            string png = Dir(n) + n + "_Palette.png"; if (!File.Exists(png)) return;
+            var mat = Skin(n, png, AssetDatabase.LoadAssetAtPath<Material>(Dir(n) + "Ch5_Caster_Toon.mat"));
+            var root = PrefabUtility.LoadPrefabContents(Prefab(n));
+            try
+            {
+                var body = root.transform.Find("Mesh"); body.localScale = Vector3.one * scale; body.localPosition = Vector3.zero;
+                foreach (Transform t in body.Cast<Transform>().ToArray()) if (PhantomPieces.All(q => q.child != t.name)) Object.DestroyImmediate(t.gameObject);   // 옛 강화형에 덧댄 부품
+                foreach (var (child, pv) in PhantomPieces)
+                {
+                    // 블렌더(앞 = -Y, 캐릭터 왼쪽 = +X, 위 = +Z) → 이 프리팹의 Mesh(앞 = -Z, 왼쪽 = +X, 위 = +Y)
+                    var L = Matrix4x4.zero; L[0, 0] = 1; L[1, 2] = 1; L[2, 1] = 1; L[3, 3] = 1; L[0, 3] = -pv.x; L[1, 3] = -pv.y; L[2, 3] = -pv.z;
+                    var t = body.Find(child); if (!t) { t = new GameObject(child, typeof(MeshFilter), typeof(MeshRenderer)).transform; t.SetParent(body, false); t.gameObject.layer = body.gameObject.layer; }
+                    t.localPosition = pv; t.localRotation = Quaternion.identity; t.localScale = Vector3.one;
+                    t.GetComponent<MeshFilter>().sharedMesh = PieceMesh(n + "_" + child, L, Dir(n) + n + "_" + child + "_Blender.asset"); t.GetComponent<MeshRenderer>().sharedMaterials = new[] { mat };
+                }
+                if (!root.GetComponent<PhantomParts>()) root.AddComponent<PhantomParts>();
+                PrefabUtility.SaveAsPrefabAsset(root, Prefab(n)); Debug.Log($"[BlenderEnemy] {n}: 네 조각");
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+            AssetDatabase.SaveAssets();
+        }
+
         static readonly Vector3 KnightCuff = new(0.625f, -0.08f, 0.672f);   // 왼 소매 끝 (블렌더 좌표)
         /// <summary>기사 방패 · 방패 쥔 손 = 따로 붙은 조각. 이름 "Mirror"는 거울이 깨질 때 EnemyCh3가 찾아 끔</summary>
         static void Shield(SkinnedMeshRenderer smr, Material mat, Matrix4x4 A, string[] bones, Matrix4x4[] bp)
@@ -89,20 +131,41 @@ namespace CatTang.EditorTools
             k.Apply();
         }
 
+        /// <summary>역무장 신호봉: 오른손 뼈 밑의 따로 붙은 무기 (Weapon_Baton). 원점 = 쥔 자리, 앞(+Z) = 등이 달린 쪽. 자리 · 방향은 blender_char_boss.py station()의 오른 주먹과 같은 값</summary>
+        static void Baton(SkinnedMeshRenderer smr, Matrix4x4 AM, string[] bones, Matrix4x4[] bp)
+        {
+            const string f = "Ch2_MidBoss_Staff"; string png = Dir(f) + f + "_Palette.png"; if (!File.Exists(png)) return;
+            var mat = Skin(f, png, AssetDatabase.LoadAssetAtPath<Material>(Dir(f) + "Ch2_MidBoss_Toon.mat")); float u = Unit(smr, AM);
+            Vector3 grip = new(-0.6138f, -0.1826f, 0.7671f), axis = new Vector3(-0.30f, -0.34f, 0.56f).normalized;
+            var L = Matrix4x4.zero; L[0, 0] = u; L[1, 1] = -u; L[2, 2] = u; L[3, 3] = 1;     // 블렌더 위(+Z) → 앞, 블렌더 앞(-Y) → 위
+            int h = System.Array.IndexOf(bones, "RightHand"); var hand = smr.bones[h]; var M = bp[h] * AM;
+            var t = hand.Find("Weapon_Baton"); if (!t) { t = new GameObject("Weapon_Baton", typeof(MeshFilter), typeof(MeshRenderer)).transform; t.SetParent(hand, false); }
+            t.gameObject.layer = smr.gameObject.layer; t.localPosition = M.MultiplyPoint3x4(grip); t.localRotation = Quaternion.LookRotation(M.MultiplyVector(axis), M.MultiplyVector(Vector3.down)); var ls = hand.lossyScale; t.localScale = new Vector3(1 / ls.x, 1 / ls.y, 1 / ls.z);
+            t.GetComponent<MeshFilter>().sharedMesh = PieceMesh(f, L, Dir(f) + f + "_Blender.asset"); var r = t.GetComponent<MeshRenderer>(); r.sharedMaterials = new[] { mat }; r.shadowCastingMode = smr.shadowCastingMode; r.renderingLayerMask = smr.renderingLayerMask;
+            Debug.Log($"[BlenderEnemy] 신호봉: 1 단위 {u:0.000}m · 손 배율 {ls.x:0.000}");
+        }
+
+        static Material Skin(string n, string png, Material toon)
+        {
+            // 색표(작은 그림): 칸 사이가 번지지 않게 밉맵 · 압축 없이. 디테일을 구운 큰 그림: 밉맵 + 고품질 압축
+            var ti = (TextureImporter)AssetImporter.GetAtPath(png); ti.GetSourceTextureWidthAndHeight(out int tw, out _); bool baked = tw > 256; var want = baked ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
+            if (ti.mipmapEnabled != baked || ti.textureCompression != want || ti.wrapMode != TextureWrapMode.Clamp) { ti.mipmapEnabled = baked; ti.textureCompression = want; ti.wrapMode = TextureWrapMode.Clamp; ti.maxTextureSize = 2048; if (baked) { ti.streamingMipmaps = true; ti.anisoLevel = 4; } ti.SaveAndReimport(); }
+            string mp = Dir(n) + n + "_Blender.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(mp);
+            if (!mat) { mat = new Material(toon); AssetDatabase.CreateAsset(mat, mp); } else mat.CopyPropertiesFromMaterial(toon);
+            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(png)); mat.SetFloat("_OutlineTangent", 1); mat.SetFloat("_RecolorAmount", 0);   // 색은 색표에서 정함
+            if (n.StartsWith("Ch1") || n.StartsWith("Ch2")) { mat.SetColor("_BaseColor", Color.white); mat.SetColor("_ShadeColor", new Color(0.72f, 0.58f, 0.66f)); mat.SetColor("_SecondShadeColor", new Color(0.45f, 0.34f, 0.46f)); }
+            if (n.StartsWith("Ch5")) { mat.SetColor("_ShadeColor", new Color(0.78f, 0.74f, 0.86f)); mat.SetColor("_SecondShadeColor", new Color(0.52f, 0.46f, 0.62f)); }   // 그늘이 보라를 더 진하게 만들지 않게
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
         public static void Build(string n)
         {
             string json = "../Art/models/char/" + n + ".json.gz", png = Dir(n) + n + "_Palette.png";
             if (!Names.Contains(n) || !File.Exists(json) || !File.Exists(png)) return;
             var d = JsonUtility.FromJson<Data>(GunHandBuilder.Read(json));
-            // 색표: 칸 사이가 번지지 않게 밉맵 · 압축 없이
-            var ti = (TextureImporter)AssetImporter.GetAtPath(png);
-            if (ti.mipmapEnabled || ti.textureCompression != TextureImporterCompression.Uncompressed) { ti.mipmapEnabled = false; ti.textureCompression = TextureImporterCompression.Uncompressed; ti.wrapMode = TextureWrapMode.Clamp; ti.SaveAndReimport(); }
-            string mp = Dir(n) + n + "_Blender.mat"; var toon = AssetDatabase.LoadAssetAtPath<Material>(Dir(n) + n + "_Toon.mat");
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(mp);
-            if (!mat) { mat = new Material(toon); AssetDatabase.CreateAsset(mat, mp); } else mat.CopyPropertiesFromMaterial(toon);
-            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(png)); mat.SetFloat("_OutlineTangent", 1); mat.SetFloat("_RecolorAmount", 0);   // 색은 색표에서 정함
-            if (n.StartsWith("Ch1") || n.StartsWith("Ch2")) { mat.SetColor("_BaseColor", Color.white); mat.SetColor("_ShadeColor", new Color(0.72f, 0.58f, 0.66f)); mat.SetColor("_SecondShadeColor", new Color(0.45f, 0.34f, 0.46f)); }
-            EditorUtility.SetDirty(mat);
+            var mat = Skin(n, png, AssetDatabase.LoadAssetAtPath<Material>(Dir(n) + n + "_Toon.mat"));
 
             if (Rig.TryGetValue(n, out var rig))
             {
@@ -140,7 +203,8 @@ namespace CatTang.EditorTools
                 if (best > src.bounds.size.magnitude * 0.01f) { Debug.LogError($"[BlenderEnemy] {n}: 뼈대가 안 맞음 (오차 {best})"); return; }
                 Vector4 C(int i, float w) => new(d.m[i * 3], d.m[i * 3 + 1], d.m[i * 3 + 2], w); var AM = A * new Matrix4x4(C(1, 0), C(2, 0), C(3, 0), C(0, 1));   // 블렌더 모델 좌표(키 2, 앞 = -Y) → 메시 공간
                 int nv = d.v.Length / 3; var V = new Vector3[nv]; var N = new Vector3[nv]; var T = new Vector4[nv]; var U = new Vector2[nv]; var W = new BoneWeight[nv];
-                var idx = d.bones.Select(b => System.Array.IndexOf(bones, b.Split(':').Last())).ToArray(); if (idx.Any(i => i < 0)) { Debug.LogError($"[BlenderEnemy] {n}: 없는 뼈"); return; }
+                var idx = d.bones.Select(b => { string q = b.Split(':').Last(); int i = System.Array.IndexOf(bones, q); return i < 0 && q.EndsWith("Hand") ? System.Array.IndexOf(bones, q.Replace("Hand", "ForeArm")) : i; }).ToArray();   // 옛 메시가 손 뼈를 안 쓰던 적(현상금 사냥꾼 오른손)은 팔뚝으로
+                if (idx.Any(i => i < 0)) { Debug.LogError($"[BlenderEnemy] {n}: 없는 뼈"); return; }
                 for (int i = 0; i < nv; i++)
                 {
                     Vector3 P(float[] a) => new(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]);
@@ -152,7 +216,7 @@ namespace CatTang.EditorTools
                 Mesh Save(int[] tr, string suffix)
                 {
                     var used = tr.Distinct().OrderBy(i => i).ToArray(); var to = new int[nv]; for (int i = 0; i < used.Length; i++) to[used[i]] = i;   // 안 쓰는 정점은 뺌
-                    var mesh = new Mesh { name = MeshName(n) + suffix, vertices = used.Select(i => V[i]).ToArray(), normals = used.Select(i => N[i]).ToArray(), tangents = used.Select(i => T[i]).ToArray(), uv = used.Select(i => U[i]).ToArray(), boneWeights = used.Select(i => W[i]).ToArray(), triangles = tr.Select(i => to[i]).ToArray(), bindposes = bp }; mesh.RecalculateBounds();
+                    var mesh = new Mesh { name = MeshName(n) + suffix, indexFormat = used.Length > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16, vertices = used.Select(i => V[i]).ToArray(), normals = used.Select(i => N[i]).ToArray(), tangents = used.Select(i => T[i]).ToArray(), uv = used.Select(i => U[i]).ToArray(), boneWeights = used.Select(i => W[i]).ToArray(), triangles = tr.Select(i => to[i]).ToArray(), bindposes = bp }; mesh.RecalculateBounds();
                     string op = Dir(n) + n + "_Blender" + suffix + ".asset"; var had = AssetDatabase.LoadAssetAtPath<Mesh>(op);
                     if (had) { EditorUtility.CopySerialized(mesh, had); Object.DestroyImmediate(mesh); mesh = had; EditorUtility.SetDirty(had); } else AssetDatabase.CreateAsset(mesh, op);
                     return mesh;
@@ -178,7 +242,9 @@ namespace CatTang.EditorTools
                     c.hips = Bone("Hips"); c.leftArm = Bone("LeftArm"); c.leftHand = Bone("LeftForeArm"); c.rightArm = Bone("RightArm"); c.rightHand = Bone("RightForeArm"); c.leftFist = bp[System.Array.IndexOf(bones, "LeftForeArm")].MultiplyPoint3x4(AM.MultiplyPoint3x4(new Vector3(ct[6], ct[7], ct[8]))); c.rightFist = bp[System.Array.IndexOf(bones, "RightForeArm")].MultiplyPoint3x4(AM.MultiplyPoint3x4(new Vector3(ct[9], ct[10], ct[11])));
                     c.waist = new Vector3(ct[0], ct[1] + HandPad, ct[2] + HandPad) * u; c.hem = new Vector3(ct[3], ct[4] + HandPad, ct[5] + HandPad) * u;
                 }
+                foreach (var old in smr.transform.root.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("Armor_")).ToArray()) if (old) Object.DestroyImmediate(old.gameObject);   // 옛 강화 기사의 덧댄 갑옷: 새 모델에 들어 있음
                 if (n == "Ch3_Knight") Shield(smr, mat, AM, bones, bp);
+                if (n == "Ch2_MidBoss") Baton(smr, AM, bones, bp);
                 Debug.Log($"[BlenderEnemy] {n}: 정점 {nv} · 삼각형 {tri.Length / 3} · 뼈 맞춤 오차 {best / src.bounds.size.magnitude:0.00000}");
             });
         }

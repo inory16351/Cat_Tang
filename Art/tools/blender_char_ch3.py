@@ -13,7 +13,7 @@ def view(cx, base, scale):
     s = 2 / scale; return (lambda x, y: ((x - cx) * s, (base - y) * s)), s
 
 
-def hood(P, outer, opening, yf, yb, rim=.045, tip=None, mat='cloth'):
+def hood(P, outer, opening, yf, yb, rim=.045, tip=None, mat='cloth', edge='gold'):
     """두건: 바깥 외곽선 · 얼굴 구멍(둘 다 원화 좌표) + 앞뒤 깊이"""
     out = [P(*p) for p in outer]; op = [P(*p) for p in opening]; c = (sum(p[0] for p in op) / len(op), sum(p[1] for p in op) / len(op))
     Ro, Ri = polar(smooth_poly(out, 5), c), polar(op, c); us = [2 * math.pi * i / 40 for i in range(40)]
@@ -27,7 +27,7 @@ def hood(P, outer, opening, yf, yb, rim=.045, tip=None, mat='cloth'):
         z = c[1] + r * math.cos(u)
         if tip and v > .15: z += tip * math.sin((v - .14) / .86 * math.pi) * .5
         return (c[0] + r * math.sin(u), y, z)
-    sheet(fn, us, vs, .02, lambda u, v: 'black' if v < -.12 else 'gold' if v < .06 else mat, 'mixamorig:Head', closed=True, inner='black')
+    sheet(fn, us, vs, .02, lambda u, v: 'black' if v < -.12 else edge if v < .06 else mat(u, v) if callable(mat) else mat, 'mixamorig:Head', closed=True, inner='black')
     return c, Ri
 
 

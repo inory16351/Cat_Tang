@@ -647,6 +647,9 @@ namespace CatTang
             busy = false;
         }
 
+        /// <summary>허상이 탄을 모으고 쏘는 정도 0~1 (PhantomParts가 두 손을 내밀 때 씀)</summary>
+        public float PhantomCast => Time.time < phChargeUntil ? WeaponSwingRig.Ease(Mathf.InverseLerp(phChargeAt, phChargeUntil, Time.time)) : 1f - WeaponSwingRig.Ease((Time.time - phFiredAt) / 0.35f);
+
         /// <summary>몸(모델)만 숨김/보임 (판정은 그대로 — 깨진 사이에도 맞을 수 있음)</summary>
         void ShowBody(bool on) { if (model) model.gameObject.SetActive(on); }
 

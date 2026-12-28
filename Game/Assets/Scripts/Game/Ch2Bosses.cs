@@ -76,7 +76,7 @@ namespace CatTang
         // ---------- 신호봉 (2026-12-22 사용자 "2장 중간 보스가 무기를 휘두르는 느낌이 아닌게 가장 큰 문제") ----------
         // 모델엔 들고 있는 무기가 없어 팔만 움직였음 → 오른손에 신호봉(손잡이 · 흰 봉 · 빨간 띠 · 끝 등)을 쥐어 줌.
         // 평소엔 손 뼈 자식(애니메이션 그대로 따라감), 신호봉 휘두르기 동안만 WeaponSwingRig(4장 검사와 같은 감기 → 휘두름 → 칼빛)가 팔 · 몸을 움직임.
-        Transform baton, batonHand; Vector3 batonPos; Quaternion batonRot; Material batonLampMat;
+        Transform baton, batonHand; Vector3 batonPos; Quaternion batonRot; Material batonLampMat; Transform batonLamp; float batonUnit = 1f;
         WeaponSwingRig brig;
         static readonly Color BatonLampIdle = new(1f, 0.82f, 0.3f);
 
@@ -88,21 +88,20 @@ namespace CatTang
             var hand = a.GetBoneTransform(HumanBodyBones.RightHand);
             var elbow = a.GetBoneTransform(HumanBodyBones.RightLowerArm);
             if (!hand || !elbow) return null;
-            var go = new GameObject("Weapon_Baton");
-            var t = go.transform;
-            t.SetPositionAndRotation(hand.position, Quaternion.LookRotation(hand.position - elbow.position, Vector3.up));
-            // 원통은 높이 축이 y → x로 90° 돌려 z(칼 방향)를 따라 눕힘. 길이 1.5m (몸 3.6m 거인 손에 맞춤)
-            var dark = RoomBuilder.Mat(new Color(0.16f, 0.13f, 0.2f));
-            var white = RoomBuilder.Mat(new Color(0.95f, 0.93f, 0.88f));
-            var red = RoomBuilder.Mat(new Color(0.9f, 0.16f, 0.16f));
+            // 2026-12-28 새 모델의 신호봉 (프리팹 오른손 밑, BlenderEnemyBuilder.Baton): 봉은 늘 쥐고 있고, 신호를 줄 때만 등이 빛남
+            var t = hand.Find("Weapon_Baton");
+            if (!t) return null;
             batonLampMat = new Material(RoomBuilder.Mat(BatonLampIdle, 2f));
-            RoomBuilder.Prim(PrimitiveType.Cylinder, "Grip", t, new Vector3(0, 0, 0.05f), new Vector3(0.11f, 0.17f, 0.11f), dark, false, new Vector3(90, 0, 0));
-            RoomBuilder.Prim(PrimitiveType.Cylinder, "Shaft", t, new Vector3(0, 0, 0.75f), new Vector3(0.075f, 0.55f, 0.075f), white, false, new Vector3(90, 0, 0));
-            RoomBuilder.Prim(PrimitiveType.Cylinder, "Band0", t, new Vector3(0, 0, 0.55f), new Vector3(0.085f, 0.06f, 0.085f), red, false, new Vector3(90, 0, 0));
-            RoomBuilder.Prim(PrimitiveType.Cylinder, "Band1", t, new Vector3(0, 0, 0.95f), new Vector3(0.085f, 0.06f, 0.085f), red, false, new Vector3(90, 0, 0));
-            RoomBuilder.Prim(PrimitiveType.Sphere, "Lamp", t, new Vector3(0, 0, 1.38f), Vector3.one * 0.2f, batonLampMat, false);
-            foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            t.SetParent(hand, true);
+            var mb = t.GetComponent<MeshFilter>().sharedMesh.bounds;
+            batonUnit = mb.size.z / 1.61f;     // 봉 전체 길이 = 블렌더 1.61
+            batonLamp = new GameObject("Lamp").transform;
+            batonLamp.SetParent(t, false);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var lens = RoomBuilder.Prim(PrimitiveType.Sphere, "Lens", batonLamp, new Vector3(0, side * 0.078f * batonUnit, 0), new Vector3(0.12f, 0.07f, 0.12f) * batonUnit, batonLampMat, false);
+                foreach (var r in lens.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            batonLamp.gameObject.SetActive(false);
             baton = t; batonHand = hand; batonPos = t.localPosition; batonRot = t.localRotation;
             return baton;
         }
@@ -111,7 +110,11 @@ namespace CatTang
         {
             if (!batonLampMat) return;
             batonLampMat.color = c;
-            if (glow > 0 && baton) LightFx.Glow(baton.TransformPoint(0, 0, 1.38f), glow, c, 0.9f, 0.3f);
+            // 빨간불 = 위쪽 렌즈, 초록불 = 아래쪽 렌즈, 흰불 = 가운데. 쉴 때는 모델의 렌즈 그대로
+            bool idle = c == BatonLampIdle;
+            batonLamp.gameObject.SetActive(!idle);
+            batonLamp.localPosition = new Vector3(0, 0, (c == Ch2Fx.Red ? 0.86f : c == Ch2Fx.Green ? 0.70f : 0.78f) * batonUnit);
+            if (glow > 0 && baton) LightFx.Glow(batonLamp.position, glow, c, 0.9f, 0.3f);
         }
 
         /// <summary>휘두르기 동안만 조종기를 켬 (첫 번에 만듦: 지금 쥔 방향을 쉬는 자세로)</summary>
