@@ -39,6 +39,13 @@ def tf(o, M):
     o.data.transform(M); return o
 
 
+def gaze(deg, y, z):
+    """고개를 deg 도 뒤로 젖힌다 (머리 뼈 조각만, 목 (y, z) 기준). 게임 카메라가 높아 모자 쓴 적은 그대로 두면 얼굴이 안 보인다"""
+    M = Matrix.Translation((0, y, z)) @ Matrix.Rotation(-math.radians(deg), 4, 'X') @ Matrix.Translation((0, -y, -z))
+    for o in parts:
+        if o['bone'] == 'mixamorig:Head': tf(o, M)
+
+
 def mirror(o):
     """좌우 뒤집은 복사 (뼈 이름 Left ↔ Right)"""
     me = o.data.copy(); me.transform(Matrix.Scale(-1, 4, (1, 0, 0))); me.flip_normals()
@@ -179,6 +186,11 @@ def sheet(fn, us, vs, thick, matfn, bone=None, closed=False, inner='cloth_in', a
         for i in (0, nu - 1):
             for j in range(nv - 1): F.append((I(i, j), I(i, j + 1), o + I(i, j + 1), o + I(i, j))); M.append(matfn(us[i], (vs[j] + vs[j + 1]) / 2))
     return add(V, F, M, bone, angle=angle)
+
+
+def mark(name, p, bone):
+    """이펙트 자리 표시 (총구 등): 뼈 자식의 빈 오브젝트로 유니티 프리팹에 들어감"""
+    o = bpy.data.objects.new('MK_' + name, None); bpy.context.scene.collection.objects.link(o); o['bone'] = bone; o['at'] = list(p); return o
 
 
 def lin(a, b, n): return [a + (b - a) * i / (n - 1) for i in range(n)]

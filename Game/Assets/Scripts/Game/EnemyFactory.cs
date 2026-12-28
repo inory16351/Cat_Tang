@@ -246,7 +246,7 @@ namespace CatTang
         // 트렁크 짐꾼: 방패 근접 · 이속 3.2 · 정면 120° 탄 막음 · 내리찍기 피해 15 · 내구 160
         public static Enemy Porter(Vector3 pos, ChapterDef ch, bool elite = false)
         {
-            var e = Root("Enemy_Porter", pos, 160 * ch.EnemyHpScale, Enemy.Kind.Porter, 0.95f, 2.8f);
+            var e = Root("Enemy_Porter", pos, 160 * ch.EnemyHpScale, Enemy.Kind.Porter, 1.1f, 3.4f);
             if (!AttachModelFor(e, "Ch2_Porter", elite, out bool plus))
             {
                 Proto2(e, ch, new Color(0.32f, 0.3f, 0.4f), 2.4f, 1.1f);
@@ -264,7 +264,7 @@ namespace CatTang
         // 신호수: 설치형 · 이속 3.0 · 8m 유지 · 4초마다 신호등 2개 · 폭발 피해 12 · 내구 60
         public static Enemy Signal(Vector3 pos, ChapterDef ch, bool elite = false)
         {
-            var e = Root("Enemy_Signal", pos, 60 * ch.EnemyHpScale, Enemy.Kind.Signal, 0.6f, 1.9f);
+            var e = Root("Enemy_Signal", pos, 60 * ch.EnemyHpScale, Enemy.Kind.Signal, 0.6f, 2.1f);
             if (!AttachModelFor(e, "Ch2_Signal", elite, out bool plus)) Proto2(e, ch, new Color(0.38f, 0.33f, 0.42f), 1.6f, 0.6f);
             e.chapter = ch;
             e.speed = 3f;
@@ -487,7 +487,7 @@ namespace CatTang
         // 유리 기사: 내구 288 · 이속 2.6 · 정면 반사 · 방패 밀치기 16
         public static Enemy GlassKnight(Vector3 pos, ChapterDef ch, bool elite = false)
         {
-            var e = Make3("Enemy_GlassKnight", "Ch3_Knight", pos, ch, elite, 288, Enemy.Kind.GlassKnight, 0.95f, 2.8f, 2.6f, new Color(0.6f, 0.75f, 0.95f),
+            var e = Make3("Enemy_GlassKnight", "Ch3_Knight", pos, ch, elite, 288, Enemy.Kind.GlassKnight, 1.1f, 3.5f, 2.6f, new Color(0.6f, 0.75f, 0.95f),
                 m => { var mir = Part(PrimitiveType.Cube, m, new Vector3(0, 1.2f, 0.8f), new Vector3(1.4f, 1.6f, 0.12f), M(Ch3Glass, 1f)); mir.name = "Mirror"; });   // 거울 방패
             e.contactDamage = 16;
             e.GetComponent<Health>().ReflectFrom = e.KnightReflects;

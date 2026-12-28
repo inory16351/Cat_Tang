@@ -31,7 +31,7 @@ def hood(P, outer, opening, yf, yb, rim=.045, tip=None, mat='cloth'):
     return c, Ri
 
 
-def coat(tab, hem, vs_n=12, a0=None, a1=None, trim=.05, thick=.02, mat='cloth', edge='gold', inner='red2', power=2.2, n=48, trimw=.07, bone=None, open_fn=None):
+def coat(tab, hem, vs_n=12, a0=None, a1=None, trim=.05, thick=.02, mat='cloth', edge='gold', inner='red2', power=2.2, n=48, trimw=.07, bone=None, open_fn=None, hem_mat=None):
     """코트 · 치마: tab = (높이, 가로 반지름, 세로 반지름, y중심) 위→아래, hem(각도) = 밑단 높이. 각도 0 = 앞, a0~a1 만 덮음(앞이 트임)"""
     zt = tab[0][0]; tb = [(-z, *r) for z, *r in tab]; closed = a0 is None
     us = [2 * math.pi * i / n for i in range(n)] if closed else sorted(set([a0, a0 + trimw] + lin(a0 + trimw * 1.8, a1 - trimw * 1.8, n - 4) + [a1 - trimw, a1])); vs = lin(0, 1 - trim * 2.2, vs_n - 3) + [1 - trim, 1 - trim * .5, 1]
@@ -40,7 +40,7 @@ def coat(tab, hem, vs_n=12, a0=None, a1=None, trim=.05, thick=.02, mat='cloth', 
         if open_fn: w = open_fn(u, z)
         e = 2 / power; s, c = math.sin(w), -math.cos(w)
         return (rx * math.copysign(abs(s) ** e, s), yc + ry * math.copysign(abs(c) ** e, c), z)
-    return sheet(fn, us, vs, thick, lambda u, v: edge if v > 1 - trim or (not closed and (u < a0 + trimw or u > a1 - trimw)) else mat, bone, closed=closed, inner=inner)
+    return sheet(fn, us, vs, thick, lambda u, v: edge if not closed and (u < a0 + trimw or u > a1 - trimw) else (hem_mat or edge) if v > 1 - trim else mat, bone, closed=closed, inner=inner)
 
 
 def limb(pts, rad, mat, bones=None, **k):
@@ -108,7 +108,7 @@ def shooter():
     # 손거울 (자루를 감아 쥠)
     RH = 'mixamorig:RightHand'; r = .088; d = Vector((-.55, -.45, -.5)).normalized(); q = Rw + d * 1.95 * r; grip(q, (-.05, -.12, 1), d, r, 'Right')
     lathe([(.012, -.17), (.036, -.155), (.036, -.125), (.022, -.11), (.024, .10), (.042, .13), (.034, .17), (.03, .20)], 'gold', RH, q, n=12)
-    n0 = len(parts); m = q + Vector((0, 0, .36)); torus(m, .135, .026, 'gold', RH, sx=1, sz=1.2, n=24)
+    mark('Muzzle', q + Vector((0, -.03, .36)), RH); n0 = len(parts); m = q + Vector((0, 0, .36)); torus(m, .135, .026, 'gold', RH, sx=1, sz=1.2, n=24)
     lathe([(.13, -.012), (.13, .012)], 'gold2', RH, n=24, M4=Matrix.Translation(m) @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Diagonal((1, 1.2, 1, 1)))
     ring = [(m.x + .118 * math.sin(2 * math.pi * i / 18), m.z + .142 * math.cos(2 * math.pi * i / 18)) for i in range(18)]
     cracked(ring, [((m.x - .1, m.z - .05), (m.x + .1, m.z + .09)), ((m.x - .06, m.z + .12), (m.x + .03, m.z - .12))], m.y - .024, .014, RH)
@@ -349,7 +349,7 @@ def trickster():
         p = [P3(P, 197 + sx * 44, 790, 0), P3(P, 197 + sx * 82, 838, .03), P3(P, 197 + sx * 118, 878, -.05)]; limb(p, [.08, .078, .072], 'cloth', None)
         cuff(p[1].lerp(p[2], .45), p[1].lerp(p[2], .98), .095, .125, 'gold', f'mixamorig:{side}ForeArm', 5)
         if sx < 0:
-            r = .08; d = Vector((-.7, -.4, -.35)).normalized(); G = p[2] + d * 1.95 * r; h = Vector((-.12, -.1, 1)).normalized(); grip(G, h, d, r, 'Right')
+            r = .08; d = Vector((-.7, -.4, -.35)).normalized(); G = p[2] + d * 1.95 * r; h = Vector((-.12, -.1, 1)).normalized(); grip(G, h, d, r, 'Right'); mark('Muzzle', G + Vector((0, -.03, .22)), 'mixamorig:RightHand')
             for i in range(3):
                 M = Matrix.Translation(G + Vector((0, -.012 * i - .01, .02))) @ Matrix.Rotation((i - 1) * .42, 4, 'Y'); cd = [(-.062, .06), (.062, .06), (.062, .27), (-.062, .27)]
                 plate(cd, 0, .012, 'gold', 'mixamorig:RightHand', M4=M, bevel=.004); cracked([(x * .78, .165 + (z - .165) * .84) for x, z in cd], [((-.1, .12), (.1, .2))], -.008, .012, 'mixamorig:RightHand', M4=M)

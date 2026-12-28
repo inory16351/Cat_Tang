@@ -53,8 +53,26 @@ namespace CatTang
         void Shoot(Vector3 d, float dmgMul = 1f)
         {
             ReleaseShot(d, EnemyShotPose.Style.Sidearm, dmgMul < 1f ? 0.86f : 1.10f);
-            EnemyProjectile.Spawn(transform.position + Vector3.up * 0.9f + d * 0.7f, d, OutlawBulletSpeed, projectileDamage * dmgMul, 0, EnemyProjectile.Style.Revolver);
-            MobFx.Muzzle(1, transform.position + Vector3.up * 0.9f + d * 0.8f, d, 0.6f);
+            var b = EnemyProjectile.Spawn(transform.position + Vector3.up * 0.9f + d * 0.7f, d, OutlawBulletSpeed, projectileDamage * dmgMul, 0, EnemyProjectile.Style.Revolver);
+            if (elite) otherGun = !otherGun;                                       // 쌍권총은 번갈아 쏨
+            var at = Socket(elite && otherGun ? "MuzzleL" : "Muzzle", transform.position + Vector3.up * 0.9f + d * 0.8f);
+            b.LaunchVisualFrom(at);
+            MobFx.Muzzle(1, at, d, 0.6f);
+        }
+        bool otherGun;
+
+        // 모델에 박아 둔 이펙트 자리 (총구 · 승차권 · 신호등 …, BlenderEnemyBuilder가 넣음). 없으면 fallback
+        System.Collections.Generic.Dictionary<string, Transform> sockets;
+        Vector3 Socket(string name, Vector3 fallback)
+        {
+            sockets ??= new System.Collections.Generic.Dictionary<string, Transform>();
+            if (!sockets.TryGetValue(name, out var t) || !t)
+            {
+                t = null;
+                if (model) foreach (var c in model.GetComponentsInChildren<Transform>(true)) if (c.name == name) { t = c; break; }
+                sockets[name] = t;
+            }
+            return t ? t.position : fallback;
         }
 
         // ---------- 무법자 ----------

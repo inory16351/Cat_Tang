@@ -57,7 +57,14 @@ namespace CatTang
                 var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, smr.transform.lossyScale);   // 구운 메시는 부모 배율이 빠져 나옴
                 var v = mesh.vertices;
                 int step = Mathf.Max(1, v.Length / 20000);
-                for (int i = 0; i < v.Length; i += step) low = Mathf.Min(low, m.MultiplyPoint3x4(v[i]).y);
+                // 블렌더로 다시 만든 모델: 손에 든 지팡이 · 신호등이 발보다 낮을 수 있어 다리에 붙은 정점만 잼 (2026-12-28)
+                bool[] leg = null; BoneWeight[] bw = null;
+                if (smr.sharedMesh.name.EndsWith("_Blender"))
+                {
+                    if (smr.name == "TrunkSkin") continue;
+                    leg = System.Array.ConvertAll(smr.bones, b => b && (b.name.EndsWith("Foot") || b.name.EndsWith("ToeBase"))); bw = smr.sharedMesh.boneWeights; step = 1;
+                }
+                for (int i = 0; i < v.Length; i += step) if (leg == null || leg[bw[i].boneIndex0]) low = Mathf.Min(low, m.MultiplyPoint3x4(v[i]).y);
             }
             Destroy(mesh);
             if (low == float.MaxValue) return;

@@ -10,14 +10,22 @@ namespace CatTang.EditorTools
 {
     public static class BlenderEnemyBuilder
     {
-        static readonly string[] Names = { "Ch1_Outlaw", "Ch1_Brute", "Ch1_Bomber", "Ch1_Outlaw_Plus", "Ch1_Brute_Plus", "Ch1_Bomber_Plus", "Ch3_Shooter", "Ch3_Blade", "Ch3_Knight", "Ch3_Mage", "Ch3_Trickster" };
+        static readonly string[] Names = { "Ch1_Outlaw", "Ch1_Brute", "Ch1_Bomber", "Ch1_Outlaw_Plus", "Ch1_Brute_Plus", "Ch1_Bomber_Plus", "Ch3_Shooter", "Ch3_Blade", "Ch3_Knight", "Ch3_Mage", "Ch3_Trickster",
+            "Ch2_Conductor", "Ch2_Porter", "Ch2_Signal", "Ch2_Conductor_Plus", "Ch2_Porter_Plus", "Ch2_Signal_Plus" };
+        /// <summary>기본형 뼈대를 쓰는 강화형: 프리팹 = 기본형 프리팹 사본 × 배율 (옛 강화형 자동 리깅은 목 · 팔이 어긋나 있음)</summary>
+        static readonly System.Collections.Generic.Dictionary<string, (string rig, float scale)> Rig = new() { { "Ch2_Conductor_Plus", ("Ch2_Conductor", 1.12f) }, { "Ch2_Porter_Plus", ("Ch2_Porter", 1.10f) }, { "Ch2_Signal_Plus", ("Ch2_Signal", 1.15f) } };
+        /// <summary>시안에서 고양이보다 훨씬 큰 방패 든 적 · 너무 작던 신호수를 키움 (2026-12-28 사용자 "좀 작아 보이는듯 … 방패 들고 있는 애들"): 원래 Mesh 배율, 곱할 값. 판정 = EnemyFactory 키 · 반지름</summary>
+        static readonly System.Collections.Generic.Dictionary<string, (float was, float mul)> Size = new() { { "Ch3_Knight", (2.4808f, 1.28f) }, { "Ch2_Porter", (2.341958f, 1.25f) }, { "Ch2_Signal", (1.697363f, 1.30f) } };
+        static string Src(string n) => Rig.TryGetValue(n, out var r) ? r.rig : n;
         /// <summary>코트 폭 (블렌더 좌표, 키 2): 허리 높이 · 가로 · 앞뒤, 밑단 높이 · 가로 · 앞뒤, 왼 주먹 · 오른 주먹 자리 → ArmClear가 손을 이 바깥에 둠</summary>
         static readonly System.Collections.Generic.Dictionary<string, float[]> Coat = new() {
             { "Ch1_Outlaw", new[] { 1.0f, 0.24f, 0.20f, 0.47f, 0.44f, 0.38f, 0.44f, -0.17f, 0.85f, -0.42f, -0.13f, 0.86f } }, { "Ch1_Outlaw_Plus", new[] { 1.0f, 0.24f, 0.20f, 0.47f, 0.44f, 0.38f, 0.49f, -0.26f, 0.84f, -0.42f, -0.13f, 0.86f } },
+            { "Ch2_Conductor", new[] { 1.0f, 0.18f, 0.15f, 0.40f, 0.46f, 0.40f, 0.49f, 0.0f, 0.76f, -0.57f, -0.21f, 1.24f } }, { "Ch2_Conductor_Plus", new[] { 1.0f, 0.18f, 0.15f, 0.40f, 0.46f, 0.40f, 0.49f, 0.0f, 0.76f, -0.57f, -0.21f, 1.24f } },
+            { "Ch2_Signal", new[] { 0.86f, 0.18f, 0.155f, 0.58f, 0.34f, 0.30f, 0.55f, -0.10f, 0.98f, -0.62f, -0.07f, 1.14f } }, { "Ch2_Signal_Plus", new[] { 0.86f, 0.18f, 0.155f, 0.58f, 0.34f, 0.30f, 0.55f, -0.10f, 0.98f, -0.62f, -0.07f, 1.14f } },
             { "Ch3_Shooter", new[] { 0.77f, 0.225f, 0.195f, 0.29f, 0.50f, 0.42f, 0.52f, -0.07f, 0.70f, -0.54f, -0.19f, 0.69f } }, { "Ch3_Blade", new[] { 0.81f, 0.25f, 0.21f, 0.42f, 0.45f, 0.34f, 0.33f, 0.01f, 0.72f, -0.62f, -0.16f, 0.68f } },
             { "Ch3_Knight", new[] { 0.83f, 0.31f, 0.25f, 0.45f, 0.46f, 0.36f, 0.625f, -0.08f, 0.672f, -0.72f, -0.10f, 0.50f } }, { "Ch3_Trickster", new[] { 0.85f, 0.205f, 0.175f, 0.27f, 0.47f, 0.38f, 0.55f, -0.08f, 0.73f, -0.585f, -0.12f, 0.727f } } };
         const float HandPad = 0.10f;
-        [System.Serializable] class Data { public float[] v, n, s, uv, bw, jp, m; public int[] bi, t; public string[] bones, jn; }
+        [System.Serializable] class Data { public float[] v, n, s, uv, bw, jp, m; public int[] bi, t; public string[] bones, jn, mn, mb; public float[] mp; }
         static string Dir(string n) => "Assets/Art/Characters/" + n.Substring(0, 3) + "/";
         static string Prefab(string n) => "Assets/Resources/Enemies/" + n + ".prefab";
         /// <summary>거울 검객은 EnemyCh3가 긴 칼날 메시를 이름으로 알아봄</summary>
@@ -31,6 +39,7 @@ namespace CatTang.EditorTools
         {
             foreach (var n in Names)
             {
+                if (Rig.ContainsKey(n) || n == "Ch2_Porter" || Size.ContainsKey(n)) { Debug.LogWarning($"[BlenderEnemy] {n}: 프리팹 뼈대 · 크기까지 바뀌었으므로 git 이력(35f8321b)에서 프리팹을 되살릴 것"); continue; }
                 Edit(n, smr =>
                 {
                     smr.sharedMesh = Source(n); smr.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Dir(n) + n + "_Toon.mat");
@@ -40,7 +49,7 @@ namespace CatTang.EditorTools
             }
         }
 
-        static Mesh Source(string n) => AssetDatabase.LoadAllAssetsAtPath(Dir(n) + n + ".fbx").OfType<Mesh>().OrderByDescending(m => m.vertexCount).First();
+        static Mesh Source(string n) => AssetDatabase.LoadAllAssetsAtPath(Dir(n) + Src(n) + ".fbx").OfType<Mesh>().OrderByDescending(m => m.vertexCount).First();
 
         static void Edit(string n, System.Action<SkinnedMeshRenderer> act)
         {
@@ -92,12 +101,27 @@ namespace CatTang.EditorTools
             var mat = AssetDatabase.LoadAssetAtPath<Material>(mp);
             if (!mat) { mat = new Material(toon); AssetDatabase.CreateAsset(mat, mp); } else mat.CopyPropertiesFromMaterial(toon);
             mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(png)); mat.SetFloat("_OutlineTangent", 1); mat.SetFloat("_RecolorAmount", 0);   // 색은 색표에서 정함
-            if (n.StartsWith("Ch1")) { mat.SetColor("_BaseColor", Color.white); mat.SetColor("_ShadeColor", new Color(0.72f, 0.58f, 0.66f)); mat.SetColor("_SecondShadeColor", new Color(0.45f, 0.34f, 0.46f)); }
+            if (n.StartsWith("Ch1") || n.StartsWith("Ch2")) { mat.SetColor("_BaseColor", Color.white); mat.SetColor("_ShadeColor", new Color(0.72f, 0.58f, 0.66f)); mat.SetColor("_SecondShadeColor", new Color(0.45f, 0.34f, 0.46f)); }
             EditorUtility.SetDirty(mat);
 
+            if (Rig.TryGetValue(n, out var rig))
+            {
+                var root = PrefabUtility.LoadPrefabContents(Prefab(rig.rig)); root.name = n;
+                foreach (Transform c in root.transform) { c.localScale *= rig.scale; c.localPosition *= rig.scale; }
+                foreach (var g in root.GetComponentsInChildren<CatTang.FootGround>(true)) g.restY *= rig.scale;
+                PrefabUtility.SaveAsPrefabAsset(root, Prefab(n)); PrefabUtility.UnloadPrefabContents(root);
+            }
             Edit(n, smr =>
             {
-                var src = Source(n); var bp = src.bindposes; var bones = smr.bones.Select(b => b ? b.name.Split(':').Last() : "").ToArray();
+                if (smr.name == "TrunkSkin") smr = smr.transform.parent.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name != "TrunkSkin");
+                if (Size.TryGetValue(n, out var sz))
+                {
+                    var body = smr.transform.root.Find("Mesh"); float r = sz.was * sz.mul / body.localScale.x; body.localScale *= r; body.localPosition *= r;
+                    foreach (var g in body.GetComponentsInChildren<CatTang.FootGround>(true)) g.restY *= r;
+                }
+                var src = Source(n); var bp = src.bindposes;
+                bool porter = n.StartsWith("Ch2_Porter"); if (porter) bp = AssetDatabase.LoadAssetAtPath<Mesh>(Dir(n) + "Ch2_Porter_BodyMesh.asset").bindposes;   // + 트렁크 뼈
+                var bones = smr.bones.Select(b => b ? b.name.Split(':').Last() : "").ToArray();
                 // 블렌더 → 메시 공간: 같은 이름 뼈의 자리로 축 맞춤 (축 바꿈 48가지 중 오차가 가장 작은 것) + 배율 · 이동
                 var pairs = d.jn.Select((b, i) => (k: System.Array.IndexOf(bones, b), p: new Vector3(d.jp[i * 3], d.jp[i * 3 + 1], d.jp[i * 3 + 2]))).Where(x => x.k >= 0).Select(x => (x.p, q: (Vector3)bp[x.k].inverse.GetColumn(3))).ToList();
                 Vector3 pc = pairs.Aggregate(Vector3.zero, (a, x) => a + x.p) / pairs.Count, qc = pairs.Aggregate(Vector3.zero, (a, x) => a + x.q) / pairs.Count;
@@ -125,11 +149,28 @@ namespace CatTang.EditorTools
                 }
                 // 블렌더는 반시계, 유니티는 시계 방향이 앞면 → 좌표만 바뀌는(거울 뒤집힘) 경우 감는 순서를 뒤집음
                 var tri = d.t; if (flip) for (int i = 0; i < tri.Length; i += 3) (tri[i], tri[i + 1]) = (tri[i + 1], tri[i]);
-                var mesh = new Mesh { name = MeshName(n), vertices = V, normals = N, tangents = T, uv = U, boneWeights = W, triangles = tri, bindposes = bp }; mesh.RecalculateBounds();
-                string op = Dir(n) + n + "_Blender.asset"; var had = AssetDatabase.LoadAssetAtPath<Mesh>(op);
-                if (had) { EditorUtility.CopySerialized(mesh, had); Object.DestroyImmediate(mesh); mesh = had; EditorUtility.SetDirty(had); } else AssetDatabase.CreateAsset(mesh, op);
-                smr.sharedMesh = mesh; smr.sharedMaterial = mat;
-                var lb = AssetDatabase.LoadAssetAtPath<GameObject>(Dir(n) + n + ".fbx").GetComponentInChildren<SkinnedMeshRenderer>().localBounds; lb.Expand(lb.size.magnitude * 0.15f); smr.localBounds = lb;   // 동작 중에도 안 잘리게 (원래 범위 + 여유)
+                Mesh Save(int[] tr, string suffix)
+                {
+                    var used = tr.Distinct().OrderBy(i => i).ToArray(); var to = new int[nv]; for (int i = 0; i < used.Length; i++) to[used[i]] = i;   // 안 쓰는 정점은 뺌
+                    var mesh = new Mesh { name = MeshName(n) + suffix, vertices = used.Select(i => V[i]).ToArray(), normals = used.Select(i => N[i]).ToArray(), tangents = used.Select(i => T[i]).ToArray(), uv = used.Select(i => U[i]).ToArray(), boneWeights = used.Select(i => W[i]).ToArray(), triangles = tr.Select(i => to[i]).ToArray(), bindposes = bp }; mesh.RecalculateBounds();
+                    string op = Dir(n) + n + "_Blender" + suffix + ".asset"; var had = AssetDatabase.LoadAssetAtPath<Mesh>(op);
+                    if (had) { EditorUtility.CopySerialized(mesh, had); Object.DestroyImmediate(mesh); mesh = had; EditorUtility.SetDirty(had); } else AssetDatabase.CreateAsset(mesh, op);
+                    return mesh;
+                }
+                if (porter)
+                {
+                    int tb = System.Array.IndexOf(bones, "Trunk"); var tris = Enumerable.Range(0, tri.Length / 3).ToLookup(i => W[tri[i * 3]].boneIndex0 == tb); int[] Pick(bool k2) => tris[k2].SelectMany(i => new[] { tri[i * 3], tri[i * 3 + 1], tri[i * 3 + 2] }).ToArray();
+                    var ts = smr.transform.parent.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == "TrunkSkin"); ts.sharedMesh = Save(Pick(true), "_Trunk"); ts.sharedMaterials = new[] { mat }; smr.sharedMesh = Save(Pick(false), "");
+                }
+                else smr.sharedMesh = Save(tri, "");
+                smr.sharedMaterials = new[] { mat };
+                // 이펙트 자리 (총구 등): 뼈 자식
+                for (int i = 0; d.mn != null && i < d.mn.Length; i++)
+                {
+                    int b = System.Array.IndexOf(bones, d.mb[i]); var t = smr.bones[b].Find(d.mn[i]); if (!t) { t = new GameObject(d.mn[i]).transform; t.SetParent(smr.bones[b], false); }
+                    t.localPosition = bp[b].MultiplyPoint3x4(A.MultiplyPoint3x4(new Vector3(d.mp[i * 3], d.mp[i * 3 + 1], d.mp[i * 3 + 2])));
+                }
+                var lb = AssetDatabase.LoadAssetAtPath<GameObject>(Dir(n) + Src(n) + ".fbx").GetComponentInChildren<SkinnedMeshRenderer>().localBounds; lb.Expand(lb.size.magnitude * 0.15f); smr.localBounds = lb;   // 동작 중에도 안 잘리게 (원래 범위 + 여유)
                 if (Coat.TryGetValue(n, out var ct))
                 {
                     var root = smr.transform.root; float u = Unit(smr, AM); Transform Bone(string b) => smr.bones[System.Array.IndexOf(bones, b)];

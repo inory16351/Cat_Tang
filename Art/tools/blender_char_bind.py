@@ -12,7 +12,9 @@ new = [o for o in t.objects if o and o.type == 'MESH'][0]
 pre = 'mixamorig:'; J = {b.name.split(':')[-1]: arm.matrix_world @ b.head_local for b in arm.data.bones}; names = {b.name.split(':')[-1]: b.name for b in arm.data.bones}
 fwd = (J['LeftToeBase'] - J['LeftFoot'] + J['RightToeBase'] - J['RightFoot']); fwd.z = 0; fx = abs(fwd.x) > abs(fwd.y)      # 원래 모델이 보는 방향 (+X 또는 -Y)
 OV = [old.matrix_world @ v.co for v in old.data.vertices]; z0, z1 = min(v.z for v in OV), max(v.z for v in OV)
-NZ = [v.co.z for v in new.data.vertices]; k = (z1 - z0) / (max(NZ) - min(NZ)); c = J['Hips']; m0 = min(NZ)
+MK = [o for o in t.objects if o and o.name.startswith('MK_')]
+raw = bool(new.get('raw'))   # raw = 원래 모델 비율 좌표 그대로 (키 2 = 원래 메시 키) → 무기 때문에 키가 달라져도 팔다리가 뼈에 맞음
+NZ = [0, 2] if raw else [v.co.z for v in new.data.vertices]; k = (z1 - z0) / (max(NZ) - min(NZ)); c = J['Hips']; m0 = min(NZ)
 def M(p, d=False):   # m = 새 모델 좌표 → 묶음 좌표 (원점, x · y · z 축)
     o = Vector((0, 0, 0)) if d else Vector((c.x, c.y, z0)); q = Vector((-p.y, p.x, p.z)) if fx else Vector(p)
     return q if d else o + (q - Vector((0, 0, m0))) * k
@@ -63,6 +65,7 @@ for v in me.vertices:
             f = 1 / (d + .02) ** 2
             for b, x in src[i][1].items(): w[b] = w.get(b, 0) + x * f
     else: w = {g.split(':')[-1]: 1}
+    if g == 'Trunk': W.append([('Trunk', 1)]); continue        # 짐꾼 트렁크: PorterRig가 만든 뼈
     w = {b: x for b, x in w.items() if b in names}
     top = sorted(w.items(), key=lambda x: -x[1])[:4] or [('Hips', 1)]; s = sum(x for _, x in top); W.append([(names[b], x / s) for b, x in top])
 bones = sorted({b for w in W for b, _ in w}); bi = {b: i for i, b in enumerate(bones)}
@@ -81,6 +84,7 @@ for t in me.loop_triangles:
             seen[key] = len(seen); V += [round(x, 5) for x in M(me.vertices[vi].co)]; N += [round(x, 3) for x in M(n, True)]; q = SM.get(tuple(round(x, 4) for x in me.vertices[vi].co), Vector(n)); SN += [round(x, 3) for x in M(q.normalized() if q.length > 1e-6 else Vector(n), True)]; U += [round(x, 5) for x in uv[l].uv]
             w = W[vi] + [(bones[0], 0)] * (4 - len(W[vi])); BI += [bi[b] for b, _ in w]; BW += [round(x, 4) for _, x in w]
         T.append(seen[key])
-out = dict(v=V, n=N, s=SN, uv=U, bi=BI, bw=BW, t=T, bones=bones, m=[round(x, 6) for q in (M(Vector((0, 0, 0))), *(M(Vector(e), True) * k for e in ((1, 0, 0), (0, 1, 0), (0, 0, 1)))) for x in q], jn=list(J), jp=[round(x, 6) for b in J for x in J[b]])
+mb = [o['bone'].split(':')[-1].replace('Hand', 'ForeArm') for o in MK]
+out = dict(mn=[o.name[3:].split('.')[0] for o in MK], mb=mb, mp=[round(x, 5) for o in MK for x in M(Vector(o['at']))], v=V, n=N, s=SN, uv=U, bi=BI, bw=BW, t=T, bones=bones, m=[round(x, 6) for q in (M(Vector((0, 0, 0))), *(M(Vector(e), True) * k for e in ((1, 0, 0), (0, 1, 0), (0, 0, 1)))) for x in q], jn=list(J), jp=[round(x, 6) for b in J for x in J[b]])
 with gzip.GzipFile(a[2], 'wb', mtime=0) as f: f.write(json.dumps(out, separators=(',', ':')).encode())
 print('BIND', a[2].split('/')[-1], len(V) // 3, '정점', len(T) // 3, '삼각형', {L[0][0] + L[1]: {b: round(x / sum(w.values()), 2) for b, x in w.items()} for L, w in RIGID.items()})

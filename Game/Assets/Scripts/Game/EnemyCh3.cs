@@ -26,7 +26,7 @@ namespace CatTang
         public const float MageKeep = 9f, MageInterval = 6f, MageConjure = 1.5f, MageGap = 0.4f, MageOrbSpeed = 5f, MageHoming = 90f, MageOrbLife = 4f;
         public const int MageOrbs = 5;
         public const float BladeHide = 2f, BladeWarn = 0.7f, BladeHalf = 50f, BladeRange = 2.5f, BladeOpen = 1f, BladeMirrorReach = 4f, BladeDiveCooldown = 5f, BladeWindup = 0.45f, BladeWarn2 = 0.5f;
-        public const float KnightShieldHalf = 60f, KnightTurn = 150f, KnightBreakHits = 4, KnightBroken = 5f, KnightBashWindup = 0.7f, KnightBashDist = 3f, KnightBashSpeed = 11f, KnightBashCooldown = 3f;
+        public const float KnightShieldHalf = 60f, KnightTurn = 150f, KnightBreakHits = 4, KnightBroken = 5f, KnightBashWindup = 0.7f, KnightBashDist = 3f, KnightLane = 2.2f, KnightBashSpeed = 11f, KnightBashCooldown = 3f;
         public const float KnightReflectDamage = 8f, KnightReflectSpeed = 14f, KnightBurstRadius = 2.5f, KnightBurstDamage = 15f, KnightBurstFuse = 0.5f;
         public const float TrickKeep = 9f, TrickCloneInterval = 8f, TrickShuffle = 0.6f, TrickShotInterval = 3f, TrickShotSpeed = 8f;
         public const float TrickPuddleRadius = 1.5f, TrickPuddleLife = 3f, TrickPuddleSlow = 0.3f;
@@ -135,6 +135,7 @@ namespace CatTang
             {
                 ReleaseShot(d, EnemyShotPose.Style.Cast, 0.82f);
                 var pr = EnemyProjectile.Spawn(transform.position + Vector3.up * 0.9f + d * 0.7f, d, ShooterSpeed, projectileDamage, 24f, EnemyProjectile.Style.Orb);
+                pr.LaunchVisualFrom(Socket("Muzzle", transform.position + Vector3.up * 0.9f + d * 0.7f));
                 pr.bounces = 1;
                 if (elite) pr.OnBounced = (b, at) =>
                 {
@@ -144,7 +145,7 @@ namespace CatTang
                 };
                 if (ActionFx.Enabled)
                 {
-                    ActionFx.MobMuzzle(3, transform.position + Vector3.up * .9f + d * .7f, d);
+                    ActionFx.MobMuzzle(3, Socket("Muzzle", transform.position + Vector3.up * .9f + d * .7f), d);
                 }
                 else
                 {
@@ -427,10 +428,10 @@ namespace CatTang
             if (!shield && elite && model)
                 foreach (var r in model.GetComponentsInChildren<MeshRenderer>(true))
                     if (r.name == "Trim_Knight") { shield = r.transform; break; }
-            var at = transform.position + Effects.Flat(transform.forward) * 0.8f;
+            var at = transform.position + Effects.Flat(transform.forward) * 1.0f;
             if (ActionFx.Enabled)
             {
-                ActionFx.MobBlink(3, at + Vector3.up, transform.forward);
+                ActionFx.MobBlink(3, at + Vector3.up * 1.3f, transform.forward);
             }
             else
             {
@@ -464,7 +465,7 @@ namespace CatTang
                 PropHit.Area(at, KnightBurstRadius, KnightBurstDamage);
             }
             while (Time.time < mirrorBrokenUntil) yield return null;
-            if (shield && health.Alive) { shield.gameObject.SetActive(true); Fx3("MirrorFlash", transform.position + Effects.Flat(transform.forward) * 0.8f + Vector3.up * 1.1f, 0.8f); }
+            if (shield && health.Alive) { shield.gameObject.SetActive(true); Fx3("MirrorFlash", transform.position + Effects.Flat(transform.forward) * 1.0f + Vector3.up * 1.4f, 1f); }
         }
 
         void KnightUpdate(PlayerController p, Vector3 dir, float dist, float spd)
@@ -475,7 +476,7 @@ namespace CatTang
             transform.rotation = Quaternion.RotateTowards(transform.rotation, want, KnightTurn * Time.deltaTime);
             if (dist < KnightBashDist + 1.2f && Time.time >= nextAttack) { StartCoroutine(KnightBash(p)); return; }
             float facing = Vector3.Angle(Effects.Flat(transform.forward), dir);
-            if (dist > 1.8f && facing < 70f) transform.position += Effects.Flat(transform.forward).normalized * spd * Time.deltaTime;
+            if (dist > 2.1f && facing < 70f) transform.position += Effects.Flat(transform.forward).normalized * spd * Time.deltaTime;
         }
 
         IEnumerator KnightBash(PlayerController p)
@@ -484,7 +485,7 @@ namespace CatTang
             Anim("Attack");
             var d = Effects.Flat(transform.forward).normalized;
             var laneFrom = transform.position;
-            tele = Telegraph.Lane(laneFrom, d, KnightBashDist + 0.8f, 1.8f, KnightBashWindup / AtkMul, Telegraph.Danger);
+            tele = Telegraph.Lane(laneFrom, d, KnightBashDist + 0.8f, KnightLane, KnightBashWindup / AtkMul, Telegraph.Danger);
             bool ok = false;
             yield return Hold(KnightBashWindup, r => ok = r);
             if (ok)
@@ -495,7 +496,7 @@ namespace CatTang
                 {
                     float step = KnightBashSpeed * Time.deltaTime;
                     transform.position += d * step; moved += step;
-                    if (!hit && p && p.health.Alive && Telegraph.InLane(p.transform.position, laneFrom, d, KnightBashDist + 0.8f, 1.8f, moved - 0.95f, moved + 0.95f))   // 예고 선과 같게
+                    if (!hit && p && p.health.Alive && Telegraph.InLane(p.transform.position, laneFrom, d, KnightBashDist + 0.8f, KnightLane, moved - 0.95f, moved + 0.95f))   // 예고 선과 같게
                     {
                         hit = true;
                         p.health.TakeDamage(contactDamage);
@@ -505,7 +506,7 @@ namespace CatTang
                 }
                 if (ActionFx.Enabled)
                 {
-                    ActionFx.MobHit(3, transform.position + d + Vector3.up * .2f, d);
+                    ActionFx.MobHit(3, transform.position + d * 1.2f + Vector3.up * .2f, d);
                 }
                 else
                 {
@@ -541,7 +542,7 @@ namespace CatTang
                 var target = ToP(p);
                 ReleaseShot(target, EnemyShotPose.Style.Cast, 0.76f);
                 EnemyProjectile.Spawn(transform.position + Vector3.up * 0.9f + d * 0.7f, target, TrickShotSpeed, projectileDamage, 18f, EnemyProjectile.Style.Orb);
-                ActionFx.MobMuzzle(3, transform.position + Vector3.up * .9f + d * .7f, target, .83f);
+                ActionFx.MobMuzzle(3, Socket("Muzzle", transform.position + Vector3.up * .9f + d * .7f), target, .83f);
             }
             nextAttack = Time.time + TrickShotInterval * Random.Range(0.85f, 1.15f) / AtkMul;
             busy = false;

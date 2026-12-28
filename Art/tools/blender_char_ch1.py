@@ -54,11 +54,12 @@ def tail(p, d, L, w, bone=S2, wav=.05):
     p, d = Vector(p), Vector(d).normalized(); s = V3(0, 0, 1); s = (s - d * s.dot(d)).normalized(); o = d.cross(s)
     def f(u, v): k = w * (.35 + .8 * v); end = v * L * (1 - (.22 if .3 < u < .7 and v > .95 else 0)); return p + d * end + s * (u - .5) * k + o * wav * math.sin(v * 5 + u) + s * .06 * math.sin(v * 4)
     sheet(f, [0, .25, .5, .75, 1], [0, .25, .5, .75, .94, 1], .022, lambda u, v: 'red', bone, inner='red2')
-def legs(j, r, top, bw, bl, boot_top=.24, foot=.15, bands=(), mat='dark', spk=0):
+def legs(j, r, top, bw, bl, boot_top=.24, foot=.15, bands=(), mat='dark', spk=0, plain=False):
     """j[side] = (골반, 무릎, 발목)"""
     for sx, side in SIDES:
         a, k, f = [Vector(p) for p in j[side]]; f = V3(f.x, f.y - .02, 0); x = f.x
         tube([a, k, V3(x, f.y, boot_top * .9)], [r * 1.2, r * 1.02, r * .86], mat, '~leg', n=14); boot(x, foot, boot_top, bw, bl, side=side, cuff=None, y0=f.y)
+        if plain: continue
         lathe([(bw * .74, boot_top - .05), (bw * .92, boot_top - .04), (bw * .92, boot_top + .015), (bw * .74, boot_top + .025)], 'gold' if spk else 'leather', B(side, 'Foot'), (x, f.y, 0), n=16)
         if not spk: buckle(x, foot * .95, bw * .42, bw * .32, f.y - bl * .52, B(side, 'Foot'), t=.03)
         else: spike((x, f.y - bl * .55, foot * .75), (0, -1, .5), bw * .28, bw * .5, B(side, 'Foot'))
@@ -180,7 +181,7 @@ def outlaw(plus=False):
     legs(J, .085, .3, .13, .26, boot_top=.27, foot=.14, bands=(.1, .5) if plus else (), spk=plus)
     o = arms(A, [.08, .074, .066], ((.3, .05), (.72, .055)), spk=4 if plus else 0)
     for side in ('Right', 'Left') if plus else ('Right',):
-        w, d = o[side]; r = .082; c = w + d * 1.95 * r; h = V3(0, -.55, 1); h = (h - d * h.dot(d)).normalized(); grip(c, h, d, r, side); revolver(c, h, d, 1.15, B(side, 'Hand'), plus)
+        w, d = o[side]; r = .082; c = w + d * 1.95 * r; h = V3(0, -.55, 1); h = (h - d * h.dot(d)).normalized(); grip(c, h, d, r, side); revolver(c, h, d, 1.15, B(side, 'Hand'), plus); mark('Muzzle' if side == 'Right' else 'MuzzleL', c + (h * .15 + (d - h * d.dot(h)).normalized() * .52) * 1.15, B(side, 'Hand'))
     if not plus: w, d = o['Left']; hand(w + d * .03, d, .082, 'glove', 'Left', palm=(.8, .3, .1), thumb=-1, spread=.3, bend=.4)
     key((.02, .19, 1.22), (.45, .62, .5), .085, .22, roll=.5)
 
@@ -239,10 +240,10 @@ def brute(plus=False):
     for sx, side in SIDES: ball(A[side][0], .155, 'dark', B(side, 'Arm'), n=16)
     o = arms(A, [.14, .145, .125], ((.18, .055), (.78, .06)), mat='dark', spk=5 if plus else 0)
     if not plus:
-        w, d = o['Right']; r = .115; c = w + d * 1.95 * r; h = V3(-.10, -.86, -.42).normalized(); grip(c, h, d, r, 'Right'); G = B('Right', 'Hand')
+        w, d = o['Left']; r = .115; c = w + d * 1.95 * r; h = V3(.10, -.86, -.42).normalized(); grip(c, h, d, r, 'Left'); G = B('Left', 'Hand')
         tube([c - h * .30, c + h * .52], [.034, .034], 'gold2', G, n=10); lathe([(.05, 0), (.05, .06), (.036, .07)], 'gold', G, n=12, M4=Matrix.Translation(c - h * .33) @ h.to_track_quat('Z', 'Y').to_matrix().to_4x4())
         b = c + h * .66; ball(b, .185, 'gold', G, n=22); T = Matrix.Translation(b) @ h.to_track_quat('Z', 'Y').to_matrix().to_4x4(); lathe([(.187, -.03), (.197, -.02), (.197, .02), (.187, .03)], 'gold2', G, n=24, M4=T); lathe([(.07, -.23), (.08, -.17), (.05, -.13)], 'gold2', G, n=14, M4=T)
-        w, d = o['Left']; hand(w + d * .03, d, .115, 'glove', 'Left', fist=True, palm=(.9, .3, 0), thumb=-1)
+        w, d = o['Right']; hand(w + d * .03, d, .115, 'glove', 'Right', fist=True, palm=(-.9, .3, 0), thumb=1)
     else:
         for s, q in (('Right', ((-.62, -.17, 1.10), (-.60, -.19, 1.05), (-.64, -.18, 1.0))),): tube([Vector(p) + V3(0, 0, .02) for p in q], [.006, .014, .006], 'glow', B(s, 'ForeArm'), n=5, sub=1)
         w, d = o['Left']; r = .115; c = w + d * 1.95 * r; G = B('Left', 'Hand'); grip(c, (0, -.35, 1), d, r, 'Left')

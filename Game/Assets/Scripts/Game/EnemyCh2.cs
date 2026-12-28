@@ -27,7 +27,7 @@ namespace CatTang
         public const float ConductorNear = 7f, ConductorFar = 10f, TicketInterval = 2.5f, TicketAim = 0.6f, TicketSpeed = 9f, TicketFan = 30f;
         public const float PunchCooldown = 6f, PunchAim = 0.6f, PunchSpeed = 15f, PunchDashLock = 2f;
         public const float ConductorHopRange = 4.5f, ConductorHopDist = 2.8f, ConductorHopCooldown = 3.5f;
-        public const float PorterShieldHalf = 60f, PorterTurn = 150f, SlamWindup = 0.7f, SlamHalf = 45f, SlamRange = 2.5f, SlamOpen = 1.2f, PorterCooldown = 2.2f;
+        public const float PorterShieldHalf = 60f, PorterTurn = 150f, PorterLane = 2.2f, SlamWindup = 0.7f, SlamHalf = 45f, SlamRange = 2.5f, SlamOpen = 1.2f, PorterCooldown = 2.2f;
         public const float BashWindup = 0.5f, BashDist = 5f, BashSpeed = 12f, BashOpen = 0.5f;
         public const float TrunkCooldown = 8f, TrunkAim = 0.8f, TrunkRange = 10f, TrunkSpeed = 16f, TrunkOpen = 3f;
         public const float SignalKeep = 8f, SignalInterval = 4f, SignalFuse = 1.5f, SignalRadius = 2f, StopZoneLife = 3f, SignalFleeRange = 3.8f;
@@ -79,7 +79,8 @@ namespace CatTang
 
         void Ticket(Vector3 d, float speed, float dmgMul = 1f)
         {
-            EnemyProjectile.Spawn(transform.position + Vector3.up * 0.9f + d * 0.7f, d, speed, projectileDamage * dmgMul, 0, EnemyProjectile.Style.Ticket);
+            EnemyProjectile.Spawn(transform.position + Vector3.up * 0.9f + d * 0.7f, d, speed, projectileDamage * dmgMul, 0, EnemyProjectile.Style.Ticket)
+                .LaunchVisualFrom(Socket("Muzzle", transform.position + Vector3.up * 0.9f + d * 0.7f));   // 손에 쥔 승차권에서 나감
         }
 
         IEnumerator ConductorTickets(PlayerController p, Vector3 dir, float dist)
@@ -110,7 +111,7 @@ namespace CatTang
             {
                 ReleaseShot(dir, EnemyShotPose.Style.Cast);
                 for (int i = -1; i <= 1; i++) Ticket(Quaternion.Euler(0, i * TicketFan / 2, 0) * dir, TicketSpeed);
-                MobFx.Muzzle(2, transform.position + Vector3.up * 0.9f + dir * 0.8f, dir, 0.55f);
+                MobFx.Muzzle(2, Socket("Muzzle", transform.position + Vector3.up * 0.9f + dir * 0.8f), dir, 0.55f);
                 yield return new WaitForSeconds(0.25f);
             }
             nextAttack = Time.time + TicketInterval * Random.Range(0.9f, 1.15f) / AtkMul;
@@ -142,7 +143,7 @@ namespace CatTang
                 var d = to.sqrMagnitude > 1e-4f ? to.normalized : dir;
                 ReleaseShot(d, EnemyShotPose.Style.Cast, 0.75f);
                 Ticket(Quaternion.Euler(0, Random.Range(-3f, 3f), 0) * d, TicketSpeed + 1f, 0.8f);
-                MobFx.Muzzle(2, transform.position + Vector3.up * 0.9f + d * 0.8f, d, 0.45f);
+                MobFx.Muzzle(2, Socket("Muzzle", transform.position + Vector3.up * 0.9f + d * 0.8f), d, 0.45f);
                 Face(d);
                 yield return new WaitForSeconds(0.18f);
             }
@@ -166,7 +167,7 @@ namespace CatTang
                 dir = ToP(p);
                 ReleaseShot(dir, EnemyShotPose.Style.Cast);
                 for (int i = -2; i <= 2; i++) Ticket(Quaternion.Euler(0, i * 15f, 0) * dir, 7.5f, 0.8f);
-                MobFx.Muzzle(2, transform.position + Vector3.up * 0.9f + dir * 0.8f, dir, 0.6f);
+                MobFx.Muzzle(2, Socket("Muzzle", transform.position + Vector3.up * 0.9f + dir * 0.8f), dir, 0.6f);
                 yield return new WaitForSeconds(0.2f);
             }
             nextAttack = Time.time + TicketInterval * Random.Range(0.9f, 1.2f) / AtkMul;
@@ -235,6 +236,7 @@ namespace CatTang
                 ReleaseShot(dir, EnemyShotPose.Style.Cast, 1.12f);
                 var b = EnemyProjectile.Spawn(transform.position + Vector3.up * 0.9f + dir * 0.7f, dir, PunchSpeed, projectileDamage, 0, EnemyProjectile.Style.Ticket);
                 b.transform.localScale = Vector3.one * 1.35f;
+                b.LaunchVisualFrom(Socket("Muzzle", transform.position + Vector3.up * 0.9f + dir * 0.7f));
                 b.pierceCover = true;
                 b.OnHitPlayer = pl =>
                 {
@@ -245,7 +247,7 @@ namespace CatTang
                         FxBurst.Spawn(pl.transform.position + Vector3.up * 1.0f, 1.2f, FxBurst.Kind.Spark, new Color(1f, 0.35f, 0.55f));
                     }
                 };
-                MobFx.Muzzle(2, transform.position + Vector3.up * 0.9f + dir * 0.8f, dir, 0.8f);
+                MobFx.Muzzle(2, Socket("Muzzle", transform.position + Vector3.up * 0.9f + dir * 0.8f), dir, 0.8f);
                 CameraFollow.Shake(0.05f);
                 yield return new WaitForSeconds(0.3f);
             }
@@ -353,7 +355,7 @@ namespace CatTang
             FaceSlow(dist > 6f ? md : dir, turn);
             float align = Vector3.Angle(Effects.Flat(transform.forward), md);
             float walk = align > 60f ? 0.15f : Mathf.Lerp(1f, 0.5f, align / 60f);
-            if (Time.time >= pauseUntil && dist > 1.9f) transform.position += md * Mathf.Min(spd * walk * Time.deltaTime, dist - 1.9f);
+            if (Time.time >= pauseUntil && dist > 2.1f) transform.position += md * Mathf.Min(spd * walk * Time.deltaTime, dist - 2.1f);
 
             if (elite && Time.time >= nextTrunk && dist > 4f && dist < TrunkRange - 0.5f && off < 40f && Time.time >= nextAttack - 1f)
             {
@@ -441,7 +443,7 @@ namespace CatTang
             BraceSwing(BashWindup, BashDist / BashSpeed + 0.20f, twist: 5f, amplitude: 1.15f,
                 heldStyle: HeldStrikePose.Style.TrunkBash, held: trunk, heldSkin: trunkSkin);
             var laneFrom = transform.position;
-            tele = Telegraph.Lane(laneFrom, dir, BashDist + 0.8f, 1.8f, BashWindup / AtkMul, Telegraph.Danger);
+            tele = Telegraph.Lane(laneFrom, dir, BashDist + 0.8f, PorterLane, BashWindup / AtkMul, Telegraph.Danger);
             float end = Time.time + BashWindup / AtkMul;
             bool ok = true;
             while (Time.time < end)
@@ -477,7 +479,7 @@ namespace CatTang
                     ghost += Time.deltaTime;
                     PropHit.Area(transform.position + dir * 0.9f, 1.3f, contactDamage, bashProps);
                     if (model && ghost > 0.05f) { ghost = 0; Afterimage.Spawn(model, DashSil * new Color(1, 1, 1, 0.5f), 0.25f, false); }
-                    if (!hit && p && p.health.Alive && Telegraph.InLane(p.transform.position, laneFrom, dir, BashDist + 0.8f, 1.8f, run - 0.95f, run + 0.95f))   // 예고 선과 같게
+                    if (!hit && p && p.health.Alive && Telegraph.InLane(p.transform.position, laneFrom, dir, BashDist + 0.8f, PorterLane, run - 0.95f, run + 0.95f))   // 예고 선과 같게
                     {
                         hit = true;
                         p.health.TakeDamage(contactDamage * 0.8f, hitStop: 0.038f);
@@ -521,7 +523,7 @@ namespace CatTang
         void ShieldClank()
         {
             if (!health.Alive) return;
-            var at = transform.position + Effects.Flat(transform.forward).normalized * 0.8f + Vector3.up * 1.2f;
+            var at = transform.position + Effects.Flat(transform.forward).normalized * 1.0f + Vector3.up * 1.45f;
             if (ActionFx.Enabled)
             {
                 ActionFx.MobHit(2, at, transform.forward, .75f);
@@ -646,7 +648,7 @@ namespace CatTang
             }
         }
 
-        Vector3 Hand => transform.position + Vector3.up * 1.3f + transform.forward * 0.3f;
+        Vector3 Hand => Socket("Muzzle", transform.position + Vector3.up * 1.3f + transform.forward * 0.3f);
 
         /// <summary>던지기 예비 동작 (던지기 클립 0.34초에 손을 떠남). 끊기면 false</summary>
         IEnumerator WindThrow(Vector3 at, System.Action<bool> ok)

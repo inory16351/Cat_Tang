@@ -57,7 +57,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c0a5b527db7c7204485b81bd898fb0bb, type: 2}
+  - {fileID: 2100000, guid: 3e69ad0c0fe2df797a6a13a7f78ddeee, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -84,7 +84,7 @@ SkinnedMeshRenderer:
   m_Quality: 0
   m_UpdateWhenOffscreen: 0
   m_SkinnedMotionVectors: 1
-  m_Mesh: {fileID: -4355132495500334813, guid: d7ab51b053ed3f94398286664cca9f0f, type: 3}
+  m_Mesh: {fileID: 4300000, guid: 31d89e3f8813e0978bdd0779b33cd975, type: 2}
   m_Bones:
   - {fileID: 7578698807375683142}
   - {fileID: 6506903086554768128}
@@ -155,7 +155,7 @@ SkinnedMeshRenderer:
   m_RootBone: {fileID: 7578698807375683142}
   m_AABB:
     m_Center: {x: -0.001949817, y: 0.15331477, z: -0.18325251}
-    m_Extent: {x: 0.32218602, y: 0.5596916, z: 0.5830067}
+    m_Extent: {x: 0.45269078, y: 0.6901964, z: 0.71351147}
   m_DirtyAABB: 0
 --- !u!1 &36332424159686518
 GameObject:
@@ -919,8 +919,8 @@ Transform:
   m_GameObject: {fileID: 2774499375924131554}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.0066246986, y: 0.12950677, z: 0.16186398}
-  m_LocalScale: {x: 1.6973629, y: 1.6973629, z: 1.6973629}
+  m_LocalPosition: {x: 0.008612108, y: 0.1683588, z: 0.21042319}
+  m_LocalScale: {x: 2.2065718, y: 2.2065718, z: 2.2065718}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3463894432735778882}
@@ -1782,6 +1782,37 @@ Transform:
   - {fileID: 6640538815791161377}
   m_Father: {fileID: 7578698807375683142}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &5710347204788874026
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1416940801301527400}
+  m_Layer: 0
+  m_Name: Muzzle
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1416940801301527400
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5710347204788874026}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.027472874, y: 0.29905778, z: -0.023717295}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1452086845392357236}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5766463908705241486
 GameObject:
   m_ObjectHideFlags: 0
@@ -2130,6 +2161,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2067245100365806130}
+  - {fileID: 1416940801301527400}
   m_Father: {fileID: 9033441326294957503}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7858919313620758239
@@ -2141,6 +2173,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8639946680618471358}
+  - component: {fileID: 2415020316045128648}
   m_Layer: 0
   m_Name: Ch2_Signal
   m_TagString: Untagged
@@ -2164,6 +2197,27 @@ Transform:
   - {fileID: 5631572910962643580}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2415020316045128648
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7858919313620758239}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4d2cf078d37fa65cb6b06c3410c5ed2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CatTang.ArmClear
+  hips: {fileID: 7578698807375683142}
+  leftArm: {fileID: 9033441326294957503}
+  leftHand: {fileID: 1452086845392357236}
+  rightArm: {fileID: 4663303133166853055}
+  rightHand: {fileID: 5492854723457945055}
+  waist: {x: 0.9488259, y: 0.30892006, z: 0.2813379}
+  hem: {x: 0.6399058, y: 0.4854458, z: 0.44131437}
+  leftFist: {x: 0.0029142867, y: 0.12399631, z: -0.016000975}
+  rightFist: {x: -0.0010601595, y: 0.11006914, z: -0.010077962}
 --- !u!1 &7993410756794760391
 GameObject:
   m_ObjectHideFlags: 0
