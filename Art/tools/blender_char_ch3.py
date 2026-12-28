@@ -177,7 +177,7 @@ def blade():
     Rw = P3(P, 640, 318, -.10); limb([P3(P, 716, 224, 0), P3(P, 672, 268, .02), Rw], [.09, .085, .075], 'dark', None)
     cuff(P3(P, 684, 252, .01), P3(P, 664, 278, .01), .105, .108, 'gold', 'mixamorig:RightArm', 6); cuff(P3(P, 660, 284, -.03), P3(P, 644, 312, -.09), .10, .098, 'gold', 'mixamorig:RightForeArm', 6)
     hand(Rw + Vector((-.01, -.02, -.02)), (-.2, -.35, -.9), .08, 'glove', 'Right', fist=True, palm=(-.8, .4, 0), thumb=1)
-    g0, g1 = P3(P, 632, 336, -.17), P3(P, 582, 528, -.24); D = (g1 - g0).normalized(); M = Matrix.Translation(g0) @ D.to_track_quat('Z', 'Y').to_matrix().to_4x4(); LN = (g1 - g0).length
+    g0, g1 = P3(P, 632, 336, -.17), P3(P, 582, 528, -.24); D = (g1 - g0).normalized(); M = Matrix.Translation(g0) @ D.to_track_quat('Z', 'Y').to_matrix().to_4x4(); LN = (g1 - g0).length * 1.25   # 거울 검객 칼날은 판정에 맞춰 원화보다 길게
     lathe([(.03, -.17), (.045, -.15), (.026, -.12), (.026, -.01)], 'gold', SW, n=10, M4=M)
     M2 = Matrix.Translation(g0) @ Matrix.Rotation(-math.atan2(D.x, -D.z), 4, 'Y')
     plate([(-.15, .03), (-.10, -.02), (0, .015), (.10, -.02), (.15, .03), (.12, -.07), (.04, -.09), (-.04, -.09), (-.12, -.07)], -.035, .07, 'gold', SW, M4=M2, bevel=.012); gem(diamond(0, -.035, .035, .05), -.04, .03, 'gem', SW, M4=M2)
@@ -313,6 +313,7 @@ def trickster():
     # 높은 깃
     def collar(u, v): a = .55 + (2 * math.pi - 1.1) * u; k = 1 - abs(u - .5) * .5; r = .20 + .14 * v; return (r * math.sin(a) * 1.08, .02 - r * math.cos(a), Z(768) + (.23 + .05 * math.sin(u * math.pi * 1)) * v)
     sheet(collar, lin(0, 1, 26), [0, .4, .8, 1], .025, lambda u, v: 'gold' if v > .8 or u < .05 or u > .95 else 'cloth', S2, inner='metal')
+    lathe([(.13, Z(775)), (.14, Z(745)), (.17, Z(728))], 'dark', H, (0, .02, 0), n=18)   # 목 (모자와 깃 사이가 비어 보이지 않게)
     # 몸 · 연미복
     lathe([(.14, Z(752)), (.2, Z(770)), (.215, Z(800)), (.185, Z(850)), (.19, Z(890)), (.15, Z(915))], 'metal', None, sy=.82)
     tab = [(Z(762), .19, .165, 0), (Z(785), .235, .195, 0), (Z(820), .225, .185, 0), (Z(862), .205, .175, 0), (Z(900), .27, .22, .02), (Z(950), .37, .30, .05), (Z(1010), .47, .38, .08)]

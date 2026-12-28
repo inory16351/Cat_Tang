@@ -30,6 +30,10 @@ namespace CatTang
     {
         public Animator anim;
         public Transform gunR, gunL, muzzleR, muzzleL;
+        /// <summary>손잡이를 감싸 쥔 손 (GunHandBuilder). 있으면 총 자리를 이 손이 소매 끝(wrist, 아래팔 뼈 기준)에 이어지게 정함</summary>
+        public Transform handR, handL;
+        public Vector3 wristR, wristL;
+        static readonly Vector3 HandWrist = new Vector3(0, -0.007f, -0.178f);     // 쥔 손 메시에서 소매에 물리는 자리 (총 기준, m)
         [Range(0, 1)] public float aimWeight = 1f;
         /// <summary>총 원점(손잡이)을 주먹 기준으로 얼마나 옮길지 (총 기준 좌표, m). 음수 y = 총을 아래로 → 손잡이가 주먹 안으로</summary>
         // 총 원점(손잡이 가운데)을 주먹 중심에서 총 기준으로 옮기는 양 (m, 모델 크기 비례). y = 아래로, z = 총구 쪽으로.
@@ -324,14 +328,14 @@ namespace CatTang
 
         void AlignGuns()
         {
-            Align(gunR, rLo, rHand, rIndex, rThumb);
-            Align(gunL, lLo, lHand, lIndex, lThumb);
+            Align(gunR, rLo, rHand, rIndex, rThumb, handR, wristR, recoilR);
+            Align(gunL, lLo, lHand, lIndex, lThumb, handL, wristL, recoilL);
             if (gunR) gunR.rotation *= gunExtraR * Quaternion.Euler(-RecoilGun * Curve(recoilR), 0, 0);
             if (gunL) gunL.rotation *= gunExtraL * Quaternion.Euler(-RecoilGun * Curve(recoilL), 0, 0);
         }
 
         // 총 원점 = 손잡이 (주먹 안), +z = 총구, +y = 윗면(엄지 쪽)
-        void Align(Transform gun, Transform lo, Transform hand, Transform index, Transform thumb)
+        void Align(Transform gun, Transform lo, Transform hand, Transform index, Transform thumb, Transform grip, Vector3 wrist, float recoil)
         {
             if (!gun || !lo || !hand) return;
             var d = hand.position - lo.position;
@@ -342,6 +346,14 @@ namespace CatTang
             up -= d * Vector3.Dot(up, d);
             if (up.sqrMagnitude < 1e-6f) up = DesiredUp(d);
             var rot = Quaternion.LookRotation(d, up.normalized);
+            if (grip)
+            {
+                // 총 돌리기(gunExtra)는 손 안에서 총만 돌고, 반동은 손도 같이 젖혀짐
+                var at = lo.TransformPoint(wrist) - rot * HandWrist * transform.lossyScale.x;
+                gun.SetPositionAndRotation(at, rot);
+                grip.SetPositionAndRotation(at, rot * Quaternion.Euler(-RecoilGun * Curve(recoil), 0, 0));
+                return;
+            }
             // 손잡이가 주먹 안에 오도록 총을 총 기준으로 옮김 (위 · 아래 = y, 앞뒤 = z, 모델 크기 비례)
             gun.SetPositionAndRotation(fist + rot * gripOffset * scale, rot);
         }

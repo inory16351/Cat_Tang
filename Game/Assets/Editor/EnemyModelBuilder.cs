@@ -476,7 +476,7 @@ namespace CatTang.EditorTools
                         imp.SaveAndReimport();
                     }
                     Build(n, h, 0f, 'h', OutDir, n);
-                    if (n == "Ch3_Blade") MirrorBladeMesh.Apply();
+                    BlenderEnemyBuilder.Build(n);      // 블렌더로 다시 만든 메시로 바꿈 (2026-12-28)
                 }
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();

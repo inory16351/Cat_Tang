@@ -515,21 +515,10 @@ namespace CatTang.EditorTools
                 EditorUtility.SetDirty(m);
                 foreach (var r in body.GetComponentsInChildren<SkinnedMeshRenderer>(true)) r.sharedMaterial = m;
                 if (!root.GetComponent<MirrorCatSkin>()) root.AddComponent<MirrorCatSkin>();   // 체력이 줄수록 _Crack ↑
-                // 리볼버 → 거울 리볼버 (블렌더 Kit_W_MirrorPistol, 원점 = 손잡이 · +Z 총구). 고양이 총 축(+z 총구 · +y 윗면)에 맞춰 붙이고 원래 메시는 끔
-                var pistol = AssetDatabase.LoadAssetAtPath<GameObject>(Kit5Dir + "W_MirrorPistol.prefab");
-                foreach (var gn in new[] { "Gun_R", "Gun_L" })
-                {
-                    var g = root.transform.Find(gn);
-                    if (!g || !pistol) continue;
-                    var old = g.Find("Mesh"); if (old) old.gameObject.SetActive(false);
-                    var p = (GameObject)PrefabUtility.InstantiatePrefab(pistol, g);
-                    p.name = "MirrorPistol";
-                    p.transform.localPosition = Vector3.zero;
-                    p.transform.localRotation = Quaternion.Euler(-90f, 180f, 0f) * Quaternion.identity;   // 블렌더 +Z(총구) → 유니티 +Z 앞 (FBX 축 변환 보정)
-                    p.transform.localScale = Vector3.one * 1.3f;
-                }
+                // 총은 주인공과 같은 리볼버에 거울 재질 (GunHandBuilder.MirrorGuns). 전에는 각진 상자 총(Kit_W_MirrorPistol)이었음 (2026-12-28 사용자: "총 모델링이 왜 저래")
                 PrefabUtility.SaveAsPrefabAsset(root, OutDir + "Ch5_MidBoss.prefab");
                 Debug.Log("[EnemyModelBuilder] " + OutDir + "Ch5_MidBoss.prefab (거울 고양이)");
+                GunHandBuilder.Build("mirrorcat");
             }
             finally { Object.DestroyImmediate(root); }
         }

@@ -55,7 +55,7 @@ def catmull(pts, n):
     return out + [P[-2]]
 
 
-def tube(pts, rad, mat, bone=None, n=14, sub=4, flat=1.0, caps=True, up=(0, 1, 0), power=2.0, mats=None):
+def tube(pts, rad, mat, bone=None, n=12, sub=3, flat=1.0, caps=True, up=(0, 1, 0), power=2.0, mats=None):
     """길을 따라가는 둥근 관. rad = 점마다 반지름. flat = 납작한 정도(up 방향). mats = 구간별 재질"""
     P = catmull(pts, sub) if len(pts) > 2 else [Vector(p) for p in pts]
     R = [r.x for r in catmull([(r, 0, 0) for r in rad], sub)] if len(pts) > 2 else list(rad)
@@ -79,7 +79,7 @@ def tube(pts, rad, mat, bone=None, n=14, sub=4, flat=1.0, caps=True, up=(0, 1, 0
     return add(V, F, M, bone)
 
 
-def lathe(prof, mat, bone=None, c=(0, 0, 0), sx=1, sy=1, n=28, mats=None, power=2.0, M4=None, angle=38):
+def lathe(prof, mat, bone=None, c=(0, 0, 0), sx=1, sy=1, n=24, mats=None, power=2.0, M4=None, angle=38):
     """옆모습(반지름, 높이)을 돌려 만든 몸. mats = 구간마다 재질 목록"""
     V, F, M = [], [], []; e = 2 / power
     for r, z in prof:
@@ -264,11 +264,19 @@ def buckle(cx, cz, w, h, y, bone, t=.03, mat='gold', M4=None):
 
 
 # ---------- 마무리 ----------
+def unshade(h):
+    """화면에 보일 색 → 텍스처 색. CatTangToon(브롤풍)이 선형 공간에서 채도 x1.25 + .04, 빛 약 1.2배를 곱하는 것을 거꾸로 품"""
+    import colorsys
+    lin1 = lambda c: c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4; gam = lambda c: c * 12.92 if c <= .0031308 else 1.055 * c ** (1 / 2.4) - .055
+    H, s, v = colorsys.rgb_to_hsv(*[lin1(int(h[k:k + 2], 16) / 255) for k in (0, 2, 4)])
+    return [gam(c) for c in colorsys.hsv_to_rgb(H, max(0, (s - .04) / 1.30), v / 1.12)]
+
+
 def palette_png(path, colors, cell=32):
     """색표: 칸마다 위는 조금 밝고 아래는 조금 어둡게"""
     im = bpy.data.images.new('pal', COLS * cell, ROWS * cell); px = [0.0] * (COLS * cell * ROWS * cell * 4)
     for i, s in enumerate(SLOTS):
-        h = colors.get(s, '808080'); c = [int(h[k:k + 2], 16) / 255 for k in (0, 2, 4)]; cx, cy = i % COLS, i // COLS
+        c = unshade(colors.get(s, '808080')); cx, cy = i % COLS, i // COLS
         for y in range(cell):
             t = y / (cell - 1); g = 1 if s in ('eye', 'glow', 'lampR', 'lampY') else .8 + .3 * t
             for x in range(cell):

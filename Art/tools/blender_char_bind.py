@@ -1,7 +1,7 @@
-# 새 모델을 원래 모델의 뼈대에 묶어 유니티용 묶음(.json)으로 냄 (2026-12-28)
-#   blender -b -P blender_char_bind.py -- <원래.fbx> <새.blend> <출력.json>
-# - 뼈대 · 애니메이션 · 프리팹은 그대로 두고 메시만 바꾸기 위한 것. 부품에 적힌 뼈 이름 = 100% 묶음, '~arm' '~leg' = 관절 따라 부드럽게, 나머지(천 · 몸) = 원래 메시에서 가까운 몸통 가중치
-import bpy, sys, json, math
+# 새 모델을 원래 모델의 뼈대에 묶어 유니티용 묶음(.json.gz)으로 냄 (2026-12-28)
+#   blender -b -P blender_char_bind.py -- <원래.fbx> <새.blend> <출력.json.gz>
+# - 뼈대 · 애니메이션 · 프리팹은 그대로 두고 메시만 바꾸기 위한 것. 부품에 적힌 뼈 이름 = 100% 묶음, 손 · 발에 딸린 부품 = 원래 메시의 그 팔 · 다리 가중치 평균(한 덩어리로), '~arm' '~leg' = 원래 가중치를 부드럽게, 나머지(천 · 몸) = 원래 메시에서 가까운 몸통 가중치
+import bpy, sys, json, math, gzip
 from mathutils import Vector
 from mathutils.kdtree import KDTree
 a = sys.argv[sys.argv.index('--') + 1:]
@@ -21,23 +21,40 @@ gn = {g.index: g.name.split(':')[-1] for g in old.vertex_groups}; src = []
 for v, p in zip(old.data.vertices, OV):
     w = {gn[g.group]: g.weight for g in v.groups if gn[g.group] in BODY and g.weight > .01}
     if sum(w.values()) > .6: src.append((p, w))
-kd = KDTree(len(src)); [kd.insert(p, i) for i, (p, w) in enumerate(src)]; kd.balance()
-def chain(p, js):
-    """관절 사슬에 비친 위치로 부드럽게 섞기"""
-    best = None
-    for i in range(len(js) - 1):
-        A, B = J[js[i]], J[js[i + 1]]; d = B - A; t = max(0, min(1, (p - A).dot(d) / d.length_squared)); e = (A + d * t - p).length
-        if best is None or e < best[0]: best = (e, i, t)
-    _, i, t = best; w = {}; s = .22
-    if t > 1 - s and i + 1 < len(js) - 1: f = (t - 1 + s) / s * .5; w = {js[i]: 1 - f, js[i + 1]: f}
-    elif t < s and i > 0: f = (s - t) / s * .5; w = {js[i]: 1 - f, js[i - 1]: f}
-    else: w = {js[i]: 1}
-    return w
-me = new.data; me.calc_normals_split(); me.calc_loop_triangles(); ng = {g.index: g.name for g in new.vertex_groups}; W = []
+def tree(S):
+    k = KDTree(len(S)); [k.insert(p, i) for i, (p, w) in enumerate(S)]; k.balance(); return k
+kd = tree(src); LIMB = {}
+for side in ('Left', 'Right'):
+    for key, B in (('arm', ('Arm', 'ForeArm')), ('leg', ('UpLeg', 'Leg', 'Foot', 'ToeBase'))):
+        S = []
+        for v, p in zip(old.data.vertices, OV):
+            w = {}
+            for g in v.groups:
+                n = gn[g.group]; h = key == 'arm' and n.startswith(side + 'Hand')
+                if h or (n.startswith(side) and n[len(side):] in B): m = side + 'Hand' if h else n; w[m] = w.get(m, 0) + g.weight
+            if sum(w.values()) > .7: S.append((p, w))
+        LIMB[side, key] = (tree(S), S)
+def near(p, side, key, n=10):
+    k, S = LIMB[side, key]; w = {}
+    for q, i, d in k.find_n(p, n):
+        for b, x in S[i][1].items(): w[b] = w.get(b, 0) + x / (d + .02)
+    s = sum(w.values()); return {b: x / s for b, x in w.items()}
+me = new.data; me.calc_normals_split(); me.calc_loop_triangles(); ng = {g.index: g.name for g in new.vertex_groups}; W = []; parts = {}; RIGID = {}
+def limb_of(g):
+    n = g.split(':')[-1]; side = 'Left' if n.startswith('Left') else 'Right'; n = n[len(side):]
+    return (side, 'arm') if n in ('ForeArm', 'Hand') else (side, 'leg') if n in ('Leg', 'Foot') else None
+for v in me.vertices:
+    L = limb_of(ng[v.groups[0].group])
+    if L: parts.setdefault(L, []).append(M(v.co))
+for L, ps in parts.items():                          # 손(검 · 방패 · 소매 포함) · 발은 한 덩어리로 움직이게
+    acc = {}; q = J[L[0] + ('Hand' if L[1] == 'arm' else 'Foot')]; ps = sorted(ps, key=lambda p: (p - q).length)[:max(20, len(ps) // 3)]
+    for p in ps[::max(1, len(ps) // 60)]:
+        for b, x in near(p, *L).items(): acc[b] = acc.get(b, 0) + x
+    RIGID[L] = acc
 for v in me.vertices:
     p = M(v.co); g = ng[v.groups[0].group] if v.groups else '_auto'; side = 'Left' if v.co.x > 0 else 'Right'
-    if g == '~arm': w = chain(p, [side + x for x in ('Arm', 'ForeArm', 'Hand')])
-    elif g == '~leg': w = chain(p, [side + x for x in ('UpLeg', 'Leg', 'Foot')])
+    if g in ('~arm', '~leg'): w = near(p, side, g[1:], 14)
+    elif limb_of(g): w = RIGID[limb_of(g)]
     elif g == '_auto':
         w = {}
         for q, i, d in kd.find_n(p, 12):
@@ -47,14 +64,21 @@ for v in me.vertices:
     w = {b: x for b, x in w.items() if b in names}
     top = sorted(w.items(), key=lambda x: -x[1])[:4] or [('Hips', 1)]; s = sum(x for _, x in top); W.append([(names[b], x / s) for b, x in top])
 bones = sorted({b for w in W for b, _ in w}); bi = {b: i for i, b in enumerate(bones)}
-V, N, U, BI, BW, T, seen = [], [], [], [], [], [], {}
+SM = {}                                                   # 외곽선용 매끈한 노멀 = 같은 자리 면 노멀 평균
+for t in me.loop_triangles:
+    P = [me.vertices[i].co for i in t.vertices]
+    for i in range(3):
+        kk = tuple(round(x, 4) for x in P[i]); a_ = P[(i + 1) % 3] - P[i]; b_ = P[(i + 2) % 3] - P[i]
+        if a_.length > 1e-7 and b_.length > 1e-7: SM[kk] = SM.get(kk, Vector()) + t.normal * a_.angle(b_)
+V, N, U, BI, BW, T, SN, seen = [], [], [], [], [], [], [], {}
 uv = me.uv_layers.active.data
 for t in me.loop_triangles:
     for l in t.loops:
         vi = me.loops[l].vertex_index; n = me.loops[l].normal; key = (vi, round(n.x, 2), round(n.y, 2), round(n.z, 2), round(uv[l].uv[0], 4), round(uv[l].uv[1], 4))
         if key not in seen:
-            seen[key] = len(seen); V += [round(x, 6) for x in M(me.vertices[vi].co)]; N += [round(x, 4) for x in M(n, True)]; U += [round(x, 5) for x in uv[l].uv]
+            seen[key] = len(seen); V += [round(x, 5) for x in M(me.vertices[vi].co)]; N += [round(x, 3) for x in M(n, True)]; q = SM.get(tuple(round(x, 4) for x in me.vertices[vi].co), Vector(n)); SN += [round(x, 3) for x in M(q.normalized() if q.length > 1e-6 else Vector(n), True)]; U += [round(x, 5) for x in uv[l].uv]
             w = W[vi] + [(bones[0], 0)] * (4 - len(W[vi])); BI += [bi[b] for b, _ in w]; BW += [round(x, 4) for _, x in w]
         T.append(seen[key])
-R = [round(x, 6) for p in OV[::max(1, len(OV) // 1500)] for x in p]
-json.dump(dict(v=V, n=N, uv=U, bi=BI, bw=BW, t=T, bones=bones, r=R, lo=[min(p[i] for p in OV) for i in range(3)], hi=[max(p[i] for p in OV) for i in range(3)]), open(a[2], 'w')); print('BIND', a[2].split('/')[-1], len(V) // 3, '정점', len(T) // 3, '삼각형')
+out = dict(v=V, n=N, s=SN, uv=U, bi=BI, bw=BW, t=T, bones=bones, jn=list(J), jp=[round(x, 6) for b in J for x in J[b]])
+with gzip.GzipFile(a[2], 'wb', mtime=0) as f: f.write(json.dumps(out, separators=(',', ':')).encode())
+print('BIND', a[2].split('/')[-1], len(V) // 3, '정점', len(T) // 3, '삼각형', {L[0][0] + L[1]: {b: round(x / sum(w.values()), 2) for b, x in w.items()} for L, w in RIGID.items()})

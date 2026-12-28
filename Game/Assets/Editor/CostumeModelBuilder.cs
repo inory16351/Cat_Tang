@@ -109,6 +109,7 @@ namespace CatTang.EditorTools
             float scale = model.transform.localScale.x;
             PrefabUtility.SaveAsPrefabAsset(root, OutDir + key + ".prefab");
             Object.DestroyImmediate(root);                         // model도 같이 사라짐 → 배율은 미리 읽어 둠
+            GunHandBuilder.Build(key);
             Debug.Log($"[Costume] {key} 프리팹 저장 (배율 {scale:0.###})");
             return true;
         }

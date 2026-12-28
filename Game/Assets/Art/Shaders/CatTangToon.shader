@@ -52,6 +52,7 @@ Shader "CatTang/Toon"
         _OuterOutlineWidth ("Outer Outline Width (px, 0 = 끔)", Range(0, 12)) = 0
         _OuterStencilRef ("Outer Outline Stencil Ref", Int) = 0
         [Toggle] _OutlineVertexAlpha ("Vertex Alpha = Width", Float) = 0
+        [Toggle] _OutlineTangent ("Outline Normal = Tangent (각진 모델: 끊기지 않는 외곽선)", Float) = 0
         [HideInInspector] _HitWhite ("Hit White", Range(0, 1)) = 0
         [HideInInspector] _SwingGlow ("Swing Glow", Color) = (0, 0, 0, 0)
         [HideInInspector] _SwingGlowStart ("Swing Glow Start", Vector) = (0, 0, 0, 0)
@@ -91,6 +92,7 @@ Shader "CatTang/Toon"
             half4 _OutlineColor;
             half _OutlineWidth;
             half _OutlineVertexAlpha;
+            half _OutlineTangent;
             half _Saturation;
             half _Brightness;
             half4 _OuterOutlineColor;
@@ -107,6 +109,16 @@ Shader "CatTang/Toon"
         float _CatTangBrawl;
         // 3장 거울 바닥 반사 카메라가 그리는 중 (MirrorReflection): 외곽선 껍질은 뒤집힌 시점에서 검은 덩어리가 되니 건너뜀
         float _CatTangMirrorPass;
+        // 캐릭터 외곽선: 굵기(px)와 껍질을 시선 뒤로 미는 거리(m). 뒤로 밀면 몸 안쪽 주름에는 선이 안 생기고 실루엣에만 남는다 (2026-12-28)
+        static const half ActorLine = 2.2h;
+        static const float ActorLineBack = 0.5;
+        float4 PushBack(float4 posCS)
+        {
+            if (unity_OrthoParams.w > 0.5) return posCS;
+            float4 q = mul(UNITY_MATRIX_P, float4(0, 0, -(posCS.w + ActorLineBack), 1));
+            posCS.z = q.z / q.w * posCS.w;
+            return posCS;
+        }
         // 전역 탈색 (스토리 맵 4: 시계를 멈출수록 색이 빠짐 → 11:59엔 흑백, Shader.SetGlobalFloat). 0 = 원래 색. _KeepColor = 1인 재질(빨간 숄)은 예외
         float _CatTangDesat;
         half3 Desat(half3 c)
@@ -240,7 +252,7 @@ Shader "CatTang/Toon"
                 Light mainLight = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 half ndl = saturate(dot(N, mainLight.direction));
                 half shadow = smoothstep(0.45h, 0.55h, mainLight.shadowAttenuation);
-                half lit = smoothstep(0.27h, 0.31h, ndl * shadow);
+                half lit = smoothstep(0.23h, 0.35h, ndl * shadow);   // 경계를 살짝 풀어 거친 노멀의 톱니를 없앰 (2026-12-28)
                 half3 lightTint = mainLight.color;
                 half3 color = lerp(shadeCol, albedo, lit) * lightTint;
                 color += albedo * SampleSH(N) * _AmbientStrength;
@@ -258,15 +270,7 @@ Shader "CatTang/Toon"
                 LIGHT_LOOP_END
                 #endif
 
-                if (actor)
-                {
-                    // 림: 빛 받는 쪽 가장자리에 얇고 단단한 흰 띠
-                    half fresnel = pow(1.0h - saturate(dot(N, V)), 4.0h);
-                    color += 0.28h * step(0.42h, fresnel) * lit;
-                    // 하이라이트: 위쪽 빛 반사 작은 흰 점
-                    half spec = step(0.985h, saturate(dot(N, normalize(mainLight.direction + V))));
-                    color = lerp(color, 1.0h.xxx, spec * lit * 0.4h);
-                }
+                // 단단한 흰 림 · 하이라이트는 뺌 (2026-12-28): 게임 거리에서 거친 노멀마다 흰 점으로 튀어 지저분해 보였다
                 // 채도 살짝 (2026-11-17 사용자: 파스텔 톤이라 전체가 뿌옇다 → 밝기 올리기 · 배경 뭉개기를 줄이고 채도만 조금. 대비 늘리기는 빛 세기 > 1이라 과해져 뺌)
                 half lum = dot(color, half3(0.299h, 0.587h, 0.114h));
                 color = max(0, lerp(lum.xxx, color, 1.06h));
@@ -356,6 +360,7 @@ Shader "CatTang/Toon"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
+                float4 tangentOS : TANGENT;
                 half4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
@@ -372,15 +377,17 @@ Shader "CatTang/Toon"
                 UNITY_SETUP_INSTANCE_ID(v);
                 if (_CatTangMirrorPass > 0.5) { o.positionCS = float4(0, 0, -2, 1); return o; }   // 거울 반사에선 외곽선 X
                 float4 posCS = TransformObjectToHClip(v.positionOS.xyz);
-                float3 nWS = TransformObjectToWorldNormal(v.normalOS);
+                float3 nWS = TransformObjectToWorldNormal(_OutlineTangent > 0.5 ? v.tangentOS.xyz : v.normalOS);
                 float2 nCS = mul((float3x3)UNITY_MATRIX_VP, nWS).xy;
                 float len = length(nCS);
                 float2 dir = len > 1e-5 ? nCS / len : float2(0, 0);
                 half width = _OutlineWidth * (_OutlineVertexAlpha > 0.5 ? v.color.a : 1.0h);
-                // 브롤풍: 캐릭터 · 적은 굵고 일정한 검은 외곽선 3.5px (배경은 원래 선)
-                if (_CatTangBrawl > 0.5 && _BrawlActor > 0.5) width = 3.5h * (_OutlineVertexAlpha > 0.5 ? v.color.a : 1.0h);
+                // 브롤풍: 캐릭터 · 적은 굵고 일정한 검은 외곽선 (배경은 원래 선)
+                bool actor = _CatTangBrawl > 0.5 && _BrawlActor > 0.5;
+                if (actor) width = ActorLine * (_OutlineVertexAlpha > 0.5 ? v.color.a : 1.0h);
                 // 화면 픽셀 기준 굵기: 카메라 거리와 상관없이 같은 두께
                 posCS.xy += dir * width * 2.0 * posCS.w / _ScreenParams.xy;
+                if (actor) posCS = PushBack(posCS);
                 o.positionCS = posCS;
                 o.fogFactor = ComputeFogFactor(posCS.z);
                 return o;
@@ -414,6 +421,7 @@ Shader "CatTang/Toon"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
+                float4 tangentOS : TANGENT;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -429,11 +437,11 @@ Shader "CatTang/Toon"
                 UNITY_SETUP_INSTANCE_ID(v);
                 if (_OuterOutlineWidth <= 0.01 || _CatTangMirrorPass > 0.5) { o.positionCS = float4(0, 0, -2, 1); return o; }   // 끔: 화면 밖
                 float4 posCS = TransformObjectToHClip(v.positionOS.xyz);
-                float3 nWS = TransformObjectToWorldNormal(v.normalOS);
+                float3 nWS = TransformObjectToWorldNormal(_OutlineTangent > 0.5 ? v.tangentOS.xyz : v.normalOS);
                 float2 nCS = mul((float3x3)UNITY_MATRIX_VP, nWS).xy;
                 float len = length(nCS);
                 float2 dir = len > 1e-5 ? nCS / len : float2(0, 0);
-                half baseW = _CatTangBrawl > 0.5 && _BrawlActor > 0.5 ? 3.5h : _OutlineWidth;
+                half baseW = _CatTangBrawl > 0.5 && _BrawlActor > 0.5 ? ActorLine : _OutlineWidth;
                 posCS.xy += dir * (baseW + _OuterOutlineWidth) * 2.0 * posCS.w / _ScreenParams.xy;
                 o.positionCS = posCS;
                 o.fogFactor = ComputeFogFactor(posCS.z);
