@@ -24,6 +24,8 @@ namespace CatTang
             if (Sfx.Has("intro_stinger_" + def.Chapter)) Snd("intro_stinger_" + def.Chapter, 0.9f);
             Flash(Color.white, 1f);
             StartCoroutine(Letterbox(false));
+            // 하얀 번쩍임에 맞춰 터지던 조각을 치움: 시간이 멈춰 부서지다 만 연기 · 불꽃이 이름판 내내 굳어 있었음 (2026-12-28)
+            foreach (var fx in FindObjectsByType<FxEffect>(FindObjectsSortMode.None)) fx.ReleaseNow();
 
             var go = new GameObject("Card", typeof(RectTransform), typeof(CanvasGroup));
             card = (RectTransform)go.transform; card.SetParent(freezeRoot, false); Full(card);

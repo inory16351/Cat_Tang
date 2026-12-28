@@ -31,7 +31,10 @@ namespace CatTang
             go.transform.SetPositionAndRotation(pos, rot);
             go.transform.localScale = Vector3.one * scale;
             var fx = go.GetComponent<FxEffect>();
+            bool twin = Twin(name, pos, rot, scale, tint);
             if (fx) { fx.SetLayer(); fx.Play(tint); }
+            // 겹친 쌍둥이: 피해 · 따라붙기 같은 진행은 그대로 두고 조각만 안 그림
+            if (fx && twin) { foreach (var part in fx.parts) part.SuppressVisual(); Twins++; return fx; }
             if (fx && ActionFx.Enabled && (name != "FX_Explosion" || actionExplosion))
             {
                 if (name == "FX_Explosion" && !ActionFx.Party)
@@ -39,6 +42,30 @@ namespace CatTang
                 ActionFx.OnPrefab(name, pos, rot, scale, tint, fx);
             }
             return fx;
+        }
+
+        // 2026-12-28 사용자 "총알을 여러벌 장착하면 렉이 심해짐": 같은 이펙트가 같은 순간 · 같은 자리 · 같은 방향 · 같은 색으로 겹치면
+        // 눈에는 하나로 보이므로 뒤엣것은 그리지 않는다. 하나라도 다르면(자리 0.35m · 각도 20° · 크기 15% · 색) 따로 그림
+        struct Last { public float time, scale; public Vector3 pos; public Quaternion rot; public Color tint; }
+        static readonly Dictionary<string, Last> last = new();
+        internal static int Twins;   // 점검용: 겹쳐서 안 그린 수
+        // 맞은 자리에서 터지고 마는 것만. 날아가거나 대상에 붙어 다니는 것은 같은 자리에서 나와 갈라지므로 제외
+        static readonly Dictionary<string, bool> impact = new();
+        static bool Impact(string name)
+        {
+            if (!impact.TryGetValue(name, out var y))
+                impact[name] = y = name == "FX_Explosion" || name == "FX_PierceEcho" || name.Contains("Hit") || name is "FX_Trait_Doom" or "FX_Trait_Eternity" or "FX_Trait_Foresight" or "FX_Trait_Recall" or "FX_Trait_Rewind";
+            return y;
+        }
+        static bool Twin(string name, Vector3 pos, Quaternion rot, float scale, Color? tint)
+        {
+            if (!Impact(name)) return false;
+            var c = tint ?? Color.clear;
+            if (last.TryGetValue(name, out var l) && Time.time - l.time is >= 0f and < 0.06f && (l.pos - pos).sqrMagnitude < 0.1225f
+                && Mathf.Abs(scale - l.scale) <= l.scale * 0.15f && Quaternion.Angle(rot, l.rot) < 20f
+                && Mathf.Abs(c.r - l.tint.r) + Mathf.Abs(c.g - l.tint.g) + Mathf.Abs(c.b - l.tint.b) < 0.15f) return true;
+            last[name] = new Last { time = Time.time, scale = scale, pos = pos, rot = rot, tint = c };
+            return false;
         }
 
         static readonly System.Func<string, GameObject> factory = Create;

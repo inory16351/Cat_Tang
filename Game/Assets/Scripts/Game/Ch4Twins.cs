@@ -602,6 +602,8 @@ namespace CatTang
         WeaponSwingRig stabArm;
         /// <summary>잇단 찌르기 때만 팔 · 몸 · 다리를 조종 (평소와 다른 패턴은 클립 그대로)</summary>
         WeaponSwingRig StabArm => stabArm ? stabArm : self && !isHour && Needle() ? stabArm = WeaponSwingRig.Get(self, "Rapier", BladeStreak.Ch4Base)?.OnDemand() : null;
+        /// <summary>등장 연출이 전투와 같은 팔을 쓰게</summary>
+        internal WeaponSwingRig IntroArm => isHour ? Rig : StabArm;
         Transform needleT;
         Transform Needle()
         {

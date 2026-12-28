@@ -459,6 +459,7 @@ namespace CatTang
         public void Hot(float dur) => hotUntil = Mathf.Max(hotUntil, Time.time + dur);
 
         Transform faceHead; int placeAt = -1;
+        public float drop, wide;   // 모자챙에 눈이 가린 몸: 잰 자리(모자)에서 아래로 drop, 가운데에서 양옆으로 wide (m)
         /// <summary>스킨이 돈 뒤 실제 얼굴 메시로 눈 두 점 · 폭을 다시 잡음 (한 번)</summary>
         void PlaceOnFace()
         {
@@ -467,6 +468,11 @@ namespace CatTang
             var at = new Vector3[2];
             if (!FaceFromMesh(faceHead, at, out float width)) return;
             if (tint == null) width = Mathf.Max(width, Ch4Width);
+            if (drop > 0)
+            {
+                var mid = (at[0] + at[1]) * 0.5f - transform.up * drop;
+                for (int i = 0; i < 2; i++) at[i] = mid + transform.right * (i == 0 ? -wide : wide);
+            }
             for (int i = 0; i < 2; i++) if (eyes[i]) { eyes[i].position = at[i]; prevEye[i] = at[i]; }
             for (int i = 0; i < trails.Length; i++) if (trails[i]) { trails[i].widthMultiplier = i < 2 ? width : width * 3.6f; trails[i].Clear(); }
         }

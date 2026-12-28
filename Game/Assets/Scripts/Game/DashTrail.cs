@@ -155,7 +155,7 @@ namespace CatTang
             var d = p - last; d.y = 0;
             last = p;
             float dist = d.magnitude;
-            if (dist > 3f) { EndDash(); return; }                                  // 순간 이동 · 점멸
+            if (dist > 3f || BossIntro.Playing) { EndDash(); return; }                                  // 순간 이동 · 점멸
             speed = Mathf.Lerp(speed, dist / dt, 1 - Mathf.Exp(-14f * dt));
             float need = Mathf.Max(5.5f, (enemy ? enemy.speed : 3f) * 1.9f);
             var dir = dist > 1e-5f ? d / dist : Flat(transform.forward);

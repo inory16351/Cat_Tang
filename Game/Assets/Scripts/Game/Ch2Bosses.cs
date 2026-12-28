@@ -117,6 +117,7 @@ namespace CatTang
             if (glow > 0 && baton) LightFx.Glow(batonLamp.position, glow, c, 0.9f, 0.3f);
         }
 
+        internal WeaponSwingRig IntroBaton => BatonRig();
         /// <summary>휘두르기 동안만 조종기를 켬 (첫 번에 만듦: 지금 쥔 방향을 쉬는 자세로)</summary>
         WeaponSwingRig BatonRig()
         {

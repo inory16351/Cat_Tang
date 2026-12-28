@@ -619,7 +619,8 @@ namespace CatTang
             e.GetComponent<Health>().IsBoss = true;
             e.brain = e.gameObject.AddComponent<Ch5MidBoss>();
             e.GetComponent<Health>().RefreshRenderers();
-            EyeTrail.Attach(e);
+            var eye = EyeTrail.Attach(e, Enemy.Ch5Magenta);
+            if (eye) { eye.drop = 0.11f; eye.wide = 0.09f; }   // 잰 자리가 모자 장식이라 챙 아래 자홍 눈으로 내림
             HeavyStep.Attach(e, 0.45f, 1.6f);   // 발걸음 흙먼지 (작은 몸이라 작게)
             return e;
         }

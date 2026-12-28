@@ -37,6 +37,7 @@ namespace CatTang.EditorTools
             string Arg(string n, string d) { int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : d; }
             SessionState.SetString(K + "Out", Path.GetFullPath(Arg("-fxOut", "BossFx")));
             SessionState.SetString(K + "Clips", Arg("-fxClips", AllClips));
+            SessionState.SetString(K + "Skip", Arg("-fxSkip", "0"));   // 등장 연출을 이 초에 건너뜀 (되돌림 점검)
             SessionState.SetBool(K + "Before", a.Contains("-fxBefore")); SessionState.SetBool(K + "Grip", a.Contains("-fxGrip"));   // 무기 쥔 모양 점검 (GripProbe)
             EditorSceneManager.OpenScene("Assets/Scenes/Run.unity", OpenSceneMode.Single);
             Index = 0; State = 1;
@@ -69,6 +70,7 @@ namespace CatTang.EditorTools
                     var c = Clips[Index].Split(':');
                     Dev.IntroDemo.FixedSeconds = 8f; Dev.IntroDemo.PatternBusy = true;
                     // "1b:!intro" = 보스방에 실제로 들어가 등장 연출을 찍음 (중간 8초 · 메인 10초)
+                    BossIntro.DevSkipAt = float.Parse(SessionState.GetString(K + "Skip", "0"), System.Globalization.CultureInfo.InvariantCulture);
                     if (c[1] == "!intro") Dev.IntroDemo.RunReal(Path.Combine(Out, "_tmp"), c[0][0] - '0', c[0][1] == 'm' ? 8f : 10f, 0.05f, c[0][1] == 'm');
                     else
                         Dev.IntroDemo.RunPattern(Path.Combine(Out, "_tmp"), c[0][0] - '0', c[1].Replace('~', ':'), 8f, 0.05f, c[0][1] == 'm');
