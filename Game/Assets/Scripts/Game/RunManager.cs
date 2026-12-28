@@ -180,6 +180,16 @@ namespace CatTang
             new[] { EnemyProjectile.Style.Orb, EnemyProjectile.Style.Needle, EnemyProjectile.Style.Revolver, EnemyProjectile.Style.Sniper, EnemyProjectile.Style.Numeral }
         };
 
+        int warmedLoadout = -1; Coroutine loadoutWarmup;
+        /// <summary>장착이 바뀌면 그 탄 이펙트를 몇 프레임에 나눠 미리 준비</summary>
+        void WarmLoadout()
+        {
+            var p = PlayerController.Instance; if (!p || p.rev == null || p.rev.LoadoutVersion == warmedLoadout) return;
+            warmedLoadout = p.rev.LoadoutVersion;
+            if (loadoutWarmup != null) StopCoroutine(loadoutWarmup);
+            loadoutWarmup = StartCoroutine(GunkataFx.PrewarmTraits(p.rev));
+        }
+
         IEnumerator PrewarmStagePools()
         {
             int ch = chapter;
@@ -214,6 +224,7 @@ namespace CatTang
 
         void Update()
         {
+            WarmLoadout();
             if (BotInput.Active) TryLevelUp();                              // 밸런스 봇만 예전처럼 바로 3택 창 — 사람은 T로 엶 (RunManagerXp)
             if (runOver || layout == null || inCombat || stageDone || StoryHold) return;
             for (int i = 0; i < layout.rooms.Count; i++)

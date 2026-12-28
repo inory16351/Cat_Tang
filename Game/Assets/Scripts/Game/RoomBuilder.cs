@@ -231,7 +231,7 @@ namespace CatTang
                 }
                 if (!boss) AddShape(ch, info, rnd);
                 if (!boss && ch != null && ch.Id == 3) MirrorShard.SpawnSet(ch, info, rnd);   // 3장: 떠다니는 거울 조각 3개
-                if (KitProps(ch, info, hw, hd, rnd, boss)) { if (Ch5Kit.Is(ch)) Ch5Rise.Scatter(info, rnd); layout.rooms.Add(info); continue; }
+                if (KitProps(ch, info, hw, hd, rnd, boss)) { if (Ch5Kit.Is(ch)) Ch5Rise.Scatter(info, rnd, boss || info.midBoss); layout.rooms.Add(info); continue; }
                 int props = boss ? 8 : 7;
                 for (int k = 0; k < props; k++)
                 {

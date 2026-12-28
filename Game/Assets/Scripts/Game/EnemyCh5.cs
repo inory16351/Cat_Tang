@@ -651,7 +651,7 @@ namespace CatTang
         public float PhantomCast => Time.time < phChargeUntil ? WeaponSwingRig.Ease(Mathf.InverseLerp(phChargeAt, phChargeUntil, Time.time)) : 1f - WeaponSwingRig.Ease((Time.time - phFiredAt) / 0.35f);
 
         /// <summary>몸(모델)만 숨김/보임 (판정은 그대로 — 깨진 사이에도 맞을 수 있음)</summary>
-        void ShowBody(bool on) { if (model) model.gameObject.SetActive(on); }
+        void ShowBody(bool on) { if (model) model.gameObject.SetActive(on); EnemyHpBar.Hide(this, !on); }
 
         /// <summary>뼈 없는 허상을 띄움: 바닥 위 0.25~0.4m에서 둥실, 움직이는 쪽으로 기울고, 가끔 한 프레임 어긋나 튐(글리치)</summary>
         void PhantomFloat(float moveSpeed)

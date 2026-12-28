@@ -314,7 +314,7 @@ namespace CatTang
 
         // 텍스처 픽셀 (읽기 불가 텍스처라 GPU로 512칸에 옮겨 읽음, 텍스처마다 한 번)
         static readonly System.Collections.Generic.Dictionary<int, Color32[]> texCache = new();
-        const int TexN = 512;
+        const int TexN = 1024;   // 구운 그림(조각이 촘촘함)에서 작은 눈 조각도 잡히게
         static Color32[] ReadTex(Texture t)
         {
             if (!t) return null;
@@ -350,21 +350,37 @@ namespace CatTang
                 var mat = sm.sharedMaterial;
                 var pix = mat ? ReadTex(mat.HasProperty("_BaseMap") ? mat.GetTexture("_BaseMap") : mat.mainTexture) : null;
                 var m = sm.transform.localToWorldMatrix;
+                bool EyeAt(Vector2 q)
+                {
+                    float u = Mathf.Repeat(q.x, 1f), w = Mathf.Repeat(q.y, 1f);
+                    var c = (Color)pix[Mathf.Min(TexN - 1, (int)(w * TexN)) * TexN + Mathf.Min(TexN - 1, (int)(u * TexN))];
+                    Color.RGBToHSV(c, out float h, out float s, out float val);
+                    float dh = Mathf.Abs(h - hue); dh = Mathf.Min(dh, 1f - dh);
+                    return s > 0.55f && val > 0.4f && dh < 0.09f;   // 빨강 ~ 분홍 눈까지 (거울 고양이)
+                }
+                // 구운 그림은 조각 가장자리(정점)의 색이 이웃과 섞임 → 면 안쪽 네 곳도 봄 (2026-12-28)
+                if (pix != null && uv.Length == v.Length)
+                {
+                    var tri = baked.triangles;
+                    for (int i = 0; i < tri.Length; i += 3)
+                    {
+                        int a = tri[i], b = tri[i + 1], c = tri[i + 2]; var mu = (uv[a] + uv[b] + uv[c]) / 3f; var mv = (v[a] + v[b] + v[c]) / 3f;
+                        for (int k = 0; k < 4; k++)
+                        {
+                            int j = k == 0 ? a : k == 1 ? b : c; float f = k == 3 ? 0f : 0.7f;
+                            if (!EyeAt(Vector2.Lerp(mu, uv[j], f))) continue;
+                            var q = m.MultiplyPoint3x4(Vector3.Lerp(mv, v[j], f)) - head.position;
+                            pts.Add(new Vector3(Vector3.Dot(q, rt), Vector3.Dot(q, up), Vector3.Dot(q, fw))); eye.Add(true);
+                        }
+                    }
+                }
                 for (int i = 0; i < v.Length; i++)
                 {
                     var wp = m.MultiplyPoint3x4(v[i]);
                     minY = Mathf.Min(minY, wp.y); maxY = Mathf.Max(maxY, wp.y);
                     var p = wp - head.position;
                     pts.Add(new Vector3(Vector3.Dot(p, rt), Vector3.Dot(p, up), Vector3.Dot(p, fw)));
-                    bool e = false;
-                    if (pix != null && i < uv.Length)
-                    {
-                        float u = Mathf.Repeat(uv[i].x, 1f), w = Mathf.Repeat(uv[i].y, 1f);
-                        var c = (Color)pix[Mathf.Min(TexN - 1, (int)(w * TexN)) * TexN + Mathf.Min(TexN - 1, (int)(u * TexN))];
-                        Color.RGBToHSV(c, out float h, out float s, out float val);
-                        float dh = Mathf.Abs(h - hue); dh = Mathf.Min(dh, 1f - dh);
-                        e = s > 0.55f && val > 0.4f && dh < 0.09f;   // 빨강 ~ 분홍 눈까지 (거울 고양이)
-                    }
+                    bool e = pix != null && i < uv.Length && EyeAt(uv[i]);
                     eye.Add(e);
                 }
                 Destroy(baked);

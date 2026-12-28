@@ -247,7 +247,7 @@ namespace CatTang
             health.invulnerable = hide;
             if (model) model.gameObject.SetActive(!hide);
             var col = GetComponent<Collider>(); if (col) col.enabled = !hide;
-            var bar = transform.Find("HpBar"); if (bar) bar.gameObject.SetActive(!hide);
+            EnemyHpBar.Hide(this, hide);
         }
 
         IEnumerator BladeDive(PlayerController p)

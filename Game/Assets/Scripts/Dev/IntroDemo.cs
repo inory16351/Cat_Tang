@@ -215,20 +215,29 @@ namespace CatTang.Dev
         public static float FixedSeconds;
         public static bool PatternBusy;
 
-        static IEnumerator FixedCapture(string dir, float seconds, System.Func<bool> ended)
+        static IEnumerator FixedCapture(string dir, float seconds, System.Func<bool> ended, Enemy who = null)
         {
+            var grip = GripProbe.On && who ? new GripProbe(who, dir) : null;
             Time.captureFramerate = 30;
             int n = 0, tail = 0;
             for (int i = 0; i < seconds * 30 && tail < 30; i++)
             {
-                yield return Application.isBatchMode ? null : new WaitForEndOfFrame();   // 배치 모드엔 WaitForEndOfFrame이 안 옴
+                if (!Application.isBatchMode) yield return new WaitForEndOfFrame();
                 if (ended()) tail++;                                             // 패턴이 끝나면 1초만 더
-                if (i % 2 != 0) continue;
-                var tex = Application.isBatchMode ? FxRecorder.Grab() : ScreenCapture.CaptureScreenshotAsTexture();
-                System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, $"f_{n++:000}.jpg"), tex.EncodeToJPG(88));
-                Destroy(tex);
+                int at = i; bool shot = false;
+                void Take()
+                {
+                    shot = true; grip?.Step(1f / 30f);
+                    if (at % 2 != 0 || grip != null && at > 0) return;
+                    var tex = Application.isBatchMode ? FxRecorder.Grab() : ScreenCapture.CaptureScreenshotAsTexture();
+                    System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, $"f_{n++:000}.jpg"), tex.EncodeToJPG(88));
+                    Destroy(tex);
+                }
+                // 배치 모드엔 WaitForEndOfFrame이 안 옴 → 자세 보정(조준 · 반동 · 휘두르기)이 모두 끝난 LateUpdate 맨 뒤에서 찍음
+                // (예전엔 Update 뒤 · LateUpdate 앞에서 찍어 그 보정이 되돌려진 모습이 남았음, 2026-12-28)
+                if (Application.isBatchMode) { LateRunner.Next(Take); while (!shot) yield return null; } else Take();
             }
-            Time.captureFramerate = 0;
+            Time.captureFramerate = 0; grip?.End();
         }
         static IEnumerator MobSeq(string folder, int ch, string what, Vector3 at)
         {
@@ -245,7 +254,7 @@ namespace CatTang.Dev
                 if (Effects.Flat(pl.transform.position - feet).magnitude > 1f) pl.Teleport(feet);
                 foreach (var o in Enemy.All.ToArray()) if (o && o != e && !o.noReward) Destroy(o.gameObject);
                 return !e;
-            });
+            }, e);
             foreach (var o in FindObjectsByType<Enemy>(FindObjectsSortMode.None)) Destroy(o.gameObject);
             PatternBusy = false;
         }
@@ -315,7 +324,7 @@ namespace CatTang.Dev
             {
                 bool over = false;
                 brain.StartCoroutine(Flagged((IEnumerator)m.Invoke(brain, args), () => over = true));
-                yield return FixedCapture(dir, FixedSeconds, () => over);
+                yield return FixedCapture(dir, FixedSeconds, () => over, e);
             }
             else
             {
@@ -420,6 +429,11 @@ namespace CatTang.Dev
             if (!rm || !player) yield break;
             player.health.invulnerable = true;
             player.health.hp = player.health.maxHp;
+            if (FixedSeconds > 0) BossIntro.DevStep = 1f / 30f;   // 연출은 실제 시간으로 흐름 → 느린 배치 녹화에선 몇 장 만에 끝나 버려 고정 간격으로
+            // 첫 방에서 이미 예약된 웨이브가 다 흘러가길 기다렸다 치움 (안 그러면 보스방에 졸개가 섞임). DevNoWaves가 켜져 있으면 보스도 안 나와 연출이 없음
+            RunManager.DevNoWaves = true;
+            yield return new WaitForSeconds(3f);
+            RunManager.DevNoWaves = false;
             foreach (var old in FindObjectsByType<Enemy>(FindObjectsSortMode.None)) Destroy(old.gameObject);
             foreach (var td in FindObjectsByType<TwinDirector>(FindObjectsSortMode.None)) Destroy(td.gameObject);
             var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
@@ -440,14 +454,24 @@ namespace CatTang.Dev
             }
             string dir = System.IO.Path.Combine(folder, mid ? $"real_ch{ch}_mid" : $"real_ch{ch}");
             System.IO.Directory.CreateDirectory(dir);
-            var cap = new GameObject("IntroCap").AddComponent<IntroDemo>();
-            cap.StartCoroutine(Capture(dir, interval));
-            yield return new WaitForSecondsRealtime(seconds);
-            Destroy(cap.gameObject);
+            if (FixedSeconds > 0)                                                        // 배치 녹화 (BossFxRecorder "1b:!intro")
+            {
+                for (float t = 0; t < 6f && !BossIntro.Playing; t += Time.unscaledDeltaTime) yield return null;
+                Debug.Log($"RealDemo ch{ch} {(mid ? "mid" : "boss")} 연출 시작 = {BossIntro.Playing}");
+                yield return FixedCapture(dir, seconds, () => false);
+            }
+            else
+            {
+                var cap = new GameObject("IntroCap").AddComponent<IntroDemo>();
+                cap.StartCoroutine(Capture(dir, interval));
+                yield return new WaitForSecondsRealtime(seconds);
+                Destroy(cap.gameObject);
+            }
             // 다음 녹화 전에 남은 보스가 고양이를 쓰러뜨리지 않게: 적을 치우고 무적 유지, 체력 채움
             foreach (var old in FindObjectsByType<Enemy>(FindObjectsSortMode.None)) Destroy(old.gameObject);
             foreach (var td in FindObjectsByType<TwinDirector>(FindObjectsSortMode.None)) Destroy(td.gameObject);
             player.health.hp = player.health.maxHp;
+            PatternBusy = false;
             Debug.Log("RealDemo DONE");
         }
 

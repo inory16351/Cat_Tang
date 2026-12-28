@@ -34,11 +34,14 @@ namespace CatTang
 
             public Bone(Transform bone) { this.bone = bone; basis = applied = Quaternion.identity; changed = false; }
 
-            public void Pitch(Vector3 axis, float degrees)
+            public void Pitch(Vector3 axis, float degrees) => Turn(Quaternion.AngleAxis(degrees, axis));
+
+            /// <summary>한 프레임에 한 번만 (되돌릴 원래 회전을 여기서 기억)</summary>
+            public void Turn(Quaternion by)
             {
-                if (!bone || Mathf.Abs(degrees) < 0.01f) return;
+                if (!bone || Quaternion.Angle(by, Quaternion.identity) < 0.01f) return;
                 basis = bone.localRotation;
-                bone.rotation = Quaternion.AngleAxis(degrees, axis) * bone.rotation;
+                bone.rotation = by * bone.rotation;
                 applied = bone.localRotation;
                 changed = true;
             }
@@ -131,7 +134,13 @@ namespace CatTang
             float shoulder = (cast ? 9.2f : style == Style.Rifle ? -8.5f : -13.5f) * impulse;
             float forearm = (cast ? 5f : -6.0f) * impulse;
             hips.Pitch(side, torso * 0.26f);
-            chest.Pitch(side, torso * 0.74f);
+            // 총구를 탄도에 맞춤 (2026-12-28 사용자 "무기 들고 있는 애들 꼼꼼히": 조준 클립의 총이 조준선에서 25°쯤 벌어져 있었음).
+            // 상체가 좌우 차이의 절반을 돌고 나머지는 팔이 맞춤
+            float hold = aiming ? tension : 1f - WeaponSwingRig.Ease((sinceFire - 0.15f) / 0.13f);
+            bool gun = style == Style.Rifle && !leftHand && FindBarrel();
+            float yaw = gun ? Mathf.Clamp(Vector3.SignedAngle(Effects.Flat(Barrel), direction, Vector3.up), -70f, 70f) * 0.5f * hold : 0f;
+            chest.Turn(Quaternion.AngleAxis(torso * 0.74f, side) * Quaternion.AngleAxis(yaw, Vector3.up));
+            var aim = gun ? Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(Barrel, direction), hold) : Quaternion.identity;
             if (fired && leftHand)
             {
                 leftArm.Pitch(side, shoulder);
@@ -139,10 +148,31 @@ namespace CatTang
             }
             else
             {
-                rightArm.Pitch(side, shoulder);
+                rightArm.Turn(Quaternion.AngleAxis(shoulder, side) * aim);
                 rightFore.Pitch(side, forearm);
             }
             if (style == Style.Rifle && !leftHand) leftArm.Pitch(side, shoulder * 0.52f);
+        }
+
+        Transform barrel; Vector3 barrelAxis; bool barrelSought;
+        Vector3 Barrel => barrel.TransformDirection(barrelAxis);
+        /// <summary>오른손에 쥔 Weapon_ 총과 그 긴 축</summary>
+        bool FindBarrel()
+        {
+            if (barrel && barrel.gameObject.activeInHierarchy) return true;
+            if (barrelSought && !barrel) return false;
+            barrelSought = true; barrel = null;
+            var hand = animator.GetBoneTransform(HumanBodyBones.RightHand); if (!hand) return false;
+            foreach (var mf in hand.GetComponentsInChildren<MeshFilter>())
+            {
+                var w = mf.transform; while (w != hand && !w.name.StartsWith("Weapon_")) w = w.parent;
+                if (w == hand || !mf.sharedMesh) continue;
+                var b = mf.sharedMesh.bounds; var s = b.size; int li = s.x >= s.y && s.x >= s.z ? 0 : s.y >= s.z ? 1 : 2;
+                var a = Vector3.zero; a[li] = 1f;
+                a = w.InverseTransformDirection(mf.transform.TransformDirection(a)); if (Vector3.Dot(a, w.InverseTransformPoint(mf.transform.TransformPoint(b.center))) < 0f) a = -a;
+                barrel = w; barrelAxis = a; return true;
+            }
+            return false;
         }
     }
 }

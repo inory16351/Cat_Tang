@@ -422,6 +422,25 @@ namespace CatTang
             3006 => "Delay", 3007 => "Foresight", _ => null   // 미련(3009)은 타격 이펙트 없음, 추억(3002)은 MemoryClock (2026-11-18 사용자)
         };
 
+        /// <summary>장착한 탄 특성의 타격 이펙트를 미리 만들어 둠 (첫 명중 때 한꺼번에 만들며 멈칫하던 것, 2026-12-28 최적화)</summary>
+        public static System.Collections.IEnumerator PrewarmTraits(Revolver rev)
+        {
+            var seen = new System.Collections.Generic.HashSet<string>();
+            for (int s = 1; s <= 12; s++)
+            {
+                var b = rev.slots[s].bullet; if (b == null) continue;
+                foreach (int t in new[] { b.Trait1, b.Trait2 })
+                {
+                    string n = TraitPrefab(t); if (n == null) continue;
+                    n = t == 3005 ? "FX_Hit" : "FX_Trait_" + n;
+                    if (!seen.Add(n)) continue;
+                    for (int c = 2; c <= 8; c += 2) { FxEffect.Prewarm(n, c, 2); yield return null; }
+                }
+            }
+            foreach (var n in new[] { "FX_Trait_Doom", "FX_Trait_DoomBurn", "FX_Explosion" }) { FxEffect.Prewarm(n, 2, 2); yield return null; }
+            foreach (var n in new[] { "shot", "hit", "crit", "explosion", "reload", "reload_end", "justdodge", "dash", "player_hurt" }) { Sfx.Preload(n); yield return null; }
+        }
+
         public static bool TraitHit(int trait, Vector3 p, Vector3 dir, Color col, bool awake, Transform target = null)
         {
             string n = trait switch

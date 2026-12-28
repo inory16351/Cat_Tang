@@ -747,7 +747,7 @@ namespace CatTang
                 if (model && Random.value < 0.1f)
                 {
                     var side = model.parent ? model.parent.right : Vector3.right;
-                    Afterimage.SpawnAt(model, model.position + side * Random.Range(-0.3f, 0.3f), Glitch.Red, 0.15f);
+                    Afterimage.SpawnAt(model, model.root.position + side * Random.Range(-0.3f, 0.3f), Glitch.Red, 0.15f);
                 }
                 yield return null;
             }

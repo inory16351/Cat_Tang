@@ -38,6 +38,9 @@ namespace CatTang
         /// <summary>그 이름 소리 파일이 있는지 (연출 효과음이 아직 없으면 예전 소리로)</summary>
         public static bool Has(string name) => Load(name).Length > 0;
 
+        /// <summary>처음 울릴 때 멈칫하지 않게 소리 데이터까지 미리 읽음</summary>
+        public static void Preload(string name) { foreach (var c in Load(name)) if (c && c.loadState == AudioDataLoadState.Unloaded) c.LoadAudioData(); }
+
         static AudioClip[] Load(string name)
         {
             if (clips.TryGetValue(name, out var c)) return c;

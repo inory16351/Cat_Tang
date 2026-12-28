@@ -35,7 +35,13 @@ namespace CatTang
         /// <summary>칸 s를 쏠 때 적용되는 효과 (trigger가 같은 것).
         /// 탄 고유 효과는 그 탄(칸 s)이 활성화되어 있고 그 탄을 쏠 때만 한 번 (2026-11-18 사용자: 예전 '활성화된 탄 효과를 모든 사격에 겹쳐 적용
         /// + 직접 쏠 때 2배' 규칙은 없앰). 총 · 특성 단계 · 코스튬 효과는 그대로 모든 사격에</summary>
-        public static IEnumerable<EffectDef> For(PlayerController p, int s, string trigger)
+        public static EffectDef[] For(PlayerController p, int s, string trigger)
+        {
+            p.rev.Refresh(); var key = (s, trigger);
+            if (!p.rev.effectCache.TryGetValue(key, out var list)) p.rev.effectCache[key] = list = new List<EffectDef>(CalcFor(p, s, trigger)).ToArray();
+            return list;
+        }
+        static IEnumerable<EffectDef> CalcFor(PlayerController p, int s, string trigger)
         {
             var rev = p.rev;
             if (s >= 1 && s <= 12)
@@ -60,7 +66,13 @@ namespace CatTang
         }
 
         /// <summary>칸과 무관한 시점(장전 · 회피 · 스킬)의 효과: 활성화된 탄 전부 + 양손 총 + 특성 + 코스튬</summary>
-        public static IEnumerable<EffectDef> Global(PlayerController p, string trigger)
+        public static EffectDef[] Global(PlayerController p, string trigger)
+        {
+            p.rev.Refresh(); var key = (-1, trigger);
+            if (!p.rev.effectCache.TryGetValue(key, out var list)) p.rev.effectCache[key] = list = new List<EffectDef>(CalcGlobal(p, trigger)).ToArray();
+            return list;
+        }
+        static IEnumerable<EffectDef> CalcGlobal(PlayerController p, string trigger)
         {
             var rev = p.rev;
             for (int s = 1; s <= 12; s++)

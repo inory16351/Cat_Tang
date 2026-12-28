@@ -56,11 +56,13 @@ namespace CatTang
         static readonly Vector3 ScytheInner = new(0f, 1.3f, 0f), ScytheOuter = new(-1.45f, 1.95f, 0f);
         Transform scythe;
         Transform Scythe() { if (!scythe && model) foreach (var t in model.GetComponentsInChildren<Transform>(true)) if (t.name == "Weapon_TimeScythe") { scythe = t; break; } return scythe; }
+        static readonly Vector3 GhostFrom = new(0.88f, -0.04f, -0.47f);
+        const float ScytheGrow = 1.45f;   // 휘두르는 동안 낫이 참격 반경까지 자라남 (판정 반경은 그대로)
         // 대낫을 코드로 쥐는 조종기 (2026-11-20 사용자: 최종 보스 낫 휘두르기도 크게 · 가감속 · 랫키호테 칼빛 붙이는 방식)
         WeaponSwingRig srig;
         WeaponSwingRig SRig()
         {
-            if (!srig && self) { srig = WeaponSwingRig.Get(self, "TimeScythe", new Color(1f, 0.18f, 0.72f), true); if (srig) { srig.streakTip = ScytheOuter; srig.streakGrip = ScytheInner; srig.streakExtend = 1.25f; } }
+            if (!srig && self) { srig = WeaponSwingRig.Get(self, "TimeScythe", new Color(0.25f, 0.85f, 1f), true); if (srig) { srig.streakTip = ScytheOuter; srig.streakGrip = ScytheInner; srig.streakExtend = 1.25f; } }
             return srig;
         }
         void ScytheFlash(float dur)
@@ -377,7 +379,7 @@ namespace CatTang
                 {
                     axis = Vector3.up, from = new Vector3(0.82f, -0.04f, -0.57f), sweep = -250f,   // 낫을 눕혀 수평으로 크게 (사용자: 눕혀서 크게)
                     wind = Mathf.Max(0.15f, wu - act - wh), windHold = wh, act = act, actPow = 2.4f, hold = 0.25f, rec = 0.6f,
-                    bodyFollow = rig.BodyOnly ? 0.75f : 0.15f, leanBack = 13f, leanFwd = 17f, lunge = 0.8f, streak = ReapStreak, reachDrive = 0.82f,
+                    bodyFollow = rig.BodyOnly ? 0.75f : 0.15f, leanBack = 13f, leanFwd = 17f, lunge = 0.8f, streak = ReapStreak, reachDrive = 0.82f, grow = ScytheGrow,
                 };
                 if (!rig.BodyOnly) (rc, rHalf, rR) = rig.Sector(sw, d);
                 sw.streak *= ActionFx.ReaperRigStreak;   // 판정 반경을 구한 뒤 띠만 접는다.
@@ -391,7 +393,7 @@ namespace CatTang
             if (drawn) ActionFx.BossReap(transform.position, rc, rR, rHalf, true);
             yield return Wait(early);
             if (t) t.Kill();
-            if (rig) rig.Impact(transform.position + d * rR * 0.55f, 1.3f, StylizedFx.Magenta); else ScytheFlash(0.22f);
+            if (rig) rig.Impact(transform.position + d * rR * 0.55f, 1.3f, StylizedFx.Gold); else ScytheFlash(0.22f);
             ReaperFx.BigSlash(transform.position, rc, rR, rHalf, true, drawn);   // (2026-11-20 사용자) 최종 보스 포스: 잉크 연기 · 깃털 · 불티 겹 베기
             Sfx.Play("e5b_reap_dash", 0.7f, 0.05f, 2);
             var p = P;
@@ -417,6 +419,7 @@ namespace CatTang
             // 길 폭 = 낫 칼빛이 쓸고 가는 폭 (돌진하며 낫이 몸 둘레를 크게 돎 → 칼빛 반지름 × 2). 예고 · 판정 같은 값
             var gr = SRig();
             float gw = gr && !gr.BodyOnly ? gr.EffectRadius(1.1f) * 2f : GhostWidth;
+            if (gr && !gr.BodyOnly) gr.WindTo(Vector3.up, GhostFrom, -280f, wind * 0.8f);      // 예고 동안 낫을 오른쪽 뒤로 감음 (조종기가 클립을 덮어써 서 있기만 했음)
             var from = transform.position;
             var tele = Telegraph.Lane(from, d, GhostDash + 1f, gw, wind, Telegraph.Danger).NoLaser();
             Sfx.Play("e5b_reap_wind", 0.7f);
@@ -424,7 +427,7 @@ namespace CatTang
             // 예고 동안 방향은 앞 75%만 따라감 (마지막 순간엔 고정 → 옆으로 피할 틈)
             for (float t = 0; t < wind; t += Time.deltaTime)
             {
-                if (hp.Stunned) { if (tele) tele.Kill(); if (aura) aura.Release(); yield break; }
+                if (hp.Stunned) { if (gr) gr.Release(); if (tele) tele.Kill(); if (aura) aura.Release(); yield break; }
                 if (t < wind * 0.75f && p)
                 {
                     d = Vector3.Slerp(d, ToPlayer(), 3f * Time.deltaTime).normalized;
@@ -452,9 +455,9 @@ namespace CatTang
             var rig = SRig();
             if (rig) rig.Play(new WeaponSwingRig.Swing
             {
-                axis = Vector3.up, from = new Vector3(0.88f, -0.04f, -0.47f), sweep = -280f,
+                axis = Vector3.up, from = GhostFrom, sweep = -280f,
                 wind = 0.06f, windHold = 0f, act = T(GhostDashTime), actPow = 2f, hold = 0.2f, rec = 0.5f,
-                bodyFollow = rig.BodyOnly ? 0.6f : 0.1f, leanBack = 9f, leanFwd = 21f, streak = 1.1f * ActionFx.ReaperRigStreak, reachDrive = 0.75f,
+                bodyFollow = rig.BodyOnly ? 0.6f : 0.1f, leanBack = 9f, leanFwd = 21f, streak = 1.1f * ActionFx.ReaperRigStreak, reachDrive = 0.75f, grow = ScytheGrow,
             });
             else ScytheFlash(T(GhostDashTime) + 0.12f);                          // 조종기가 없으면 예전 섬광 리본
             bool hit = false; float nextImg = 0;
@@ -462,12 +465,12 @@ namespace CatTang
             {
                 float k = t * t * t * (t * (t * 6 - 15) + 10);                      // smootherstep: 가속 → 감속
                 transform.position = Vector3.Lerp(from, to, k);
-                if (Time.time >= nextImg && model) { nextImg = Time.time + 0.035f; Afterimage.Spawn(model, new Color(0.8f, 0.3f, 1f, 0.55f), 0.32f, false); }
+                if (Time.time >= nextImg && model) { nextImg = Time.time + 0.035f; Afterimage.Spawn(model, new Color(0.3f, 0.6f, 1f, 0.55f), 0.32f, false); }
                 float mv = k * len;
                 if (!hit && p && p.health.Alive && Telegraph.InLane(p.transform.position, from, d, GhostDash + 1f, gw, mv - 2f, mv + 2.5f))
                 {
                     hit = true;
-                    if (Landed(p, 0.037f)) { CutTime(GhostCut); p.health.Knockback(d * 9f); StylizedFx.Burst(p.transform.position + Vector3.up, 2.5f, StylizedFx.Magenta); }
+                    if (Landed(p, 0.037f)) { CutTime(GhostCut); p.health.Knockback(d * 9f); StylizedFx.Burst(p.transform.position + Vector3.up, 2.5f, StylizedFx.Gold); }
                 }
                 yield return null;
             }
@@ -492,7 +495,7 @@ namespace CatTang
                 if (sh)
                 {
                     ghostMat = new Material(sh);
-                    ghostMat.SetColor("_Tint", new Color(0.7f, 0.4f, 1f));
+                    ghostMat.SetColor("_Tint", new Color(0.35f, 0.6f, 1f));
                     ghostMat.SetFloat("_TintAmount", 0.6f);
                     ghostMat.SetFloat("_Alpha", 0.45f);
                     ghostMat.SetColor("_RimColor", Gold);
@@ -865,7 +868,7 @@ namespace CatTang
             }
             // 발밑 고리 2겹 (계속 유지: 끝나면 다시)
             if (!ring1) ring1 = StylizedFx.Spawn("ring", c + Vector3.up * 0.05f, Quaternion.identity, Vector3.one * 3.6f, Vector3.one * 3.6f, 0.5f, StylizedFx.Void.With(scroll: new Vector2(-0.4f, 0)), 18f, 9999f, 0.32f);
-            if (!ring2) ring2 = StylizedFx.Spawn("ring", c + Vector3.up * 0.07f, Quaternion.identity, Vector3.one * 2.4f, Vector3.one * 2.4f, 0.5f, StylizedFx.Magenta.With(scroll: new Vector2(0.6f, 0), pattern: 1, scale: new Vector2(10, 1.5f)), -30f, 9999f, 0.38f);
+            if (!ring2) ring2 = StylizedFx.Spawn("ring", c + Vector3.up * 0.07f, Quaternion.identity, Vector3.one * 2.4f, Vector3.one * 2.4f, 0.5f, StylizedFx.Gold.With(scroll: new Vector2(0.6f, 0), pattern: 1, scale: new Vector2(10, 1.5f)), -30f, 9999f, 0.38f);
             if (ring1) ring1.transform.position = c + Vector3.up * 0.05f;
             if (ring2) ring2.transform.position = c + Vector3.up * 0.07f;
             if (Time.time >= nextSwirl)

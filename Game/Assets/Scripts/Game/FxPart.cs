@@ -102,6 +102,7 @@ namespace CatTang
             baseLocal = transform.localPosition;
             driftAcc = Vector3.zero;
             started = true;
+            shown = mr.enabled;
             Pose(-1);
         }
 
@@ -117,7 +118,7 @@ namespace CatTang
         {
             if (!started) return;
             float t = (Time.time - born - delay) / Mathf.Max(0.01f, life * lifeK);
-            if (t >= 1) { mr.enabled = false; started = false; return; }
+            if (t >= 1) { mr.enabled = shown = false; started = false; return; }
             if (t >= 0)
             {
                 driftAcc += worldDrift * Time.deltaTime;
@@ -127,14 +128,31 @@ namespace CatTang
             Pose(t);
         }
 
+        // 카메라 값은 한 프레임에 한 번만 읽음 (2026-12-28 최적화: 조각 수백 개가 매 프레임 Camera.main · transform을 여러 번 읽던 비용)
+        static int camFrame = -1; static bool camOk;
+        static Vector3 camPos, camFwd, camUp, camRight; static Quaternion camLook, camFace;
+        static bool Cam()
+        {
+            if (camFrame == Time.frameCount) return camOk;
+            camFrame = Time.frameCount; var c = Camera.main; camOk = c;
+            if (!camOk) return false;
+            var ct = c.transform; camPos = ct.position; var q = ct.rotation;
+            camFwd = q * Vector3.forward; camUp = q * Vector3.up; camRight = q * Vector3.right;
+            camLook = Quaternion.LookRotation(camFwd, camUp); camFace = Quaternion.LookRotation(-camFwd, camUp);
+            return true;
+        }
+        void Show(bool on) { if (shown == on) return; shown = on; mr.enabled = on; }
+        bool shown;
+
         void Pose(float t)
         {
             // 자리: 루트 기준 처음 자리 + 흘러간 만큼 (루트가 대상을 따라다녀도 맞음) + 그림 기준점 · 카메라 쪽 당김
+            var transform = this.transform;
+            Show(t >= 0);
+            if (t < 0) { transform.localPosition = baseLocal; transform.position += driftAcc; transform.localScale = Vector3.zero; return; }
             transform.localPosition = baseLocal;
-            transform.position += driftAcc;
-            mr.enabled = t >= 0;
-            if (t < 0) { transform.localScale = Vector3.zero; return; }
-            var cam0 = Camera.main;
+            if (driftAcc != Vector3.zero) transform.position += driftAcc;
+            bool cam0 = Cam();
             if (frames != null && frames.Length > 0)
             {
                 // 플립북: 프레임을 차례로, 조금씩 커짐
@@ -147,9 +165,9 @@ namespace CatTang
                     if (alignToRoot && transform.parent)
                     {
                         var f = transform.parent.forward;
-                        r += Mathf.Atan2(Vector3.Dot(f, cam0.transform.up), Vector3.Dot(f, cam0.transform.right)) * Mathf.Rad2Deg;
+                        r += Mathf.Atan2(Vector3.Dot(f, camUp), Vector3.Dot(f, camRight)) * Mathf.Rad2Deg;
                     }
-                    transform.rotation = Quaternion.LookRotation(cam0.transform.forward, cam0.transform.up) * Quaternion.Euler(0, 0, r);
+                    transform.rotation = camLook * Quaternion.Euler(0, 0, r);
                     if (pivotX != 0.5f || pivotY != 0.5f || liftToCamera != 0)
                     {
                         // 그림 기준점(돌린 그림의 가로 · 세로)이 조각 자리에 오게 + 카메라 쪽 당김 (화면 자리 그대로)
@@ -157,7 +175,7 @@ namespace CatTang
                         float sz = baseScale.y * k * Mathf.Lerp(1f, flipGrow, Mathf.Max(0f, t));
                         var p0 = transform.position;
                         transform.position = p0 + transform.right * (0.5f - pivotX) * sz + transform.up * (0.5f - pivotY) * sz
-                            + (cam0.transform.position - p0).normalized * liftToCamera * k;
+                            + (camPos - p0).normalized * liftToCamera * k;
                     }
                 }
                 mr.SetPropertyBlock(mpb);
@@ -187,8 +205,7 @@ namespace CatTang
                 heat = Mathf.Max(heat, b);
             }
             transform.localScale = sc;
-            var cam = Camera.main;
-            if (billboard && cam) transform.rotation = Quaternion.LookRotation(-cam.transform.forward, cam.transform.up) * Quaternion.Euler(0, 0, roll) * baseRot;
+            if (billboard && cam0) transform.rotation = camFace * Quaternion.Euler(0, 0, roll) * baseRot;
             else transform.localRotation = baseRot;
             mpb.SetFloat(FxMesh.HeatId, heat);
             mpb.SetFloat(FxMesh.DissolveId, dis);

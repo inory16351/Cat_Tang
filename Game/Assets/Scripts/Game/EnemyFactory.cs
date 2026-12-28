@@ -707,9 +707,9 @@ namespace CatTang
             var hover = HoverFloat.Attach(e);
             hover.height = 0.42f;
             hover.bob = 0.20f;
-            EyeTrail.Attach(e, Enemy.Ch5Magenta, 5.15f, 0.55f, 0.32f);
+            EyeTrail.Attach(e, new Color(0.2f, 0.9f, 1f));   // 새 모델의 청록 눈 (자리는 얼굴에서 잼)
             // 대낫 (2026-11-20 사용자: "낫 두 손으로 들게 해, 사신처럼, 너무 크다"): 10m → 55%, 양손, 쉬는 자세 = 자루를 몸 앞 대각선으로 세워 날이 머리 위
-            var srig = WeaponSwingRig.Get(e, "TimeScythe", new Color(1f, 0.18f, 0.72f), false);
+            var srig = WeaponSwingRig.Get(e, "TimeScythe", new Color(0.25f, 0.85f, 1f), false);
             if (srig && !srig.BodyOnly) { srig.ScaleWeapon(0.55f); srig.twoHand = true; srig.handGap = 1.1f; srig.reach = 0.75f; srig.SetRest(new Vector3(-0.35f, 0.85f, 0.4f), Vector3.right); }
             return e;
         }

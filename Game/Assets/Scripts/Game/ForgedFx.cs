@@ -82,7 +82,7 @@ namespace CatTang
         static Mesh mesh; static float meshLength;
         Component owner; bool owned, struck;
         ForgeKit.Part blade; LightTrail left, right;
-        Vector3 at, along, slide; float length, strikeIn, age, broke = -1;
+        Vector3 at, along, slide; float length, strikeIn, age, broke = -1, born;
 
         /// <summary>at을 가운데로 dir 앞뒤 half m씩 덮는 칼날이 strikeIn초 뒤 꽂힘</summary>
         public static void Spawn(Component owner, Vector3 at, Vector3 dir, float half, float strikeIn)
@@ -90,7 +90,7 @@ namespace CatTang
             var cam = Camera.main;
             if (!ActionFx.Enabled || ActionFx.Party || !ForgeKit.Mat || !cam) return;
             var g = new GameObject("GuillotineFx").AddComponent<GuillotineFx>();
-            g.length = half * 2; Build(g.length);
+            g.born = Time.time; g.length = half * 2; Build(g.length);
             g.owner = owner; g.owned = owner; g.strikeIn = Mathf.Max(.25f, strikeIn);
             g.along = Effects.Flat(dir).normalized;
             // 칼날 면이 늘 화면에 넓게 보이게 눕힘: 화면 안쪽으로 뻗은 칸일수록 많이, 가로로 뻗은 칸은 거의 세움
@@ -137,7 +137,7 @@ namespace CatTang
 
         void LateUpdate()
         {
-            age += Time.deltaTime;
+            age = Time.time - born;                      // 프레임이 튀어도 판정 박자(Time.time)와 어긋나지 않게
             if (!ActionFx.Enabled) { Destroy(gameObject); return; }
             if (broke < 0 && (age >= strikeIn + Hold || owned && (!owner || !owner.gameObject.activeInHierarchy))) broke = age;
             if (broke >= 0 && age - broke >= Break) { Destroy(gameObject); return; }
@@ -185,15 +185,18 @@ namespace CatTang
     /// 템포가 쥔 바늘 대신 빚어지는 송곳 같은 시침. 예고 끝에 생겨나 뒤로 당겨졌다가, 박자마다 판정 끝까지 꿰뚫고 돌아옴.
     /// 마지막 한 방은 더 크게 꿰뚫고 지나가며 부서짐. 보이는 동안 원래 바늘은 숨김
     /// </summary>
+    [DefaultExecutionOrder(100)]   // 팔(WeaponSwingRig)이 놓인 뒤에 주먹에 맞춤
     public sealed class HourLanceFx : MonoBehaviour
     {
         const float Pull = .4f, Out = .045f, Stay = .07f, Break = .2f;
         static readonly Color Steel = new(.13f, .008f, .02f);
         static Mesh mesh, ringMesh;
         ForgeKit.Part part, ring; readonly List<Renderer> hidden = new();
-        Component owner; Vector3 dir, side; float reach, span, width, tell, tick, age, struckAt = -1, brokeAt = -1, lane, nextLane; int beat; bool big;
+        Component owner; Vector3 dir, side; float reach, span, width, tell, tick, age, born, struckAt = -1, brokeAt = -1, lane, nextLane; int beat; bool big;
 
-        public static HourLanceFx Spawn(Component owner, Transform weapon, Vector3 dir, float reach, float span, float tell, float tick)
+        WeaponSwingRig rig; Transform held;
+        /// <summary>rig = 찌르는 팔: 창 꼬리가 늘 그 주먹에서 나감 (예전엔 몸 옆 허공에 떠 있었음, 2026-12-28)</summary>
+        public static HourLanceFx Spawn(Component owner, Transform weapon, Vector3 dir, float reach, float span, float tell, float tick, WeaponSwingRig rig = null)
         {
             if (!ActionFx.Enabled || ActionFx.Party || !ForgeKit.Mat || !owner) return null;
             if (!mesh || !ringMesh) Build();
@@ -202,7 +205,7 @@ namespace CatTang
             n.reach = reach; n.span = span; n.width = span * .62f; n.tell = Mathf.Max(.15f, tell); n.tick = tick;
             n.part = new ForgeKit.Part("HourHand", n.transform, mesh, new Vector3(n.width, n.width, reach)).Tint(Steel);
             n.ring = new ForgeKit.Part("PierceRing", n.transform, ringMesh, Vector3.one).Tint(new Color(.62f, .015f, .035f));
-            if (weapon) foreach (var r in weapon.GetComponentsInChildren<Renderer>()) if (r.enabled) { r.enabled = false; n.hidden.Add(r); }
+            n.born = Time.time; n.rig = rig; n.held = weapon;
             n.Draw();
             return n;
         }
@@ -212,6 +215,7 @@ namespace CatTang
         {
             struckAt = age; lane = nextLane; big = last; beat++;
             nextLane = (beat % 3 - 1) * .24f * (beat % 2 == 0 ? 1 : -1) * span;               // 다음 찌르기는 판정 폭 안의 다른 자리로
+            if (rig) rig.Beat(nextLane);
             Vector3 from = Base(lane), end = from + dir * reach; float p = big ? 1.7f : 1f;
             LightBeam.Flash(from + dir * .5f, end + dir * .15f, big ? .5f : .26f, big ? .3f : .15f, .005f, BladeStreak.Ch4Base, BladeStreak.Ch4Base);   // 꿰뚫은 자리에 남는 곧은 빛
             LightFx.Glow(end, 1.2f * p, BladeStreak.Ch4Base, 1.2f, .15f);
@@ -245,7 +249,7 @@ namespace CatTang
 
         void LateUpdate()
         {
-            age += Time.deltaTime;
+            age = Time.time - born;                      // 프레임이 튀어도 판정 박자(Time.time)와 어긋나지 않게
             bool gone = !owner || !owner.gameObject.activeInHierarchy;
             // 끊기면(기절 · 쓰러짐) 다음 박자가 오지 않으므로 스스로 부서짐
             if (brokeAt < 0 && (gone || age > (struckAt < 0 ? tell : struckAt + tick) + .15f)) brokeAt = age;
@@ -268,8 +272,17 @@ namespace CatTang
             }
             var from = Base(off); var n = Vector3.ProjectOnPlane(-cam.transform.forward, dir);
             part.t.SetPositionAndRotation(from + dir * (tip - reach), Quaternion.LookRotation(dir, n.sqrMagnitude > 1e-4f ? n : Vector3.up));
-            part.t.localScale = new Vector3(big ? width * 1.5f : width, big ? width * 1.5f : width, reach);
+            float fat = big ? width * 1.5f : width, len = reach;
+            if (rig && owner)
+            {
+                var fist = rig.GripWorld; var end = from + dir * tip; end.y = owner.transform.position.y + 1f; var way = end - fist;
+                len = way.magnitude * 1.06f; way.Normalize(); var up = Vector3.ProjectOnPlane(-cam.transform.forward, way);
+                part.t.SetPositionAndRotation(end - way * len, Quaternion.LookRotation(way, up.sqrMagnitude > 1e-4f ? up : Vector3.up));
+            }
+            part.t.localScale = new Vector3(fat, fat, len);
             float form = ForgeKit.Smooth((age - tell * .35f) / (tell * .45f)), hit = since >= 0 ? Mathf.Clamp01(1 - since / .05f) : 0;
+            // 쥔 바늘은 시침이 반쯤 빚어졌을 때 바뀜 (예전엔 예고 처음부터 숨겨 빈손으로 서 있었음)
+            if (held && form > .5f && hidden.Count == 0) { foreach (var r in held.GetComponentsInChildren<Renderer>()) if (r.enabled) { r.enabled = false; hidden.Add(r); } held = null; }
             part.Set(form, pop, Mathf.Max(hit * .8f, .7f * (1 - form)));
 
             float k = since < 0 ? 1 : Mathf.Clamp01(since / (big ? .3f : .17f)), open = 1 - (1 - k) * (1 - k);

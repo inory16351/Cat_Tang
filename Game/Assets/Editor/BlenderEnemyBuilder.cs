@@ -120,7 +120,7 @@ namespace CatTang.EditorTools
                 string mp = dir + file + ".asset"; var had = AssetDatabase.LoadAssetAtPath<Mesh>(mp);
                 if (had) { EditorUtility.CopySerialized(m, had); Object.DestroyImmediate(m); m = had; EditorUtility.SetDirty(had); } else AssetDatabase.CreateAsset(m, mp);
                 var t = root.Find(child); if (!t) { t = new GameObject(child, typeof(MeshFilter), typeof(MeshRenderer)).transform; t.SetParent(root, false); }
-                t.gameObject.layer = smr.gameObject.layer; t.GetComponent<MeshFilter>().sharedMesh = m; var r = t.GetComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = smr.shadowCastingMode; r.renderingLayerMask = smr.renderingLayerMask; return t;
+                t.gameObject.layer = smr.gameObject.layer; t.GetComponent<MeshFilter>().sharedMesh = m; var r = t.GetComponent<MeshRenderer>(); string pp = dir + file + "_Palette.png"; r.sharedMaterial = File.Exists(pp) ? Skin(file, pp, AssetDatabase.LoadAssetAtPath<Material>(dir + "Ch3_Knight_Toon.mat")) : mat; r.shadowCastingMode = smr.shadowCastingMode; r.renderingLayerMask = smr.renderingLayerMask; return t;
             }
             Transform Bone(string b) => smr.bones[System.Array.IndexOf(bones, b)];
             var k = root.GetComponent<KnightShield>(); if (!k) k = root.gameObject.AddComponent<KnightShield>();
@@ -145,15 +145,18 @@ namespace CatTang.EditorTools
             Debug.Log($"[BlenderEnemy] 신호봉: 1 단위 {u:0.000}m · 손 배율 {ls.x:0.000}");
         }
 
-        static Material Skin(string n, string png, Material toon)
+        static Material Skin(string n, string png, Material toon) => SkinAt(Dir(n) + n, png, toon);
+        /// <summary>path = 확장자와 _Blender 를 뺀 자리</summary>
+        internal static Material SkinAt(string path, string png, Material toon)
         {
+            string n = Path.GetFileName(path);
             // 색표(작은 그림): 칸 사이가 번지지 않게 밉맵 · 압축 없이. 디테일을 구운 큰 그림: 밉맵 + 고품질 압축
             var ti = (TextureImporter)AssetImporter.GetAtPath(png); ti.GetSourceTextureWidthAndHeight(out int tw, out _); bool baked = tw > 256; var want = baked ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
             if (ti.mipmapEnabled != baked || ti.textureCompression != want || ti.wrapMode != TextureWrapMode.Clamp) { ti.mipmapEnabled = baked; ti.textureCompression = want; ti.wrapMode = TextureWrapMode.Clamp; ti.maxTextureSize = 2048; if (baked) { ti.streamingMipmaps = true; ti.anisoLevel = 4; } ti.SaveAndReimport(); }
-            string mp = Dir(n) + n + "_Blender.mat";
+            string mp = path + "_Blender.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(mp);
             if (!mat) { mat = new Material(toon); AssetDatabase.CreateAsset(mat, mp); } else mat.CopyPropertiesFromMaterial(toon);
-            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(png)); mat.SetFloat("_OutlineTangent", 1); mat.SetFloat("_RecolorAmount", 0);   // 색은 색표에서 정함
+            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(png)); mat.SetFloat("_OutlineTangent", 1); mat.SetFloat("_MatMask", baked ? 1 : 0); mat.SetFloat("_RecolorAmount", 0); if (baked) mat.SetColor("_BaseColor", Color.white);   // 색은 색표에서 정함
             if (n.StartsWith("Ch1") || n.StartsWith("Ch2")) { mat.SetColor("_BaseColor", Color.white); mat.SetColor("_ShadeColor", new Color(0.72f, 0.58f, 0.66f)); mat.SetColor("_SecondShadeColor", new Color(0.45f, 0.34f, 0.46f)); }
             if (n.StartsWith("Ch5")) { mat.SetColor("_ShadeColor", new Color(0.78f, 0.74f, 0.86f)); mat.SetColor("_SecondShadeColor", new Color(0.52f, 0.46f, 0.62f)); }   // 그늘이 보라를 더 진하게 만들지 않게
             EditorUtility.SetDirty(mat);

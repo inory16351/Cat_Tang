@@ -44,8 +44,8 @@ namespace CatTang
                     next = t + 0.05f;
                     var side = model.parent ? model.parent.right : Vector3.right;
                     var r = Red; r.a *= GameSettings.FlashScale; var cy = Cyan; cy.a *= GameSettings.FlashScale;   // 번쩍임 줄이기: 장식 글리치만 옅게 (예고 잔상 Ghost는 그대로)
-                    Afterimage.SpawnAt(model, model.position + side * Random.Range(0.15f, 0.45f), r, 0.12f);
-                    Afterimage.SpawnAt(model, model.position - side * Random.Range(0.15f, 0.45f), cy, 0.12f);
+                    Afterimage.SpawnAt(model, model.root.position + side * Random.Range(0.15f, 0.45f), r, 0.12f);
+                    Afterimage.SpawnAt(model, model.root.position - side * Random.Range(0.15f, 0.45f), cy, 0.12f);
                 }
                 yield return null;
             }

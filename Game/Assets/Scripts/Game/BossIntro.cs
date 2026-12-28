@@ -69,8 +69,8 @@ namespace CatTang
                     At(1, 0.35f, x => x.Snd("reload", 0.8f)),
                     // 정면 총격 → 카메라가 맞고 날아가 바닥에 떨어짐 (ShotDown)
                     At(2, 0.0f, x => { x.Act("Snipe"); x.Snd("reload", 0.6f); }),
-                    At(2, BossIntro.ShotHit - 0.02f, x => { x.Snd("e_bow"); x.Snd("shot_1"); GunkataFx.MuzzleFlash(x.Chest + x.Fw * 1.2f, x.Fw, 2.6f);
-                                                            GunkataFx.Streak(x.Chest + x.Fw * 1.4f, x.Fw, 3f, 0.12f, new Color(1f, 0.85f, 0.5f), 60f); }),
+                    At(2, BossIntro.ShotHit - 0.02f, x => { x.Snd("e_bow"); x.Snd("shot_1"); GunkataFx.MuzzleFlash(x.Hand(true) + x.Fw * 1.3f, x.Fw, 2.6f);
+                                                            GunkataFx.Streak(x.Hand(true) + x.Fw * 1.5f, x.Fw, 3f, 0.12f, new Color(1f, 0.85f, 0.5f), 60f); }),
                     At(2, BossIntro.ShotHit, x => { x.Snd("shot_2", 0.7f); x.Snd("e_glass", 0.7f); x.Snd("dash", 0.7f); x.Flash(Color.white, 1f); x.Shake(0.6f); }),
                     At(2, BossIntro.ShotLand, x => { x.Snd("e_slam_2", 0.8f); x.Shake(0.5f); GunkataFx.Smoke(x.CamPos - x.Fw * 0.7f + x.Side * 1.1f, 0.7f, 0.7f); }),   // 먼지는 옆으로 비켜서 (보스를 가리지 않게)
                 },
@@ -106,7 +106,7 @@ namespace CatTang
                     At(0, 0.25f, x => x.Snd("e_whistle")),
                     At(0, 0.35f, x => x.Flash(new Color(1f, 0.15f, 0.1f), 0.45f)),
                     At(0, 0.7f, x => x.Flash(new Color(0.2f, 1f, 0.4f), 0.4f)),
-                    At(1, 0.2f, x => { x.Snd("e_slam_2"); x.Shake(0.35f); x.Slow(0.45f); GunkataFx.Flare(x.Head + x.Fw * 0.6f, 2.4f, new Color(1f, 0.2f, 0.15f), true); }),
+                    At(1, 0.2f, x => { x.Snd("e_slam_2"); x.Shake(0.35f); x.Slow(0.45f); GunkataFx.Flare(x.WeaponTip("Weapon_Baton") + x.Fw * 0.3f, 1.8f, new Color(1f, 0.2f, 0.15f), true); }),
                 },
             },
             // 2장 보스: 기관차 — 와이드 → 돌진하는 보스 앞에서 뒷걸음 → 크래시 + 석탄 폭발
@@ -121,7 +121,8 @@ namespace CatTang
                     At(0, 0.0f, x => { x.Enter(0.9f, "charge"); x.Snd("e5_giant_dash"); x.Snd("e_steam", 0.7f); x.Shake(0.2f); }),
                     At(0, 0.15f, x => { x.Snd("e_steam"); GunkataFx.Smoke(x.Head, 2.6f, 1.6f); GunkataFx.Smoke(x.Head + x.Side, 2f, 1.4f); }),
                     At(1, 0.0f, x => { x.Snd("e5_giant_dash"); x.Lunge(3.2f, 1.2f, true); x.Shake(0.15f); }),
-                    At(2, 0.18f, x => { x.Snd("explosion_2"); x.Snd("e_slam_1", 0.6f); x.Shake(0.55f); x.Slow(0.45f); GunkataFx.Explosion(x.Front(1.2f), 2.6f, false); }),
+                    At(2, 0.18f, x => { x.Snd("explosion_2"); x.Snd("e_slam_1", 0.6f); x.Shake(0.55f); x.Slow(0.45f); 
+                                        for (int i = -1; i <= 1; i += 2) GunkataFx.Explosion(x.Feet + x.Side * i * (x.Radius + 1.6f) + Vector3.up * x.Size * 0.3f, 2.2f, false); }),
                 },
             },
             // 3장 중간: 마술사 (2026-11-22 Hyper3D 일루시오 기준) — 빈 무대에 연기가 터지며 인사하는 채로 나타남 →
@@ -206,7 +207,9 @@ namespace CatTang
                                         StylizedFx.Slash(x.Chest, (x.Fw - Vector3.up * 0.5f).normalized, x.Size * 1.1f, StylizedFx.SlashCore, 0.9f, true);
                                         x.Later(0.09f, () => x.Slow(1f)); }),
                     // 정면 결정 자세
-                    At(4, 0.0f, x => { x.FaceFront(); x.Act("IntroPose"); x.Snd("e4_tick_2"); }),
+                    At(4, 0.0f, x => { x.FaceFront(); x.Act("IntroPose"); x.Snd("e4_tick_2");
+                                       // 크로노 대검을 옆으로 내려 얼굴을 비움 (쉬는 자세 그대로면 정면 카메라에서 칼이 투구를 가림)
+                                       x.HoldAside(x.Twin(true), new Vector3(0.9f, -0.35f, 0.25f), 1f); }),
                     At(4, 0.24f, x => { x.Snd("e4_bell_2"); x.Snd("e4_scythe_2", 0.7f); x.Shake(0.5f); x.Slow(0.45f);
                                         StylizedFx.Slash(x.Chest, x.Side, x.Size * 1.1f, StylizedFx.BlastRed, 1f);
                                         StylizedFx.Slash(x.Chest, Vector3.Cross(x.Side, Vector3.up), x.Size * 1.1f, StylizedFx.SlashCore, 1f, true);
@@ -231,8 +234,8 @@ namespace CatTang
                             (1.28f, "RA.FB=.35 RA.DU=.35 RF=-.35 RA.TW=.2 HD.ND=.12 HD.TL=-.1 LA.FB=-.1 LF=-.4 SP.TW=-.1"),     // 고개 들며 팔을 내려 리볼버 돌림
                             (1.62f, "RA.FB=.38 RA.DU=.38 RF=-.3 RA.TW=.25 HD.ND=.12 HD.TL=-.12 LA.FB=-.05 LF=-.45 SP.TW=-.12"),
                             (1.75f, "RA.FB=1.0 LA.FB=1.0 RA.DU=.25 LA.DU=.25 RF=.45 LF=.45 SP.FB=.18 CH.FB=.05 LL.FB=.4 LK=-.4 RK=-.25 HD.ND=-.06 ROOT=-.09"),   // 두 자루 뽑아 겨눔
-                            (1.82f, "RA.FB=1.0 LA.FB=1.0 RA.DU=.32 LA.DU=.3 RF=.45 LF=.45 SP.FB=.12 CH.FB=-.05 LL.FB=.4 LK=-.4 RK=-.25 ROOT=-.09"),
-                            (3.2f, "RA.FB=1.0 LA.FB=1.0 RA.DU=.25 LA.DU=.25 RF=.45 LF=.45 SP.FB=.18 LL.FB=.4 LK=-.4 RK=-.25 HD.ND=-.06 ROOT=-.09"));
+                            (1.82f, "RA.FB=1.0 LA.FB=1.0 RA.DU=.32 LA.DU=.3 RF=.45 LF=.45 SP.FB=.06 CH.FB=-.05 HD.ND=.3 LL.FB=.4 LK=-.4 RK=-.25 ROOT=-.09"),
+                            (3.2f, "RA.FB=1.0 LA.FB=1.0 RA.DU=.18 LA.DU=.18 RF=.45 LF=.45 SP.FB=.08 LL.FB=.4 LK=-.4 RK=-.25 HD.ND=.3 ROOT=-.09"));
                         if (ps) ps.Spin(x.Part("Gun_R"), 1.22f, 1.62f, 3f, Vector3.right);
                     }),
                     At(0, 0.0f, x => x.Hide(true)),
@@ -242,7 +245,7 @@ namespace CatTang
                     At(1, 0.1f, x => x.Snd("reload_end", 0.8f)),
                     At(1, 0.5f, x => { x.Snd("gunkata_spin", 0.6f); GunkataFx.Swirl(x.Chest + x.Side * 0.4f, 0.5f, 2f, 0.4f); }),
                     At(2, 0.15f, x => { x.Snd("shot_1"); x.Snd("shot_2", 0.8f); x.Shake(0.4f); x.Slow(0.35f); x.Flash(Color.white, 0.5f);
-                                        GunkataFx.MuzzleFlash(x.Chest + x.Fw * 0.9f + x.Side * 0.25f, x.Fw, 1.6f); GunkataFx.MuzzleFlash(x.Chest + x.Fw * 0.9f - x.Side * 0.25f, x.Fw, 1.6f); }),
+                                        for (int i = 0; i < 2; i++) GunkataFx.MuzzleFlash(x.Hand(i == 0) + x.Fw * 0.7f, x.Fw, 0.9f); }),
                     At(2, 0.32f, x => { x.Snd("e5_phantom_break_1"); StylizedFx.Burst(x.Chest - x.Fw * (x.Radius + 1.2f), 1.6f, StylizedFx.Glass); StylizedFx.Shockwave(x.Feet, 2.5f, StylizedFx.Glass, 0.4f); }),
                 },
             },
@@ -258,6 +261,7 @@ namespace CatTang
                     At(0, 0.0f, x => { x.Enter(1.05f, "descend"); x.Snd("e5b_summon"); Telegraph.Ring(x.Feet, x.Radius + 2.5f, 1.05f, new Color(0.7f, 0.35f, 1f)); }),   // 소환 원
                     At(0, 0.85f, x => { x.Snd("e5b_bell", 0.7f); x.Shake(0.3f); StylizedFx.Dome(x.Feet, x.Radius + 2f, 0.7f, StylizedFx.Void); }),
                     At(1, 0.0f, x => x.Snd("e5b_hourglass", 0.7f)),
+                    At(2, 0.0f, x => x.HoldAside(0, new Vector3(-0.75f, 0.62f, 0.2f), 1.2f)),   // 낫 자루가 문자판 얼굴을 가리지 않게 옆으로
                     At(2, 0.35f, x => { x.Snd("e5b_time_cut"); x.Snd("e5b_reap_wind", 0.7f); x.Shake(0.5f); x.Slow(0.4f);
                                         ReaperFx.BigSlash(x.Front(0.5f), x.Fw, x.Size * 1.3f, 110f, true); }),
                 },
@@ -269,6 +273,9 @@ namespace CatTang
         /// <summary>연출 중 (Enemy.Update · TwinDirector가 멈춤, 플레이어 입력 잠김)</summary>
         public static bool Playing { get; private set; }
         static BossIntro inst;
+        /// <summary>녹화용 고정 한 프레임(초). 0이면 실제 시간. 켜면 카드 UI도 카메라에 붙여 그려 배치 녹화에 찍힘 (IntroDemo.RealSeq)</summary>
+        public static float DevStep;
+        static float Dt => DevStep > 0 ? DevStep : Time.unscaledDeltaTime;
 
         /// <summary>보스를 막 만든 뒤 RunManager 코루틴에서 yield return</summary>
         public static IEnumerator Play(Enemy boss, int chapter, bool mid)
@@ -280,7 +287,7 @@ namespace CatTang
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Playing = false; inst = null; }
+        static void ResetStatics() { Playing = false; inst = null; DevStep = 0; }
 
         Camera cam;
         float savedFov;
@@ -325,6 +332,7 @@ namespace CatTang
             }
             Frame(p);
             GatherOccluders();
+            HushDust(true);
             groundPos.Clear(); foreach (var e in targets) groundPos.Add(e.transform.position);
             entryDone = !(d.emerge || d.entryUp != 0 || d.entryBack != 0);
             if (d.emerge) foreach (var e in targets) e.transform.position += Vector3.down * (H * 1.3f);   // 솟아오를 때까지 바닥 아래
@@ -353,6 +361,7 @@ namespace CatTang
             Time.timeScale = 1f;
             RestoreGround();
             RestoreOccluders();
+            HushDust(false);
             Music.Restart();
             Music.Duck(1f, skipped ? 0.4f : 0.9f);
             yield return ReturnCamera(skipped ? 0f : 0.4f);
@@ -380,7 +389,7 @@ namespace CatTang
                 var col = e.GetComponent<CapsuleCollider>();
                 float h = col ? col.height : 3f, rad = col ? col.radius : 1f;
                 var an = e.GetComponentInChildren<Animator>();                      // 휴머노이드면 머리 뼈 높이가 더 정확 (캡슐은 실제 모델보다 큰 경우가 많음)
-                var headBone = an && an.isHuman && !e.GetComponentInChildren<HoverFloat>() ? an.GetBoneTransform(HumanBodyBones.Head) : null;   // 떠 있는 사신은 리그 머리 뼈가 낮게 잡혀 캡슐을 믿음
+                var headBone = an && an.isHuman ? an.GetBoneTransform(HumanBodyBones.Head) : null;   // 떠 있는 사신은 리그 머리 뼈가 낮게 잡혀 캡슐을 믿음
                 if (headBone) h = Mathf.Clamp((headBone.position.y - e.transform.position.y) * 1.12f + 0.15f, h * 0.65f, h * 1.3f);   // 리그가 이상한 모델(떠 있는 사신)은 캡슐의 65% 밑으로는 안 내려감
                 H = Mathf.Max(H, h);
                 R = Mathf.Max(R, rad + 0.55f * Effects.Flat(e.transform.position - B).magnitude);   // 쌍둥이: 벌어진 거리를 다 넣으면 너무 멀어짐
@@ -414,6 +423,23 @@ namespace CatTang
         public Vector3 Chest => B + Vector3.up * H * 0.55f;
         public Vector3 Head => B + Vector3.up * H * 0.85f;
         public Vector3 Fw => F;
+        /// <summary>지금 동작의 손 자리 (손 뼈가 없으면 팔뚝, 그것도 없으면 가슴)</summary>
+        public Vector3 Hand(bool right)
+        {
+            var an = targets.Count > 0 && targets[0] ? targets[0].GetComponentInChildren<Animator>() : null;
+            if (!an || !an.isHuman) return Chest;
+            var b = an.GetBoneTransform(right ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand);
+            if (!b) b = an.GetBoneTransform(right ? HumanBodyBones.RightLowerArm : HumanBodyBones.LeftLowerArm);
+            return b ? b.position : Chest;
+        }
+        /// <summary>이름으로 찾은 무기의 끝 (손에서 가장 먼 쪽). 없으면 오른손</summary>
+        public Vector3 WeaponTip(string name)
+        {
+            if (targets.Count > 0 && targets[0])
+                foreach (var t in targets[0].GetComponentsInChildren<Transform>())
+                    if (t.name == name) return t.TransformPoint(WeaponReach.LongTip(t));
+            return Hand(true);
+        }
         public const float ShotHit = 0.36f;                 // ShotDown 컷에서 총알이 카메라에 맞는 때 (컷 진행도)
         public const float ShotLand = 0.66f;                // ShotDown 컷에서 카메라가 바닥에 떨어지는 때
         public Vector3 CamPos => cam ? cam.transform.position : B + F * 6f;
@@ -438,6 +464,16 @@ namespace CatTang
             var an = targets[idx].GetComponentInChildren<Animator>();
             var head = an && an.isHuman ? an.GetBoneTransform(HumanBodyBones.Head) : null;
             if (head) focusH = Mathf.Clamp((head.position.y - targets[idx].transform.position.y) * 1.12f + 0.15f, 1.6f, H);
+        }
+        /// <summary>무기 리그의 쉬는 방향을 잠깐 바꿨다가 (게임 시간) s초 뒤 되돌림</summary>
+        public void HoldAside(int idx, Vector3 dir, float s)
+        {
+            if (idx < 0 || idx >= targets.Count || !targets[idx]) return;
+            var rig = targets[idx].GetComponent<WeaponSwingRig>();
+            if (!rig) return;
+            Vector3 d = rig.restDir, f = rig.restFlat;
+            rig.SetRest(dir, Vector3.forward);
+            Later(s, () => { if (rig) rig.SetRest(d, f); });
         }
         int focus = -1;
         float focusH;
@@ -609,7 +645,7 @@ namespace CatTang
             {
                 if (!x.enabled || mine.Contains(x) || x is ParticleSystemRenderer || x is TrailRenderer || x is LineRenderer) continue;
                 var b = x.bounds;
-                if (b.size.x > 14f || b.size.z > 14f || b.size.y < 0.25f) continue;          // 바닥 · 큰 벽 · 바닥 장식은 그대로
+                if (!playerRends.Contains(x) && (b.size.x > 14f || b.size.z > 14f || b.size.y < 0.25f)) continue;          // 바닥 · 큰 벽 · 바닥 장식은 그대로
                 if (Effects.Flat(b.center - B).magnitude > reach) continue;
                 nearby.Add(x);
             }
@@ -621,14 +657,35 @@ namespace CatTang
             if (dist < 0.01f) return;
             var ray = new Ray(camPos, to / dist);
             float limit = Mathf.Max(0.5f, dist - R * 0.8f);
+            // 고양이는 한 몸으로 판단: 부위마다 따로 보면 몸만 꺼지고 손 · 총이 허공에 남았음
+            bool catBlock = hidePlayer;
+            if (!keepPlayer && !hidePlayer)
+                foreach (var x in nearby) if (x && playerRends.Contains(x) && x.bounds.size.x < 5f && Blocks(x.bounds, ray, camPos, limit)) { catBlock = true; break; }
             foreach (var x in nearby)
             {
                 if (!x) continue;
-                var b = x.bounds; b.Expand(0.4f);
-                bool block = ((b.Contains(camPos) || (b.IntersectRay(ray, out float d) && d < limit)) && !(keepPlayer && playerRends.Contains(x))) || (hidePlayer && playerRends.Contains(x));
+                bool block = playerRends.Contains(x) ? catBlock : Blocks(x.bounds, ray, camPos, limit);
                 if (block && x.enabled) { x.enabled = false; hiddenOcc.Add(x); }
                 else if (!block && hiddenOcc.Contains(x)) { x.enabled = true; hiddenOcc.Remove(x); }
             }
+        }
+
+        // 5장: 보스 자리 옆 지형에서 솟는 네모 부스러기(FX_Rise)가 낮은 카메라 앞을 메워 보스를 가림 → 연출 동안만 끔
+        readonly List<Renderer> hushed = new();
+        void HushDust(bool on)
+        {
+            foreach (var x in hushed) if (x) x.enabled = true;
+            hushed.Clear();
+            if (!on) return;
+            foreach (var x in FindObjectsByType<ParticleSystemRenderer>(FindObjectsSortMode.None))
+                if (x.enabled && x.transform.root != transform && (x.name.StartsWith("FX_Rise") || x.transform.parent && x.transform.parent.name.StartsWith("FX_Rise"))
+                    && Effects.Flat(x.transform.position - B).magnitude < R + H * 2.5f) { x.enabled = false; hushed.Add(x); }
+        }
+
+        static bool Blocks(Bounds b, Ray ray, Vector3 camPos, float limit)
+        {
+            b.Expand(0.4f);
+            return b.Contains(camPos) || (b.IntersectRay(ray, out float d) && d < limit);
         }
 
         void RestoreOccluders()
@@ -743,7 +800,7 @@ namespace CatTang
                     if (j != subCut) { subCut = j; Snd(j % 2 == 0 ? "e4_tick_1" : "e4_tick_2", 0.8f); Shake(0.06f); Flash(def.accent, 0.12f); }
                     float e = EaseInOut((float)j / (steps - 1));
                     var dir = Quaternion.Euler(0, Mathf.Lerp(60f, -30f, e) * sg, 0) * F;
-                    return new Pose { pos = B + dir * (R + k * Mathf.Lerp(1.6f, 1.2f, e)) + up * k * Mathf.Lerp(0.3f, 0.65f, e), look = B + up * k * 0.62f, up = up, fov = Mathf.Lerp(50, 34, e) };
+                    return new Pose { pos = B + dir * (R + k * Mathf.Lerp(1.6f, 1.2f, e)) + up * k * Mathf.Lerp(0.3f, 0.65f, e), look = B + up * k * 0.7f, up = up, fov = Mathf.Lerp(54, 42, e) };
                 }
                 case IntroShot.ClockSweep:     // 바로 위에서 화면이 시계바늘처럼 한 바퀴 돌며 떨어짐
                 {
@@ -843,8 +900,9 @@ namespace CatTang
                     mid = n > 0 ? mid / n : B;
                     float out_ = Vector3.Dot(B - mid, S) >= 0 ? 1f : -1f;              // 다른 녀석 반대편(바깥)에서
                     var dir = Quaternion.Euler(0, Mathf.Lerp(48f, 28f, e) * -out_, 0) * F;
-                    var pos = B + dir * (k * Mathf.Lerp(1.5f, 1.05f, e)) + up * k * Mathf.Lerp(0.2f, 0.35f, e);
-                    return new Pose { pos = pos, look = B + up * k * 0.55f, up = up, fov = Mathf.Lerp(58, 40, e), roll = Mathf.Lerp(8f, 2f, e) * out_ };
+                    // 2026-12-28: 새 모델은 투구 · 후광이 커서 예전 거리(1.05)로는 머리가 잘렸음 → 물러서고 얼굴 쪽을 봄
+                    var pos = B + dir * (k * Mathf.Lerp(1.9f, 1.45f, e)) + up * k * Mathf.Lerp(0.25f, 0.45f, e);
+                    return new Pose { pos = pos, look = B + up * k * 0.74f, up = up, fov = Mathf.Lerp(60, 46, e), roll = Mathf.Lerp(8f, 2f, e) * out_ };
                 }
                 // 2026-11-22 사용자: "카메라 무빙이 너무 유사, 앵글이 더 다각도" → 정면 쪽이 아닌 각도 넷
                 case IntroShot.BehindBoss:     // 보스 등 뒤 낮은 곳에서 어깨 위로 올라가며 고양이 쪽을 봄 (보스 실루엣이 앞에)
@@ -949,7 +1007,7 @@ namespace CatTang
             bool whooshed = false;
             if (i == 0) StartCoroutine(Letterbox(true));
             if (cutIn == IntroCut.Flash) Flash(def.noir ? def.accent : Color.white);
-            for (float t = 0; t < dur; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < dur; t += Dt)
             {
                 if (SkipPressed()) yield break;
                 float u = t / dur;
@@ -971,7 +1029,7 @@ namespace CatTang
                     float flat = Effects.Flat(pose.look - pose.pos).magnitude;
                     pose.pos.y = Mathf.Max(pose.pos.y, pose.look.y + flat * 0.18f);
                 }
-                shakeAmt = Mathf.MoveTowards(shakeAmt, 0, Time.unscaledDeltaTime * 0.8f);
+                shakeAmt = Mathf.MoveTowards(shakeAmt, 0, Dt * 0.8f);
 
                 // 전환: 휙 돌리기 (나가는 컷 끝 · 들어오는 컷 처음)
                 float yaw = 0;
@@ -1003,7 +1061,7 @@ namespace CatTang
         {
             if (!cam) yield break;
             var p0 = cam.transform.position; var r0 = cam.transform.rotation; float f0 = cam.fieldOfView;
-            for (float t = 0; t < dur; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < dur; t += Dt)
             {
                 float e = EaseInOut(t / dur);
                 if (CameraFollow.GetFollowPose(out var fp, out var fr))
@@ -1019,7 +1077,7 @@ namespace CatTang
         {
             var models = new List<Renderer>();
             foreach (var e in targets) if (e) foreach (var r in e.GetComponentsInChildren<Renderer>()) if (r.enabled) { models.Add(r); flickered.Add(r); }
-            for (float t = 0; t < dur; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < dur; t += Dt)
             {
                 bool on = Random.value > 0.25f;
                 foreach (var r in models) if (r) r.enabled = on;
@@ -1047,6 +1105,7 @@ namespace CatTang
             canvas = go.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 900;
+            if (DevStep > 0 && Camera.main) { canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = Camera.main; canvas.planeDistance = Camera.main.nearClipPlane + 0.02f; }
             var sc = go.GetComponent<CanvasScaler>();
             sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             sc.referenceResolution = new Vector2(1920, 1080);
@@ -1118,7 +1177,7 @@ namespace CatTang
 
         IEnumerator SkipPulse()
         {
-            for (float t = 0; skipGroup; t += Time.unscaledDeltaTime)
+            for (float t = 0; skipGroup; t += Dt)
             {
                 skipGroup.alpha = Mathf.Clamp01(t / 0.3f) * (0.82f + 0.18f * Mathf.Sin(t * 4f));
                 yield return null;
@@ -1129,7 +1188,7 @@ namespace CatTang
         IEnumerator SkipPress()
         {
             if (!skipCap) yield break;
-            for (float t = 0; t < 0.12f; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < 0.12f; t += Dt)
             {
                 float u = t / 0.12f;
                 skipCap.anchoredPosition = new Vector2(0, -3f * Mathf.Sin(u * Mathf.PI));
@@ -1178,7 +1237,7 @@ namespace CatTang
         {
             foreach (var l in streakLines)
             {
-                var p = l.anchoredPosition; p.x -= 9000f * Time.unscaledDeltaTime;
+                var p = l.anchoredPosition; p.x -= 9000f * Dt;
                 if (p.x < -1500) p.x += 3000;
                 l.anchoredPosition = p;
             }
@@ -1187,7 +1246,7 @@ namespace CatTang
         IEnumerator Letterbox(bool on)
         {
             float from = letterTop.sizeDelta.y, to = on ? 118f : 0f;
-            for (float t = 0; t < 0.22f; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < 0.22f; t += Dt)
             {
                 float h = Mathf.Lerp(from, to, EaseOut(t / 0.22f));
                 letterTop.sizeDelta = letterBot.sizeDelta = new Vector2(0, h);
@@ -1198,7 +1257,7 @@ namespace CatTang
 
         IEnumerator FadeImg(Image img, float a0, float a1, float dur, Color c)
         {
-            for (float t = 0; t < dur && img; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < dur && img; t += Dt)
             {
                 img.color = new Color(c.r, c.g, c.b, Mathf.Lerp(a0, a1, t / dur));
                 yield return null;
@@ -1230,6 +1289,7 @@ namespace CatTang
             canvas = null; streakLines.Clear();
             HideHud(false);
             RestoreOccluders();
+            HushDust(false);
             if (cam) cam.fieldOfView = savedFov;
             CameraFollow.Hold = false;
             Music.Duck(1f, 0.3f);

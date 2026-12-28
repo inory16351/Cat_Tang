@@ -76,7 +76,7 @@ namespace CatTang
         // ---------- 신호봉 (2026-12-22 사용자 "2장 중간 보스가 무기를 휘두르는 느낌이 아닌게 가장 큰 문제") ----------
         // 모델엔 들고 있는 무기가 없어 팔만 움직였음 → 오른손에 신호봉(손잡이 · 흰 봉 · 빨간 띠 · 끝 등)을 쥐어 줌.
         // 평소엔 손 뼈 자식(애니메이션 그대로 따라감), 신호봉 휘두르기 동안만 WeaponSwingRig(4장 검사와 같은 감기 → 휘두름 → 칼빛)가 팔 · 몸을 움직임.
-        Transform baton, batonHand; Vector3 batonPos; Quaternion batonRot; Material batonLampMat; Transform batonLamp; float batonUnit = 1f;
+        Transform baton, batonHand; Vector3 batonPos, batonScale; Quaternion batonRot; Material batonLampMat; Transform batonLamp; float batonUnit = 1f;
         WeaponSwingRig brig;
         static readonly Color BatonLampIdle = new(1f, 0.82f, 0.3f);
 
@@ -102,7 +102,7 @@ namespace CatTang
                 foreach (var r in lens.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             batonLamp.gameObject.SetActive(false);
-            baton = t; batonHand = hand; batonPos = t.localPosition; batonRot = t.localRotation;
+            baton = t; batonHand = hand; batonPos = t.localPosition; batonRot = t.localRotation; batonScale = t.localScale;
             return baton;
         }
 
@@ -126,26 +126,29 @@ namespace CatTang
             return brig;
         }
 
+        /// <summary>지금 부모(손 뼈 · 휘두르기 조종기) 밑에서 신호봉이 제 크기가 되는 배율. 손 뼈는 3.6배라 그냥 옮겨 붙이면 봉이 3.6배로 커짐</summary>
+        Vector3 BatonScale() => baton.parent == batonHand || !baton.parent ? batonScale : batonScale * (batonHand.lossyScale.x / baton.parent.lossyScale.x);
+
         /// <summary>신호봉 길이(z)만 늘렸다 되돌림: wait초 뒤 grow초 동안 k배 → hold → back초 동안 원래대로</summary>
         IEnumerator BatonExtend(float k, float wait, float grow, float hold, float back)
         {
             if (!baton || k <= 1.01f) yield break;
             yield return new WaitForSeconds(Mathf.Max(0, wait));
-            var s0 = baton.localScale;
             for (float x = 0; x < grow + hold + back && baton; x += Time.deltaTime)
             {
                 float u = x < grow ? 1 - (1 - x / grow) * (1 - x / grow) : x < grow + hold ? 1 : 1 - Mathf.SmoothStep(0, 1, (x - grow - hold) / back);
+                var s0 = BatonScale();
                 baton.localScale = new Vector3(s0.x, s0.y, s0.z * Mathf.Lerp(1, k, u));
                 yield return null;
             }
-            if (baton) baton.localScale = s0;
+            if (baton) baton.localScale = BatonScale();
         }
 
         IEnumerator BatonRigOff(float after)
         {
             yield return new WaitForSeconds(after);
             if (brig && !brig.Swinging) brig.enabled = false;
-            if (baton && batonHand && (!brig || !brig.enabled)) { baton.SetParent(batonHand, false); baton.localPosition = batonPos; baton.localRotation = batonRot; }
+            if (baton && batonHand && (!brig || !brig.enabled)) { baton.SetParent(batonHand, false); baton.localPosition = batonPos; baton.localRotation = batonRot; baton.localScale = batonScale; }
         }
 
         protected override void Setup()

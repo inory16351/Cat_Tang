@@ -22,6 +22,7 @@ namespace CatTang
             public float streak;            // 칼빛 길이 배율 (0 = 없음)
             public bool pointed;            // 칼빛 띠 양 끝을 바늘처럼 가늘게
             public bool noRibbon;           // 칼빛 띠만 안 그림 (참격 이펙트가 따로 있을 때)
+            public float grow;              // 휘두르는 동안 무기 전체를 키우는 배율 (0 = 칼빛 길이에 맞춰 길이만)
             public System.Action onHit;     // 베기가 끝나는 순간 (칼이 목표에 닿음)
         }
 
@@ -104,9 +105,21 @@ namespace CatTang
         float legWeight, stepLength, leadStep, rearStep, weightShift, compression, rearPivot, brace;
         Vector3 longL, flatL;
         Vector3? glowTip, glowGrip;
+        // 날이 한쪽으로만 난 무기(낫 · 도끼): 무기 기준 날 쪽. 휘두를 때 날이 앞장서게 하는 데 씀
+        // (2026-12-28 사용자 "시간의 주인 무기 똑바로 들고 있는 거 맞아?": 예전엔 칼 면 방향이 늘 축과 같아, 한쪽으로 돌 때는 낫 등으로 치고 있었음)
+        Vector3 bladeL;
+        /// <summary>칼 면 법선: 축 쪽과 그 반대쪽 중 날이 도는 방향을 앞서는 쪽</summary>
+        Vector3 LeadFlat(Vector3 ax, float sweep, Vector3 at)
+        {
+            if (bladeL == Vector3.zero) return ax;
+            var n = Vector3.ProjectOnPlane(ax, at); if (n.sqrMagnitude < 1e-4f) return ax;
+            var blade = Quaternion.LookRotation(n, at) * Quaternion.Inverse(Quaternion.LookRotation(flatL, longL)) * bladeL;
+            return Vector3.Dot(blade, Vector3.Cross(ax, at) * Mathf.Sign(sweep)) >= 0f ? ax : -ax;
+        }
         // 2026-12-28 사용자 "기사 손동작 … 무기 휘두를 때 뒤틀린다": 주먹이 자루를 쥔 모양 그대로 무기를 따라 돎
         bool gripHand;
         Vector3 gripAxis, gripArm, gripAlong, gripOffset;   // 손 뼈 기준: 자루 방향 · 팔뚝이 뻗은 방향 · 자루를 쥔 자리
+        Vector3 gripAxis2, gripArm2, gripAlong2, gripOffset2;   // 다른 손 (양손 무기): 오른손 쥔 모양을 몸 가운데 면에 비춘 것
         float lenL, armLen;
         Vector3 dir, flat;
         float bodyYaw, lean, activeReach;
@@ -116,18 +129,18 @@ namespace CatTang
         /// <summary>무기가 몸 메시에 붙어 있음 (Weapon_ 자리에 메시 없음) → 무기는 손을 따라가고, 몸 전체 회전 · 숙임만 코드로</summary>
         public bool BodyOnly => bodyOnly;
         public bool Swinging => cur != null;
-        public float Length => lenL * (weapon ? longL.x != 0 ? weapon.lossyScale.x : weapon.lossyScale.x * grown : 1f);
+        public float Length => weapon ? weapon.TransformVector(longL).magnitude * lenL : lenL;
 
         // 2026-12-22 사용자 "이펙트와 무기의 크기를 동일하게 · 확장하는 느낌": 칼빛이 칼끝보다 길면 그만큼 무기가 휘두르는 동안 뻗음.
         // 판정 반경(EffectRadius)은 늘리기 전 길이로 계산 = 그대로
         float grown = 1f, growTo = 1f;
-        Vector3 growBase;
+        Vector3 growBase; bool growAll;
         void SetGrow(float k)
         {
             if (!weapon || Mathf.Approximately(k, grown)) return;
             if (grown == 1f) growBase = weapon.localScale;
             var long1 = new Vector3(Mathf.Abs(longL.x), Mathf.Abs(longL.y), Mathf.Abs(longL.z));
-            weapon.localScale = k == 1f ? growBase : Vector3.Scale(growBase, Vector3.one + long1 * (k - 1f));
+            weapon.localScale = k == 1f ? growBase : growAll ? growBase * k : Vector3.Scale(growBase, Vector3.one + long1 * (k - 1f));
             grown = k;
         }
 
@@ -222,6 +235,7 @@ namespace CatTang
             longL = Vector3.zero; longL[li] = sign;
             flatL = Vector3.zero; flatL[fi] = 1;
             lenL = sign > 0 ? b.max[li] : -b.min[li];
+            { int si = 3 - li - fi; bladeL = Vector3.zero; if (Mathf.Abs(b.center[si]) > s[si] * 0.2f && s[si] > s[li] * 0.25f) bladeL[si] = Mathf.Sign(b.center[si]); }
             // Curved scythes have a separate light span along the cutting edge.
             // Trail points continue to define the established swing radius.
             if (weapon.name.Contains("Scythe"))
@@ -242,21 +256,32 @@ namespace CatTang
             {
                 // 쥔 모양은 모델을 묶은 기준 자세의 것: 손 뼈와 팔뚝 뼈의 묶음 행렬에서 읽음 (동작 중에 만들어져도 같게)
                 var fore = hand.InverseTransformDirection(hand.position - lArm.position);
+                Matrix4x4 bind = Matrix4x4.identity, bind2 = Matrix4x4.identity; var fore2 = Vector3.zero;
                 foreach (var smr in body.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
                     int h = System.Array.IndexOf(smr.bones, hand), f = System.Array.IndexOf(smr.bones, lArm);
                     if (h < 0 || f < 0 || !smr.sharedMesh || smr.sharedMesh.bindposes.Length <= Mathf.Max(h, f)) continue;
                     var bp = smr.sharedMesh.bindposes;
                     fore = -bp[h].MultiplyPoint3x4(bp[f].inverse.GetColumn(3));
+                    int h2 = System.Array.IndexOf(smr.bones, hand2), f2 = System.Array.IndexOf(smr.bones, lArm2);
+                    if (h2 >= 0 && f2 >= 0) { bind = bp[h].inverse; bind2 = bp[h2]; fore2 = -bp[h2].MultiplyPoint3x4(bp[f2].inverse.GetColumn(3)); }
                     break;
                 }
                 gripAxis = hand.InverseTransformDirection(weapon.TransformDirection(longL)).normalized;
                 gripAlong = fore.normalized;
+                gripAxis = WeaponGrip.FistAxis(gripAxis, gripAlong);
                 gripArm = Vector3.ProjectOnPlane(gripAlong, gripAxis);
-                if (Vector3.Angle(gripAlong, gripAxis) > 100f) gripAlong = gripArm.normalized;
                 gripOffset = hand.InverseTransformPoint(weapon.position);
                 gripHand = gripArm.sqrMagnitude > 0.01f;
+                if (fore2 != Vector3.zero)
+                {
+                    Vector3 pr = bind.GetColumn(3), pl = bind2.inverse.GetColumn(3), m = (pr - pl).normalized, mid = (pr + pl) * 0.5f;
+                    gripAxis2 = bind2.MultiplyVector(Vector3.Reflect(bind.MultiplyVector(gripAxis), m)).normalized;
+                    gripOffset2 = bind2.MultiplyPoint3x4(mid + Vector3.Reflect(bind.MultiplyPoint3x4(gripOffset) - mid, m));
+                    gripAlong2 = fore2.normalized; gripAxis2 = WeaponGrip.FistAxis(gripAxis2, gripAlong2); gripArm2 = Vector3.ProjectOnPlane(gripAlong2, gripAxis2);
+                }
             }
+            home = weapon.parent; weaponPos = weapon.localPosition; weaponRot = weapon.localRotation; weaponSize = weapon.localScale;
             weapon.SetParent(body.parent ? body.parent : transform, true);   // 모델 루트 아래 (죽을 때 모델과 같이 사라지게, 손 뼈는 아님)
             dir = restDir.normalized; flat = restFlat.normalized;
             ready = true;
@@ -332,7 +357,7 @@ namespace CatTang
                              * Quaternion.AngleAxis(upLean / bones, body.right);
             if (spine) spine.rotation = twist * spine.rotation;
             if (chest && chest != spine) chest.rotation = twist * chest.rotation;
-            if (!bodyOnly) PoseWeapon();
+            if (thrusting) PoseStab(); else if (!bodyOnly && !onlyBody) PoseWeapon();
             var hit = hitAfterPose;
             hitAfterPose = null;
             hit?.Invoke();
@@ -348,9 +373,18 @@ namespace CatTang
             // 손잡이 자리: 팔이 아래로 늘어진 방향과 칼 방향 사이, 조금 앞 · 위로
             var gd = new Vector3(0.25f * sd, -1f, 0.35f) * 0.35f + dir.normalized * 0.8f + new Vector3(0, 0.15f, 0.25f);
             bool two = twoHand && uArm2 && lArm2 && hand2;
+            // 양손: 낫을 세우고 쉴 때 두 주먹이 얼굴을 가리지 않게 허리 · 가슴 높이로 (칼 방향이 위를 볼수록 덜 따라 올라감)
+            if (two) gd = new Vector3(0.08f * sd, -0.75f, 0.45f) + new Vector3(dir.x, Mathf.Min(0f, dir.y), dir.z) * 0.6f;
             var from = two ? (uArm.position + uArm2.position) * 0.5f + body.right * sd * 0.2f : uArm.position;
             var grip = from + body.TransformDirection(gd.normalized) * armLen * Mathf.Lerp(reach, 0.985f, activeReach);
             if (two) grip -= wd * handGap * 0.45f;                                         // 두 손 사이가 어깨 앞에 오게 손잡이를 조금 내림
+            if (two)
+            {
+                // 크게 휘두른 끝에서 왼팔이 자루에 못 닿으면(주먹이 40cm쯤 떠 있었음) 그만큼 두 손을 왼어깨 쪽으로 당김
+                float l2 = ((lArm2.position - uArm2.position).magnitude + (hand2.position - lArm2.position).magnitude) * 0.95f;
+                var near = grip + wd * handGap * 0.2f; var off = near - uArm2.position;
+                if (off.magnitude > l2) grip -= off.normalized * (off.magnitude - l2);
+            }
             var pole = uArm.position + (body.right * sd - body.up * 0.5f - body.forward * 0.5f) * armLen;
             TwoBone(uArm, lArm, hand, grip, pole);
             if (gripHand)
@@ -362,7 +396,18 @@ namespace CatTang
             if (two)
             {
                 var pole2 = uArm2.position + (-body.right * sd - body.up * 0.5f - body.forward * 0.3f) * armLen;
-                TwoBone(uArm2, lArm2, hand2, hand.position + wd * handGap, pole2);
+                bool fist = gripHand && gripArm2.sqrMagnitude > 0.01f;
+                // 팔이 닿는 데까지만: 손을 자루를 따라 미끄러뜨려 주먹이 자루에서 떨어지지 않게
+                var o2 = uArm2.position; float len2 = ((lArm2.position - o2).magnitude + (hand2.position - lArm2.position).magnitude) * 0.98f;
+                var axisAt = weapon.position; float gap = handGap;
+                for (int i = 0; i < 8 && (axisAt + wd * gap - o2).magnitude > len2 && gap > handGap * 0.15f; i++) gap -= handGap * 0.11f;
+                if (!fist) TwoBone(uArm2, lArm2, hand2, hand.position + wd * gap, pole2);
+                else
+                    for (int i = 0; i < 3; i++)       // 주먹 방향이 팔뚝 방향을 따르므로 몇 번 되풀이해 맞춤
+                    {
+                        TwoBone(uArm2, lArm2, hand2, axisAt + wd * gap - (hand2.TransformPoint(gripOffset2) - hand2.position), pole2);
+                        hand2.rotation = WeaponGrip.Fit(hand2, lArm2, wd, gripAxis2, gripArm2, gripAlong2, out _);
+                    }
             }
         }
 
@@ -403,6 +448,8 @@ namespace CatTang
             cur = StartCoroutine(RaiseRun(to.normalized, flatTo.normalized, time));
             return cur;
         }
+        /// <summary>이어질 베기의 시작 자세로 미리 천천히 감아 둠 (예고가 긴 공격: 그동안 가만히 서 있지 않게)</summary>
+        public Coroutine WindTo(Vector3 axis, Vector3 from, float sweep, float time) => Raise(from, LeadFlat(axis.normalized, sweep, from.normalized), time);
         IEnumerator RaiseRun(Vector3 to, Vector3 f1, float time)
         {
             Vector3 d0 = dir, f0 = flat;
@@ -410,6 +457,75 @@ namespace CatTang
             dir = to; flat = f1;
             cur = null;
         }
+
+        // ================= 잇단 찌르기 (2026-12-28 사용자 "무기 들고 있는 애들 리깅 액션 꼼꼼히 점검") =================
+        // 예전: 찌르기 클립은 첫 타에만 나오고 나머지는 제자리 달리기 자세로 이펙트만 나감 → 찌를 때마다 어깨 · 팔 · 다리가 함께 내지름
+        const float StabOut = 0.045f, StabStay = 0.07f;
+        bool thrusting, onDemand; float thrustK, thrustSide, thrustNext, thrustReach, thrustTell, thrustTick, thrustAt, thrustHit; Vector3 weaponPos, weaponSize; Quaternion weaponRot; Transform home;
+        void GoHome() { if (!weapon || !home) return; SetGrow(1f); weapon.SetParent(home, false); weapon.SetLocalPositionAndRotation(weaponPos, weaponRot); weapon.localScale = weaponSize; }
+        /// <summary>주먹이 자루를 쥔 자리</summary>
+        internal Vector3 GripWorld => gripHand && hand ? hand.TransformPoint(gripOffset) : hand ? hand.position : transform.position;
+        /// <summary>평소엔 클립이 몸을 움직이고 Stab 동안만 조종</summary>
+        internal WeaponSwingRig OnDemand() { onDemand = true; GoHome(); enabled = false; return this; }
+        /// <summary>tell초 뒤 첫 찌르기, 그 뒤 tick초마다 Beat가 불리면 되풀이. reach = 발밑에서 찌르기 끝까지</summary>
+        internal bool Stab(float tell, float tick, float total, float reachTo)
+        {
+            if (!ready || bodyOnly || !weapon) return false;
+            if (cur != null) StopCoroutine(cur);
+            if (onDemand) { enabled = true; weapon.SetParent(body.parent ? body.parent : transform, true); }
+            thrustTell = Mathf.Max(0.1f, tell); thrustTick = tick; thrustReach = reachTo; thrustAt = Time.time; thrustHit = -1; thrustSide = thrustNext = 0;
+            cur = StartCoroutine(StabRun(total));
+            return true;
+        }
+        /// <summary>판정 순간. next = 다음 찌르기가 향할 옆자리(m)</summary>
+        internal void Beat(float next) { thrustHit = Time.time; thrustSide = thrustNext; thrustNext = next; }
+
+        IEnumerator StabRun(float total)
+        {
+            plantPending = hips && rightLeg.Valid && leftLeg.Valid; pivotTurn = false; leadRight = rightHand; stepLength = 0.55f; brace = 0.42f;
+            legWeight = leadStep = rearStep = weightShift = compression = rearPivot = activeReach = 0f;
+            float y0 = bodyYaw, l0 = lean, sd = rightHand ? 1 : -1;
+            thrusting = true;
+            while (Time.time < thrustAt + thrustTell + total)
+            {
+                float since = thrustHit < 0 ? -1 : Time.time - thrustHit, left = thrustHit < 0 ? thrustAt + thrustTell - Time.time : thrustTick - since;
+                float ready01 = Ease((Time.time - thrustAt) / (thrustTell * 0.7f));
+                if (left < StabOut) { float u = 1 - Mathf.Clamp01(left / StabOut); thrustK = u * u; }
+                else if (since >= 0 && since < StabStay) thrustK = 1;
+                else thrustK = since < 0 ? 0 : 1 - Ease((since - StabStay) / Mathf.Max(0.01f, thrustTick - StabStay - StabOut - 0.015f));
+                bool first = thrustHit < 0;
+                legWeight = ready01; leadStep = first ? thrustK : 1f; rearPivot = first ? thrustK : 1f;
+                weightShift = Mathf.Lerp(first ? -ready01 : 0.1f, 1f, thrustK); compression = Mathf.Lerp(0.45f * ready01, 0.95f, thrustK);
+                bodyYaw = Mathf.LerpAngle(Mathf.LerpAngle(y0, 38f * sd, ready01), -34f * sd, thrustK);      // 당길 땐 무기 쪽 어깨가 뒤로, 내지를 땐 앞으로
+                lean = Mathf.Lerp(Mathf.Lerp(l0, -6f, ready01), 15f, thrustK);
+                yield return null;
+            }
+            thrusting = false; SetGrow(1f); dir = restDir; flat = restFlat;
+            if (!onDemand) { yield return Back(0.3f); yield break; }
+            thrustK = 0; GoHome(); onlyBody = true;            // 팔 · 무기는 클립에 돌려주고 몸 · 다리만 부드럽게 제자리로
+            yield return Back(0.3f);
+            onlyBody = false; enabled = false;
+        }
+        bool onlyBody;
+
+        void PoseStab()
+        {
+            float sd = rightHand ? 1 : -1; Vector3 fwd = Effects.Flat(transform.forward).normalized, right = Vector3.Cross(Vector3.up, fwd), s0 = uArm.position;
+            float ready01 = Ease((Time.time - thrustAt) / (thrustTell * 0.7f));
+            var to = transform.position + fwd * thrustReach + right * Mathf.Lerp(thrustNext, thrustSide, thrustK) + Vector3.up * 1f;
+            var back = s0 + (right * (0.3f * sd) - Vector3.up * 0.42f - fwd * 0.12f) * armLen;                  // 옆구리까지 당긴 자리
+            var grip = Vector3.Lerp(back, s0 + (to - s0).normalized * armLen * 0.97f, thrustK);
+            var wd = Vector3.Slerp(body.TransformDirection(restDir), (to - grip).normalized, ready01).normalized;
+            grip = Vector3.Lerp(GripWorld, grip, ready01);
+            TwoBone(uArm, lArm, hand, grip, s0 + (right * sd * 0.7f - Vector3.up * 0.6f - fwd * 0.6f) * armLen);
+            if (gripHand) hand.rotation = WeaponGrip.Fit(hand, lArm, wd, gripAxis, gripArm, gripAlong, out _);
+            var wf = Vector3.ProjectOnPlane(Vector3.up, wd); if (wf.sqrMagnitude < 1e-4f) wf = right;
+            weapon.SetPositionAndRotation(GripWorld, Quaternion.LookRotation(wf, wd) * Quaternion.Inverse(Quaternion.LookRotation(flatL, longL)));
+            // 창(HourLanceFx)이 없을 때는 쥔 무기가 판정 끝까지 뻗음
+            float one = Length / grown, want = Vector3.Dot(transform.position + fwd * (thrustReach * Mathf.Lerp(0.4f, 1f, thrustK)) - GripWorld, fwd);
+            growAll = false; SetGrow(Mathf.Lerp(1f, Mathf.Clamp(want / Mathf.Max(0.1f, one), 1f, 4f), ready01));
+        }
+
         public void Release(float time = 0.4f)
         {
             if (!ready) return;
@@ -425,7 +541,8 @@ namespace CatTang
             {
                 float t0 = (streakTip ?? longL * lenL).magnitude, g0 = (streakGrip ?? longL * lenL * 0.22f).magnitude;
                 float ext = streakExtend * s.streak;
-                growTo = ActionFx.Enabled && weapon && !bodyOnly && s.streak > 0.01f && ext > 1.001f && t0 > 1e-4f ? Mathf.Min(3f, (g0 + (t0 - g0) * ext) / t0) : 1f;
+                growAll = s.grow > 1f;
+                growTo = growAll && weapon && !bodyOnly ? s.grow : ActionFx.Enabled && weapon && !bodyOnly && s.streak > 0.01f && ext > 1.001f && t0 > 1e-4f ? Mathf.Min(3f, (g0 + (t0 - g0) * ext) / t0) : 1f;
                 if (grown > 1f && growTo < grown) SetGrow(growTo);
             }
             float grow0 = grown;
@@ -435,7 +552,7 @@ namespace CatTang
             stepLength = Mathf.Max(0, s.lunge);
             brace = Mathf.Abs(ax.y) > 0.6f ? 1f : 0.42f;
             legWeight = leadStep = rearStep = weightShift = compression = rearPivot = activeReach = 0f;
-            var swingFlat = ax;                                    // 칼날(얇은 면의 옆선)이 앞장서게: 칼 면 법선 = 도는 축
+            var swingFlat = LeadFlat(ax, s.sweep, start);          // 칼날(얇은 면의 옆선)이 앞장서게: 칼 면 법선 = 도는 축
             bool horizontal = Mathf.Abs(ax.y) > 0.6f;
             float Yaw(float th) => horizontal ? s.bodyFollow * (th - s.sweep * 0.5f) * Mathf.Sign(ax.y) : 0f;
             Vector3 d0 = dir, f0 = flat; float y0 = bodyYaw, l0 = lean;
@@ -479,13 +596,20 @@ namespace CatTang
             }
             Vector3 fwd = Effects.Flat(transform.forward);
             float lastE = 0;
+            // 내려찍기: 무기는 어깨 옆에서 나가므로 끝이 예고 길 가운데에 떨어지게 안쪽으로 살짝 틀며 침 (2026-12-28)
+            float aimIn = 0f;
+            if (!horizontal && weapon && !bodyOnly)
+            {
+                var end = Quaternion.AngleAxis(s.sweep, ax) * start; float len = Length / Mathf.Max(0.01f, body.lossyScale.x);
+                if (end.z > 0.1f) aimIn = -Mathf.Clamp(Mathf.Atan2(body.InverseTransformPoint(uArm.position).x + end.x * len, end.z * len) * Mathf.Rad2Deg, -30f, 30f);
+            }
             float pullBack = -Mathf.Sign(s.sweep) * 6f;
             while (Time.time < contactAt)
             {
                 float u = Mathf.Clamp01((Time.time - strikeStart) / s.act);
                 float e = s.accelerateToImpact ? u * u * (0.35f + 0.65f * u) : Heavy(u);
                 float th = Mathf.Lerp(pullBack, s.sweep, e);
-                dir = Quaternion.AngleAxis(th, ax) * start;
+                dir = Quaternion.AngleAxis(aimIn * e, Vector3.up) * (Quaternion.AngleAxis(th, ax) * start);
                 // Hips initiate the turn and the leading foot catches the transfer.
                 float drive = Heavy(u + 0.14f * Mathf.Sin(u * Mathf.PI));
                 activeReach = s.reachDrive * Heavy(u / 0.56f);
@@ -499,7 +623,7 @@ namespace CatTang
                 if (s.lunge > 0) { transform.position += fwd * s.lunge * (e - lastE); lastE = e; }
                 yield return null;
             }
-            dir = Quaternion.AngleAxis(s.sweep, ax) * start;
+            dir = Quaternion.AngleAxis(aimIn, Vector3.up) * (Quaternion.AngleAxis(s.sweep, ax) * start);
             bodyYaw = Yaw(s.sweep) * 1.12f;
             lean = s.leanFwd;
             leadStep = rearPivot = weightShift = 1f;
@@ -569,6 +693,9 @@ namespace CatTang
             legWeight = 0f;
             plantPending = false;
             hitAfterPose = null;
+            if (thrusting && onDemand) GoHome();
+            if (onDemand && body) body.localRotation = bodyRest;
+            thrusting = onlyBody = false;
         }
 
     }

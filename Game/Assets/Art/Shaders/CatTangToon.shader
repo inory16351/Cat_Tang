@@ -53,6 +53,8 @@ Shader "CatTang/Toon"
         _OuterStencilRef ("Outer Outline Stencil Ref", Int) = 0
         [Toggle] _OutlineVertexAlpha ("Vertex Alpha = Width", Float) = 0
         [Toggle] _OutlineTangent ("Outline Normal = Tangent (각진 모델: 끊기지 않는 외곽선)", Float) = 0
+        // 재질별 빛 (2026-12-28 사용자: "너무 플랫함 · 빛 반사와 음영"): 1이면 텍스처 알파 = 재질 (0 눈 · 빛, 0.33 천, 0.66 가죽 · 돌, 1 금속). 블렌더로 구운 적 · 보스만
+        [Toggle] _MatMask ("Texture Alpha = Material", Float) = 0
         [HideInInspector] _HitWhite ("Hit White", Range(0, 1)) = 0
         [HideInInspector] _SwingGlow ("Swing Glow", Color) = (0, 0, 0, 0)
         [HideInInspector] _SwingGlowStart ("Swing Glow Start", Vector) = (0, 0, 0, 0)
@@ -103,6 +105,7 @@ Shader "CatTang/Toon"
             half4 _SwingGlow;
             float4 _SwingGlowStart, _SwingGlowEnd;
             half _KeepColor;
+            half _MatMask;
         CBUFFER_END
 
         // 브롤 스타즈풍 시험 모드 스위치 (전역, Shader.SetGlobalFloat). 0 = 원래 모습
@@ -234,6 +237,51 @@ Shader "CatTang/Toon"
                 return lerp(surface, heated, glow);
             }
 
+            // 구운 텍스처용 음영: 세 단 명암(그늘은 차갑게) + 재질마다 다른 반사.
+            //  금속 = 하늘 · 지평선 · 바닥이 비치는 띠 + 또렷한 번쩍임, 가죽 · 돌 = 넓고 약한 윤, 천 = 가장자리 결. 뒤쪽 위에서 오는 빛 테두리는 공통
+            half3 MaterialShade(half3 albedo, half3 shade, half mat, float3 N, float3 V, float3 L, half ndl, half shadow)
+            {
+                half plain = 1.0h - smoothstep(0.08h, 0.22h, mat);
+                half metal = smoothstep(0.78h, 0.92h, mat);
+                half cloth = smoothstep(0.15h, 0.28h, mat) * (1.0h - smoothstep(0.42h, 0.55h, mat));
+                half hard = saturate(1.0h - plain - metal - cloth);
+
+                half wrap = dot(N, L) * 0.5h + 0.5h;
+                half lit = smoothstep(0.23h, 0.33h, ndl * shadow);
+                half full = smoothstep(0.62h, 0.72h, ndl * shadow);
+                half deep = 1.0h - smoothstep(0.30h, 0.38h, wrap);
+                half hi = max(albedo.r, max(albedo.g, albedo.b)), lo = min(albedo.r, min(albedo.g, albedo.b));
+                half3 cool = lerp(half3(1, 1, 1), half3(0.90h, 0.92h, 1.10h), saturate((hi - lo) / max(hi, 0.05h) * 3.0h));   // 흑백(4장)은 흑백으로
+                half3 c = lerp(shade * cool, albedo * 0.93h, lit);
+                c = lerp(c, albedo * half3(1.10h, 1.07h, 1.0h), full);
+                c = lerp(c, shade * cool * 0.72h, deep * (1.0h - lit));
+
+                float3 H = normalize(L + V);
+                half ndh = saturate(dot(N, H));
+                half fres = 1.0h - saturate(dot(N, V));
+                half sun = lerp(0.35h, 1.0h, lit);
+
+                // 금속: 반사 방향의 높이로 하늘(밝음) / 지평선(어두움) / 바닥(따뜻한 되비침)
+                half ry = reflect(-V, N).y;
+                half sky = smoothstep(0.34h, 0.44h, ry) * (1.0h - smoothstep(0.80h, 0.90h, ry) * 0.5h);
+                half hor = 1.0h - smoothstep(0.10h, 0.20h, abs(ry - 0.08h));
+                half gnd = 1.0h - smoothstep(-0.55h, -0.35h, ry);
+                half3 m = c * (1.0h + sky * 0.38h - hor * 0.34h) + albedo * half3(0.20h, 0.13h, 0.10h) * gnd;
+                half sharp = smoothstep(0.955h, 0.975h, ndh);
+                m += (albedo * 0.75h + 0.28h) * sharp * sun + albedo * smoothstep(0.86h, 0.90h, ndh) * 0.22h * sun;
+                c = lerp(c, m, metal);
+
+                // 가죽 · 돌 · 나무: 넓은 윤 한 단
+                c += (albedo * 0.22h + 0.03h) * smoothstep(0.88h, 0.92h, ndh) * sun * hard;
+                // 천: 가장자리로 갈수록 결이 밝아짐
+                c += albedo * smoothstep(0.45h, 0.85h, fres) * 0.22h * sun * cloth;
+
+                // 뒤쪽 위에서 오는 테두리 빛
+                half rim = smoothstep(0.60h, 0.70h, fres) * smoothstep(0.15h, 0.45h, N.y * 0.6h - dot(N, L) * 0.25h + 0.25h);
+                c += (albedo * 0.45h + half3(0.05h, 0.05h, 0.09h)) * rim * (1.0h - plain);
+                return lerp(c, albedo * 1.12h, plain);      // 눈 · 등은 그늘지지 않고 빛남
+            }
+
             // 브롤 스타즈풍: 그림자 1단(같은 색상을 어둡게) · 선명한 단색 면 · 작고 단단한 림 · 하이라이트. 배경은 한 톤 낮고 무늬를 뭉갬
             half4 FragBrawl(Varyings i)
             {
@@ -254,7 +302,7 @@ Shader "CatTang/Toon"
                 half shadow = smoothstep(0.45h, 0.55h, mainLight.shadowAttenuation);
                 half lit = smoothstep(0.23h, 0.35h, ndl * shadow);   // 경계를 살짝 풀어 거친 노멀의 톱니를 없앰 (2026-12-28)
                 half3 lightTint = mainLight.color;
-                half3 color = lerp(shadeCol, albedo, lit) * lightTint;
+                half3 color = _MatMask > 0.5h ? MaterialShade(albedo, shadeCol, tex.a, N, V, mainLight.direction, ndl, shadow) * lightTint : lerp(shadeCol, albedo, lit) * lightTint;
                 color += albedo * SampleSH(N) * _AmbientStrength;
 
                 #if defined(_ADDITIONAL_LIGHTS)

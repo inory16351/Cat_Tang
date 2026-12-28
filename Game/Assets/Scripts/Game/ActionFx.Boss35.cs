@@ -158,15 +158,18 @@ namespace CatTang
         }
 
         /// <summary>5장 참격 빛: 먹선 그림 대신 보랏빛 → 자홍 → 흰 심지 세 겹이 같은 길을 달린다 (2026-12-22 사용자 "광효과로 그림 느낌 없애고")</summary>
-        static void TimeSweep(Vector3 at, Vector3 first, float radius, float turn, float swing, float fade, float delay = 0, Transform follow = null)
+        // 시간의 주인 낫 (2026-12-28): 몸이 남색 · 금 · 청록으로 바뀌어 자홍 참격이 겉돌았음 → 칼빛도 낫과 같은 색으로. 바닥 예고는 다른 보스와 같은 자홍 그대로
+        static readonly Color LordGold = new(1f, .70f, .20f), LordBlue = new(.20f, .38f, 1f), LordCyan = new(.25f, .92f, 1f), LordNight = new(.03f, .05f, .20f);
+        static void TimeSweep(Vector3 at, Vector3 first, float radius, float turn, float swing, float fade, float delay = 0, Transform follow = null, bool lord = false)
         {
             var g = at + Up * .24f;
-            LightArc.Sweep(g, first, radius + .15f, Mathf.Min(radius * .85f, 4), turn, TimeViolet, 1.05f, swing, fade * 1.15f, delay, follow: follow);
-            LightArc.Sweep(g, first, radius + .1f, Mathf.Min(radius * .38f, 1.8f), turn, TimePink, 1.35f, swing, fade, delay, follow: follow);
+            Color wide = lord ? LordBlue : TimeViolet, main = lord ? LordGold : TimePink;
+            LightArc.Sweep(g, first, radius + .15f, Mathf.Min(radius * .85f, 4), turn, wide, 1.05f, swing, fade * 1.15f, delay, follow: follow);
+            LightArc.Sweep(g, first, radius + .1f, Mathf.Min(radius * .38f, 1.8f), turn, main, 1.35f, swing, fade, delay, follow: follow);
             LightArc.Sweep(g, first, radius, .24f, turn, Color.white, 1.5f, swing, fade * .7f, delay, follow: follow);
             if (follow) return;
             var tip = at + Quaternion.AngleAxis(turn, Up) * Flat(first) * (radius * .9f) + Up * .3f;
-            LightFx.Glow(tip, Mathf.Min(radius, 3.4f), TimePink, 1.1f, .22f, swing * .7f);
+            LightFx.Glow(tip, Mathf.Min(radius, 3.4f), main, 1.1f, .22f, swing * .7f);
         }
 
         internal static void BossGhostCut(ref Vector3 mark, Vector3 to, Vector3 d, float radius, int index, bool end)
@@ -241,23 +244,23 @@ namespace CatTang
         {
             if (!Begin() || radius <= 0 || half <= 0) return;
             float start = clockwise ? half : -half;
-            TimeSweep(at, Yaw(d, start), radius, -2 * start, .19f, .4f);
-            SlashArc.Ground(at, Yaw(d, start), radius, -2 * start, .19f, .3f, 0, 0, TimePink, TimeDark, .55f);
+            TimeSweep(at, Yaw(d, start), radius, -2 * start, .19f, .4f, lord: true);
+            SlashArc.Ground(at, Yaw(d, start), radius, -2 * start, .19f, .3f, 0, 0, LordGold, LordNight, .55f);
             SlashArc.Ground(at + Up * .09f, Yaw(d, start * .91f), radius * .74f, -1.87f * start,
-                .17f, .27f, .061f, 1, TimePink, TimeDark, .6f);
+                .17f, .27f, .061f, 1, LordCyan, LordNight, .6f);
         }
 
         internal static void BossReapTrail(Vector3 from, Vector3 d, float length, float width, float duration)
         {
             if (!Begin(4)) return;
             var side = Side(d) * (width * .21f);
-            LightFx.Ray(from + Up * .3f, d, length * 1.04f, width * 1.35f, TimeViolet, .9f, duration + .35f, under: true);
-            LightFx.Ray(from + Up * .3f, d, length, width * .6f, TimePink, 1.1f, duration + .25f);
+            LightFx.Ray(from + Up * .3f, d, length * 1.04f, width * 1.35f, LordBlue, .9f, duration + .35f, under: true);
+            LightFx.Ray(from + Up * .3f, d, length, width * .6f, LordGold, 1.1f, duration + .25f);
             LightFx.Ray(from + Up * .35f, d, length * .97f, width * .16f, Color.white, 1.3f, duration + .15f);
             for (int i = 0; i < 2; i++)          // 길 양쪽으로 갈라지는 빛 줄 (긴 가시 그림 대신)
             {
                 var p = from + Up * .3f + side * (Sign(i) * 1.6f);
-                LightBeam.Flash(p, p + d * length, .34f, duration + .3f, duration * .8f, TimeViolet, TimePink);
+                LightBeam.Flash(p, p + d * length, .34f, duration + .3f, duration * .8f, LordBlue, LordGold);
             }
         }
 
@@ -268,9 +271,9 @@ namespace CatTang
             if (!Begin(4)) return;
             var at = body.position; at.y = 0;
             var first = Yaw(d, 118);
-            TimeSweep(at, first, radius, -280, swing, .34f, delay, body);
-            SlashArc.Ground(at, first, radius, -280, swing, .28f, delay, 0, TimePink, TimeDark, .55f, follow: body);
-            SlashArc.Ground(at + Up * .09f, Yaw(d, 104), radius * .74f, -262, swing * .94f, .25f, delay + .03f, 1, TimePink, TimeDark, .6f, follow: body);
+            TimeSweep(at, first, radius, -280, swing, .34f, delay, body, true);
+            SlashArc.Ground(at, first, radius, -280, swing, .28f, delay, 0, LordGold, LordNight, .55f, follow: body);
+            SlashArc.Ground(at + Up * .09f, Yaw(d, 104), radius * .74f, -262, swing * .94f, .25f, delay + .03f, 1, LordCyan, LordNight, .6f, follow: body);
         }
 
         internal static void BossReapEnd(Vector3 from, Vector3 d, float length, float width)

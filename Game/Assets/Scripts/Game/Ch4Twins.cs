@@ -561,8 +561,9 @@ namespace CatTang
         {
             var d = ToPlayer();
             Telegraph.Lane(transform.position, d, StabLen, StabW, T(StabTell), Telegraph.Danger, transform).NoLaser();
-            var lance = HourLanceFx.Spawn(this, Needle(), d, StabLen, StabW, T(StabTell), StabTick);
-            if (self) self.AnimLead("Stab", T(StabTell), 0.53f);   // 바늘을 뒤로 당겼다가 첫 찌르기에 맞춰 내지름
+            var stab = StabArm; if (stab && !stab.Stab(T(StabTell), StabTick, StabTime, StabLen)) stab = null;
+            var lance = HourLanceFx.Spawn(this, Needle(), d, StabLen, StabW, T(StabTell), StabTick, stab);
+            if (!stab && self) self.AnimLead("Stab", T(StabTell), 0.53f);   // 바늘을 뒤로 당겼다가 첫 찌르기에 맞춰 내지름
             yield return Wait(T(StabTell));
             // 예고가 끝난 뒤에도 마지막 찌르기까지 위험 폭을 읽을 수 있게 한다.
             Telegraph.Lane(transform.position, d, StabLen, StabW, StabTime, Telegraph.Danger, transform).NoLaser().Steady();
@@ -570,7 +571,7 @@ namespace CatTang
             int hits = 0;
             // 2026-12-22 사용자 "무기 길이랑 이펙트가 안 맞음": 찌르는 동안 분침이 고양이 쪽을 똑바로 겨눠 찌르기 끝(3m)까지 뻗었다 들어옴을 되풀이
             float stab0 = Time.time;
-            var needle = ActionFx.Enabled && !lance ? Needle() : null;
+            var needle = ActionFx.Enabled && !lance && !stab ? Needle() : null;
             var reach = needle ? WeaponReach.Play(needle, WeaponReach.LongTip(needle), _ =>
             {
                 float u = Mathf.Repeat(Time.time - stab0, StabTick) / StabTick;
@@ -587,6 +588,7 @@ namespace CatTang
                         // 사용자 "더 날카로운 시침으로 관통 찌르기" → 빚어진 시침이 박자마다 꿰뚫고, 마지막은 크게 한 방
                         ActionFx.StabFilm(transform.position + Vector3.up * 1.1f, d, 0.42f, StabLen, StabW);
                         if (lance) lance.Strike(next + 0.01f >= end || hits >= 5);
+                        else if (stab) stab.Beat(0);
                     }
                     else MeleeReachFx.Thrust(transform.position + Vector3.up * 1.1f, d, 0.42f, StabLen, StabW, 0.08f, BladeStreak.Ch4Base * 1.4f);
                     Sfx.Play("e4_stab", 0.4f, 0.15f, 3);
@@ -598,6 +600,9 @@ namespace CatTang
             yield return Wait(T(0.3f));
         }
 
+        WeaponSwingRig stabArm;
+        /// <summary>잇단 찌르기 때만 팔 · 몸 · 다리를 조종 (평소와 다른 패턴은 클립 그대로)</summary>
+        WeaponSwingRig StabArm => stabArm ? stabArm : self && !isHour && Needle() ? stabArm = WeaponSwingRig.Get(self, "Rapier", BladeStreak.Ch4Base)?.OnDemand() : null;
         Transform needleT;
         Transform Needle()
         {

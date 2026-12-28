@@ -5,7 +5,7 @@ namespace CatTang
 {
     public static class ReaperFx
     {
-        static readonly Color Ember = new(1f, 0.45f, 0.85f), EmberHot = new(1f, 0.85f, 0.95f), Feather = new(0.22f, 0.12f, 0.32f), Shard = new(0.55f, 0.25f, 0.95f);
+        static readonly Color Ember = new(1f, 0.66f, 0.22f), EmberHot = new(1f, 0.93f, 0.70f), Feather = new(0.10f, 0.14f, 0.36f), Shard = new(0.25f, 0.85f, 1f);
 
         /// <summary>대낫 큰 베기. at = 보스 발밑, dir = 벤 방향(호의 가운데), radius = 베기 반지름, cw = 시계 방향으로 휘두르는지</summary>
         public static void BigSlash(Vector3 at, Vector3 dir, float radius, float halfAngle, bool cw, bool drawn = false)
@@ -49,7 +49,7 @@ namespace CatTang
             dir.y = 0; if (dir.sqrMagnitude < 1e-4f) dir = Vector3.forward; dir.Normalize();
             if (ActionFx.Enabled) ActionFx.BossSkipScythe(null);
             else StylizedFx.Slash(at, -dir, 4.2f, StylizedFx.Void.With(sweepTime: 0.3f, tailFade: 1.2f, opacity: 0.85f), 1.6f, false, 0.6f);
-            StylizedFx.Shockwave(at + Vector3.up * 0.05f, 4.5f, StylizedFx.Magenta, 0.4f);
+            StylizedFx.Shockwave(at + Vector3.up * 0.05f, 4.5f, StylizedFx.Gold, 0.4f);
             StylizedFx.Burst(at + Vector3.up * 1.2f, 2.2f, StylizedFx.Void);
             for (int i = 0; i < 18; i++)
             {

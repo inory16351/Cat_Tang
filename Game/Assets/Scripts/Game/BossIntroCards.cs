@@ -46,7 +46,7 @@ namespace CatTang
             yield return body;
 
             // 공통 퇴장: 살짝 커지며 사라짐
-            for (float t = 0; t < 0.22f; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < 0.22f; t += Dt)
             {
                 float u = EaseInOut(t / 0.22f);
                 cardGroup.alpha = 1 - u;
@@ -207,7 +207,7 @@ namespace CatTang
             Line(stamp, new Color(0.75f, 0.1f, 0.08f, 0), 4);
             stamp.rectTransform.localRotation = Quaternion.Euler(0, 0, 14);
             bool slam = false, stamped = false;
-            for (float t = 0; t < T; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < T; t += Dt)
             {
                 if (SkipPressed()) yield break;
                 dim.color = Alpha(dim.color, 0.55f * Seg(t, 0, 0.15f));
@@ -242,7 +242,7 @@ namespace CatTang
                 drips.Add((bar, drop, Random.Range(160f, 720f), Random.Range(0.6f, 1.4f)));
             }
             var blk = MakeBlock(card, new Vector2(-330, 30), -4, new Color(1f, 0.95f, 0.85f), new Color(0.55f, 0.15f, 0.03f));
-            for (float t = 0; t < T; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < T; t += Dt)
             {
                 if (SkipPressed()) yield break;
                 dim.color = Alpha(dim.color, 0.62f * Seg(t, 0, 0.12f));
@@ -298,7 +298,7 @@ namespace CatTang
             const string pool = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
             var locked = new bool[tiles.Count];
             float nextRoll = 0;
-            for (float t = 0; t < T; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < T; t += Dt)
             {
                 if (SkipPressed()) yield break;
                 dim.color = Alpha(dim.color, 0.6f * Seg(t, 0, 0.12f));
@@ -349,10 +349,10 @@ namespace CatTang
             var blk = MakeBlock(card, new Vector2(-330, 30), 0, Color.white, def.accent2);
             var sparks = new List<(RectTransform r, Vector2 v)>();
             bool halted = false;
-            for (float t = 0; t < T; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < T; t += Dt)
             {
                 if (SkipPressed()) yield break;
-                float dt = Time.unscaledDeltaTime;
+                float dt = Dt;
                 dim.color = Alpha(dim.color, 0.55f * Seg(t, 0, 0.12f));
                 float bu = Seg(t, 0, 0.24f);
                 band.anchoredPosition = new Vector2(Mathf.LerpUnclamped(3600, 0, Back(bu, 1.2f)), 10);
@@ -416,7 +416,7 @@ namespace CatTang
             var ko = Tx(mr, def.KoLine, 32, new Vector2(0, -96), new Color(1f, 0.93f, 0.8f));
             bool popped = false;
             Snd("e_conjure");
-            for (float t = 0; t < T; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < T; t += Dt)
             {
                 if (SkipPressed()) yield break;
                 dim.color = Alpha(dim.color, 0.5f * Seg(t, 0, 0.12f));
@@ -472,7 +472,7 @@ namespace CatTang
             var glint = Img("Glint", card, new Color(1, 1, 1, 0.5f), new Vector2(-900, 0), new Vector2(90, 2200), 28);
             var blk = MakeBlock(card, wide ? new Vector2(-330, 250) : new Vector2(-330, 30), -6, Color.white, new Color(0.15f, 0.35f, 0.6f));
             Snd("e5_phantom_break_1"); Snd("e_glass");
-            for (float t = 0; t < T; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < T; t += Dt)
             {
                 if (SkipPressed()) yield break;
                 dim.color = Alpha(dim.color, 0.32f * Seg(t, 0, 0.1f));
@@ -516,7 +516,7 @@ namespace CatTang
             var blk = MakeBlock(card, new Vector2(-330, 190), ang * 0.5f, Color.white, def.accent);
             blk.ko.color = Alpha(def.accent, 0); blk.title.color = Alpha(def.accent, 0);
             Snd("e4_scythe_1");
-            for (float t = 0; t < T; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < T; t += Dt)
             {
                 if (SkipPressed()) yield break;
                 dim.color = Alpha(dim.color, 0.88f * Seg(t, 0, 0.06f));
@@ -548,19 +548,20 @@ namespace CatTang
             var seam = Img("Seam", card, def.accent2, Vector2.zero, new Vector2(0, 1200));
             var ill = Ill(card, new Vector2(0, -550), 1120, 1150, Keep);
             var parts = def.nameEn.Split('&');
-            string a = parts[0].Trim(), b = parts.Length > 1 ? parts[1].Trim() : "";
+            // 그림 왼쪽 = 가는 세검의 템포(분침), 오른쪽 = 대검 갑옷의 크로노(시침) → 이름도 그 위에
+            string a = parts.Length > 1 ? parts[1].Trim() : "", b = parts[0].Trim();
             var koParts = def.nameKo.Split('&');
             var black = new Color(0.06f, 0.06f, 0.07f);
             var nA = Tx(card, a, 150, new Vector2(-560, -20), Alpha(black, 0)); Fit(nA, 640); Fx<SkewText>(nA); Shade(nA, Alpha(def.accent2, 0.9f), 8);
             var nB = Tx(card, b, 150, new Vector2(560, -20), Alpha(Color.white, 0)); Fit(nB, 640); Fx<SkewText>(nB); Shade(nB, Alpha(def.accent2, 0.9f), 8);
-            var kA = Tx(card, koParts[0].Trim(), 44, new Vector2(-560, -130), Alpha(black, 0));
-            var kB = Tx(card, koParts.Length > 1 ? koParts[1].Trim() : "", 44, new Vector2(560, -130), Alpha(Color.white, 0));
+            var kA = Tx(card, koParts.Length > 1 ? koParts[1].Trim() : "", 44, new Vector2(-560, -130), Alpha(black, 0));
+            var kB = Tx(card, koParts[0].Trim(), 44, new Vector2(560, -130), Alpha(Color.white, 0));
             var amp = Tx(card, "&", 130, new Vector2(0, 330), Alpha(def.accent2, 0)); Line(amp, Color.black, 4);
             var title = Tx(card, def.titleEn, 56, new Vector2(0, 450), Alpha(def.accent2, 0)); Line(title, Color.black, 3); Fx<SkewText>(title);
             var chap = Tx(card, ChapterLabel, 28, new Vector2(0, 395), new Color(0.6f, 0.6f, 0.62f, 0), TextAnchor.MiddleCenter, UIKit.BodyBold);
             var ko = Tx(card, def.titleKo, 44, new Vector2(0, -470), Alpha(def.accent2, 0)); Line(ko, Color.black, 3);
             bool met = false;
-            for (float t = 0; t < T; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < T; t += Dt)
             {
                 if (SkipPressed()) yield break;
                 float u = Expo(Seg(t, 0, 0.22f));
@@ -608,7 +609,7 @@ namespace CatTang
             string full = def.nameEn;
             float nextJump = 0;
             Snd(Sfx.Has("intro_glitch") ? "intro_glitch" : "e5_phantom_split");
-            for (float t = 0; t < T; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < T; t += Dt)
             {
                 if (SkipPressed()) yield break;
                 dim.color = Alpha(dim.color, dimA * Seg(t, 0, 0.08f));
@@ -682,7 +683,7 @@ namespace CatTang
             var blk = MakeBlock(card, new Vector2(-360, 30), -5, Color.white, new Color(0.3f, 0.1f, 0.5f));
             bool ticked = false, belled = false;
             float hourEnd = -(11 * 30f + 59 * 0.5f), minEnd = -59 * 6f;
-            for (float t = 0; t < T; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < T; t += Dt)
             {
                 if (SkipPressed()) yield break;
                 dim.color = Alpha(dim.color, 0.7f * Seg(t, 0, 0.12f));

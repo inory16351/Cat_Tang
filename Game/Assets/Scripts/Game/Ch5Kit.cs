@@ -602,7 +602,8 @@ namespace CatTang
     public static class Ch5Rise
     {
         static GameObject fx;
-        public static void Scatter(RoomBuilder.RoomInfo info, System.Random rnd)
+        /// <summary>arena = 보스전 방: 싸우는 자리 안에는 붙이지 않고 바깥 풍경에만 — 보스와 무기 앞을 네모 부스러기가 가렸음 (2026-12-28)</summary>
+        public static void Scatter(RoomBuilder.RoomInfo info, System.Random rnd, bool arena = false)
         {
             if (!fx) fx = Resources.Load<GameObject>("Kit/Ch5/FX_Rise");
             if (!fx || !info.root) return;
@@ -618,9 +619,9 @@ namespace CatTang
                 var b = rs[0].bounds;
                 foreach (var r in rs) b.Encapsulate(r.bounds);
                 var at = new Vector3(Mathf.Lerp(b.min.x, b.max.x, 0.25f + (float)rnd.NextDouble() * 0.5f), b.max.y - 0.15f, Mathf.Lerp(b.min.z, b.max.z, 0.25f + (float)rnd.NextDouble() * 0.5f));
-                var go = Object.Instantiate(fx, t, true);
-                go.transform.position = at;
-                go.transform.rotation = Quaternion.identity;
+                if (arena && Mathf.Abs(at.x - info.center.x) < Mathf.Max(info.size.x * 0.5f, Ch5Kit.ArenaR) && Mathf.Abs(at.z - info.center.z) < Mathf.Max(info.size.y * 0.5f, Ch5Kit.ArenaR)) continue;
+                // 만들 때부터 제자리에: 원점에 만들고 옮기면 미리 채운 입자(prewarm · 월드 기준)가 전부 방 한가운데 쌓였음 (2026-12-28)
+                Object.Instantiate(fx, at, Quaternion.identity, t);
                 made++;
             }
         }

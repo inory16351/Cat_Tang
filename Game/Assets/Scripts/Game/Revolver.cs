@@ -79,6 +79,46 @@ namespace CatTang
         /// <summary>판정 시각 (이웃 탄의 '판정 +N' 효과 포함: 이웃이 스스로 활성화되어 있을 때)</summary>
         public int JudgeTime(int slot)
         {
+            Refresh();
+            if (!judgeOk[slot]) { judge[slot] = CalcJudge(slot); judgeOk[slot] = true; }
+            return judge[slot];
+        }
+
+        // ---------- 저장해 두는 계산 (2026-12-28 최적화) ----------
+        // 총탄을 여러 종 켜면 한 발에 효과 조회가 수백 번 일어나고, 조회마다 12칸 판정 · 특성 · 단계 효과를 처음부터 다시 셈해
+        // 한 프레임에 임시 객체 3만 개 · 20~30ms가 걸렸음. 아래 값들은 칸(탄 · 연산 · 강화) · 총 · 코스튬만으로 정해지므로
+        // 그 상태의 지문(Stamp)이 같으면 전에 셈한 것을 그대로 씀. 지문은 부를 때마다 확인하므로 결과가 늦게 바뀌는 일은 없음
+        ulong stamp; bool stamped; static int costumeFrame = -1, costume;
+        readonly int[] judge = new int[13]; readonly bool[] judgeOk = new bool[13];
+        Dictionary<int, int> countsCache; List<EffectDef> tierCache;
+        internal readonly Dictionary<(int slot, string trigger), EffectDef[]> effectCache = new();
+
+        ulong Stamp()
+        {
+            ulong h = 14695981039346656037UL;
+            void Mix(int v) { h = (h ^ (uint)v) * 1099511628211UL; }
+            if (costumeFrame != Time.frameCount) { costumeFrame = Time.frameCount; costume = Meta.SelectedCostume; }   // PlayerPrefs를 읽는 값이라 프레임에 한 번만
+            Mix(costume); Mix(DevAllAwake ? 1 : 0); Mix(rightGun?.Id ?? 0); Mix(leftGun?.Id ?? 0);
+            for (int i = 1; i <= 12; i++)
+            {
+                var s = slots[i]; Mix(s.bullet?.Id ?? 0); Mix(s.level); var ops = s.ops; int n = ops?.Count ?? 0; Mix(n);
+                for (int k = 0; k < n; k++) Mix(ops[k]?.Id ?? 0);
+            }
+            return h;
+        }
+
+        /// <summary>개발용: 저장해 둔 계산을 버림 (BulletPerfProbe 대조)</summary>
+        public void DevForget() => stamped = false;
+        /// <summary>장착 · 강화 · 코스튬이 바뀔 때마다 늘어남</summary>
+        internal int LoadoutVersion;
+        internal void Refresh()
+        {
+            ulong h = Stamp(); if (stamped && h == stamp) return;
+            stamp = h; stamped = true; Array.Clear(judgeOk, 0, judgeOk.Length); countsCache = null; tierCache = null; effectCache.Clear(); LoadoutVersion++;
+        }
+
+        int CalcJudge(int slot)
+        {
             int v = BaseJudge(slot);
             foreach (int n in new[] { slot == 1 ? 12 : slot - 1, slot == 12 ? 1 : slot + 1 })
             {
@@ -138,7 +178,8 @@ namespace CatTang
         }
 
         /// <summary>활성화된 탄에서 센 특성 개수 (+ 특성 수 보너스, 미련 6단계면 비활성화된 탄의 첫 특성도)</summary>
-        public Dictionary<int, int> TraitCounts()
+        public Dictionary<int, int> TraitCounts() { Refresh(); return countsCache ??= CalcTraitCounts(); }   // 읽기 전용으로 쓸 것
+        Dictionary<int, int> CalcTraitCounts()
         {
             var d = new Dictionary<int, int>();
             bool unawakenedFirst = false;
@@ -190,7 +231,8 @@ namespace CatTang
         }
 
         /// <summary>지금 켜져 있는 특성 단계 효과 (모든 탄에 적용)</summary>
-        public List<EffectDef> ActiveTraitEffects()
+        public List<EffectDef> ActiveTraitEffects() { Refresh(); return tierCache ??= CalcTraitEffects(); }
+        List<EffectDef> CalcTraitEffects()
         {
             var counts = TraitCounts();
             var list = new List<EffectDef>();

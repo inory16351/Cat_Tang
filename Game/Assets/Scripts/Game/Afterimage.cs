@@ -64,7 +64,7 @@ namespace CatTang
         {
             if (!model || !vivid && enemyGhosts >= MaxEnemyGhosts) return;   // 여러 마리가 한꺼번에 대시해도 잔상이 끝없이 겹치지 않게
             c.a *= GameSettings.FlashScale;   // 번쩍임 줄이기: 이동 잔상 옅게 (2026-11-26)
-            SpawnAt(model, model.position, model.rotation, c, life, vivid);
+            SpawnAt(model, model.root.position, model.rotation, c, life, vivid);   // SpawnAt의 pos = 뿌리 자리 (모델 자리를 넘기면 손 · 뜬 높이가 두 번 더해져 무기 잔상이 머리 위에 떴음)
         }
 
         public static void SpawnAt(Transform model, Vector3 pos, Color c, float life)
@@ -91,11 +91,12 @@ namespace CatTang
             a.life = life;
             a.color = c;
             if (!vivid) { a.counted = true; enemyGhosts++; }
+            var inv = Quaternion.Inverse(model.rotation);   // 껍데기는 배율 1 → 부품 자리도 실제 미터로
             model.GetComponentsInChildren(false, meshFilters);
             foreach (var mf in meshFilters)
             {
                 if (!mf.TryGetComponent<MeshRenderer>(out var mr) || !mr.enabled) continue;
-                a.AddPart(mf.sharedMesh, model.InverseTransformPoint(mf.transform.position), Quaternion.Inverse(model.rotation) * mf.transform.rotation, mf.transform.lossyScale);
+                a.AddPart(mf.sharedMesh, inv * (mf.transform.position - model.position), inv * mf.transform.rotation, mf.transform.lossyScale);
             }
             // 스킨 메시(고양이 모델): 지금 자세를 그대로 구워서 복제
             model.GetComponentsInChildren(false, skins);
@@ -105,7 +106,7 @@ namespace CatTang
                 var baked = TakeBake(smr, !vivid);
                 // 구운 메시는 스킨 메시 자기 단위(부모 배율 뺀 크기)로 나옴 → 부모 배율(고양이 Body 1.8배)을 다시 곱함.
                 // (2026-11-17 전엔 이게 빠져 몸이 0.55배로 발 쪽으로 쪼그라들고, 제 위치에 놓인 총만 팔에서 떨어져 보였음)
-                a.AddPart(baked.mesh, model.InverseTransformPoint(smr.transform.position), Quaternion.Inverse(model.rotation) * smr.transform.rotation, smr.transform.lossyScale);
+                a.AddPart(baked.mesh, inv * (smr.transform.position - model.position), inv * smr.transform.rotation, smr.transform.lossyScale);
                 a.baked.Add(baked);
             }
             // 모델이 플레이어 발밑 기준이면 위치 보정
@@ -134,6 +135,15 @@ namespace CatTang
             return a;
         }
 
+        static readonly Dictionary<int, Material[]> matSets = new();
+        static Material[] Mats(int n)
+        {
+            n = Mathf.Max(1, n);
+            if (matSets.TryGetValue(n, out var m) && m[0] == baseMat) return m;
+            m = new Material[n]; for (int i = 0; i < n; i++) m[i] = baseMat;
+            return matSets[n] = m;
+        }
+
         void AddPart(Mesh mesh, Vector3 at, Quaternion rot, Vector3 scale)
         {
             if (used == rends.Count)
@@ -149,7 +159,7 @@ namespace CatTang
             part.layer = vivid && VividLayer.Id >= 0 ? VividLayer.Id : 0;
             part.transform.localPosition = at; part.transform.localRotation = rot; part.transform.localScale = scale;
             filters[used].sharedMesh = mesh;
-            rends[used].sharedMaterial = baseMat;
+            rends[used].sharedMaterials = Mats(mesh ? mesh.subMeshCount : 1);   // 재질이 여럿인 무기도 전부 (하나만 넣으면 손잡이 조각만 그려짐)
             part.SetActive(true);
             used++;
         }

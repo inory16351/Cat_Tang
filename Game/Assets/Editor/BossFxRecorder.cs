@@ -1,6 +1,7 @@
 // 보스 패턴 이펙트 점검 녹화 (배치 모드): 패턴마다 플레이를 새로 들어가 IntroDemo.RunPattern으로 하나씩 찍음
 // 일반 적: -fxClips 1m:#0,1m:#1,4m:#2+ (#번호 = 그 장 적 순서, + = 강화형)
 // Unity.exe -batchmode -projectPath Game -executeMethod CatTang.EditorTools.BossFxRecorder.Begin -fxOut <폴더> [-fxClips 1m:Shotgun,5b:Reap180] [-fxBefore] -logFile <로그>
+// 등장 연출: -fxClips 1b:!intro,1m:!intro
 // 결과: <폴더>/<장><m|b>/<패턴>/f_000.jpg (1280×720, 15프레임). 이미 찍힌 것은 건너뜀. -fxBefore = ActionFx.Enabled 끔 (예전 이펙트)
 using System;
 using System.IO;
@@ -36,7 +37,7 @@ namespace CatTang.EditorTools
             string Arg(string n, string d) { int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : d; }
             SessionState.SetString(K + "Out", Path.GetFullPath(Arg("-fxOut", "BossFx")));
             SessionState.SetString(K + "Clips", Arg("-fxClips", AllClips));
-            SessionState.SetBool(K + "Before", a.Contains("-fxBefore"));
+            SessionState.SetBool(K + "Before", a.Contains("-fxBefore")); SessionState.SetBool(K + "Grip", a.Contains("-fxGrip"));   // 무기 쥔 모양 점검 (GripProbe)
             EditorSceneManager.OpenScene("Assets/Scenes/Run.unity", OpenSceneMode.Single);
             Index = 0; State = 1;
         }
@@ -63,16 +64,19 @@ namespace CatTang.EditorTools
                 else if (State == 3 && Age > 1.5 && PlayerController.Instance && RunManager.Instance)
                 {
                     ActionFx.Enabled = !SessionState.GetBool(K + "Before", false);
-                    RunManager.DevNoWaves = true;
+                    RunManager.DevNoWaves = true; Dev.GripProbe.On = SessionState.GetBool(K + "Grip", false);
                     UnityEngine.Random.InitState(1159);
                     var c = Clips[Index].Split(':');
                     Dev.IntroDemo.FixedSeconds = 8f; Dev.IntroDemo.PatternBusy = true;
-                    Dev.IntroDemo.RunPattern(Path.Combine(Out, "_tmp"), c[0][0] - '0', c[1].Replace('~', ':'), 8f, 0.05f, c[0][1] == 'm');
+                    // "1b:!intro" = 보스방에 실제로 들어가 등장 연출을 찍음 (중간 8초 · 메인 10초)
+                    if (c[1] == "!intro") Dev.IntroDemo.RunReal(Path.Combine(Out, "_tmp"), c[0][0] - '0', c[0][1] == 'm' ? 8f : 10f, 0.05f, c[0][1] == 'm');
+                    else
+                        Dev.IntroDemo.RunPattern(Path.Combine(Out, "_tmp"), c[0][0] - '0', c[1].Replace('~', ':'), 8f, 0.05f, c[0][1] == 'm');
                     State = 4;
                 }
                 else if (State == 4 && Age > 1)
                 {
-                    if (Dev.IntroDemo.PatternBusy && Age < 45) return;
+                    if (Dev.IntroDemo.PatternBusy && Age < (Dev.GripProbe.On ? 200 : 90)) return;
                     var tmp = Path.Combine(Out, "_tmp");
                     var made = Directory.Exists(tmp) ? Directory.GetDirectories(tmp).FirstOrDefault(d => Directory.GetFiles(d, "f_*.jpg").Length > 0) : null;
                     if (made != null) { Directory.CreateDirectory(Path.GetDirectoryName(Dir(Clips[Index]))); Directory.Move(made, Dir(Clips[Index])); }
