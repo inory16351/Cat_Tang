@@ -140,7 +140,7 @@ namespace CatTang
                     (1.72f, x => { x.Snd("e_whistle"); x.Flash(new Color(1f, 0.15f, 0.1f), 0.45f); GunkataFx.Swirl(x.Head + x.Fw * 0.3f, 0.7f, 2f, 0.5f); }),
                     (2.1f, x => x.Flash(new Color(0.2f, 1f, 0.4f), 0.4f)),
                     (2.62f, x => { x.Snd("e_spin", 0.8f); x.Swing(0, Vector3.right, new Vector3(0.2f, 0.75f, -0.62f), 150f, 0.82f, 0.16f, 0.9f, 0.5f, 1.2f, 0.1f, 16f); }),
-                    (3.44f, x => { x.Snd("e_slam_2"); x.Snd("e4_clank", 0.6f); x.Shake(0.75f); x.Flash(new Color(1f, 0.2f, 0.12f), 0.5f); var p = x.FootOf(0) + x.Fw * x.H * 0.55f; StylizedFx.GroundBlast(p, x.H * 0.4f, StylizedFx.BlastRed); StylizedFx.Shockwave(p, x.H * 1.2f, StylizedFx.Gold, 0.6f);
+                    (3.44f, x => { x.Snd("e_slam_2"); x.Snd("e4_clank", 0.6f); x.Shake(0.75f); x.Flash(new Color(1f, 0.2f, 0.12f), 0.5f); var p = x.FootOf(0) + x.Fw * x.H * 0.55f; StylizedFx.GroundBlast(p, x.H * 0.17f, StylizedFx.BlastRed); StylizedFx.Shockwave(p, x.H * 1.2f, StylizedFx.Gold, 0.6f);
                                    GunkataFx.Flare(x.WeaponTip("Weapon_Baton"), 1.8f, new Color(1f, 0.2f, 0.15f), true); x.EachRail(p); }),
                 },
             };

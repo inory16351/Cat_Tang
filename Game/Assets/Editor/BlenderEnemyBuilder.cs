@@ -35,6 +35,9 @@ namespace CatTang.EditorTools
         /// <summary>거울 검객은 EnemyCh3가 긴 칼날 메시를 이름으로 알아봄</summary>
         static string MeshName(string n) => n == "Ch3_Blade" ? Enemy.MirrorBladeLongMeshName : n + "_Blender";
 
+        /// <summary>배치에서 -only A,B 를 주면 그 이름만</summary>
+        public static void BuildOnly() { var a = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(a, "-only"); foreach (var n in a[i + 1].Split(',')) Build(n); AssetDatabase.SaveAssets(); }
+
         [MenuItem("CatTang/블렌더 적 모델 넣기")]
         public static void BuildAll() { foreach (var n in Names) Build(n); Phantom("Ch5_Phantom", 1.25f); Phantom("Ch5_Phantom_Plus", 1.42f); }
 

@@ -232,6 +232,42 @@ namespace CatTang.EditorTools
             return null;
         }
 
+        /// <summary>종지기 걸음: 고양이 질주를 그대로 쓰면 무거운 종을 든 몸이 거의 눕다시피 숙음 → 상체 숙임을 덜어 세움 (2026-12-28)</summary>
+        public static void RingerRun()
+        {
+            string path = D4 + "Ch4M_RingerRun";
+            HoldArm(CatClip("run"), path, "RS.DU=0 RS.FB=0 RA.DU=0.47 RA.FB=0.15 RA.TW=-0.35 RF=-0.42 RF.TW=-0.64 RH.DU=-0.23 RH.IO=0.32 LS.DU=0 LS.FB=0 LA.DU=0.61 LA.FB=0.1 LA.TW=-0.47 LF=-0.42 LF.TW=0.31 LH.DU=-0.1 LH.IO=-0.61 RF.TW=-0.6 RH.DU=-0.4 RH.IO=0.32 LH.IO=-1.0");
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path + ".anim"); if (!clip) return;
+            Upright(clip, 0.35f); EditorUtility.SetDirty(clip); AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>몸통 앞뒤 숙임(근육 · 몸 기울기)을 keep 비율만 남김. 고개는 숙인 만큼 들고 있었으니 같이 줄임</summary>
+        static void Upright(AnimationClip clip, float keep)
+        {
+            foreach (var b in AnimationUtility.GetCurveBindings(clip))
+                if (b.propertyName is "Spine Front-Back" or "Chest Front-Back" or "UpperChest Front-Back" or "Neck Nod Down-Up" or "Head Nod Down-Up")
+                {
+                    var c = AnimationUtility.GetEditorCurve(clip, b); var ks = c.keys;
+                    for (int i = 0; i < ks.Length; i++) { ks[i].value *= keep; ks[i].inTangent *= keep; ks[i].outTangent *= keep; }
+                    c.keys = ks; AnimationUtility.SetEditorCurve(clip, b, c);
+                }
+            var q = new AnimationCurve[4]; var qb = new EditorCurveBinding[4];
+            foreach (var b in AnimationUtility.GetCurveBindings(clip)) { int i = b.propertyName.StartsWith("RootQ.") ? "xyzw".IndexOf(b.propertyName[6]) : -1; if (i >= 0) { q[i] = AnimationUtility.GetEditorCurve(clip, b); qb[i] = b; } }
+            if (q[0] == null || q[3] == null) return;
+            const int N = 30; float len = clip.length; var o = new AnimationCurve[4]; for (int i = 0; i < 4; i++) o[i] = new AnimationCurve();
+            float a0 = 0;
+            for (int k = 0; k <= N; k++)
+            {
+                float t = len * k / N; var r = new Quaternion(q[0].Evaluate(t), q[1].Evaluate(t), q[2].Evaluate(t), q[3].Evaluate(t)).normalized;
+                var f = r * Vector3.forward; var yaw = Quaternion.Euler(0, Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg, 0);
+                a0 = Mathf.Max(a0, Quaternion.Angle(yaw, r)); var w = Quaternion.Slerp(yaw, r, keep);
+                if (Quaternion.Dot(w, r) < 0) w = new Quaternion(-w.x, -w.y, -w.z, -w.w);
+                for (int i = 0; i < 4; i++) o[i].AddKey(t, w[i]);
+            }
+            for (int i = 0; i < 4; i++) { for (int k = 0; k < o[i].length; k++) o[i].SmoothTangents(k, 0); AnimationUtility.SetEditorCurve(clip, qb[i], o[i]); }
+            Debug.Log($"[EnemyMotions] {clip.name} 몸 기울기 최대 {a0:0}도 → {a0 * keep:0}도");
+        }
+
         /// <summary>고양이 클립(src)을 그대로 쓰되, pose에 나온 근육만 '고양이 idle + 값'으로 고정 (무기 든 팔). 반복 · 길이는 src 그대로, 앞뒤 근육은 MirrorFrontBack</summary>
         /// <param name="swing">0 = 팔을 자세 그대로 고정. 0보다 크면 고정 자세 위에 원본 걸음의 팔 앞뒤 흔들림(다리와 엇갈림)을 이만큼 얹음
         /// (2026-11-20 사용자: 붕괴 거인 걸을 때 팔이 같이 안 움직임)</param>
@@ -513,7 +549,6 @@ namespace CatTang.EditorTools
             const string KN_REST = "RS.DU=0 RS.FB=0 RA.DU=0.47 RA.FB=0.21 RA.TW=-0.31 RF=-0.58 RF.TW=0.38 RH.DU=0.9 RH.IO=0.89";
             const string RP_REST = "RS.DU=0 RS.FB=0 RA.DU=0.38 RA.FB=0.17 RA.TW=-0.48 RF=-0.58 RF.TW=-0.5 RH.DU=0.12 RH.IO=0.89";
             // 달리기(고양이 run은 상체가 숙음)에서 무기 방향을 맞춘 손목
-            const string RG_RUNW = " RF.TW=-0.55 RH.DU=-0.75 RH.IO=0.32 LF.TW=0.31 LH.DU=-0.1 LH.IO=-1.51";
             const string AS_RUNW = " RF.TW=-0.1 RH.DU=-0.19 RH.IO=0.16";
 
             // ---- 종지기 ----
@@ -589,7 +624,7 @@ namespace CatTang.EditorTools
             HoldArm(idle, D4 + "Ch4M_RepairIdle", RP_REST);
             // 종지기 · 자객 전용 idle · 달리기 (무기 든 팔 고정)
             HoldArm(idle, D4 + "Ch4M_RingerIdle", RG_REST);
-            HoldArm(CatClip("run"), D4 + "Ch4M_RingerRun", RG_REST + RG_RUNW);
+            RingerRun();
             HoldArm(idle, D4 + "Ch4M_AssassinIdle", AS_REST);
             HoldArm(CatClip("run"), D4 + "Ch4M_AssassinRun", AS_REST + AS_RUNW);
         }
