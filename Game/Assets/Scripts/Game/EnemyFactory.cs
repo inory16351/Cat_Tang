@@ -145,9 +145,9 @@ namespace CatTang
             if (col) { col.radius *= 1.15f; col.height *= 1.15f; col.center = new Vector3(0, col.height / 2, 0); }
             if (plusModel || !model) return;
             model.localScale *= 1.12f;
-            // 4장 강화형: 더 녹슨 붉은 기 (md: 더 녹슬고 태엽 · 톱니가 튀어나온 모습, 붉은 눈빛), 3장: 더 밝고 차가운 빛 (md: 더 투명하고 일렁이는 모습), 1 · 2장: 더 달군 색
+            // 4장 강화형: 더 녹슨 붉은 기 (md: 더 녹슬고 태엽 · 톱니가 튀어나온 모습, 붉은 눈빛), 3장: 조금 더 밝고 차가운 빛 (단색 팔레트라 세게 곱하면 새파래짐, 2026-12-28), 1 · 2장: 더 달군 색
             var mul = e.chapter != null && e.chapter.Id >= 4 ? new Color(1.12f, 0.86f, 0.82f)
-                    : e.chapter != null && e.chapter.Id >= 3 ? new Color(0.9f, 1.15f, 1.35f) : new Color(1.15f, 0.82f, 0.68f);
+                    : e.chapter != null && e.chapter.Id >= 3 ? new Color(1.08f, 1.06f, 1.2f) : new Color(1.15f, 0.82f, 0.68f);
             // 2026-12-14 렉: 예전엔 강화형마다 r.materials로 재질을 통째로 복제 → 죽어도 복제 재질이 안 지워지고 쌓임(스테이지 3부터 전부 강화형).
             //  같은 원본 · 같은 색이면 한 벌만 만들어 나눠 씀
             foreach (var r in model.GetComponentsInChildren<Renderer>())

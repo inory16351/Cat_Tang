@@ -1747,7 +1747,7 @@ namespace CatTang.EditorTools
         // 적 테두리 (2026-11-17 사용자): 빨간 바탕선, 채도 높게, 단 형체 바깥에만 (안쪽 겹친 곳까지 빨개서 눈 아픔)
         // → 안쪽 선은 예전처럼 어두운 잉크, 빨강은 스텐실로 실루엣 바깥에만 (셰이더 OuterOutline 패스 + 렌더러 기능 CatTangOuterOutline)
         public static readonly Color EnemyOutline = new(0.78f, 0.07f, 0.12f);
-        public const float EnemyOuterWidth = 3.5f;
+        public const float EnemyOuterWidth = 2.2f;
         public const int EnemyStencil = 4;
         public static void EnemyEdge(Material m)
         {

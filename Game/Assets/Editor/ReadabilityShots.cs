@@ -97,6 +97,12 @@ namespace CatTang.EditorTools
             Draw(Telegraph.Ring(c + new Vector3(5.5f, 0, -3.5f), 2.4f, 1f, Telegraph.Danger).Grow(), 0.6f);
             Draw(Telegraph.Lane(c + spots[1] + Vector3.left * 0.6f, (hero.transform.position - (c + spots[1])).normalized, 11f, 0.16f, 1f, Telegraph.Aim), 0.5f);
 
+            // 게임에서는 BrawlStyle이 켜는 그림체 (배치 모드에선 안 돌아 적이 어둡게 찍혔음, 2026-12-28)
+            BrawlStyle.Set(true);
+            var block = new MaterialPropertyBlock();
+            foreach (var a in UnityEngine.Object.FindObjectsByType<Animator>(FindObjectsSortMode.None))
+                foreach (var r in a.GetComponentsInChildren<Renderer>()) { r.GetPropertyBlock(block); block.SetFloat("_BrawlActor", 1f); r.SetPropertyBlock(block); }
+
             // 게임 카메라
             var cam = Camera.main;
             var look = hero.transform.position + new Vector3(0, 0, 1.2f);   // 게임 카메라는 고양이 기준
@@ -212,7 +218,7 @@ namespace CatTang.EditorTools
 
         static void Save(Camera cam, string name, int w, int h)
         {
-            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { antiAliasing = 1 };
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { antiAliasing = Mathf.Max(1, ((UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline).msaaSampleCount) };
             var prev = cam.targetTexture;
             cam.targetTexture = rt;
             cam.Render();
