@@ -158,6 +158,7 @@ namespace CatTang
             Music.PlayFor(IsBossRoom ? "boss" : "stage", chapter);   // 중간 보스 뒤 스테이지 3에서 맵 곡으로 돌아옴
             ui?.Toast(IsBossRoom ? Chapter.BossName : $"{chapter}장 · 스테이지 {index + 1}/{Stages} — 방 {rooms}개");
             // 풀링 (2026-11-20): 해당 장에서 쓰는 작은 연출만 프레임마다 최대 네 개씩 미리 만든다.
+            Preload.Chapter(chapter); if (IsBossRoom && chapter < Meta.ChapterCount) Preload.Chapter(chapter + 1);   // 이펙트 그림 · 적 모델을 쓰기 전에 뒤에서 읽어 둠 (2026-12-29)
             if (poolWarmup != null) StopCoroutine(poolWarmup);
             poolWarmup = StartCoroutine(PrewarmStagePools());
             // 하수인 풀 (2026-12-14 사용자): 스테이지에 들어설 때 이 장 하수인을 종류별로 미리 지어 꺼 둠 → 웨이브 때 자리만 넣어 깨움 (EnemyPool)
@@ -323,9 +324,15 @@ namespace CatTang
             for (int k = 0; k < spots.Count; k++) plan.Add(EnemyFactory.PickMinion(Chapter));
             EnemyPool.Plan(this, Chapter, elite, plan);
             yield return new WaitForSeconds(WavePreview);
+            // 한 프레임에 넷씩 깨움 (2026-12-29: 15마리를 한꺼번에 깨우면 그 프레임만 25~30ms). 다 나올 때까지 spawning = 방이 깨끗해진 것으로 치지 않음
+            var room = current;
+            for (int k = 0; k < spots.Count; k++)
+            {
+                if (k > 0 && k % 4 == 0) yield return null;
+                if (runOver || current == null || current != room) { spawning = false; yield break; }
+                alive.Add(EnemyPool.Take(Chapter, plan[k], elite, spots[k]));
+            }
             spawning = false;
-            if (runOver || current == null) yield break;
-            for (int k = 0; k < spots.Count; k++) alive.Add(EnemyPool.Take(Chapter, plan[k], elite, spots[k]));
         }
 
         public void AddEnemy(Enemy e) { if (e) alive.Add(e); }

@@ -83,7 +83,20 @@ namespace CatTang
         static Texture2D Moon()
         {
             if (moon) return moon;
-            const int n = 512;
+            Prepare();
+            moon = new Texture2D(MoonN, MoonN, TextureFormat.RGBA32, true) { name = "IntroMoon", wrapMode = TextureWrapMode.Clamp };
+            moon.SetPixels32(moonJob.Result); moon.Apply(); moonJob = null;
+            return moon;
+        }
+
+        const int MoonN = 512;
+        static System.Threading.Tasks.Task<Color32[]> moonJob;
+        /// <summary>달 그림을 다른 스레드에서 미리 계산 (2026-12-29: 첫 보스 등장 순간에 계산하느라 0.18초 멈췄음). 게임을 켤 때 Preload가 부름</summary>
+        public static void Prepare() { if (!moon && moonJob == null) moonJob = System.Threading.Tasks.Task.Run(MoonPixels); }
+
+        static Color32[] MoonPixels()
+        {
+            const int n = MoonN;
             var px = new Color32[n * n];
             float Hand(Vector2 p, float deg, float len, float w)
             {
@@ -106,9 +119,7 @@ namespace CatTang
                     float a = Mathf.Max(disc * (1f - ink * 0.78f) * 0.92f, r > 1f ? halo : 0f);
                     px[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255));
                 }
-            moon = new Texture2D(n, n, TextureFormat.RGBA32, true) { name = "IntroMoon", wrapMode = TextureWrapMode.Clamp };
-            moon.SetPixels32(px); moon.Apply();
-            return moon;
+            return px;
         }
     }
 }

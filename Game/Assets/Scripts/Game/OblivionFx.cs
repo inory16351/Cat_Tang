@@ -246,15 +246,7 @@ namespace CatTang
             Ring(ground, 11f, radius * 0.9f, 0.25f, Ice, radius * 0.2f);
             Ring(ground, 7f, radius * 0.6f, 0.15f, new Color(0.8f, 0.95f, 1f), 0.2f);
             CameraFollow.Shake(0.16f);
-            host.StartCoroutine(Stop(0.06f));
-        }
-
-        static IEnumerator Stop(float real)
-        {
-            if (Time.timeScale < 0.99f) yield break;
-            Time.timeScale = 0.05f;
-            yield return new WaitForSecondsRealtime(real);
-            if (Time.timeScale > 0f && Time.timeScale < 0.06f) Time.timeScale = 1f;
+            CombatHitStop.Hold(0.06f, 0.05f);
         }
     }
 

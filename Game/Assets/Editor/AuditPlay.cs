@@ -43,6 +43,18 @@ namespace CatTang.EditorTools
             EditorApplication.isPlaying = true;
         }
 
+        /// <summary>렉 점검용 리눅스 빌드 (Dev/PlayPerf.cs가 들어감): -perfPlayer 실행 파일 경로</summary>
+        public static void PerfBuild()
+        {
+            var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(), locationPathName = Arg("-perfPlayer", ""),
+                target = BuildTarget.StandaloneLinux64, extraScriptingDefines = new[] { "PERF_PLAYER" }, options = BuildOptions.CompressWithLz4
+            });
+            Debug.Log($"[검수] 빌드 {r.summary.result} {r.summary.totalTime} {r.summary.totalSize / 1048576}MB 오류 {r.summary.totalErrors}");
+            EditorApplication.Exit(r.summary.totalErrors == 0 ? 0 : 1);
+        }
+
         /// <summary>남쪽 벽(카메라 쪽) 건물이 고양이를 얼마나 가리는지: 장 · 스테이지마다 가장 높은 정면의 높이 (장마다 '남쪽 배율'을 곱한 뒤)</summary>
         public static void Walls()
         {

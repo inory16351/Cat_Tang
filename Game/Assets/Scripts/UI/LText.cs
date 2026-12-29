@@ -30,16 +30,24 @@ namespace CatTang
         protected override void OnEnable()
         {
             base.OnEnable();
-            Loc.Changed += Retranslate;
+            if (!hooked) { hooked = true; Loc.Changed += RetranslateAll; }
+            live.Add(this);
             SyncFont();
             if (src != null) { var t = Loc.T(src); if (t != base.text) base.text = t; }
         }
 
         protected override void OnDisable()
         {
-            Loc.Changed -= Retranslate;
+            live.Remove(this);
             base.OnDisable();
         }
+
+        // 켜져 있는 글자 명단 (2026-12-29: 글자마다 Loc.Changed에 직접 걸면 걸 때마다 명단 수백 개가 통째로 복사돼, 창 하나 여는 데 1MB씩 버렸음)
+        static readonly System.Collections.Generic.HashSet<LText> live = new();
+        static bool hooked;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetLive() { live.Clear(); if (hooked) Loc.Changed -= RetranslateAll; hooked = false; }
+        static void RetranslateAll() { foreach (var t in new System.Collections.Generic.List<LText>(live)) if (t) t.Retranslate(); }
 
         void Retranslate()
         {

@@ -41,6 +41,14 @@ namespace CatTang
                 anim.transform.localPosition -= Vector3.up * known;
                 return;
             }
+            string name = null;
+            foreach (var smr in GetComponentsInChildren<SkinnedMeshRenderer>(true)) if (smr.sharedMesh) { name = Measured.Key("foot", smr.sharedMesh, anim.runtimeAnimatorController ? anim.runtimeAnimatorController.name : ""); break; }
+            if (name != null && Measured.Get(name, out var q))            // 미리 잰 값 (2026-12-29)
+            {
+                enabled = false; measured[key] = q[0];
+                anim.transform.localPosition -= Vector3.up * q[0];
+                return;
+            }
             // 2026-11-23 사용자: 일루시오 · 기로틴이 떠 있음 → 등장 연출이 처음에 몸을 숨기면(Hide) 이 순간 스킨이 다 꺼져 있어 못 재고 끝났음.
             //  보이는 스킨이 하나도 없으면 다시 보일 때까지 기다렸다 잼 (최대 10초)
             bool anyOn = false;
@@ -72,7 +80,7 @@ namespace CatTang
             var t = anim.transform;
             float ps = t.parent ? t.parent.lossyScale.y : 1f;
             float local = Mathf.Abs(gap) < 0.03f ? 0f : gap / Mathf.Max(1e-4f, ps);
-            if (key.Item1 != 0) measured[key] = local;                     // 부모 배율로 나눈 값이라 강화형(1.12배)에도 그대로 맞음
+            if (key.Item1 != 0) { measured[key] = local; if (name != null) Measured.Put(name, local); }                     // 부모 배율로 나눈 값이라 강화형(1.12배)에도 그대로 맞음
             if (local != 0f) t.localPosition -= Vector3.up * local;
         }
     }

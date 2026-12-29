@@ -51,7 +51,7 @@ namespace CatTang
             fx.accentSize = size * (boss ? 0.55f : 0.7f);
             fx.isBoss = boss;
             fx.MakeImage(camT);
-            fx.StartCoroutine(fx.Stop(boss ? 0.06f : 0.1f));
+            CombatHitStop.Hold(boss ? 0.06f : 0.1f, 0.04f);
             CameraFollow.Shake(boss ? 0.12f : 0.2f);
             var hp = target.GetComponent<Health>();
             if (hp) hp.TraitTint(new Color(0.15f, 0f, 0.02f), 0.85f, 0.35f);
@@ -114,14 +114,6 @@ namespace CatTang
             r.SetPropertyBlock(b);
             r.enabled = delay <= 0f;
             slashes.Add(new Slash { pivot = pivot, r = r, b = b, start = delay, from = from, dir = dir, len = len });
-        }
-
-        System.Collections.IEnumerator Stop(float real)
-        {
-            if (Time.timeScale < 0.99f) yield break;                            // 다른 멈춤 · 슬로우 중이면 건드리지 않음
-            Time.timeScale = 0.04f;
-            yield return new WaitForSecondsRealtime(real);
-            if (Time.timeScale > 0f && Time.timeScale < 0.05f) Time.timeScale = 1f;
         }
 
         void Update()

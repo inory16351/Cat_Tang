@@ -258,7 +258,15 @@ namespace CatTang
                 width = f.w * head.lossyScale.y;
                 return true;
             }
+            string name = key != 0 ? Measured.Key("eye", smr0.sharedMesh, ColorUtility.ToHtmlStringRGB(tint ?? Ch4Red)) : null;
+            if (name != null && Measured.Get(name, out var q) && q.Length == 7)   // 미리 잰 값 (2026-12-29: 여기서 재면 모델마다 100ms)
+            {
+                f = faceCache[key] = (new Vector3(q[0], q[1], q[2]), new Vector3(q[3], q[4], q[5]), q[6]);
+                at[0] = head.TransformPoint(f.l); at[1] = head.TransformPoint(f.r); width = f.w * head.lossyScale.y;
+                return true;
+            }
             bool ok = FaceFromMeshBake(head, at, out width);
+            if (ok && name != null) { var l = head.InverseTransformPoint(at[0]); var r = head.InverseTransformPoint(at[1]); Measured.Put(name, l.x, l.y, l.z, r.x, r.y, r.z, width / Mathf.Max(1e-4f, head.lossyScale.y)); }
             if (ok && key != 0) faceCache[key] = (head.InverseTransformPoint(at[0]), head.InverseTransformPoint(at[1]), width / Mathf.Max(1e-4f, head.lossyScale.y));
             return ok;
         }

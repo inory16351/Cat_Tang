@@ -20,7 +20,7 @@ namespace CatTang
         public const string ReqKey = "cattang.botreq", ProfKey = "cattang.botprof", RunsKey = "cattang.botruns";
         public static BalanceBot Inst;
         public static string Profile = "mid";
-        const float Speed = 3f;                                       // 2026-12-02: 2 → 3 (기록은 게임 시간이라 배속과 무관, 측정 시간 단축)
+        public static float Speed = 3f;                                       // 2026-12-02: 2 → 3 (기록은 게임 시간이라 배속과 무관, 측정 시간 단축)
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()

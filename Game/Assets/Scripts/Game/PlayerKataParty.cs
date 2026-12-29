@@ -363,14 +363,18 @@ namespace CatTang
             KataWarm = true;
         }
 
+        bool keepingBank;
         /// <summary>장비 · 겉모습이 바뀌면 궁 전에 분신 실루엣을 다시 구워 둠 (한 프레임에 한 자세)</summary>
         public IEnumerator KataKeepBank()
         {
+            // 하나만 돎 (2026-12-29 플레이봇: 스테이지마다 하나씩 더 켜져 5장엔 스무 개 가까이가 같은 모델을 함께 구웠음 → 오래 할수록 보스 연출 앞뒤가 80ms씩 멈춤)
+            if (keepingBank) yield break;
+            keepingBank = true;
             var wait = new WaitForSeconds(1f);
             while (true)
             {
                 yield return wait;
-                if (!ultimateActive && poser && model && health.Alive) yield return KataBank.Warm(poser, model, rightMuzzle, leftMuzzle, () => ultimateActive);
+                if (!ultimateActive && !BossIntro.Playing && poser && model && health.Alive) yield return KataBank.Warm(poser, model, rightMuzzle, leftMuzzle, () => ultimateActive || BossIntro.Playing);   // 연출 동안엔 고양이를 숨겨 겉모습이 바뀐 것으로 보임 → 쉼
             }
         }
 

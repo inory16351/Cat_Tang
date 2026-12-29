@@ -482,17 +482,11 @@ namespace CatTang
             var cam = Camera.main;
             var toCam = cam ? (cam.transform.position - at).normalized : Vector3.back;
             FxEffect.Spawn("FX_HitCrit", at, Quaternion.LookRotation(-toCam), 0.9f, HurtFx);
-            if (!ultimateActive && !health.DotHit) StartCoroutine(HitStop(0.05f + 0.04f * power));
+            if (!ultimateActive && !health.DotHit) HitStop(0.05f + 0.04f * power);
         }
 
         /// <summary>히트스톱: 맞는 순간 아주 잠깐 멈춤 (실제 시간). 다른 연출(멈춤 화면 · 슬로우) 중이면 건드리지 않음</summary>
-        IEnumerator HitStop(float realSeconds)
-        {
-            if (Time.timeScale < 0.99f) yield break;
-            Time.timeScale = 0.04f;
-            yield return new WaitForSecondsRealtime(realSeconds);
-            if (Time.timeScale > 0f && Time.timeScale < 0.05f) Time.timeScale = 1f;
-        }
+        void HitStop(float realSeconds) => CombatHitStop.Hold(realSeconds, 0.04f);
 
         void ChanceDodge()
         {

@@ -76,7 +76,13 @@ namespace CatTang
             else if (bones[0].parent) footLen = Vector3.Distance(bones[0].position, bones[0].parent.position) * 0.4f;
             footLen = Mathf.Max(0.15f, footLen);
 
-            var clouds = CollectFootPoints(bones, toeBones);
+            // 같은 모델은 한 번만 (2026-12-29: 거인이 나올 때마다 메시를 통째로 구웠음) — 발 뼈 기준 좌표라 크기가 달라도 그대로
+            var body = GetComponentInChildren<SkinnedMeshRenderer>(); var key = (body && body.sharedMesh ? body.sharedMesh.GetInstanceID() : 0, bones.Length);
+            if (key.Item1 == 0 || !cloudCache.TryGetValue(key, out var clouds))
+            {
+                clouds = CollectFootPoints(bones, toeBones);
+                if (key.Item1 != 0 && System.Array.TrueForAll(clouds, c => c.Length >= 4)) cloudCache[key] = clouds;
+            }
             for (int i = 0; i < bones.Length; i++)
             {
                 var f = new Foot { bone = bones[i], toe = toeBones[i], pts = clouds[i], lastStep = -9 };
@@ -84,6 +90,8 @@ namespace CatTang
                 feet.Add(f);
             }
         }
+
+        static readonly Dictionary<(int mesh, int feet), Vector3[][]> cloudCache = new();
 
         /// <summary>스킨 메시를 지금 자세로 구워 발마다 발 근처 정점을 골라 발 뼈 기준 좌표로 (없으면 발목 한 점)</summary>
         Vector3[][] CollectFootPoints(Transform[] bones, Transform[] toeBones)
