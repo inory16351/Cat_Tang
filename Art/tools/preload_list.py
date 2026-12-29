@@ -23,6 +23,7 @@ for f in sorted(glob.glob(root + '/Resources/FX/anim/*.png')):
     seen.setdefault((p, 'Texture2D'), (int(m.group(1)) if m else 0, (2, 0)))
 for f in sorted(glob.glob(root + '/Resources/Icons/*/*.png')):                 # 총탄 · 총 · 특성 · 스킬 그림 (창을 여는 순간 읽던 것)
     seen.setdefault(('Icons/' + os.path.basename(os.path.dirname(f)) + '/' + os.path.basename(f)[:-4], 'Texture2D'), (0, (2, 1)))
-l = sorted((k, r, p, t) for (p, t), (k, r) in seen.items())
+l = sorted([(k, r, p, t) for (p, t), (k, r) in seen.items()] +
+           [(5, (9, 0), p, 'GameObject') for p in ('Enemies/Ch1_Boss', 'Enemies/Ch2_Boss', 'Kit/Ch3/Ch3_Whale', 'Enemies/Ch4_Knight')])   # 5장 보스가 부르는 옛 보스 환영 (앞 장 것은 그때 이미 놓아 줌)
 open(out, 'w', encoding='utf-8').write(''.join(f'{k}\t{p}\t{t}\n' for k, r, p, t in l))
 for c in range(6): print(c, sum(x[0] == c for x in l))

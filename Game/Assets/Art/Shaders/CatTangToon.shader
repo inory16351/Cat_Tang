@@ -55,6 +55,8 @@ Shader "CatTang/Toon"
         [Toggle] _OutlineTangent ("Outline Normal = Tangent (각진 모델: 끊기지 않는 외곽선)", Float) = 0
         // 재질별 빛 (2026-12-28 사용자: "너무 플랫함 · 빛 반사와 음영"): 1이면 텍스처 알파 = 재질 (0 눈 · 빛, 0.33 천, 0.66 가죽 · 돌, 1 금속). 블렌더로 구운 적 · 보스만
         [Toggle] _MatMask ("Texture Alpha = Material", Float) = 0
+        // 키트 재질 묶기 (KitShadowBuilder): 색만 다른 재질칸을 하나로 합치고 원래 Base Color를 꼭짓점 색(sRGB)으로 옮김
+        [Toggle] _VertexTint ("Vertex Color = Base Color", Float) = 0
         [HideInInspector] _HitWhite ("Hit White", Range(0, 1)) = 0
         [HideInInspector] _SwingGlow ("Swing Glow", Color) = (0, 0, 0, 0)
         [HideInInspector] _SwingGlowStart ("Swing Glow Start", Vector) = (0, 0, 0, 0)
@@ -68,6 +70,7 @@ Shader "CatTang/Toon"
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
 
         TEXTURE2D(_BaseMap);
         SAMPLER(sampler_BaseMap);
@@ -106,6 +109,7 @@ Shader "CatTang/Toon"
             float4 _SwingGlowStart, _SwingGlowEnd;
             half _KeepColor;
             half _MatMask;
+            half _VertexTint;
         CBUFFER_END
 
         // 브롤 스타즈풍 시험 모드 스위치 (전역, Shader.SetGlobalFloat). 0 = 원래 모습
@@ -183,6 +187,7 @@ Shader "CatTang/Toon"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float2 uv : TEXCOORD0;
+                half4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -193,6 +198,7 @@ Shader "CatTang/Toon"
                 float3 positionWS : TEXCOORD1;
                 float3 normalWS : TEXCOORD2;
                 float fogFactor : TEXCOORD3;
+                half3 tint : TEXCOORD4;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -207,6 +213,7 @@ Shader "CatTang/Toon"
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
                 o.fogFactor = ComputeFogFactor(p.positionCS.z);
+                o.tint = _VertexTint > 0.5 ? SRGBToLinear(v.color.rgb) : half3(1, 1, 1);
                 return o;
             }
 
@@ -287,6 +294,7 @@ Shader "CatTang/Toon"
             {
                 bool actor = _BrawlActor > 0.5;
                 half4 tex = SAMPLE_TEXTURE2D_BIAS(_BaseMap, sampler_BaseMap, i.uv, actor ? 0.25 : 0.75) * _BaseColor;
+                tex.rgb *= i.tint;
                 tex.rgb = Recolor(tex.rgb);
                 half3 hsv = RgbToHsv(tex.rgb);
                 if (actor) { hsv.y = saturate(hsv.y * 1.25 + 0.04); hsv.z = saturate(hsv.z * 1.0); }
@@ -334,6 +342,7 @@ Shader "CatTang/Toon"
                 UNITY_SETUP_INSTANCE_ID(i);
                 if (_CatTangBrawl > 0.5) return FragBrawl(i);
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor;
+                tex.rgb *= i.tint;
                 tex.rgb = Recolor(tex.rgb);
                 half3 albedo = lerp(dot(tex.rgb, half3(0.299, 0.587, 0.114)).xxx, tex.rgb, _Saturation) * _Brightness;
                 float3 N = normalize(i.normalWS);

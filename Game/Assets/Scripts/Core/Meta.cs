@@ -96,7 +96,8 @@ namespace CatTang
 
         // ---------- 보스 등장 연출 (첫 만남은 스킵 불가) ----------
         public static bool IntroSeen(string id) => InSandbox || PlayerPrefs.GetInt(P + "intro." + id, 0) == 1;
-        public static void MarkIntroSeen(string id) { PlayerPrefs.SetInt(P + "intro." + id, 1); PlayerPrefs.Save(); }
+        // 여기서 바로 디스크에 쓰면(Save) 연출이 끝나고 싸움이 시작되는 순간 0.15초 멈춤 (2026-12-29) → 다음 저장(죽음 · 장 클리어 · 끌 때)에 같이 써짐
+        public static void MarkIntroSeen(string id) => PlayerPrefs.SetInt(P + "intro." + id, 1);
 
         public static void RunEnded()
         {

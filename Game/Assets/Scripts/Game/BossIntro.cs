@@ -169,6 +169,7 @@ namespace CatTang
             CameraFollow.Hold = true;
             HideHud(true);
             BuildUi();
+            StartCoroutine(UploadCards());
             Music.Duck(0.3f, 0.4f);                          // 연출 동안 보스 곡을 낮춤 → 정지 순간 침묵 → 끝나며 곡을 처음부터 크게
             if (Sfx.Has("intro_riser")) Snd("intro_riser", 0.8f);
 

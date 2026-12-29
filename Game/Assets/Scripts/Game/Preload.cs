@@ -21,7 +21,7 @@ namespace CatTang
         static void Clear() { inst = null; list.Clear(); held.Clear(); }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Boot() { BossIntroSky.Prepare(); Chapter(0); Chapter(1); }   // 판은 늘 1장부터
+        static void Boot() { BossIntroSky.Prepare(); BossIntro.PrepareCards(); Chapter(0); Chapter(1); }   // 판은 늘 1장부터
 
         /// <summary>그 장에서 쓸 것을 뒤에서 읽기 시작. 두 장 앞의 것은 놓아 줌 (1장은 다음 판에 바로 쓰므로 둠)</summary>
         public static void Chapter(int ch)

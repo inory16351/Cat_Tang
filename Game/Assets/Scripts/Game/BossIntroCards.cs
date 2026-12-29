@@ -113,40 +113,50 @@ namespace CatTang
 
         string ChapterLabel => $"CHAPTER {def.Chapter}   ·   {(def.main ? "BOSS" : "MID BOSS")}";
 
-        static Sprite circle, soft;
-        static Sprite Circle() => circle ? circle : circle = MakeDisc(128, false);
-        static Sprite Soft() => soft ? soft : soft = MakeDisc(256, true);
-        static Sprite MakeDisc(int n, bool feather)
+        // 카드에 쓰는 원 · 빛 · 고리 그림. 카드가 뜨는 순간에 점마다 계산해 0.04~0.06초 멈췄음 → 게임을 켤 때 다른 스레드에서 미리 계산 (2026-12-29)
+        static Sprite circle, soft, ringSpr;
+        static System.Threading.Tasks.Task<Color32[]> circleJob, softJob, ringJob;
+        public static void PrepareCards()
+        {
+            if (!circle) circleJob ??= System.Threading.Tasks.Task.Run(() => DiscPixels(128, false));
+            if (!soft) softJob ??= System.Threading.Tasks.Task.Run(() => DiscPixels(256, true));
+            if (!ringSpr) ringJob ??= System.Threading.Tasks.Task.Run(() => RingPixels(512));
+        }
+        /// <summary>계산이 끝난 그림을 한 프레임에 하나씩 올려 둠 (연출이 시작될 때, 카드보다 몇 초 앞)</summary>
+        static IEnumerator UploadCards() { PrepareCards(); yield return null; Circle(); yield return null; Soft(); yield return null; RingSprite(); }
+        static Sprite Circle() { if (!circle) { PrepareCards(); circle = Upload(128, ref circleJob); } return circle; }
+        static Sprite Soft() { if (!soft) { PrepareCards(); soft = Upload(256, ref softJob); } return soft; }
+        static Sprite RingSprite() { if (!ringSpr) { PrepareCards(); ringSpr = Upload(512, ref ringJob); } return ringSpr; }
+        static Sprite Upload(int n, ref System.Threading.Tasks.Task<Color32[]> job)
         {
             var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-            var px = new Color32[n * n];
+            tex.SetPixels32(job.Result); job = null; tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect);
+        }
+        static Color32[] DiscPixels(int n, bool feather)
+        {
+            var px = new Color32[n * n]; float h = n / 2f;
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
                 {
-                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(n / 2f, n / 2f)) / (n / 2f);
+                    float dx = x + 0.5f - h, dy = y + 0.5f - h, d = Mathf.Sqrt(dx * dx + dy * dy) / h;
                     float a = feather ? Mathf.Clamp01(1 - d) * Mathf.Clamp01(1 - d) : Mathf.Clamp01((1 - d) * n / 4f);
                     px[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255));
                 }
-            tex.SetPixels32(px); tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f));
+            return px;
         }
-        static Sprite ringSpr;
-        static Sprite RingSprite()
+        static Color32[] RingPixels(int n)
         {
-            if (ringSpr) return ringSpr;
-            const int n = 512;
-            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-            var px = new Color32[n * n];
+            var px = new Color32[n * n]; float h = n / 2f;
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
                 {
-                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(n / 2f, n / 2f)) / (n / 2f);
+                    float dx = x + 0.5f - h, dy = y + 0.5f - h, d = Mathf.Sqrt(dx * dx + dy * dy) / h;
                     float outer = Mathf.Clamp01((0.06f - Mathf.Abs(d - 0.93f)) * n / 2f);       // 굵은 바깥 테
                     float inner = Mathf.Clamp01((0.012f - Mathf.Abs(d - 0.8f)) * n / 2f);       // 가는 안 테
                     px[y * n + x] = new Color32(255, 255, 255, (byte)(Mathf.Max(outer, inner) * 255));
                 }
-            tex.SetPixels32(px); tex.Apply();
-            return ringSpr = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f));
+            return px;
         }
 
         /// <summary>왼쪽 글자 묶음 (챕터 · 칭호 · 이름 · 한글) — 여러 카드가 같이 씀</summary>
