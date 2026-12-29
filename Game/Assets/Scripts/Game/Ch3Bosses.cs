@@ -1623,7 +1623,8 @@ namespace CatTang
             var at = Effects.Flat(p.transform.position);
             if (anim) anim.Play(WhaleAnim.Move.Plunge, 1.35f);
             Height(12f);
-            Telegraph.Ring(at, 3.5f, 1.2f, Telegraph.Danger);
+            Telegraph.Ring(at, 3.5f, 1.2f, Telegraph.Danger).NoGlint();
+            GlintBeforeHit(1.35f, at);
             yield return Wait(1.2f);
             Sfx.Play("e3b_slam", 1f, 0f, 2);
             transform.position = new Vector3(at.x, transform.position.y, at.z);

@@ -131,15 +131,16 @@ namespace CatTang
 
         /// <summary>피해 받기. 플레이어는 대시 중이면 저스트 회피, 확률 회피 판정. crit = 치명타 전용 숫자로 띄움.
         /// bonusFrac = 피해 중 정지된 적 추가 피해 몫 (0~1) → 그만큼은 초록 숫자로 따로 띄움</summary>
+        /// <param name="ignoreDash">대시 무적만 무시 (2장 빨간불: 움직이면 안 되는 기믹). 방패 · 불릿 파티 무적은 그대로 막음</param>
         /// <remarks>condFrac = 조건부 추가 피해 몫 (보스 · 표식 · 상태 이상 · 거리 · 판정 시각 등, 0~1) → 그만큼은 금빛 숫자로 따로 (2026-11-18 사용자)</remarks>
         public void TakeDamage(float dmg, bool fromDelayed = false, bool crit = false, float bonusFrac = 0, float condFrac = 0,
-                               float hitStop = 0f, bool unavoidable = false)
+                               float hitStop = 0f, bool unavoidable = false, bool ignoreDash = false)
         {
             // 같은 프레임에 이미 예약된 피해도 안내 창 뒤에서 들어오지 않도록 한다.
             if (!Alive || (isPlayer && Time.timeScale == 0 && (StoryOverlay.HintOpen || StoryHints.busy))) return;
             if (!unavoidable)
             {
-                if (isPlayer && dashing) { OnJustDodge?.Invoke(); return; }
+                if (isPlayer && dashing && !ignoreDash) { OnJustDodge?.Invoke(); return; }
                 if (invulnerable || guards > 0) { OnBlocked?.Invoke(); return; }
             }
             if (isPlayer && PlayerController.Instance)

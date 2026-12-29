@@ -479,7 +479,8 @@ namespace CatTang
             // 반지름 = 대검 칼빛이 닿는 거리 (예고 · 판정 같은 값, 조종기가 없으면 SpinR)
             float spinR = r ? r.EffectRadius(SpinStreak) : SpinR;
             if (spinR < 1f) spinR = SpinR;
-            Telegraph.Ring(transform.position, spinR, tell, Telegraph.Danger, transform);
+            Telegraph.Ring(transform.position, spinR, tell, Telegraph.Danger, transform).NoGlint();
+            GlintBeforeHit(tell + act);
             if (r) r.Play(new WeaponSwingRig.Swing
             {
                 axis = new Vector3(0, 1f, 0.12f), from = new Vector3(0.75f, -0.12f, -0.65f), sweep = -110f,
@@ -516,7 +517,8 @@ namespace CatTang
             {
                 var at = ClampA(Effects.Flat(p.transform.position) + Quaternion.Euler(0, i * 120f + Random.Range(-30f, 30f), 0) * Vector3.forward * Random.Range(0.5f, 3f));
                 pts.Add(at);
-                Telegraph.Ring(at, BrandR, T(BrandTell), Telegraph.Danger);
+                Telegraph.Ring(at, BrandR, T(BrandTell), Telegraph.Danger).NoGlint();
+                GlintBeforeHit(T(BrandTell) + T(BrandGap), at);
                 yield return Wait(T(BrandGap));
             }
             yield return Wait(T(BrandTell) - T(BrandGap) * 2);

@@ -192,6 +192,7 @@ namespace CatTang
             Telegraph.Ring(p.transform.position, 1.2f, RedTime, Ch2Fx.Red, p.transform);
             Vector3 anchor = p.transform.position;
             bool punished = false;
+            float grace = p.health.dashing ? Time.time + 0.3f : 0f;   // 노란불에 시작한 대시는 끝날 때까지 봐줌
             float end = Time.time + RedTime;
             int fired = 0;
             float a0 = Random.Range(0f, 360f);
@@ -207,11 +208,12 @@ namespace CatTang
                     b.shootable = true;
                     fired++;
                 }
-                bool moved = Effects.Flat(p.transform.position - anchor).magnitude > 0.25f || p.health.dashing;
+                if (Time.time < grace) { if (p.health.dashing) anchor = p.transform.position; else grace = 0f; }
+                bool moved = Time.time >= grace && (Effects.Flat(p.transform.position - anchor).magnitude > 0.25f || p.health.dashing);
                 if (moved && !punished)
                 {
                     punished = true;
-                    p.health.TakeDamage(p.health.maxHp * RedDmg);
+                    p.health.TakeDamage(p.health.maxHp * RedDmg, ignoreDash: true);   // 대시도 움직인 것 → 대시 무적으로 못 피함
                     FxBurst.Spawn(p.transform.position + Vector3.up, 2f, FxBurst.Kind.Explosion, Ch2Fx.Red);
                     BossFx.Toast("빨간불에 움직였다!");
                 }
@@ -953,8 +955,9 @@ namespace CatTang
             bool act = ActionFx.CanRod(self);
             const float Lead = .24f;
             float show = act ? Mathf.Max(.1f, T(0.8f) - Lead) : T(0.8f);
-            Telegraph.Sector(transform.position, right, RodR, RodHalf, show, Telegraph.Danger, transform);
-            Telegraph.Sector(transform.position, -right, RodR, RodHalf, show, Telegraph.Danger, transform);
+            Telegraph.Sector(transform.position, right, RodR, RodHalf, show, Telegraph.Danger, transform).NoGlint();
+            Telegraph.Sector(transform.position, -right, RodR, RodHalf, show, Telegraph.Danger, transform).NoGlint();
+            GlintBeforeHit(T(0.8f));
             if (act)
             {
                 // 2026-12-22 "텔레그래프가 나올 때 준비 모션은 괜찮음": 예고 끝 0.45초 전 두 손에 짧은 시침이 생기고 팔을 뻗어 뒤로 감음 →

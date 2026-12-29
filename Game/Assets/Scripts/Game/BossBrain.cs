@@ -181,6 +181,17 @@ namespace CatTang
             EnemyProjectile.Spawn(transform.position + Vector3.up * height + dir.normalized * ShotSpawnOffset, dir, speed, dmg, range, style, hour);
         }
 
+        /// <summary>
+        /// 예고가 사라지고 한참 뒤에 맞는 공격의 주황 십자: 예고 끝이 아니라 실제로 맞기 0.15초 전에 (2026-12-29: 십자에 맞춰 대시하면
+        /// 무적 0.26초가 먼저 끝나 오히려 맞았음). 예고에는 NoGlint를 붙이고 이걸 부름. hitIn = 지금부터 맞을 때까지, at 없으면 보스 자리
+        /// </summary>
+        protected void GlintBeforeHit(float hitIn, Vector3? at = null) => StartCoroutine(GlintLate(hitIn, at));
+        IEnumerator GlintLate(float hitIn, Vector3? at)
+        {
+            yield return Wait(Mathf.Max(0f, hitIn - Telegraph.GlintLead));
+            if (hp && hp.Alive) Telegraph.Glint(at ?? transform.position);
+        }
+
         /// <summary>플레이어가 원 안이면 피해</summary>
         protected static bool HitCircle(Vector3 at, float radius, float dmg)
         {

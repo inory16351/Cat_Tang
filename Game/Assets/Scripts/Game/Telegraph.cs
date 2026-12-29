@@ -351,6 +351,14 @@ namespace CatTang
         public Telegraph NoGlint() { glint = false; return this; }
         /// <summary>주황 십자 예고 섬광이 뜬 순간 (자리)</summary>
         public static event System.Action<Vector3> Glinted;
+        /// <summary>맞기 이만큼 전에 주황 십자 (대시 무적 0.26초 안에 들어오는 시간)</summary>
+        public const float GlintLead = 0.15f;
+        /// <summary>주황 십자 + 극한 회피 안내(DodgeHints). 예고가 끝난 뒤 늦게 맞는 공격은 BossBrain.GlintBeforeHit이 부름</summary>
+        public static void Glint(Vector3 at)
+        {
+            GunkataFx.WarnGlint(at + Vector3.up * 1.6f);
+            Glinted?.Invoke(at);
+        }
         /// <summary>원 자체가 작게 시작해 끝날 때 반경까지 커짐 (폭탄병 점멸: 다 커지는 순간 폭발). 깜빡임도 점점 빨라짐</summary>
         public Telegraph Grow() { grow = true; Redraw(0); return this; }
         /// <summary>떨어지는 탄 착지 예고: 굵은 안쪽 선이 반경 2.4배 바깥에서 점점 빨라지며 조여들어, 테두리에 닿는 순간 착탄. 커지는 원(Grow · 균열)과 겹쳐도 움직임으로 구분</summary>
@@ -396,11 +404,10 @@ namespace CatTang
             if (follow) transform.position = follow.position;
             Redraw(k);
             // 공격 직전 예고 섬광 (젠레스 존 제로식 주황 십자 반짝임): 끝나기 0.15초 전 = 이때 회피하면 극한 회피
-            if (glint && !glinted && life > 0.25f && life - (Time.time - born) <= 0.15f)
+            if (glint && !glinted && life > 0.25f && life - (Time.time - born) <= GlintLead)
             {
                 glinted = true;
-                GunkataFx.WarnGlint(transform.position + Vector3.up * 1.6f);
-                Glinted?.Invoke(transform.position);                              // 극한 회피 안내 (DodgeHints)
+                Glint(transform.position);
             }
             if (Time.time - born >= life)
             {

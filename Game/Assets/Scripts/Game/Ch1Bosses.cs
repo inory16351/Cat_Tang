@@ -531,7 +531,8 @@ namespace CatTang
             // 2026-12-22 사용자 "텔레그래프가 나오고 궤적과 액션이 나와야지 같이 나오는게 아니라": 막대를 쓰면 예고는 휘두름이 시작될 때(0.3초 먼저) 사라지고
             // 그 뒤 0.3초에 시침 생성 · 팔 뻗기 · 한 바퀴 · 칼빛 (피해 시각 impact 그대로)
             float show = ActionFx.CanRod(self) ? T(0.8f) : impact;
-            Telegraph.Ring(transform.position, SweepR, show, Telegraph.Danger);
+            Telegraph.Ring(transform.position, SweepR, show, Telegraph.Danger).NoGlint();
+            GlintBeforeHit(impact);
             Telegraph.Sector(transform.position, safe, SweepR, 45f, show, BossFx.Safe).NoGlint();
             if (ActionFx.Enabled) yield return SweepSynced(safe, T(0.8f));
             else
