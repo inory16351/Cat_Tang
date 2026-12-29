@@ -58,7 +58,11 @@ namespace CatTang
         {
             BotInput.Clear();
             BalanceLog.Attach("bot", Profile);
-            yield return SceneManager.LoadSceneAsync("Run");
+            // -playWait 초: 사람처럼 로비에 머물렀다가 · -playCover: "출발" 단추와 같은 길로 (PlayPerf)
+            var args = System.Environment.GetCommandLineArgs(); int wi = System.Array.IndexOf(args, "-playWait");
+            if (wi >= 0 && Time.realtimeSinceStartup < 60) yield return new WaitForSecondsRealtime(float.Parse(args[wi + 1]));
+            if (System.Array.IndexOf(args, "-playCover") >= 0) { SceneCover.Load("Run"); while (SceneManager.GetActiveScene().name != "Run") yield return null; }
+            else yield return SceneManager.LoadSceneAsync("Run");
             rm = null; p = null; ui = null;
             lastProgress = Time.realtimeSinceStartup;
         }

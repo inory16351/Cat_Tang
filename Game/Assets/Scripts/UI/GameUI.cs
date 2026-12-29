@@ -1505,7 +1505,7 @@ namespace CatTang
                 Meta.SelectedChapter = 1;
                 Time.timeScale = 1f;
                 Sfx.Play("gate_depart", 0.9f, 0f);
-                SceneManager.LoadSceneAsync("Run");
+                SceneCover.Load("Run");
             }, 30);
             if (Resistance.StoryTier > 0)                                      // 이번 판 적의 저항 (남은 모래)
             {
