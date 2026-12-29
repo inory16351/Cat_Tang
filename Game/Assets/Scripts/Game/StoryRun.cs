@@ -1181,8 +1181,8 @@ namespace CatTang
         public const string Key = "tut_justdodge";
         // 문구 (2026-11-27 사용자 확정)
         public const string Title = "극한 회피";
-        public const string Body = "공격 직전에 주황 십자가 번쩍입니다.\n그 순간 대시로 피하면 극한 회피가 발동합니다.\n잠깐 시간이 느려지고, 그동안 쏘는 탄은 치명타가 잘 터집니다.";
-        public static string Prompt => $"주황 십자가 번쩍이는 지금 {KeyBinds.Gold(Act.Dash)}!";
+        public const string Body = "적이 공격하는 순간 대시로 회피하면 극한 회피가 발동합니다.\n잠깐 시간이 느려지고, 그동안 쏘는 탄은 치명타가 잘 터집니다.";
+        public static string Prompt => $"적이 공격하는 지금 {KeyBinds.Gold(Act.Dash)}!";
         public const string Success = "극한 회피!";
 
         RunManager rm;
