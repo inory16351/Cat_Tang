@@ -171,7 +171,7 @@ namespace CatTang
             if (delay > 0) yield return new WaitForSeconds(delay);
             var rends = new List<MeshRenderer>();
             foreach (var r in GetComponentsInChildren<MeshRenderer>())
-                if (r.enabled && r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh) rends.Add(r);
+                if (r.enabled && r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly && r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh) rends.Add(r);
             Bounds b = rends.Count > 0 ? rends[0].bounds : new Bounds(transform.position + Vector3.up * 0.5f, Vector3.one);
             foreach (var r in rends) b.Encapsulate(r.bounds);
 

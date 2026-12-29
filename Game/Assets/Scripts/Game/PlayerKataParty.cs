@@ -353,6 +353,8 @@ namespace CatTang
             Resources.Load<GameObject>("Props/Speedloader"); yield return null;
             for (int i = 0; i < KataPartyFx.WarmCount; i++) { if (model) KataPartyFx.WarmDraw(i, model.position + Vector3.down * 3f); yield return null; }
             if (ultimateActive || !model) yield break;
+            yield return KataBank.Warm(poser, model, rightMuzzle, leftMuzzle, () => ultimateActive || BossIntro.Playing);   // 한 프레임에 한 자세 (한꺼번에 구우면 70ms)
+            if (ultimateActive || !model) yield break;
             var bank = KataBank.Bake(poser, model, rightMuzzle, leftMuzzle); yield return null;
             if (bank == null) yield break;
             var at = model.position + Vector3.down * 3f;

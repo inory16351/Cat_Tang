@@ -61,6 +61,7 @@ namespace CatTang
         {
             model = transform.Find("Model");
             poser = GetComponentInChildren<KataPoser>();
+            StartCoroutine(WarmMirror());
         }
 
         protected override void Always(PlayerController p, Vector3 dir, float dist)

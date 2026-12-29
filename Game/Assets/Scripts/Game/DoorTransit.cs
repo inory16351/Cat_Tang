@@ -10,19 +10,21 @@ namespace CatTang
     public static class DoorTransit
     {
         public static bool Busy { get; private set; }
+        /// <summary>점검용: 봇이 돌 때도 사람처럼 문 연출 · 검은 화면을 거침 (PlayPerf -playDoors)</summary>
+        public static bool ForBot;
 
         const float OpenDur = 0.45f, WalkDur = 0.85f, FadeOut = 0.35f, FadeIn = 0.55f, WalkIn = 0.6f;
         static Texture2D spillTex;
 
         /// <summary>문 열림 → 걸어 들어감 → 페이드 → build() → 걸어 나옴 · 페이드 인</summary>
-        public static void Play(MonoBehaviour host, RoomDoor d, PlayerController p, System.Action build)
+        public static void Play(MonoBehaviour host, RoomDoor d, PlayerController p, System.Action build, System.Func<IEnumerator> buildRun = null)
         {
             if (Busy) return;
-            if (BotInput.Active || !d || !p || !host) { build(); return; }
-            host.StartCoroutine(Run(d, p, build));
+            if (BotInput.Active && !ForBot || !d || !p || !host) { if (buildRun != null && host) host.StartCoroutine(buildRun()); else build?.Invoke(); return; }
+            host.StartCoroutine(Run(d, p, build, buildRun));
         }
 
-        static IEnumerator Run(RoomDoor d, PlayerController p, System.Action build)
+        static IEnumerator Run(RoomDoor d, PlayerController p, System.Action build, System.Func<IEnumerator> buildRun = null)
         {
             Busy = true;
             p.InputLocked = true;
@@ -64,7 +66,7 @@ namespace CatTang
             yield return null;
 
             // 2) 새 스테이지 (BuildStage가 지난 스테이지 · 문을 지우고 고양이를 입구로 옮김)
-            build();
+            if (buildRun != null) yield return buildRun(); else build();         // 나눠 짓는 동안 화면은 검은 채
             if (glow) Object.Destroy(glow);
             yield return null;
 

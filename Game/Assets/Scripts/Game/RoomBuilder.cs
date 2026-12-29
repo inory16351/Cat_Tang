@@ -137,7 +137,16 @@ namespace CatTang
         public static StageLayout BuildStage(ChapterDef ch, int roomCount, int seed, bool boss, Vector2? sizeOverride = null,
             Vector3 origin = default, bool entrySouth = false, bool saloonAfter = false)
         {
-            var layout = new StageLayout { root = new GameObject(boss ? "Stage_Boss" : "Stage").transform };
+            var layout = new StageLayout();
+            foreach (var _ in Steps(layout, ch, roomCount, seed, boss, sizeOverride, origin, entrySouth, saloonAfter)) { }
+            return layout;
+        }
+
+        /// <summary>스테이지 짓기를 잘게 나눈 것: 한 번 넘길 때마다 벽 한 면 · 지형지물 · 소품 하나씩 (2026-12-29 사용자: 스테이지 지날 때 렉 → 프레임을 나눠 지음, RunManager.BuildStageRun)</summary>
+        public static IEnumerable<int> Steps(StageLayout layout, ChapterDef ch, int roomCount, int seed, bool boss, Vector2? sizeOverride = null,
+            Vector3 origin = default, bool entrySouth = false, bool saloonAfter = false)
+        {
+            layout.root = new GameObject(boss ? "Stage_Boss" : "Stage").transform;
             layout.root.position = origin;
             var rnd = new System.Random(seed);
             MirrorReflection.Ensure(Ch3Kit.Is(ch) && Ch3Kit.GroundName() == "Ground");   // 3장 거울 호수 바닥: 실시간 반사 (구름 바닥 스테이지는 끔)
@@ -186,8 +195,10 @@ namespace CatTang
                     Prim(PrimitiveType.Cylinder, "FloorClock", info.root, new Vector3(0, 0.005f, 0), new Vector3(roomSize.y * 0.55f, 0.01f, roomSize.y * 0.55f), ring, false);
                     Prim(PrimitiveType.Cylinder, "FloorClockIn", info.root, new Vector3(0, 0.012f, 0), new Vector3(roomSize.y * 0.5f, 0.01f, roomSize.y * 0.5f), floor, false);
                 }
+                yield return i;
                 foreach (var side in new[] { new Vector2Int(0, 1), new Vector2Int(0, -1), new Vector2Int(1, 0), new Vector2Int(-1, 0) })
                 {
+                    yield return i;
                     bool open = (prev.HasValue && prev.Value == side) || (next.HasValue && next.Value == side);
                     bool horizontal = side.y != 0;
                     float len = horizontal ? roomSize.x : roomSize.y;
@@ -229,9 +240,11 @@ namespace CatTang
                         DressCorridor(ch, cor, mid, new Vector3(side.x, 0, side.y), gapLen, new Vector3(pos.x, 0, pos.z));
                     }
                 }
-                if (!boss) AddShape(ch, info, rnd);
+                yield return i;
+                if (!boss) { AddShape(ch, info, rnd); yield return i; }
                 if (!boss && ch != null && ch.Id == 3) MirrorShard.SpawnSet(ch, info, rnd);   // 3장: 떠다니는 거울 조각 3개
-                if (KitProps(ch, info, hw, hd, rnd, boss)) { if (Ch5Kit.Is(ch)) Ch5Rise.Scatter(info, rnd, boss || info.midBoss); layout.rooms.Add(info); continue; }
+                yield return i;
+                if (KitProps(ch, info, hw, hd, rnd, boss)) { if (Ch5Kit.Is(ch)) Ch5Rise.Scatter(info, rnd, boss || info.midBoss); layout.rooms.Add(info); yield return i; continue; }
                 int props = boss ? 8 : 7;
                 for (int k = 0; k < props; k++)
                 {
@@ -250,7 +263,6 @@ namespace CatTang
                 BuildSaloon(ch, layout, origin + new Vector3((lastCell.x + saloonDir.x) * cellSize.x, 0, (lastCell.y + saloonDir.y) * cellSize.y),
                     new Vector3(-saloonDir.x, 0, -saloonDir.y), roomSize, seed);
             }
-            return layout;
         }
 
         static Vector2Int saloonDir;

@@ -49,10 +49,24 @@ namespace CatTang.EditorTools
             var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(), locationPathName = Arg("-perfPlayer", ""),
-                target = BuildTarget.StandaloneLinux64, extraScriptingDefines = new[] { "PERF_PLAYER" }, options = BuildOptions.CompressWithLz4
+                target = BuildTarget.StandaloneLinux64, extraScriptingDefines = new[] { "PERF_PLAYER" }, options = BuildOptions.CompressWithLz4 | (System.Environment.GetCommandLineArgs().Contains("-perfDev") ? BuildOptions.Development : 0)
             });
             Debug.Log($"[검수] 빌드 {r.summary.result} {r.summary.totalTime} {r.summary.totalSize / 1048576}MB 오류 {r.summary.totalErrors}");
             EditorApplication.Exit(r.summary.totalErrors == 0 ? 0 : 1);
+        }
+
+        /// <summary>-playRaw로 남긴 원본들에서 느린 프레임(-rawMs, 기본 12)의 원인을 풀어 -rawOut에 적음</summary>
+        public static void RawWhy()
+        {
+            var o = new System.Text.StringBuilder(); float ms = float.Parse(Arg("-rawMs", "12"));
+            foreach (var f in System.IO.Directory.GetFiles(Arg("-raw", ""), "*_*.raw").OrderBy(x => x))
+            {
+                UnityEditorInternal.ProfilerDriver.ClearAllFrames(); bool ok = UnityEditorInternal.ProfilerDriver.LoadProfile(f, false);
+                o.AppendLine($"==== {System.IO.Path.GetFileNameWithoutExtension(f)} {ok} {UnityEditorInternal.ProfilerDriver.firstFrameIndex}~{UnityEditorInternal.ProfilerDriver.lastFrameIndex}");
+                for (int i = UnityEditorInternal.ProfilerDriver.firstFrameIndex; i >= 0 && i <= UnityEditorInternal.ProfilerDriver.lastFrameIndex; i++) { var t = PlayPerf.Explain(i, ms, 1e12); if (t != null) o.Append(t); }
+                System.IO.File.WriteAllText(Arg("-rawOut", ""), o.ToString());
+            }
+            EditorApplication.Exit(0);
         }
 
         /// <summary>남쪽 벽(카메라 쪽) 건물이 고양이를 얼마나 가리는지: 장 · 스테이지마다 가장 높은 정면의 높이 (장마다 '남쪽 배율'을 곱한 뒤)</summary>

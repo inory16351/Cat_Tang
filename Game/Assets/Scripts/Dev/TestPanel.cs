@@ -434,7 +434,7 @@ namespace CatTang
         /// <summary>테스트 패널: 원하는 장 · 스테이지 · 보스로 바로 (stage = Stages면 보스방)</summary>
         public void DevGoto(int ch, int stage, bool mid)
         {
-            StopAllCoroutines(); poolWarmup = null;
+            StopAllCoroutines(); poolWarmup = null; Building = false;
             foreach (var e in FindObjectsByType<Enemy>(FindObjectsSortMode.None)) if (e) Destroy(e.gameObject);
             foreach (var m in FindObjectsByType<EnemyProjectile>(FindObjectsSortMode.None)) if (m) m.gameObject.SetActive(false);
             if (oldLayout != null) { if (oldLayout.root) Destroy(oldLayout.root.gameObject); oldLayout = null; }

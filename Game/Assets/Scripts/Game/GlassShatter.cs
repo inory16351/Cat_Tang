@@ -2,8 +2,10 @@
 // 적 모델을 떼어 그 자세 그대로 굳힘(스킨 메시를 정지 메시로 구움) → 0.35초 동안 금이 온몸으로 번지며 떨림 · 하얗게 달아오름 →
 // 몸을 덩어리(세포 나누기: 무작위 씨앗점에 가장 가까운 삼각형끼리)로 쪼개 바깥 · 위로 튀김 → 돌며 떨어져 바닥에 튕기고 → 오그라들며 사라짐.
 // 터지는 순간 블렌더 유리 파열(FX_Ch3_GlassBurst · MirrorFlash) + 5장 유리 불똥(bk_c5spark)을 겹침.
+// 2026-12-29 렉: 한 프레임에 몸 전체를 쪼개 65~80ms 멈췄음 → 금이 가는 0.35초 동안은 원래 몸을 그대로 세워 두고, 쪼개기는 다른 스레드에서 · 조각은 한 프레임에 셋씩 만들어 숨겨 둠
 // 조각 메시는 죽는 순간의 자세로 만들어야 해서 런타임에 굽는 수밖에 없음 (도형 조립 아님)
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace CatTang
@@ -36,7 +38,7 @@ namespace CatTang
             g.Build(model, pieces, ground, size);
         }
 
-        void Build(Transform model, int pieces, float ground, float sz)
+        void Build(Transform model, int count, float ground, float sz)
         {
             mpb = new MaterialPropertyBlock();
             born = Time.time;
@@ -48,66 +50,105 @@ namespace CatTang
             basePos = model.position;
 
             // 씨앗점: 몸 경계 안 무작위 (조각 크기가 고르지 않게 몇 개는 몰아 둠)
-            var seeds = new Vector3[pieces];
-            for (int i = 0; i < pieces; i++)
+            var seeds = new Vector3[count];
+            for (int i = 0; i < count; i++)
                 seeds[i] = b.center + Vector3.Scale(b.extents, new Vector3(Random.Range(-1f, 1f), Random.Range(-1f, 1f), Random.Range(-1f, 1f)));
 
-            // 렌더러마다 지금 자세의 메시를 월드 좌표로 굳힘
-            var tris = new List<(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc, Vector2 ua, Vector2 ub, Vector2 uc, Material m)>();
+            // 렌더러마다 지금 자세의 메시를 꺼냄 (여기까지만 게임 스레드)
+            var srcs = new List<Src>();
             foreach (var r in model.GetComponentsInChildren<Renderer>())
             {
                 if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
-                Mesh mesh; Matrix4x4 mtx;
+                Mesh mesh, tmp = null; Matrix4x4 mtx;
                 if (r is SkinnedMeshRenderer smr)
                 {
-                    mesh = new Mesh();
+                    mesh = tmp = new Mesh();
                     smr.BakeMesh(mesh, true);
-                    mtx = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, smr.transform.lossyScale);   // 구운 메시는 부모 배율이 빠져 나옴 → 다시 곱함 (안 곱하면 고양이 Body 1.8배만큼 작아졌음)
+                    mtx = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, smr.transform.lossyScale);   // 구운 메시는 부모 배율이 빠져 나옴 → 다시 곱함 (안 곱하면 크기가 달라짐)
                 }
                 else if (r is MeshRenderer && r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh && mf.sharedMesh.isReadable)
                 {
                     mesh = mf.sharedMesh; mtx = r.transform.localToWorldMatrix;
                 }
                 else continue;
-                var v = mesh.vertices; var n = mesh.normals; var uv = mesh.uv;
-                bool hasN = n.Length == v.Length, hasUv = uv.Length == v.Length;
+                var src = new Src { v = mesh.vertices, n = mesh.normals, uv = mesh.uv, mtx = mtx };
+                var mats = r.sharedMaterials;
                 for (int s = 0; s < mesh.subMeshCount; s++)
                 {
-                    var mat = r.sharedMaterials.Length > s ? r.sharedMaterials[s] : r.sharedMaterial;
-                    var idx = mesh.GetTriangles(s);
-                    for (int k = 0; k < idx.Length; k += 3)
+                    if (mesh.GetTopology(s) != MeshTopology.Triangles) continue;
+                    var mat = mats.Length > s ? mats[s] : r.sharedMaterial;
+                    int id = shardMats.IndexOf(mat); if (id < 0) { id = shardMats.Count; shardMats.Add(mat); }
+                    src.subs.Add((id, mesh.GetTriangles(s)));
+                }
+                if (tmp) Destroy(tmp);
+                if (src.subs.Count > 0) { srcs.Add(src); statue.Add(r); }
+            }
+            if (srcs.Count == 0) { Destroy(model.gameObject); Destroy(gameObject, 0.1f); return; }
+            body = model; body.SetParent(transform, true);                      // 깨지기 전까지는 원래 몸이 조각상
+            shards = new GameObject("Shards").transform; shards.SetParent(transform, false); shards.gameObject.SetActive(false);
+            foreach (var seed in seeds) seedPos.Add(seed);
+            cutting = Task.Run(() => Cut(srcs, seeds));
+            VividLayer.SetAll(gameObject);
+            Sfx.Play("e_glass", 0.8f, 0f, 2);
+        }
+
+        class Src { public Vector3[] v, n; public Vector2[] uv; public Matrix4x4 mtx; public readonly List<(int mat, int[] idx)> subs = new(); }
+        class Piece { public int id, mat; public readonly List<Vector3> v = new(), n = new(); public readonly List<Vector2> uv = new(); public readonly List<int> tri = new(); }
+
+        readonly List<Material> shardMats = new(); readonly List<Vector3> seedPos = new(); readonly Dictionary<int, Chunk> byId = new();
+        Task<List<Piece>> cutting; Transform body, shards; int built;
+
+        /// <summary>삼각형을 가장 가까운 씨앗점의 조각으로 (조각 × 재질별 묶음, 조각 원점 기준). 다른 스레드에서 돎 — 유니티 물건을 만지지 않음.
+        /// 안쪽에서도 보이게 뒤집은 면을 함께 넣음 (속이 빈 껍데기라 깨진 단면이 비어 보이지 않게)</summary>
+        static List<Piece> Cut(List<Src> srcs, Vector3[] seeds)
+        {
+            var all = new List<Piece>(); var find = new Dictionary<int, Piece>();
+            foreach (var s in srcs)
+            {
+                int len = s.v.Length; bool hasN = s.n.Length == len, hasUv = s.uv.Length == len;
+                var w = new Vector3[len]; var wn = new Vector3[len];
+                for (int i = 0; i < len; i++) { w[i] = s.mtx.MultiplyPoint3x4(s.v[i]); wn[i] = hasN ? s.mtx.MultiplyVector(s.n[i]).normalized : Vector3.up; }
+                var at = new Dictionary<long, int>();                            // (조각, 점) → 그 조각 메시 안 번호
+                foreach (var (mat, idx) in s.subs)
+                {
+                    at.Clear();
+                    for (int k = 0; k + 2 < idx.Length; k += 3)
                     {
-                        int i0 = idx[k], i1 = idx[k + 1], i2 = idx[k + 2];
-                        tris.Add((mtx.MultiplyPoint3x4(v[i0]), mtx.MultiplyPoint3x4(v[i1]), mtx.MultiplyPoint3x4(v[i2]),
-                            hasN ? mtx.MultiplyVector(n[i0]).normalized : Vector3.up, hasN ? mtx.MultiplyVector(n[i1]).normalized : Vector3.up, hasN ? mtx.MultiplyVector(n[i2]).normalized : Vector3.up,
-                            hasUv ? uv[i0] : Vector2.zero, hasUv ? uv[i1] : Vector2.zero, hasUv ? uv[i2] : Vector2.zero, mat));
+                        var c = (w[idx[k]] + w[idx[k + 1]] + w[idx[k + 2]]) / 3f;
+                        int best = 0; float bd = float.MaxValue;
+                        for (int q = 0; q < seeds.Length; q++) { float d = (c - seeds[q]).sqrMagnitude; if (d < bd) { bd = d; best = q; } }
+                        int key = best * 1000 + mat;
+                        if (!find.TryGetValue(key, out var p)) { find[key] = p = new Piece { id = best, mat = mat }; all.Add(p); }
+                        int A = Put(idx[k]), B = Put(idx[k + 1]), C = Put(idx[k + 2]);
+                        p.tri.Add(A); p.tri.Add(B); p.tri.Add(C);
+                        p.tri.Add(A + 1); p.tri.Add(C + 1); p.tri.Add(B + 1);     // 뒤집은 면 (법선도 뒤집음)
+                        int Put(int i)
+                        {
+                            long id = (long)best << 32 | (uint)i;
+                            if (at.TryGetValue(id, out int o)) return o;
+                            at[id] = o = p.v.Count; var lp = w[i] - seeds[best]; var u = hasUv ? s.uv[i] : Vector2.zero;
+                            p.v.Add(lp); p.v.Add(lp); p.n.Add(wn[i]); p.n.Add(-wn[i]); p.uv.Add(u); p.uv.Add(u);
+                            return o;
+                        }
                     }
                 }
             }
-            Destroy(model.gameObject);
-            if (tris.Count == 0) { Destroy(gameObject, 0.1f); return; }
+            return all;
+        }
 
-            // 삼각형을 가장 가까운 씨앗점의 조각으로 (조각 × 재질별 묶음)
-            var groups = new Dictionary<(int, Material), List<int>>();
-            for (int i = 0; i < tris.Count; i++)
+        /// <summary>다 쪼갠 조각을 count개까지 만들어 숨겨 둠</summary>
+        void MakePieces(int count)
+        {
+            var all = cutting.Result;
+            for (; built < all.Count && count > 0; built++, count--)
             {
-                var c = (tris[i].a + tris[i].b + tris[i].c) / 3f;
-                int best = 0; float bd = float.MaxValue;
-                for (int s = 0; s < pieces; s++) { float d = (c - seeds[s]).sqrMagnitude; if (d < bd) { bd = d; best = s; } }
-                var key = (best, tris[i].m);
-                if (!groups.TryGetValue(key, out var l)) groups[key] = l = new List<int>();
-                l.Add(i);
-            }
-            var pieceRoots = new Dictionary<int, Chunk>();
-            foreach (var kv in groups)
-            {
-                int pid = kv.Key.Item1;
-                if (!pieceRoots.TryGetValue(pid, out var ch))
+                var p = all[built];
+                if (!byId.TryGetValue(p.id, out var ch))
                 {
-                    var pr = new GameObject("Shard" + pid).transform;
-                    pr.SetParent(transform, false);
-                    pr.position = seeds[pid];
-                    var outDir = (seeds[pid] - center); outDir.y = Mathf.Abs(outDir.y) * 0.5f;
+                    var pr = new GameObject("Shard" + p.id).transform;
+                    pr.SetParent(shards, false);
+                    pr.localPosition = seedPos[p.id];
+                    var outDir = seedPos[p.id] - center; outDir.y = Mathf.Abs(outDir.y) * 0.5f;
                     outDir = outDir.sqrMagnitude > 1e-4f ? outDir.normalized : Random.onUnitSphere;
                     ch = new Chunk
                     {
@@ -115,39 +156,24 @@ namespace CatTang
                         vel = (outDir * Random.Range(3.5f, 7f) + Vector3.up * Random.Range(2.5f, 5.5f)) * size,
                         spinAxis = Random.onUnitSphere, spin = Random.Range(240f, 720f), scale = 1f
                     };
-                    pieceRoots[pid] = ch;
+                    byId[p.id] = ch;
                     chunks.Add(ch);
                 }
-                // 조각 메시 (조각 원점 기준). 안쪽에서도 보이게 뒤집은 면을 함께 넣음 (속이 빈 껍데기라 깨진 단면이 비어 보이지 않게)
-                var list = kv.Value;
-                var verts = new Vector3[list.Count * 6]; var norms = new Vector3[verts.Length]; var uvs = new Vector2[verts.Length]; var ind = new int[verts.Length];
-                var o = ch.t.position;
-                for (int j = 0; j < list.Count; j++)
-                {
-                    var tr = tris[list[j]]; int q = j * 6;
-                    verts[q] = tr.a - o; verts[q + 1] = tr.b - o; verts[q + 2] = tr.c - o;
-                    norms[q] = tr.na; norms[q + 1] = tr.nb; norms[q + 2] = tr.nc;
-                    uvs[q] = tr.ua; uvs[q + 1] = tr.ub; uvs[q + 2] = tr.uc;
-                    verts[q + 3] = tr.a - o; verts[q + 4] = tr.c - o; verts[q + 5] = tr.b - o;
-                    norms[q + 3] = -tr.na; norms[q + 4] = -tr.nc; norms[q + 5] = -tr.nb;
-                    uvs[q + 3] = tr.ua; uvs[q + 4] = tr.uc; uvs[q + 5] = tr.ub;
-                    for (int k = 0; k < 6; k++) ind[q + k] = q + k;
-                }
-                var m = new Mesh { name = "shard" };
-                if (verts.Length > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-                m.vertices = verts; m.normals = norms; m.uv = uvs; m.triangles = ind;
-                m.RecalculateBounds();
+                var m = new Mesh { name = "shard" }; made.Add(m);
+                if (p.v.Count > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                m.SetVertices(p.v); m.SetNormals(p.n); m.SetUVs(0, p.uv); m.SetTriangles(p.tri, 0);   // 경계도 함께 잡힘
                 var go = new GameObject("part");
                 go.transform.SetParent(ch.t, false);
                 go.AddComponent<MeshFilter>().sharedMesh = m;
                 var mr = go.AddComponent<MeshRenderer>();
-                mr.sharedMaterial = kv.Key.Item2;
+                mr.sharedMaterial = shardMats[p.mat];
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                statue.Add(mr);
+                VividLayer.SetAll(go);
+                pieces.Add(mr);
             }
-            VividLayer.SetAll(gameObject);
-            Sfx.Play("e_glass", 0.8f, 0f, 2);
         }
+        readonly List<Renderer> pieces = new(); readonly List<Mesh> made = new();
+        void OnDestroy() { foreach (var m in made) if (m) Destroy(m); }
 
         void Update()
         {
@@ -166,6 +192,7 @@ namespace CatTang
                     mpb.SetColor(BaseColorId, Color.Lerp(Color.white, new Color(1.6f, 1.6f, 1.75f), k * k));
                     r.SetPropertyBlock(mpb);
                 }
+                if (cutting != null && cutting.IsCompleted) MakePieces(3);
                 if (t >= CrackTime) Break();
                 return;
             }
@@ -197,7 +224,10 @@ namespace CatTang
         {
             broken = true;
             transform.position = Vector3.zero;
-            foreach (var r in statue)
+            MakePieces(int.MaxValue);                                            // 아직이면 기다려 마저 만듦
+            if (body) Destroy(body.gameObject);
+            shards.gameObject.SetActive(true);
+            foreach (var r in pieces)
             {
                 if (!r) continue;
                 r.GetPropertyBlock(mpb);

@@ -4,6 +4,8 @@
 //   실제 빌드로 재기(더 정확함, 에디터는 뒤에서 읽는 것도 멈춤이 됨): batch.sh CatTang.EditorTools.AuditPlay.PerfBuild -perfPlayer <실행 파일> → xvfb-run <실행 파일> -batchmode -perfBot -playPerf <파일.csv>
 //   -playOld = 렉 대책을 끄고 재기 · -measureBake = 표에 없는 몸 치수를 재서 Resources/Measured.txt에 덧붙임 · -measureAll = 하수인 전부 세워 재고 끝냄 · 읽은 리소스 목록은 <파일.csv>.load
 //   한 번에 유니티 하나만 돌릴 것 (둘이면 메모리가 모자라 몇십 초 멈춤이 섞임)
+//   -playDraws 파일 = 방마다 무엇이 그리기 명령을 많이 쓰는지(에디터) · -playShatter 폴더 = 5장 거울 고양이 깨짐 촬영(에디터)
+//   -playDoors = 봇도 사람처럼 문 열림 · 검은 화면을 거침 · -playRaw 폴더 = 개발 빌드(-perfDev)에서 느린 구간의 프로파일러 원본을 남김 → AuditPlay.RawWhy -raw 폴더 -rawOut 파일
 //   -playAwake = 총탄 조건을 다 켠 가장 무거운 경우 · -playWhy = 느린 프레임마다 원인 (프로파일러를 켜므로 이때의 시간 값은 부풀려짐) · -playChapter 3 -playMid · 정리: python3 Art/tools/play_perf.py <파일.csv>
 #if UNITY_EDITOR || PERF_PLAYER
 using System;
@@ -105,13 +107,16 @@ namespace CatTang
                     if (Has("-measureBake")) Bake();
                 }
             }
-            gc0 = c; own = false;
+            gc0 = c; if (raw != "") Raw(frame > 60 && !own && wall > rawMs, rm); own = false;
             using (Own.Auto())
             {
                 if (why != "") Why();
                 if (rm && p)
                 {
-                    Revolver.DevAllAwake = awake;
+                    Revolver.DevAllAwake = awake; DoorTransit.ForBot = Has("-playDoors");
+#if UNITY_EDITOR
+                    if (frame == 60 && Arg("-playShatter", "") != "") { foreach (var b in FindObjectsByType<BalanceBot>(FindObjectsSortMode.None)) b.enabled = false; StartCoroutine(Shatter(Arg("-playShatter", ""))); }   // 거울 고양이 깨짐 촬영
+#endif
                     if (!jumped && frame > 30) { jumped = true; own = true; Jump(rm, p, int.Parse(Arg("-playChapter", "1"))); }
                     if (jumped && rm.chapter > int.Parse(Arg("-playLast", "5")) && !quit) { quit = true; w.Flush(); Debug.Log("[BalanceBot] 끝"); if (!Application.isEditor) Application.Quit(); }
                     if ((object)rm.CurrentRoom != room) { room = rm.CurrentRoom; fightT = 0; if (!awake) CylinderArrange.Apply(p.rev, p.inv.storage); own = true; }
@@ -122,11 +127,28 @@ namespace CatTang
                         foreach (var e in Enemy.All.ToList()) if (e && e.health && e.health.Alive) e.health.TakeDamage(e.health.maxHp * 100f);
                     }
                 }
+#if UNITY_EDITOR
+                if (parts != "" && rm && !probing && rm.inCombat && Enemy.All.Count > 5 && (object)rm.CurrentRoom != probed) { probed = rm.CurrentRoom; StartCoroutine(Parts(rm)); }
+                if (probing) { own = true; return; }
+#endif
                 if (Application.isEditor && frame % 30 == 0 && Camera.main)
                 {
                     own = true; var cam = Camera.main; int m = cam.cullingMask; var o = cam.targetTexture; cam.cullingMask = ~0; cam.targetTexture = rt; cam.Render(); cam.targetTexture = o; cam.cullingMask = m;
                 }
             }
+        }
+
+        /// <summary>-playRaw 폴더 (개발 빌드): 프로파일러 원본을 200프레임씩 끊어 적고, -playRawMs(12)보다 느린 프레임이 낀 토막만 남김 → 에디터 AuditPlay.RawWhy로 원인을 풂</summary>
+        static readonly string raw = Arg("-playRaw", ""); static readonly float rawMs = float.Parse(Arg("-playRawMs", "12"));
+        string chunk, spikeTag; int chunkAt = -1; readonly Queue<(string path, string tag)> closing = new();
+        void Raw(bool spike, RunManager rm)
+        {
+            if (spike && frame - chunkAt > 3 && spikeTag == null && rm) spikeTag = $"{rm.chapter}-{rm.stageIndex}";
+            if (chunkAt >= 0 && (frame - chunkAt < 200 || spike)) return;                    // 느린 프레임 바로 뒤에서 끊지 않음 (프로파일러는 한 프레임 늦게 적음)
+            if (chunk != null) closing.Enqueue((chunk, spikeTag));
+            chunkAt = frame; spikeTag = null; chunk = $"{raw}/f{frame:0000000}.raw";
+            UnityEngine.Profiling.Profiler.enabled = false; UnityEngine.Profiling.Profiler.logFile = chunk; UnityEngine.Profiling.Profiler.enableBinaryLog = true; UnityEngine.Profiling.Profiler.maxUsedMemory = 256 << 20; UnityEngine.Profiling.Profiler.enabled = true;
+            while (closing.Count > 1) { var (path, tag) = closing.Dequeue(); if (tag == null) File.Delete(path); else if (File.Exists(path)) File.Move(path, path.Replace(".raw", $"_{tag}.raw")); }
         }
 
         /// <summary>-playChapter N: N장부터 시작. 그때쯤 갖고 있을 만큼 총탄을 쥐여 줌 (2장 5발 · 3장 9발 · 4장부터 12발, 무작위)</summary>
@@ -140,32 +162,93 @@ namespace CatTang
         }
 
 #if UNITY_EDITOR
+        /// <summary>-playShatter 폴더: 5장 거울 고양이를 세워 죽이고 깨지는 모습을 4프레임마다 찍음</summary>
+        System.Collections.IEnumerator Shatter(string dir)
+        {
+            var rm = RunManager.Instance; rm.enabled = false; foreach (var e in Enemy.All.ToList()) if (e) Destroy(e.gameObject);
+            yield return null;
+            var at = rm.ClampToRoom(PlayerController.Instance.transform.position + new Vector3(2.5f, 0, 3.5f), 2f); var boss = EnemyFactory.MidBoss(at, Tables.Chapter(5)); if (boss.brain) boss.brain.enabled = false;
+            var c = new GameObject("ShatterCam").AddComponent<Camera>(); c.CopyFrom(Camera.main); c.cullingMask = ~0; c.fieldOfView = 40; c.enabled = false; c.transform.position = at + new Vector3(0, 5f, -5.5f); c.transform.LookAt(at + Vector3.up * .9f);
+            var t = new RenderTexture(400, 400, 24); c.targetTexture = t; var tex = new Texture2D(400, 400, TextureFormat.RGB24, false);
+            for (int i = 0; i < 50; i++) yield return null;
+            for (int i = 0; i < 64; i++)
+            {
+                if (i == 8) { boss.health.minHp = 0; boss.health.invulnerable = false; boss.health.TakeDamage(boss.health.hp + 10); }
+                if (i % 4 == 0) { c.transform.LookAt(at + Vector3.up * .9f); c.Render(); RenderTexture.active = t; tex.ReadPixels(new Rect(0, 0, 400, 400), 0, 0); tex.Apply(); File.WriteAllBytes($"{dir}/{i:000}.png", tex.EncodeToPNG()); RenderTexture.active = null; }
+                yield return null;
+            }
+            Debug.Log("[PlayPerf] 깨짐 찍음");
+        }
+
+        /// <summary>-playDraws 파일: 방마다 한 번, 무엇이 그리기 명령을 많이 쓰는지 하나씩 숨겨 가며 셈</summary>
+        static readonly string parts = Arg("-playDraws", ""); bool probing; object probed;
+        System.Collections.IEnumerator Parts(RunManager rm)
+        {
+            probing = true; var cam = Camera.main; float ts = Time.timeScale; Time.timeScale = 0; var line = new StringBuilder($"{rm.chapter}-{rm.stageIndex} 적 {Enemy.All.Count}:");
+            var all = FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(r => r.enabled && r.gameObject.activeInHierarchy).ToList(); var stage = rm.Layout.root;
+            var enemy = Enemy.All.Where(e => e).Select(e => e.transform).ToList();
+            bool InStage(Renderer r) => r.transform.IsChildOf(stage); bool InEnemy(Renderer r) => enemy.Any(t => r.transform.IsChildOf(t));
+            var sets = new (string, List<Renderer>)[] { ("전부", new()), ("스테이지", all.Where(InStage).ToList()), ("적", all.Where(InEnemy).ToList()), ("고양이", all.Where(r => r.transform.IsChildOf(PlayerController.Instance.transform)).ToList()),
+                ("나머지", all.Where(r => !InStage(r) && !InEnemy(r) && !r.transform.IsChildOf(PlayerController.Instance.transform)).ToList()), ("그림자", null), ("모두 숨김", all), ("합칠 것", all.Where(r => r is MeshRenderer && InStage(r) && r.GetComponentsInParent<Transform>().Any(t => t.name is "WallTiles" or "Buildings" or "GroundBits" or "FloorTiles" or "Corridor" or "Ground")).ToList()) };
+            int full = 0, fullPass = 0; var light = RenderSettings.sun;
+            foreach (var (nm, rs) in sets)
+            {
+                var sh = light ? light.shadows : 0; if (rs == null) { if (light) light.shadows = LightShadows.None; } else foreach (var r in rs) if (r) r.enabled = false;
+                yield return null;
+                int d = 0, p = 0;
+                for (int i = 0; i < 4; i++)                                      // 통계는 한두 프레임 늦게 나옴 → 같은 상태로 여러 번 그리고 마지막 값
+                {
+                    var o = cam.targetTexture; int cm = cam.cullingMask; cam.cullingMask = ~0; cam.targetTexture = rt; cam.Render(); cam.cullingMask = cm; cam.targetTexture = o;
+                    yield return null; d = UnityStats.drawCalls; p = UnityStats.setPassCalls;
+                }
+                if (rs == null) { if (light) light.shadows = sh; } else foreach (var r in rs) if (r) r.enabled = true;
+                if (full == 0) { full = d; fullPass = p; line.Append($" 전부 {d}/{p}"); } else line.Append($" · {nm} {full - d}/{fullPass - p}" + (rs != null ? $"({rs.Count}개)" : ""));
+            }
+            var flat = all.Where(r => r is MeshRenderer && InStage(r) && r.GetComponentsInParent<Transform>().Any(t => t.name is "WallTiles" or "Buildings" or "GroundBits" or "FloorTiles" or "Corridor" or "Ground")).ToList();
+            line.Append($" | 합칠 만한 것 {flat.Count}개 점 {flat.Sum(r => r.GetComponent<MeshFilter>().sharedMesh.vertexCount)} 못 읽음 {flat.Count(r => !r.GetComponent<MeshFilter>().sharedMesh.isReadable)} 묶음 {flat.GroupBy(r => (r.transform.root, string.Join("/", r.sharedMaterials.Select(m => m ? m.name : "")))).Count()} 여러 재질 {flat.Count(r => r.sharedMaterials.Length > 1)}");
+            foreach (var g in all.Where(r => r is MeshRenderer && InStage(r) && r.TryGetComponent<MeshFilter>(out var f) && f.sharedMesh).GroupBy(r => r.GetComponent<MeshFilter>().sharedMesh).OrderByDescending(g => g.Count() * g.Key.subMeshCount).Take(40))
+            {
+                var one = g.First(); var b = one.bounds.size;
+                line.Append($"\n   {g.Key.name} x{g.Count()} 재질칸 {g.Key.subMeshCount} 점 {g.Key.vertexCount} 크기 {b.x:0.0}x{b.y:0.0}x{b.z:0.0} 그림자 {one.shadowCastingMode} {one.sharedMaterial?.shader.name} LOD {g.Key.lodCount} 상위 {one.transform.parent?.name}/{one.transform.parent?.parent?.name}");
+            }
+            line.Append("\n | 스테이지 재질 " + string.Join(", ", all.Where(InStage).GroupBy(r => r.sharedMaterial ? r.sharedMaterial.shader.name + "/" + r.sharedMaterial.name : "-").OrderByDescending(g => g.Count()).Take(8).Select(g => $"{g.Key} x{g.Count()}")));
+            File.AppendAllText(parts, line.AppendLine().ToString()); Time.timeScale = ts; probing = false;
+        }
+
+        /// <summary>프로파일러 한 프레임이 ms나 쓰레기(바이트)를 넘으면 무엇이 오래 걸렸는지 큰 것부터 · 아니면 null</summary>
+        public static string Explain(int f, float ms, double garbage)
+        {
+            using var v = ProfilerDriver.GetHierarchyFrameDataView(f, 0, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName, HierarchyFrameDataView.columnTotalTime, false);
+            if (v == null || !v.valid || (v.frameTimeMs < ms && v.GetItemColumnDataAsDouble(v.GetRootItemID(), HierarchyFrameDataView.columnGcMemory) < garbage)) return null;
+            var sb = new StringBuilder(); var hot = new List<(double, string)>(); var st = new Stack<(int, string)>(); st.Push((v.GetRootItemID(), "")); var kids = new List<int>(); double mine = 0, editor = 0;
+            while (st.Count > 0)
+            {
+                var (id, path) = st.Pop(); v.GetItemChildren(id, kids);
+                foreach (var c in kids)
+                {
+                    string nm = v.GetItemName(c).Replace("Assembly-CSharp.dll!CatTang::", "");
+                    if (nm.Contains("PlayPerf")) { mine += v.GetItemColumnDataAsDouble(c, HierarchyFrameDataView.columnTotalTime); continue; }
+                    double z = v.GetItemColumnDataAsDouble(c, HierarchyFrameDataView.columnSelfTime); if (nm == "EditorLoop") { editor += z; continue; }
+                    string q = path + " > " + nm; st.Push((c, q));
+                    double g = v.GetItemColumnDataAsDouble(c, HierarchyFrameDataView.columnGcMemory); if (g > 5e5 && nm == "GC.Alloc") hot.Add((g / 1e4, $"쓰레기 {g / 1024:0}KB x{v.GetItemColumnDataAsDouble(c, HierarchyFrameDataView.columnCalls)} {(q.Length > 200 ? "…" + q[^200..] : q)}"));
+                    if (z > .7) hot.Add((z, $"{z:0.00} x{v.GetItemColumnDataAsDouble(c, HierarchyFrameDataView.columnCalls)} {(q.Length > 200 ? "…" + q[^200..] : q)}"));
+                }
+            }
+            double real = v.frameTimeMs - mine - editor; 
+            if (real < ms && garbage > 1e9) return null; sb.AppendLine($"-- {real:0.0}ms (내 것 {mine:0.0} · 편집기 {editor:0.0})");
+            foreach (var h in hot.OrderByDescending(x => x.Item1).Take(8)) sb.AppendLine("   " + h.Item2);
+            return sb.ToString();
+        }
+
         /// <summary>느린 프레임(40ms 또는 쓰레기 1MB 넘음, -playWhyMs로 바꿈, 내가 그리거나 적은 프레임은 뺌)의 원인을 큰 것부터</summary>
         void Why()
         {
             int last = ProfilerDriver.lastFrameIndex; if (seen < 0) { seen = last; return; }
             for (; seen < last; )
             {
-                seen++; using var v = ProfilerDriver.GetHierarchyFrameDataView(seen, 0, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName, HierarchyFrameDataView.columnTotalTime, false);
-                if (v == null || !v.valid || (v.frameTimeMs < whyMs && v.GetItemColumnDataAsDouble(v.GetRootItemID(), HierarchyFrameDataView.columnGcMemory) < 1e6) || dumps > 400) continue;
-                sb.Clear(); var rm = RunManager.Instance; var hot = new List<(double, string)>(); var st = new Stack<(int, string)>(); st.Push((v.GetRootItemID(), "")); var kids = new List<int>(); double mine = 0, editor = 0;
-                while (st.Count > 0)
-                {
-                    var (id, path) = st.Pop(); v.GetItemChildren(id, kids);
-                    foreach (var c in kids)
-                    {
-                        string nm = v.GetItemName(c).Replace("Assembly-CSharp.dll!CatTang::", "");
-                        if (nm.Contains("PlayPerf")) { mine += v.GetItemColumnDataAsDouble(c, HierarchyFrameDataView.columnTotalTime); continue; }
-                        double z = v.GetItemColumnDataAsDouble(c, HierarchyFrameDataView.columnSelfTime); if (nm == "EditorLoop") { editor += z; continue; }
-                        string q = path + " > " + nm; st.Push((c, q));
-                        double g = v.GetItemColumnDataAsDouble(c, HierarchyFrameDataView.columnGcMemory); if (g > 5e5 && nm == "GC.Alloc") hot.Add((g / 1e4, $"쓰레기 {g / 1024:0}KB x{v.GetItemColumnDataAsDouble(c, HierarchyFrameDataView.columnCalls)} {(q.Length > 200 ? "…" + q[^200..] : q)}"));
-                        if (z > .7) hot.Add((z, $"{z:0.00} x{v.GetItemColumnDataAsDouble(c, HierarchyFrameDataView.columnCalls)} {(q.Length > 200 ? "…" + q[^200..] : q)}"));
-                    }
-                }
-                double real = v.frameTimeMs - mine - editor; 
-                dumps++; sb.AppendLine($"-- {real:0.0}ms (내 것 {mine:0.0} · 편집기 {editor:0.0}) f{frame} {rm?.chapter}장 {rm?.stageIndex} 적 {Enemy.All.Count} 조각 {FxLoad.Live}");
-                foreach (var h in hot.OrderByDescending(x => x.Item1).Take(8)) sb.AppendLine("   " + h.Item2);
-                File.AppendAllText(why, sb.ToString());
+                seen++; if (dumps > 400) continue;
+                string t = Explain(seen, whyMs, 1e6); if (t == null) continue;
+                dumps++; File.AppendAllText(why, $"f{frame} {RunManager.Instance?.chapter}장 {RunManager.Instance?.stageIndex} 적 {Enemy.All.Count} 조각 {FxLoad.Live}\n" + t);
             }
         }
 

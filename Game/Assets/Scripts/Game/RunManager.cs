@@ -130,8 +130,36 @@ namespace CatTang
         RoomBuilder.StageLayout oldLayout;
 
         /// <param name="attachOrigin">있으면 순간이동 없이 그 자리(술집 뒷문 너머)에 이어 지음</param>
-        void BuildStage(int index, RewardKind reward, Vector3? attachOrigin)
+        void BuildStage(int index, RewardKind reward, Vector3? attachOrigin) { var it = BuildStageSteps(index, reward, attachOrigin); while (it.MoveNext()) { } }
+
+        RoomBuilder.StageLayout unfinished;
+        /// <summary>스테이지를 프레임에 나눠 짓는 중</summary>
+        public bool Building { get; private set; }
+        const float BuildBudget = 0.005f;                    // 한 프레임에 짓는 데 쓰는 시간 (초)
+
+        /// <summary>프레임에 나눠 지음 (2026-12-29 사용자: 스테이지 지날 때 렉). 이어 짓는 게 아니면 그동안 고양이를 제자리에 붙들어 둠 — 화면은 부르는 쪽이 가림</summary>
+        IEnumerator BuildStageRun(int index, RewardKind reward, Vector3? attachOrigin = null)
         {
+            Building = true;
+            var hold = player.transform.position; var it = BuildStageSteps(index, reward, attachOrigin);
+            try
+            {
+                while (true)
+                {
+                    float t0 = Time.realtimeSinceStartup; bool more;
+                    while ((more = it.MoveNext()) && Time.realtimeSinceStartup - t0 < BuildBudget) { }
+                    if (!more) break;
+                    yield return null;
+                    if (!attachOrigin.HasValue) player.Teleport(hold);
+                }
+            }
+            finally { Building = false; }
+        }
+
+        IEnumerator BuildStageSteps(int index, RewardKind reward, Vector3? attachOrigin)
+        {
+            if (unfinished != null && unfinished.root) Destroy(unfinished.root.gameObject);   // 짓다 만 것 (테스트 패널로 건너뛴 경우)
+            unfinished = null;
             IsMidBossRoom = false;
             ClearDoorGuide();
             if (attachOrigin.HasValue) oldLayout = layout;
@@ -145,8 +173,12 @@ namespace CatTang
             int rooms = IsBossRoom ? 1 : Random.Range(3, 5);                 // 2026-12-07 사용자: 플레이 타임 고려 → 스테이지당 방 4~5 → 3~4 (한 판 약 50분 · 1장 약 10분 목표)
             // 스테이지 2 마지막 방 뒤에 술집 홀(중간 보스)을 붙여 지음 (2026-11-17 사용자: 건물로 걸어 들어가 이어지게)
             bool saloon = index == 1 && HasMidBoss && !midBossDone;
-            layout = RoomBuilder.BuildStage(Chapter, rooms, chapter * 1000 + index * 37 + Random.Range(0, 999), IsBossRoom, null,
-                attachOrigin ?? Vector3.zero, attachOrigin.HasValue, saloon);
+            int seed = chapter * 1000 + index * 37 + Random.Range(0, 999);
+            if (!attachOrigin.HasValue) layout = null;                          // 다 지을 때까지 방 판정 · 지도는 쉼 (이어 지을 땐 지나온 곳을 그대로 보여 줌)
+            unfinished = new RoomBuilder.StageLayout();
+            yield return null;
+            foreach (var _ in RoomBuilder.Steps(unfinished, Chapter, rooms, seed, IsBossRoom, null, attachOrigin ?? Vector3.zero, attachOrigin.HasValue, saloon)) yield return null;
+            layout = unfinished; unfinished = null;
             ScreenFx.EnsureCombatGrade(Chapter.Id);                            // 전투 색 보정 (2026-12-18)
             var hallRoom = layout.rooms.Find(r => r.midBoss);
             if (hallRoom != null) { WoodGate.Close(hallRoom.entranceGate, false); WoodGate.Close(hallRoom.backGate, false); }
@@ -239,7 +271,7 @@ namespace CatTang
 
         void EnterRoom(int i)
         {
-            if (oldLayout != null) { if (oldLayout.root) Destroy(oldLayout.root.gameObject); oldLayout = null; }   // 지나온 술집 · 스테이지 2 정리
+            if (oldLayout != null) { if (oldLayout.root) StartCoroutine(Demolish(oldLayout.root)); oldLayout = null; }   // 지나온 술집 · 스테이지 2 정리
             ClearDoorGuide();                                             // 다음 방 안내는 그 방에 들어서면 지움
             current = layout.rooms[i];
             current.entered = true;
@@ -256,6 +288,20 @@ namespace CatTang
             // 2026-12-07: 판 길이 목표에 맞춰 2(75%) · 3(25%) → 1(50%) · 2(50%), 대신 웨이브당 적을 늘려(WaveSizeMul) 전투 밀도는 유지 — 최대 3회 규칙 안
             wavesLeft = IsBossRoom || IsMidBossRoom ? 1 : Random.value < 0.5f ? 1 : 2;
             StartCoroutine(SpawnSoon());
+        }
+
+        /// <summary>이미 뒤에 두고 온 스테이지: 한 프레임에 조금씩 치움 (화면 밖 · 다시 갈 수 없음)</summary>
+        static IEnumerator Demolish(Transform root)
+        {
+            while (root && root.childCount > 0)
+            {
+                var room = root.GetChild(root.childCount - 1);
+                int c = room.childCount;
+                for (int n = 1; n <= 12 && n <= c; n++) Destroy(room.GetChild(c - n).gameObject);
+                if (c <= 12) Destroy(room.gameObject);
+                yield return null;
+            }
+            if (root) Destroy(root.gameObject);
         }
 
         IEnumerator SpawnSoon()
@@ -731,7 +777,7 @@ namespace CatTang
 
         public void EnterDoor(RoomDoor d)
         {
-            if (inCombat || runOver || DoorTransit.Busy) return;
+            if (inCombat || runOver || DoorTransit.Busy || Building) return;
             ClearDoorGuide();
             Sfx.Play("door", 0.8f);
             ui?.CloseAll();
@@ -747,9 +793,7 @@ namespace CatTang
             {
                 // 술집 뒷문 너머에 다음 스테이지를 이어 지음 (순간이동 없음). 고르지 않은 문들은 치움
                 foreach (var other in FindObjectsByType<RoomDoor>(FindObjectsSortMode.None)) Destroy(other.gameObject);
-                BuildStage(stageIndex + 1, d.reward == RewardKind.Boss ? RewardKind.Gold : d.reward, hall.center + new Vector3(0, 0, RoomBuilder.BackAttachDistance(Chapter, hall)));
-                WoodGate.Break(hall.backGate);                           // 스테이지 3이 지어진 뒤에 뒷문 열림
-                ui?.Toast("뒷문이 열렸다 — 뒷문 너머로");
+                StartCoroutine(BuildBehind(hall, d.reward == RewardKind.Boss ? RewardKind.Gold : d.reward));
                 return;
             }
             // 처음 만나는 1장 보스 문: 꿈 맵 '어린 날 시계탑 광장'을 한 번 거쳐 보스 방으로 (2026-11-25 사용자, StoryMap)
@@ -797,7 +841,23 @@ namespace CatTang
                 return;
             }
             var next = d.reward == RewardKind.Boss ? RewardKind.Gold : d.reward;
-            DoorTransit.Play(this, d, player, () => BuildStage(stageIndex + 1, next));   // 문이 열리고 걸어 들어가며 페이드 → 새 스테이지 입구에서 걸어 나옴 (2026-12-02)
+            DoorTransit.Play(this, d, player, null, () => BuildStageRun(stageIndex + 1, next));   // 문이 열리고 걸어 들어가며 페이드 → 새 스테이지 입구에서 걸어 나옴 (2026-12-02)
+        }
+
+        IEnumerator BuildBehind(RoomBuilder.RoomInfo hall, RewardKind reward)
+        {
+            yield return BuildStageRun(stageIndex + 1, reward, hall.center + new Vector3(0, 0, RoomBuilder.BackAttachDistance(Chapter, hall)));
+            WoodGate.Break(hall.backGate);                               // 스테이지 3이 지어진 뒤에 뒷문 열림
+            ui?.Toast("뒷문이 열렸다 — 뒷문 너머로");
+        }
+
+        /// <summary>다음 장: 검은 화면 뒤에서 나눠 짓고 밝아짐</summary>
+        IEnumerator BuildCovered(int index, RewardKind reward)
+        {
+            var ov = BotInput.Active && !DoorTransit.ForBot ? null : StoryOverlay.I; bool was = player.InputLocked;
+            if (ov) { ov.SetBlack(1); player.InputLocked = true; yield return null; }
+            yield return BuildStageRun(index, reward);
+            if (ov) { player.InputLocked = was; ov.StartCoroutine(ov.FadeBlack(1, 0, 0.45f)); }
         }
 
         /// <summary>스토리 맵에 들어감: 판 방 판정 · 방 가두기를 멈춤 (보스 방을 지으면 다시 평소대로)</summary>
@@ -827,7 +887,7 @@ namespace CatTang
             ui?.Toast((string.IsNullOrEmpty(bossPick) ? "" : $"{bossPick} 획득 · ") + $"{chapter - 1}장 돌파 — {chapter}장 · {Chapter?.Name}");
             bossPick = null;
             Music.PlayFor("stage", chapter);
-            BuildStage(0, RewardKind.Gold);
+            StartCoroutine(BuildCovered(0, RewardKind.Gold));
         }
 
         void OnPlayerDeath(Health h)

@@ -387,7 +387,7 @@ namespace CatTang
             var s = new Shape(); var inv = Quaternion.Inverse(model.rotation); var at = model.position;
             poser.WithPose(k, () =>
             {
-                var v = new List<Vector3>(); var n = new List<Vector3>(); var tri = new List<int>();
+                var v = ov; var n = on; var tri = ot; v.Clear(); n.Clear(); tri.Clear();   // 2026-12-29: 자세마다 1.8MB씩 버리던 것 → 돌려 씀
                 void Add(Mesh m, Transform t, int cells)
                 {
                     var p = new Part { mesh = m, pos = inv * (t.position - at), rot = inv * t.rotation, scale = t.lossyScale };
@@ -402,7 +402,8 @@ namespace CatTang
                 foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>())
                 {
                     if (!smr.enabled || !smr.sharedMesh) continue;
-                    var m = new Mesh(); smr.BakeMesh(m, true); Add(m, smr.transform, 40); Object.Destroy(m);
+                    if (!pose) pose = new Mesh { name = "KataPose" };
+                    smr.BakeMesh(pose, true); Add(pose, smr.transform, 40);
                 }
                 if (v.Count > 0)
                 {
@@ -416,6 +417,7 @@ namespace CatTang
             return s;
         }
 
+        static readonly List<Vector3> ov = new(), on = new(); static readonly List<int> ot = new(); static Mesh pose;
         static readonly List<Vector3> vb = new(), nb = new(); static readonly List<int> ib = new(); static readonly Dictionary<long, int> cell = new(); static int[] map = new int[0];
         /// <summary>메시를 긴 변의 1/cells 칸으로 묶어(같은 쪽을 보는 점끼리) 단순하게 만든 뒤 이어 붙임</summary>
         static void Merge(Mesh m, Matrix4x4 to, int cells, List<Vector3> v, List<Vector3> n, List<int> tri)

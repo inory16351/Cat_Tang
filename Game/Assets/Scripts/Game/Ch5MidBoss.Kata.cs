@@ -50,6 +50,14 @@ namespace CatTang
             KataSil.Spawn(mirrorBank, kata, from, to, rot, dash, life, alpha, flash, trail, lift);
         }
 
+        /// <summary>거울 분신 8자세를 등장 연출이 끝나면 한 프레임에 하나씩 미리 구움 (첫 건카타 때 한꺼번에 구워 53ms 멈추던 것, 2026-12-29)</summary>
+        System.Collections.IEnumerator WarmMirror()
+        {
+            yield return null;
+            while (BossIntro.Playing) yield return null;
+            if (poser && model) yield return KataBank.Warm(poser, model, poser.muzzleR, poser.muzzleL, () => kataLive || BossIntro.Playing);
+        }
+
         bool KataReady()
         {
             if (!poser || !model || !KataPartyFx.Init()) return false;
