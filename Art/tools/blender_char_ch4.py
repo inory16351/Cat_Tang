@@ -164,16 +164,17 @@ def ringer(plus=False):
     coat([(z, x * .96, y * .96, c) for z, x, y, c in tab], rag(9, .37, .20), 9, trim=0, mat='red', inner='red2', n=72)
     coat(tab, rag(11, .50, .33, .4), 12, .12, 2 * math.pi - .12, trim=0, trimw=.01, mat='cloth', edge='cloth', n=88); band(tab, rag(11, .66, .52, .2), rag(11, .49, .32, .4), 'metal', 1.05, n=88, a0=.14, a1=2 * math.pi - .14)
     for sx, side in SIDES:
+        CB, PB = S2 + '+' + B(side, 'Arm'), B(side, 'Shoulder') + '+' + B(side, 'Arm')      # 위팔에만 묶으면 팔을 들 때 날개처럼 솟음 → 가슴 · 어깨와 반반 (2026-12-29)
         if not plus:
             def cape(u, v): a = sx * (.45 + 1.75 * u); r = .34 + .22 * v; j = abs(((u * 6) % 1) * 2 - 1); return V3(r * math.sin(a) * 1.05, -r * math.cos(a) * .80, 1.12 - (.26 + .13 * j) * v ** 1.2)
-            sheet(cape, lin(0, 1, 37), [0, .3, .6, .8, 1], .022, lambda u, v: 'cloth', B(side, 'Arm'), inner='cloth_in'); zu = lambda u: .42 + .22 * abs(((u * 6 + .5) % 1) * 2 - 1); sheet(lambda u, v: cape(u, zu(u) + (1 - zu(u)) * v) + V3(math.sin(sx * (.45 + 1.75 * u)), -math.cos(sx * (.45 + 1.75 * u)), .2) * .014, lin(0, 1, 37), [0, .5, 1], .014, lambda u, v: 'metal', B(side, 'Arm'))
+            sheet(cape, lin(0, 1, 37), [0, .3, .6, .8, 1], .022, lambda u, v: 'cloth', CB, inner='cloth_in'); zu = lambda u: .42 + .22 * abs(((u * 6 + .5) % 1) * 2 - 1); sheet(lambda u, v: cape(u, zu(u) + (1 - zu(u)) * v) + V3(math.sin(sx * (.45 + 1.75 * u)), -math.cos(sx * (.45 + 1.75 * u)), .2) * .014, lin(0, 1, 37), [0, .5, 1], .014, lambda u, v: 'metal', CB)
         else:   # 종 모양 어깨 갑옷
-            M = Matrix.Translation((sx * .47, 0, 1.05)) @ Matrix.Rotation(sx * .45, 4, 'Y'); lathe([(.23, -.13), (.25, -.125), (.215, -.05), (.20, .06), (.13, .15), (.001, .175)], 'metal', B(side, 'Arm'), M4=M, n=24, mats=['metal', 'metal2', 'metal', 'metal', 'metal'])
-            for q in (-.7, 0, .7): gem([(x * .5, z) for x, z in diamond(0, 0, .07, .055)], -.215, .02, 'black', B(side, 'Arm'), M4=M @ Matrix.Rotation(q + sx * .8, 4, 'Z') @ Matrix.Translation((0, 0, .02)))
+            M = Matrix.Translation((sx * .47, 0, 1.05)) @ Matrix.Rotation(sx * .45, 4, 'Y'); lathe([(.23, -.13), (.25, -.125), (.215, -.05), (.20, .06), (.13, .15), (.001, .175)], 'metal', PB, M4=M, n=24, mats=['metal', 'metal2', 'metal', 'metal', 'metal'])
+            for q in (-.7, 0, .7): gem([(x * .5, z) for x, z in diamond(0, 0, .07, .055)], -.215, .02, 'black', PB, M4=M @ Matrix.Rotation(q + sx * .8, 4, 'Z') @ Matrix.Translation((0, 0, .02)))
             gear((sx * .38, .16, 1.18), .10, (sx * .3, 1, .4), S2, mat='brown')
     if not plus:
         M = look((0, -.44, .82), (-.1, -1, .15)) @ Matrix.Rotation(-.45, 4, 'Y'); plate([(-.12, -.085), (.12, -.085), (.12, .085), (-.12, .085)], -.02, .05, 'metal2', S1, M4=M, bevel=.015); [ball(M @ V3(x, -.03, z), .018, 'white', S1, n=8) for x, z in ((-.08, .045), (.08, -.045))]
-        plate([(-.035, -.05), (.035, -.05), (.035, .05), (-.035, .05)], 0, .015, 'gold', None, M4=look((.24, -.40, .63), (.6, -1, .1))); q = V3(.44, -.12, 1.08); [plate(z_, -.02, .02, 'white', B('Left', 'Arm'), M4=look(q, (.8, -.8, .7)) @ Matrix.Rotation(.5, 4, 'Y'), bevel=.005) for z_ in ([(-.05, -.016), (.05, -.016), (.05, .016), (-.05, .016)], [(-.016, -.05), (.016, -.05), (.016, .05), (-.016, .05)])]
+        plate([(-.035, -.05), (.035, -.05), (.035, .05), (-.035, .05)], 0, .015, 'gold', None, M4=look((.24, -.40, .63), (.6, -1, .1))); q = V3(.44, -.12, 1.08); [plate(z_, -.02, .02, 'white', S2 + '+' + B('Left', 'Arm'), M4=look(q, (.8, -.8, .7)) @ Matrix.Rotation(.5, 4, 'Y'), bevel=.005) for z_ in ([(-.05, -.016), (.05, -.016), (.05, .016), (-.05, .016)], [(-.016, -.05), (.016, -.05), (.016, .05), (-.016, .05)])]
     else:       # 가슴 종 · 등에 진 종탑
         def bell(c, s, bone, mat='metal'): lathe([(.001, .16), (.05, .15), (.075, .10), (.085, .02), (.105, -.05), (.14, -.09), (.14, -.11), (.11, -.10), (.001, -.08)], mat, bone, n=22, M4=Matrix.Translation(Vector(c)) @ Matrix.Scale(s, 4), mats=[mat] * 5 + ['gold2', 'black', 'black']); ball(Vector(c) + V3(0, 0, -.12 * s), .035 * s, 'brown', bone, n=10); torus(Vector(c) + V3(0, 0, .18 * s), .035 * s, .013 * s, mat, bone, n=12, m=6)
         bell((0, -.47, .80), 1.0, S1, 'pink'); gear((0, -.40, .97), .09, (0, -1, .2), S2, mat='metal')

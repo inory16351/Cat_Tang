@@ -65,6 +65,17 @@ Shader "CatTang/MirrorCat"
         float _CatTangBrawl;
         float _CatTangMirrorPass;
 
+        // CatTang/Toon과 같은 값 (2026-12-29: 여기만 옛 3.5px라 손가락 · 총 주름마다 검은 선이 들어가 손이 뭉개졌음). Toon을 고치면 여기도 고칠 것
+        static const half ActorLine = 2.2h;
+        static const float ActorLineBack = 0.5;
+        float4 PushBack(float4 posCS)
+        {
+            if (unity_OrthoParams.w > 0.5) return posCS;
+            float4 q = mul(UNITY_MATRIX_P, float4(0, 0, -(posCS.w + ActorLineBack), 1));
+            posCS.z = q.z / q.w * posCS.w;
+            return posCS;
+        }
+
         float3 Hash33(float3 p)
         {
             p = float3(dot(p, float3(127.1, 311.7, 74.7)), dot(p, float3(269.5, 183.3, 246.1)), dot(p, float3(113.5, 271.9, 124.6)));
@@ -154,18 +165,18 @@ Shader "CatTang/MirrorCat"
                 Light mainLight = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 half ndl = saturate(dot(N, mainLight.direction));
                 half shadow = smoothstep(0.45h, 0.55h, mainLight.shadowAttenuation);
-                half lit = smoothstep(0.27h, 0.31h, ndl * shadow);
+                half lit = smoothstep(0.23h, 0.35h, ndl * shadow);
                 half3 color = lerp(albedo * 0.62h, albedo, lit) * mainLight.color + albedo * SampleSH(N) * 0.25h;
 
                 // 크롬 반사: 반사 벡터 높이로 하늘 → 수평선 흰 띠 → 아래 허공. 단계를 딱 끊어 툰 금속처럼
                 float3 R = reflect(-V, N);
                 half ry = R.y;
-                half3 env = ry > 0.08h ? _SkyColor.rgb : (ry > -0.12h ? _HorizonColor.rgb * 1.15h : _VoidColor.rgb);
+                half3 env = lerp(_VoidColor.rgb, lerp(_HorizonColor.rgb * 1.15h, _SkyColor.rgb, smoothstep(0.04h, 0.12h, ry)), smoothstep(-0.20h, -0.08h, ry));   // 경계를 살짝 풀어 거친 노멀의 얼룩을 없앰
                 color = lerp(color, env * lerp(0.75h, 1.0h, lit), _Mirror);
 
                 // 은빛 테두리
                 half fresnel = pow(1.0h - saturate(dot(N, V)), 3.0h);
-                color += _RimColor.rgb * step(0.35h, fresnel) * _RimStrength;
+                color += _RimColor.rgb * smoothstep(0.30h, 0.55h, fresnel) * _RimStrength;
 
                 // 흐르는 반짝임 띠 (월드 대각선, 몸을 쓸고 지나감)
                 half g = frac((i.positionWS.x + i.positionWS.y * 1.3h) * 0.35h - _Time.y * _GlintSpeed);
@@ -217,8 +228,10 @@ Shader "CatTang/MirrorCat"
                 float2 nCS = mul((float3x3)UNITY_MATRIX_VP, nWS).xy;
                 float len = length(nCS);
                 float2 dir = len > 1e-5 ? nCS / len : float2(0, 0);
-                half width = _CatTangBrawl > 0.5 && _BrawlActor > 0.5 ? 3.5h : _OutlineWidth;
+                bool actor = _CatTangBrawl > 0.5 && _BrawlActor > 0.5;
+                half width = actor ? ActorLine : _OutlineWidth;
                 posCS.xy += dir * width * 2.0 * posCS.w / _ScreenParams.xy;
+                if (actor) posCS = PushBack(posCS);
                 o.positionCS = posCS;
                 o.fogFactor = ComputeFogFactor(posCS.z);
                 return o;
@@ -261,7 +274,7 @@ Shader "CatTang/MirrorCat"
                 float2 nCS = mul((float3x3)UNITY_MATRIX_VP, nWS).xy;
                 float len = length(nCS);
                 float2 dir = len > 1e-5 ? nCS / len : float2(0, 0);
-                half baseW = _CatTangBrawl > 0.5 && _BrawlActor > 0.5 ? 3.5h : _OutlineWidth;
+                half baseW = _CatTangBrawl > 0.5 && _BrawlActor > 0.5 ? ActorLine : _OutlineWidth;
                 posCS.xy += dir * (baseW + _OuterOutlineWidth) * 2.0 * posCS.w / _ScreenParams.xy;
                 o.positionCS = posCS;
                 o.fogFactor = ComputeFogFactor(posCS.z);

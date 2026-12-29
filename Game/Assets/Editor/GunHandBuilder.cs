@@ -25,6 +25,9 @@ namespace CatTang.EditorTools
         [MenuItem("Cat_Tang/Build Gun Hands")]
         public static void BuildAll() { foreach (var c in Cats) Build(c.key); }
 
+        /// <summary>배치: -only hero,mirrorcat</summary>
+        public static void BuildOnly() { var a = System.Environment.GetCommandLineArgs(); foreach (var k in a[System.Array.IndexOf(a, "-only") + 1].Split(',')) Build(k); EditorApplication.Exit(0); }
+
         public static void Build(string key)
         {
             float cut = Cats.First(c => c.key == key).cut; bool cos = key.StartsWith("costume_");
@@ -57,7 +60,7 @@ namespace CatTang.EditorTools
                     var bp = body.bindposes; Vector3 A = bp[lo].inverse.MultiplyPoint3x4(Vector3.zero), W = bp[ha].inverse.MultiplyPoint3x4(Vector3.zero); var ax = (W - A).normalized; float len = (W - A).magnitude;
                     var mine = smr.bones.Select(b => b && (b.name.Split(':').Last() == S + "ForeArm" || b.name.Split(':').Last().StartsWith(S + "Hand"))).ToArray();
                     float Arm(BoneWeight w) => (mine[w.boneIndex0] ? w.weight0 : 0) + (mine[w.boneIndex1] ? w.weight1 : 0) + (mine[w.boneIndex2] ? w.weight2 : 0) + (mine[w.boneIndex3] ? w.weight3 : 0);
-                    var fist = new List<int>(); var c = Vector3.zero; int cn = 0;
+                    var fist = new List<int>(); var late = new List<int>(); var c = Vector3.zero; int cn = 0;
                     for (int i = 0; i < v.Length; i++)
                     {
                         if (Arm(bw[i]) < 0.35f) continue;
@@ -67,6 +70,7 @@ namespace CatTang.EditorTools
                             // 주인공: 살색이면 주먹 (소매 속에 남은 것까지), 나머지는 소매. 소매 끝 = 소맷부리 테두리 (손목에서 아래팔 길이의 0.32배)
                             var q = pic.GetPixelBilinear(uv[i].x, uv[i].y);
                             if (t > -0.9f && q.r > 0.38f && q.g > 0.25f && Mathf.Abs(q.g - q.b) < 0.12f) fist.Add(i);
+                            else if (t > cut) late.Add(i);      // 소맷부리 밖에 남은 그늘진 손 조각: 안 접으면 바늘처럼 삐져나옴 (2026-12-29)
                             continue;
                         }
                         if (t > cut) fist.Add(i); else if (t > cut - 0.3f) { c += v[i] - ax * Vector3.Dot(v[i] - W, ax); cn++; }
@@ -78,6 +82,7 @@ namespace CatTang.EditorTools
                     var mid = new Vector3(Mid(q => q.r), Mid(q => q.g), Mid(q => q.b));
                     int best = Enumerable.Range(0, fist.Count).OrderBy(i => (new Vector3(cols[i].r, cols[i].g, cols[i].b) - mid).sqrMagnitude).First();
                     var huv = uv[fist[best]];
+                    fist.AddRange(late);
                     foreach (int i in fist) { var r = v[i] - c; r -= ax * Vector3.Dot(r, ax); v[i] = c - ax * (len * 0.2f) + r * 0.08f; }   // 소매 안으로 접음
                     // 쥔 손 메시 (왼손 = x 뒤집기)
                     int n = d.v.Length / 3; float sx = right ? 1 : -1; var hv = new Vector3[n]; var hn = new Vector3[n];
@@ -87,10 +92,10 @@ namespace CatTang.EditorTools
                     var old = root.transform.Find(right ? "Hand_R" : "Hand_L"); if (old) Object.DestroyImmediate(old.gameObject);
                     var gun = right ? poser.gunR : poser.gunL;
                     var go = new GameObject(right ? "Hand_R" : "Hand_L", typeof(MeshFilter), typeof(MeshRenderer)) { layer = gun.gameObject.layer }; go.transform.SetParent(root.transform, false); go.transform.SetPositionAndRotation(gun.position, gun.rotation);
-                    var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = smr.sharedMaterial; mr.renderingLayerMask = smr.renderingLayerMask;
+                    var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = key == "mirrorcat" ? MirrorHand(smr.sharedMaterial) : smr.sharedMaterial; mr.renderingLayerMask = smr.renderingLayerMask;
                     var wrist = bp[lo].MultiplyPoint3x4(c);
                     if (right) { poser.handR = go.transform; poser.wristR = wrist; } else { poser.handL = go.transform; poser.wristL = wrist; }
-                    Debug.Log($"[GunHand] {key} {S}: 주먹 정점 {fist.Count}개 접음 · 색 {cols[best]}");
+                    Debug.Log($"[GunHand] {key} {S}: 주먹 정점 {fist.Count}개 접음 (남은 조각 {late.Count}) · 색 {cols[best]}");
                 }
                 body.vertices = v; body.RecalculateBounds();
                 // 저장: 이미 있으면 내용만 바꿔 참조 유지
@@ -106,6 +111,14 @@ namespace CatTang.EditorTools
                 Object.DestroyImmediate(pic);
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
+
+        /// <summary>거울 고양이의 손 = 짙은 보라 장갑 (몸 · 총과 같은 은색이라 손이 안 보였음, 2026-12-29 사용자: "거울고양이 손도 이상함")</summary>
+        static Material MirrorHand(Material mirror)
+        {
+            const string p = "Assets/Art/Characters/Ch5/Ch5_MidBoss_MirrorHand.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(p); if (!m) { m = new Material(mirror); AssetDatabase.CreateAsset(m, p); } else m.CopyPropertiesFromMaterial(mirror);
+            m.SetColor("_BaseColor", new Color(.62f, .42f, .95f)); m.SetFloat("_Mirror", .16f); m.SetFloat("_RimStrength", .25f); EditorUtility.SetDirty(m); return m;
         }
 
         /// <summary>거울 고양이의 총 = 주인공과 똑같은 리볼버 + 거울 재질 (몸과 같은 셰이더 · 총 자기 텍스처)</summary>
