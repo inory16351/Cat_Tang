@@ -287,6 +287,7 @@ namespace CatTang
             if (Alive && Time.time < burnUntil)
             {
                 hp -= burnDps * Time.deltaTime;
+                if (minHp > 0 && hp < minHp) hp = minHp;   // 체력 1에서 멈추는 보스(시간의 주인 3페이즈 · 거울 고양이 마지막 한 발)를 화상이 그냥 죽이던 것 (2026-12-30)
                 if (hp <= 0) { hp = 0; OnDeath?.Invoke(this); }
             }
             for (int i = delayed.Count - 1; i >= 0; i--)
