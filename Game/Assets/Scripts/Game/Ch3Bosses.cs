@@ -958,7 +958,7 @@ namespace CatTang
         const float BeamLap = 20f, BeamWidth = 0.6f, BeamDmg = 15f, BeamTick = 0.5f;
         const float RippleEvery = 6f, RippleSpeed = 5f, RippleWidth = 0.5f, RippleDmg = 15f;
         const float RainRate = 2f, RainRadius = 1f, RainDmg = 15f;
-        const float GimmickFirst = 20f, GimmickEvery = 20f, GimmickStun = 3f, GimmickFail = 0.2f;
+        const float GimmickFirst = 20f, GimmickEvery = 20f, GimmickStun = 3f, GimmickFail = 0.15f;
 
         bool phase2;
         float nextRipple, nextRain, nextGimmick, beamAngle, beamHitAt = -9f;

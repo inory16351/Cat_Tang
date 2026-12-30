@@ -41,7 +41,7 @@ namespace CatTang
         readonly StringBuilder rows = new();
         readonly HashSet<int> seen = new();
         string file;
-        float runStart, segStart;
+        float runStart, segStart, segIntro;   // segIntro = 등장 연출 시간 (실제 시간으로 흘러, 빨리 돌리는 측정에선 115초로 잡히던 것 → 구간 시간에서 뺌 2026-12-30)
         bool inSeg, ended;
         string segKind; int segChapter, segStage, segRoom, segSpawned, segKilled;
         float segTaken, segHealed, segDealt;
@@ -72,13 +72,14 @@ namespace CatTang
                 return;
             }
             if (ended || !p) return;
+            if (inSeg && BossIntro.Playing) segIntro += Time.deltaTime;
             TrackGold();
             TrackEnemies();
             // 구간 시작: 새 방에 들어가 전투가 붙음
             var cur = rm.CurrentRoom;
             if (!inSeg && rm.inCombat && cur != null)
             {
-                inSeg = true; segStart = Time.time; segDmg.Clear();
+                inSeg = true; segStart = Time.time; segIntro = 0; segDmg.Clear();
                 segKind = rm.IsBossRoom ? "boss" : rm.IsMidBossRoom ? "mid" : "room";
                 segChapter = rm.chapter; segStage = rm.stageIndex + 1; segRoom = rm.roomIndex + 1;
                 segSpawned = segKilled = 0; segTaken = segHealed = segDealt = 0;
@@ -145,7 +146,7 @@ namespace CatTang
         {
             if (!inSeg) return;
             inSeg = false;
-            float t = Mathf.Max(0.01f, Time.time - segStart);
+            float t = Mathf.Max(0.01f, Time.time - segStart - segIntro);
             var line = string.Join(",", Who, Profile, segChapter, segStage, segRoom, segKind, t.ToString("0.0"), segSpawned, segKilled,
                 segTaken.ToString("0"), segHealed.ToString("0"), segDealt.ToString("0"), (segDealt / t).ToString("0.0"),
                 p.health.hp.ToString("0"), p.health.maxHp.ToString("0"), rm.level, p.inv.gold, goldEarned, goldSpent, rm.shardsThisRun,
