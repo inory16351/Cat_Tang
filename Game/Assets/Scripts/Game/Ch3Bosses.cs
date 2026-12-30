@@ -885,7 +885,7 @@ namespace CatTang
         }
 
         // ---------- 기믹 2: 거울 시계 ----------
-        // 바닥이 거울로 덮이고 시계 1~6개(반경 2m, 서로 1m 이상, 고양이에서 3~10m). 홀수 = 시계 위에 서기 · 짝수 = 모든 시계 밖, 6초 뒤 한 번 판정. 실패 = 최대 체력 30%
+        // 바닥이 거울로 덮이고 시계 1~6개(반경 2m, 서로 1m 이상, 고양이에서 3~10m). 홀수 = 시계 위에 서기 · 짝수 = 모든 시계 밖, 6초 뒤 한 번 판정. 실패 = 최대 체력 25%
         IEnumerator MirrorClock()
         {
             var p = P;
@@ -958,7 +958,7 @@ namespace CatTang
         const float BeamLap = 20f, BeamWidth = 0.6f, BeamDmg = 15f, BeamTick = 0.5f;
         const float RippleEvery = 6f, RippleSpeed = 5f, RippleWidth = 0.5f, RippleDmg = 15f;
         const float RainRate = 2f, RainRadius = 1f, RainDmg = 15f;
-        const float GimmickFirst = 20f, GimmickEvery = 20f, GimmickStun = 3f, GimmickFail = 0.25f;
+        const float GimmickFirst = 20f, GimmickEvery = 20f, GimmickStun = 3f, GimmickFail = 0.2f;
 
         bool phase2;
         float nextRipple, nextRain, nextGimmick, beamAngle, beamHitAt = -9f;
@@ -1290,7 +1290,7 @@ namespace CatTang
         }
 
         // ③ 흩어진 기억 조각: 숫자 조각 6개(서로 다른 1~12, 고양이에서 4~14m), 자기 숫자 시각 탄에만 깨짐.
-        // 10초 뒤 고래가 남은 조각을 삼키며 가로질러 돌진(예고 선 1초): 조각당 최대 체력 7%, 다 깨면 고래 3초 기절
+        // 10초 뒤 고래가 남은 조각을 삼키며 가로질러 돌진(예고 선 1초): 조각당 최대 체력 5%, 다 깨면 고래 3초 기절
         IEnumerator ScatteredMemories()
         {
             var p = P;
