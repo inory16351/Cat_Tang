@@ -666,7 +666,7 @@ namespace CatTang
 
         const float RingEvery = 5f, RingSpeed = 4.5f, RingDmg = 12f, RingLayerGap = 0.6f;   // 2026-11-18 사용자: 너무 잦고 빠름 → 5초마다 · 4.5m/초 (겹 사이 0.6초 = 약 2.7m 유지)
         const int RingLayers = 3;
-        const float DepartTime = 10f, DepartStun = 3f, DepartFailDmg = 0.25f;   // 2026-12-02 밸런스: 최대 체력 40% → 25%
+        const float DepartTime = 10f, DepartStun = 3f, DepartFailDmg = 0.2f;   // 2026-12-02 밸런스: 최대 체력 40% → 25%
         const int Coaches = 4;
         const float CoachLap = 6f, CoachDmg = 20f, CoachBand = 2f;
 

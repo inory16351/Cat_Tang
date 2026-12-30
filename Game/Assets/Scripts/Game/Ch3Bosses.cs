@@ -574,7 +574,7 @@ namespace CatTang
 
         public const float FindFirst = 15f, FindEvery = 25f, FindSeal = 1f, FindWindow = 6f, FindStun = 3f;
         public const float CounterSpeed = 8f, CounterDmg = 18f;
-        public const float ClockTime = 6f, ClockRadius = 2f, ClockFailDmg = 0.3f;
+        public const float ClockTime = 6f, ClockRadius = 2f, ClockFailDmg = 0.25f;
 
         float nextFind;
         readonly HashSet<int> clockDone = new();
@@ -958,7 +958,7 @@ namespace CatTang
         const float BeamLap = 20f, BeamWidth = 0.6f, BeamDmg = 15f, BeamTick = 0.5f;
         const float RippleEvery = 6f, RippleSpeed = 5f, RippleWidth = 0.5f, RippleDmg = 15f;
         const float RainRate = 2f, RainRadius = 1f, RainDmg = 15f;
-        const float GimmickFirst = 20f, GimmickEvery = 20f, GimmickStun = 3f, GimmickFail = 0.4f;
+        const float GimmickFirst = 20f, GimmickEvery = 20f, GimmickStun = 3f, GimmickFail = 0.25f;
 
         bool phase2;
         float nextRipple, nextRain, nextGimmick, beamAngle, beamHitAt = -9f;
@@ -1343,7 +1343,7 @@ namespace CatTang
                 KeepInArena();
                 yield return null;
             }
-            p.health.GimmickFail(0.07f * left);
+            p.health.GimmickFail(0.05f * left);
             CameraFollow.Shake(0.25f);
             ClearShards();
             yield return Wait(T(0.6f));

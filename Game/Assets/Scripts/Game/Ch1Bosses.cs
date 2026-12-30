@@ -454,7 +454,7 @@ namespace CatTang
             }
             else
             {
-                p.health.GimmickFail(0.4f);
+                p.health.GimmickFail(0.3f);
                 FxBurst.Spawn(p.transform.position + Vector3.up, 3f, FxBurst.Kind.Explosion);
                 BossFx.Toast(!inZone ? "안전 칸 밖 — 시각 패턴 실패" : $"발사 시각 {p.rev.next}시 ≠ {hour}시 — 시각 패턴 실패");
             }

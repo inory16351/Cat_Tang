@@ -629,7 +629,7 @@ namespace CatTang
         public static Enemy Assassin4(Vector3 pos, ChapterDef ch) =>
             Make4("Enemy_TickAssassin", "Ch4_Assassin", pos, ch, false, 156, Enemy.Kind.TickAssassin, 0.55f, 2.6f, 0f, 0, Enemy.StabDmg);
 
-        // 4장 보스: 시침 · 분침 쌍둥이 (체력 따로 5000 · 4180, Hyper3D 모델) — 시침을 돌려주고 분침은 RunManager에 따로 넣음. 지휘 = TwinDirector (Ch4Twins.cs)
+        // 4장 보스: 시침 · 분침 쌍둥이 (체력 따로: 표 BossHp의 54.5% · 45.5%, Hyper3D 모델) — 시침을 돌려주고 분침은 RunManager에 따로 넣음. 지휘 = TwinDirector (Ch4Twins.cs)
         static Enemy Boss4(Vector3 pos, ChapterDef ch)
         {
             Enemy Twin(string name, string model, float hpv, float r, float h, float speed, bool hour, Vector3 at)
@@ -658,8 +658,8 @@ namespace CatTang
                 return e;
             }
             var side = Vector3.right * 4f;
-            var hourE = Twin("Boss_HourHand", "Ch4_HourHand", 5000, 1.8f, 5f, 2.4f, true, pos - side);
-            var minE = Twin("Boss_MinuteHand", "Ch4_MinuteHand", 4180, 1.0f, 4f, 4.2f, false, pos + side);
+            var hourE = Twin("Boss_HourHand", "Ch4_HourHand", ch.BossHp * 0.545f, 1.8f, 5f, 2.4f, true, pos - side);
+            var minE = Twin("Boss_MinuteHand", "Ch4_MinuteHand", ch.BossHp * 0.455f, 1.0f, 4f, 4.2f, false, pos + side);
             RunManager.Instance?.AddEnemy(minE);
             TwinDirector.Make((Ch4TwinBrain)hourE.brain, (Ch4TwinBrain)minE.brain);
             return hourE;
