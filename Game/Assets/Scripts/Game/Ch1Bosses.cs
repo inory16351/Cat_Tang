@@ -199,7 +199,7 @@ namespace CatTang
                 if (p.rev.next % mark == 0)
                 {
                     ActionFx.BossBounty(p.transform.position);
-                    p.health.TakeDamage(p.health.maxHp * BountyDmg);
+                    p.health.GimmickFail(BountyDmg);
                     FxBurst.Spawn(p.transform.position + Vector3.up, 1.6f, FxBurst.Kind.Explosion);
                     BossFx.Toast($"현상금 집행 — {p.rev.next}시는 {mark}의 배수");
                 }
@@ -454,7 +454,7 @@ namespace CatTang
             }
             else
             {
-                p.health.TakeDamage(p.health.maxHp * 0.4f);
+                p.health.GimmickFail(0.4f);
                 FxBurst.Spawn(p.transform.position + Vector3.up, 3f, FxBurst.Kind.Explosion);
                 BossFx.Toast(!inZone ? "안전 칸 밖 — 시각 패턴 실패" : $"발사 시각 {p.rev.next}시 ≠ {hour}시 — 시각 패턴 실패");
             }

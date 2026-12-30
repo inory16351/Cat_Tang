@@ -359,7 +359,7 @@ namespace CatTang
             }
             foreach (var m in marks) if (m) Destroy(m);
             if (done >= 3) { BossFx.Toast("봉인 — 시간의 주인이 묶였다!"); Stun(StunTime); yield return Wait(StunTime); }
-            else { BossFx.Toast("봉인 실패"); if (p.health.Alive) p.health.TakeDamage(p.health.maxHp * 0.1f * (3 - done)); }
+            else { BossFx.Toast("봉인 실패"); if (p.health.Alive) p.health.GimmickFail(0.1f * (3 - done)); }
         }
 
         // ================= 패턴 =================

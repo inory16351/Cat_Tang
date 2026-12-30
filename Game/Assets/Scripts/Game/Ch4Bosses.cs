@@ -435,7 +435,7 @@ namespace CatTang
             if (ActionFx.Enabled) ActionFx.LaserDrop(at, 1.6f);
             else FxBurst.Spawn(at + Vector3.up, 2.4f, FxBurst.Kind.Slash, innocent ? Color.white : new Color(1f, 0.25f, 0.25f));
             if (innocent) { BossFx.Toast("무죄 — 단두대가 집행관에게!"); hp.ApplyStun(VerdictStun); }
-            else { BossFx.Toast($"유죄 — 발사 시각 {p.rev.next}시"); if (Effects.Flat(p.transform.position - at).magnitude <= 1.6f) p.health.TakeDamage(p.health.maxHp * VerdictFail); }
+            else { BossFx.Toast($"유죄 — 발사 시각 {p.rev.next}시"); if (Effects.Flat(p.transform.position - at).magnitude <= 1.6f) p.health.GimmickFail(VerdictFail); }
             yield return Wait(0.3f);
         }
 
@@ -513,7 +513,7 @@ namespace CatTang
                 CameraFollow.Shake(0.3f);
                 Sfx.Play("e4_whirl", 0.9f, 0f, 2);
                 var p = P;
-                if (p && p.health.Alive) p.health.TakeDamage(p.health.maxHp * WeightFail * left);
+                if (p && p.health.Alive) p.health.GimmickFail(WeightFail * left);
             }
             foreach (var b in bodies) if (b) Destroy(b.gameObject);
             weightHour.Clear(); weightStopped.Clear();

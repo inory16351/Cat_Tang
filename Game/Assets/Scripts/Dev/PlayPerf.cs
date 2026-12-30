@@ -6,6 +6,7 @@
 //   한 번에 유니티 하나만 돌릴 것 (둘이면 메모리가 모자라 몇십 초 멈춤이 섞임)
 //   -playDraws 파일 = 방마다 무엇이 그리기 명령을 많이 쓰는지(에디터) · -playShatter 폴더 = 5장 거울 고양이 깨짐 촬영(에디터)
 //   -playDoors = 봇도 사람처럼 문 열림 · 검은 화면을 거침 · -playRaw 폴더 = 개발 빌드(-perfDev)에서 느린 구간의 프로파일러 원본을 남김 → AuditPlay.RawWhy -raw 폴더 -rawOut 파일
+//   밸런스 재기: 빌드를 여러 개 같이 → -playProf curve_survey(성장 곡선) -playSeed 2(판마다 다르게) -playCap 480(보스 상한 초) · 결과는 <실행 파일 폴더>/../Art/balance
 //   -playAwake = 총탄 조건을 다 켠 가장 무거운 경우 · -playWhy = 느린 프레임마다 원인 (프로파일러를 켜므로 이때의 시간 값은 부풀려짐) · -playChapter 3 -playMid · 정리: python3 Art/tools/play_perf.py <파일.csv>
 #if UNITY_EDITOR || PERF_PLAYER
 using System;
@@ -33,6 +34,13 @@ namespace CatTang
         {
             if (Arg("-playPerf", "") == "" || FindFirstObjectByType<PlayPerf>()) return;
             BalanceBot.Speed = 1f;
+            // -playTune 3.BossHp=6000,3.BossDmgMul=0.5 : 장 표 값을 이 판에서만 바꿔 봄 (다시 빌드하지 않고 맞춰 보려고)
+            Tables.Load();
+            foreach (var t in Arg("-playTune", "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var c = Tables.Chapter(int.Parse(t.Split('.')[0])); var fi = typeof(ChapterDef).GetField(t.Split('.', 2)[1].Split('=')[0]);
+                fi.SetValue(c, Convert.ChangeType(t.Split('=')[1], fi.FieldType, System.Globalization.CultureInfo.InvariantCulture)); Debug.Log($"[PlayPerf] {t} → {fi.GetValue(c)}");
+            }
             var go = new GameObject("PlayPerf"); DontDestroyOnLoad(go); go.AddComponent<PlayPerf>();
         }
 
@@ -45,7 +53,7 @@ namespace CatTang
         static bool Has(string n) => Environment.GetCommandLineArgs().Contains(n);
         /// <summary>-playOld = 미리 읽기 · 미리 잰 치수 · 미리 컴파일을 끄고 재기 (고치기 전과 비교)</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Old() { if (Has("-perfBot")) { PlayerPrefs.SetInt(BalanceBot.ReqKey, 1); PlayerPrefs.SetString(BalanceBot.ProfKey, "max_survey"); PlayerPrefs.SetInt(BalanceBot.RunsKey, 1); } if (Has("-playOld")) { Preload.Off = JitWarm.Finished = Measured.Off = true; } }
+        static void Old() { if (Has("-perfBot")) { PlayerPrefs.SetInt(BalanceBot.ReqKey, 1); PlayerPrefs.SetString(BalanceBot.ProfKey, Arg("-playProf", "max_survey")); PlayerPrefs.SetInt(BalanceBot.RunsKey, 1); } if (Has("-playOld")) { Preload.Off = JitWarm.Finished = Measured.Off = true; } }
 
         static readonly ProfilerMarker Own = new("PlayPerf.Own");
         static readonly string[] Marks = { "BehaviourUpdate", "LateBehaviourUpdate", "CoroutinesDelayedCalls", "FixedBehaviourUpdate" };
@@ -63,7 +71,7 @@ namespace CatTang
 #if UNITY_EDITOR
             if (why != "") { File.WriteAllText(why, ""); ProfilerDriver.ClearAllFrames(); ProfilerDriver.profileEditor = false; ProfilerDriver.enabled = true; }
 #endif
-            UnityEngine.Random.InitState(1159);
+            UnityEngine.Random.InitState(int.Parse(Arg("-playSeed", "1159")));
             ResourcesAPI.overrideAPI = new ResLog { w = new StreamWriter(Arg("-playPerf", "") + ".load") { AutoFlush = true } };
         }
 
@@ -121,9 +129,9 @@ namespace CatTang
                     if (jumped && rm.chapter > int.Parse(Arg("-playLast", "5")) && !quit) { quit = true; w.Flush(); Debug.Log("[BalanceBot] 끝"); if (!Application.isEditor) Application.Quit(); }
                     if ((object)rm.CurrentRoom != room) { room = rm.CurrentRoom; fightT = 0; if (!awake) CylinderArrange.Apply(p.rev, p.inv.storage); own = true; }
                     // 봇이 가려진 적을 못 찾아 헤매면(한 방 60초 · 보스 200초) 정리하고 넘김 — 점검 시간을 줄이려는 것
-                    if (rm.inCombat && !BossIntro.Playing && (fightT += Time.deltaTime) > (Enemy.All.Any(e => e && e.kind == Enemy.Kind.Boss) ? 200f : 60f))
+                    if (rm.inCombat && !BossIntro.Playing && (fightT += Time.deltaTime) > (Enemy.All.Any(e => e && e.kind == Enemy.Kind.Boss) ? float.Parse(Arg("-playCap", "200")) : 60f))
                     {
-                        fightT = 0; own = true; Debug.Log($"[PlayPerf] 오래 걸려 넘김: {rm.chapter}장 {rm.stageIndex} 남은 적 {Enemy.All.Count}");
+                        fightT = 0; own = true; BalanceLog.SegForced = true; Debug.Log($"[PlayPerf] 오래 걸려 넘김: {rm.chapter}장 {rm.stageIndex} 남은 적 {Enemy.All.Count}");
                         foreach (var e in Enemy.All.ToList()) if (e && e.health && e.health.Alive) e.health.TakeDamage(e.health.maxHp * 100f);
                     }
                 }

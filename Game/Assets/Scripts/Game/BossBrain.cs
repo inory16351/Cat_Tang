@@ -78,7 +78,7 @@ namespace CatTang
         {
             self = GetComponent<Enemy>();
             var rmS = RunManager.Instance;
-            dmgScale = rmS && rmS.Chapter != null ? rmS.Chapter.BossDmgMul : 1f;
+            dmgScale = rmS && rmS.Chapter != null ? rmS.IsMidBossRoom ? rmS.Chapter.MidDmgMul : rmS.Chapter.BossDmgMul : 1f;
             activeOwner = this;                                                 // 첫 패턴 전에도 보스전 배율이 걸리게
             hp = GetComponent<Health>();
             Setup();

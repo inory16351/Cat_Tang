@@ -49,6 +49,8 @@ namespace CatTang
         public float HpMul, DmgMul, ShooterRatio; public string BossName, BossPattern; public int BossHp; public string Desc;
         /// <summary>보스전(중간 보스 포함)에서 고양이가 받는 피해 배율 — 2~5장 보스 패턴 피해는 문서 고정값이라 DmgMul이 안 먹음 (2026-12-02 밸런스)</summary>
         public float BossDmgMul = 1f;
+        /// <summary>중간 보스전 피해 배율 (2026-12-30 따로 뗌, 비면 BossDmgMul). 둘 다 패턴 피해에만 — 기믹 실패(최대 체력 %)엔 안 곱함</summary>
+        public float MidDmgMul = 1f;
         /// <summary>3~5장 일반 적 · 중간 보스 체력 보정 — 문서 고정 체력에 곱함 (HpMul은 1 · 2장 적만 씀, 2026-12-02 밸런스)</summary>
         public float EnemyHpScale = 1f;
         /// <summary>2~5장 중간 보스 체력 보정 (2026-12-07: 잡몹 EnemyHpScale을 크게 내리면서 중간 보스는 그대로 두려고 따로 뗌, 비면 EnemyHpScale)</summary>
@@ -134,6 +136,7 @@ namespace CatTang
                     HpMul = F(r, "HpMul"), DmgMul = F(r, "DmgMul"), ShooterRatio = F(r, "ShooterRatio"),
                     BossName = r["BossName"], BossPattern = r["BossPattern"], BossHp = I(r, "BossHp"), Desc = r["Desc"],
                     BossDmgMul = r.ContainsKey("BossDmgMul") && r["BossDmgMul"] != "" ? F(r, "BossDmgMul") : 1f,
+                    MidDmgMul = r.ContainsKey("MidDmgMul") && r["MidDmgMul"] != "" ? F(r, "MidDmgMul") : r.ContainsKey("BossDmgMul") && r["BossDmgMul"] != "" ? F(r, "BossDmgMul") : 1f,
                     EnemyHpScale = r.ContainsKey("EnemyHpScale") && r["EnemyHpScale"] != "" ? F(r, "EnemyHpScale") : 1f,
                     MidHpScale = r.ContainsKey("MidHpScale") && r["MidHpScale"] != "" ? F(r, "MidHpScale") : r.ContainsKey("EnemyHpScale") && r["EnemyHpScale"] != "" ? F(r, "EnemyHpScale") : 1f
                 });

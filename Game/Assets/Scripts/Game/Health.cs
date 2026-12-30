@@ -134,7 +134,7 @@ namespace CatTang
         /// <param name="ignoreDash">대시 무적만 무시 (2장 빨간불: 움직이면 안 되는 기믹). 방패 · 불릿 파티 무적은 그대로 막음</param>
         /// <remarks>condFrac = 조건부 추가 피해 몫 (보스 · 표식 · 상태 이상 · 거리 · 판정 시각 등, 0~1) → 그만큼은 금빛 숫자로 따로 (2026-11-18 사용자)</remarks>
         public void TakeDamage(float dmg, bool fromDelayed = false, bool crit = false, float bonusFrac = 0, float condFrac = 0,
-                               float hitStop = 0f, bool unavoidable = false, bool ignoreDash = false)
+                               float hitStop = 0f, bool unavoidable = false, bool ignoreDash = false, bool gimmick = false)
         {
             // 같은 프레임에 이미 예약된 피해도 안내 창 뒤에서 들어오지 않도록 한다.
             if (!Alive || (isPlayer && Time.timeScale == 0 && (StoryOverlay.HintOpen || StoryHints.busy))) return;
@@ -148,7 +148,7 @@ namespace CatTang
                 var p = PlayerController.Instance;
                 if (!unavoidable && UnityEngine.Random.value < p.DodgeChance) { OnChanceDodge?.Invoke(); return; }
                 dmg *= p.DamageTakenMul;
-                dmg *= BossBrain.DamageScale;                                   // 보스전 피해 배율 (Chapter.csv BossDmgMul, 보스가 살아 있을 때만)
+                if (!gimmick) dmg *= BossBrain.DamageScale;                                   // 보스전 피해 배율 (Chapter.csv BossDmgMul, 보스가 살아 있을 때만)
                 dmg *= Resistance.Damage;                                       // 적의 저항 (모래시계)
                 if (p.Defense > 0.5f) FxBurst.Spawn(transform.position + Vector3.up * 0.9f, 1.4f + p.Defense * 0.01f, FxBurst.Kind.Shield, Color.white);
             }
@@ -178,6 +178,9 @@ namespace CatTang
             }
             if (hp <= 0) { hp = 0; OnDeath?.Invoke(this); }
         }
+
+        /// <summary>보스 기믹 실패 벌칙: 최대 체력의 frac. 장 배율(BossDmgMul)을 안 곱함 — 적힌 %가 그대로 들어가게 (2026-12-30, 예전엔 2 · 3장이 ×0.3이라 실패해도 2~12%)</summary>
+        public void GimmickFail(float frac, bool ignoreDash = false) => TakeDamage(maxHp * frac, ignoreDash: ignoreDash, gimmick: true);
 
         // 밟고 있는 동안 이어지는 피해 (모래폭풍 · 불씨 · 무너지는 경계). 프레임마다 TakeDamage를 부르면 고양이 피격 멈칫 · 섬광 · 소리도 프레임마다 나서
         // 게임이 거의 멈추고 피해는 1/10만 들어갔다 (2026-12-24 보스 피해 점검) → 0.33초마다 한 번에

@@ -122,7 +122,7 @@ namespace CatTang
         static void HurtFrac(float frac)
         {
             var p = P;
-            if (p && p.health.Alive) p.health.TakeDamage(p.health.maxHp * frac);
+            if (p && p.health.Alive) p.health.GimmickFail(frac);
         }
 
         void OnPlayerFired(int slot, bool awake)

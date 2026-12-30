@@ -933,7 +933,7 @@ namespace CatTang
             else
             {
                 BossFx.Toast($"시계 {n}개 — 실패!");
-                p.health.TakeDamage(p.health.maxHp * ClockFailDmg);
+                p.health.GimmickFail(ClockFailDmg);
                 CameraFollow.Shake(0.2f);
                 foreach (var s in spots) Enemy.Fx3("GlassBurst", s + Vector3.up * 0.5f, 1.2f);
             }
@@ -1221,7 +1221,7 @@ namespace CatTang
                 BossFx.Toast("시간 초과 — 파도!");
                 CameraFollow.Shake(0.3f);
                 RippleRing.Spawn(at, 18f, 0f, 9f, 0.6f, Ch3Fx.Teal);
-                if (Effects.Flat(p.transform.position - at).magnitude <= 9f) p.health.TakeDamage(p.health.maxHp * GimmickFail);
+                if (Effects.Flat(p.transform.position - at).magnitude <= 9f) p.health.GimmickFail(GimmickFail);
                 Ripple(at);
                 yield return Wait(T(0.8f));
             }
@@ -1276,7 +1276,7 @@ namespace CatTang
                 BossFx.Toast($"{n}번이었다 — 노래 충격파!");
                 RippleRing.Spawn(transform.position, 30f, 0f, ArenaR * 1.5f, 0.8f, Ch3Fx.Pink);
                 CameraFollow.Shake(0.3f);
-                if (p) p.health.TakeDamage(p.health.maxHp * GimmickFail);
+                if (p) p.health.GimmickFail(GimmickFail);
                 yield return Wait(T(0.8f));
             }
         }
@@ -1343,7 +1343,7 @@ namespace CatTang
                 KeepInArena();
                 yield return null;
             }
-            p.health.TakeDamage(p.health.maxHp * 0.07f * left);
+            p.health.GimmickFail(0.07f * left);
             CameraFollow.Shake(0.25f);
             ClearShards();
             yield return Wait(T(0.6f));

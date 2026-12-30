@@ -213,7 +213,7 @@ namespace CatTang
                 if (moved && !punished)
                 {
                     punished = true;
-                    p.health.TakeDamage(p.health.maxHp * RedDmg, ignoreDash: true);   // 대시도 움직인 것 → 대시 무적으로 못 피함
+                    p.health.GimmickFail(RedDmg, ignoreDash: true);   // 대시도 움직인 것 → 대시 무적으로 못 피함
                     FxBurst.Spawn(p.transform.position + Vector3.up, 2f, FxBurst.Kind.Explosion, Ch2Fx.Red);
                     BossFx.Toast("빨간불에 움직였다!");
                 }
@@ -937,7 +937,7 @@ namespace CatTang
             Telegraph.Lane(transform.position, d, r * 2.2f, 3f, 1f, Telegraph.Danger);
             float t0 = Time.time + 1f;
             while (Time.time < t0) { Face(d, 14f); yield return null; }
-            yield return Charge(d, r * 2.2f, 26f, () => P.health.maxHp * DepartFailDmg, 3f);
+            yield return Charge(d, r * 2.2f, 26f, () => P.health.maxHp * DepartFailDmg, 3f, gimmick: true);
             yield return Wait(T(0.8f));
         }
 
@@ -1062,7 +1062,7 @@ namespace CatTang
         }
 
         /// <summary>일직선 돌진: 지나간 몸이 고양이에 닿으면 한 번 피해 + 밀림, 엄폐물 · 폭발물도 맞힘</summary>
-        IEnumerator Charge(Vector3 d, float len, float speed, System.Func<float> dmg, float width)
+        IEnumerator Charge(Vector3 d, float len, float speed, System.Func<float> dmg, float width, bool gimmick = false)
         {
             float run = 0;
             bool hit = false;
@@ -1082,7 +1082,7 @@ namespace CatTang
                 if (!hit && P && Telegraph.InLane(P.transform.position, laneFrom, d, len, width, run - bodyR, run + bodyR))   // 예고 선(폭 width)과 같게
                 {
                     hit = true;
-                    P.health.TakeDamage(dmg());
+                    P.health.TakeDamage(dmg(), gimmick: gimmick);
                     P.health.Knockback(Vector3.Cross(Vector3.up, d) * (Vector3.Dot(P.transform.position - transform.position, Vector3.Cross(Vector3.up, d)) >= 0 ? 9f : -9f));
                 }
                 PropHit.Area(transform.position, width / 2 + 0.5f, 40f, once);
