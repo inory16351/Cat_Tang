@@ -149,6 +149,7 @@ namespace CatTang
                 if (!unavoidable && UnityEngine.Random.value < p.DodgeChance) { OnChanceDodge?.Invoke(); return; }
                 dmg *= p.DamageTakenMul;
                 if (!gimmick) dmg *= BossBrain.DamageScale;                                   // 보스전 피해 배율 (Chapter.csv BossDmgMul, 보스가 살아 있을 때만)
+                else if (RunManager.Instance && !RunManager.StoryHold && RunManager.Instance.Chapter != null) dmg *= RunManager.Instance.Chapter.GimmickMul;   // 기믹 실패 벌칙은 장별 배율을 따로
                 dmg *= Resistance.Damage;                                       // 적의 저항 (모래시계)
                 if (p.Defense > 0.5f) FxBurst.Spawn(transform.position + Vector3.up * 0.9f, 1.4f + p.Defense * 0.01f, FxBurst.Kind.Shield, Color.white);
             }
@@ -179,7 +180,7 @@ namespace CatTang
             if (hp <= 0) { hp = 0; OnDeath?.Invoke(this); }
         }
 
-        /// <summary>보스 기믹 실패 벌칙: 최대 체력의 frac. 장 배율(BossDmgMul)을 안 곱함 — 적힌 %가 그대로 들어가게 (2026-12-30, 예전엔 2 · 3장이 ×0.3이라 실패해도 2~12%)</summary>
+        /// <summary>보스 기믹 실패 벌칙: 최대 체력의 frac. 장 배율(BossDmgMul)을 안 곱함 — 표의 GimmickMul만 곱함 (2026-12-30, 예전엔 2 · 3장이 ×0.3이라 실패해도 2~12%)</summary>
         public void GimmickFail(float frac, bool ignoreDash = false) => TakeDamage(maxHp * frac, ignoreDash: ignoreDash, gimmick: true);
 
         // 밟고 있는 동안 이어지는 피해 (모래폭풍 · 불씨 · 무너지는 경계). 프레임마다 TakeDamage를 부르면 고양이 피격 멈칫 · 섬광 · 소리도 프레임마다 나서

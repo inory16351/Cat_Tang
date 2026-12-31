@@ -56,6 +56,8 @@ namespace CatTang
         public float RoomDmg(int stage) => stage <= 1 ? RoomDmg1 : stage == 2 ? RoomDmg2 : stage == 3 ? RoomDmg3 : RoomDmg4;
         /// <summary>이 장을 넘고 다음 장으로 갈 때 회복 (최대 체력 비율). 비면 0.3</summary>
         public float ClearHeal = 0.3f;
+        /// <summary>보스 기믹 실패 벌칙(최대 체력 %)에 곱하는 배율. BossDmgMul은 일반 패턴에만 걸림</summary>
+        public float GimmickMul = 1f;
         /// <summary>3~5장 일반 적 · 중간 보스 체력 보정 — 문서 고정 체력에 곱함 (HpMul은 1 · 2장 적만 씀, 2026-12-02 밸런스)</summary>
         public float EnemyHpScale = 1f;
         /// <summary>2~5장 중간 보스 체력 보정 (2026-12-07: 잡몹 EnemyHpScale을 크게 내리면서 중간 보스는 그대로 두려고 따로 뗌, 비면 EnemyHpScale)</summary>
@@ -145,6 +147,7 @@ namespace CatTang
                     RoomDmg2 = r.ContainsKey("RoomDmg2") && r["RoomDmg2"] != "" ? F(r, "RoomDmg2") : 1f,
                     RoomDmg3 = r.ContainsKey("RoomDmg3") && r["RoomDmg3"] != "" ? F(r, "RoomDmg3") : 1f,
                     RoomDmg4 = r.ContainsKey("RoomDmg4") && r["RoomDmg4"] != "" ? F(r, "RoomDmg4") : 1f,
+                    GimmickMul = r.ContainsKey("GimmickMul") && r["GimmickMul"] != "" ? F(r, "GimmickMul") : 1f,
                     ClearHeal = r.ContainsKey("ClearHeal") && r["ClearHeal"] != "" ? F(r, "ClearHeal") : 0.3f,
                     MidDmgMul = r.ContainsKey("MidDmgMul") && r["MidDmgMul"] != "" ? F(r, "MidDmgMul") : r.ContainsKey("BossDmgMul") && r["BossDmgMul"] != "" ? F(r, "BossDmgMul") : 1f,
                     EnemyHpScale = r.ContainsKey("EnemyHpScale") && r["EnemyHpScale"] != "" ? F(r, "EnemyHpScale") : 1f,
