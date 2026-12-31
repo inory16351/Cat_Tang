@@ -89,6 +89,7 @@ namespace CatTang
 
         void Apply(float t)
         {
+            if (!field) return;
             var cam = Camera.main;
             float open = Mathf.Clamp01(t / Open), close = Mathf.Clamp01((t - hold) / Close);
             float r = reach * (1f - (1f - open) * (1f - open));
@@ -108,6 +109,7 @@ namespace CatTang
             }
             foreach (var b in bits)
             {
+                if (!b.r) continue;   // 스테이지를 나눠 지우는 동안 조각이 먼저 사라질 수 있음
                 float a = t - b.at, z = t - hold - b.back;
                 b.r.enabled = a > 0f && z < 0.45f;
                 if (!b.r.enabled) continue;
