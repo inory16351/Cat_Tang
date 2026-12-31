@@ -588,7 +588,7 @@ namespace CatTang
         static float BuildFit(PlayerController pl, BulletDef b)
         {
             var d = BuildAffinity.Owned(pl); float s = 0;
-            foreach (var t in new[] { b.Trait1, b.Trait2 }) if (t != 0) s += 3f * Mathf.Min(8, d.GetValueOrDefault(t));
+            foreach (var t in new[] { b.Trait1, b.Trait2 }) if (t != 0) { int n = Mathf.Min(8, d.GetValueOrDefault(t)); s += n < 2 ? 2f * n : 0.8f * n * n; }   // 많이 모은 특성일수록 더 끌림
             return s;
         }
 
@@ -600,6 +600,7 @@ namespace CatTang
                 var x = r.slots[i]; if (x.bullet == null) continue;
                 s += BulletLevel.Damage(x.bullet, x.level) * (r.Awakened(i) ? 1.4f : 1f);
             }
+            s *= 1 + r.FocusBonus;
             foreach (var kv in r.TraitCounts()) { int t = r.TierOf(kv.Value); s += t * t * 1.2f + t * 4f + kv.Value; }
             return s;
         }

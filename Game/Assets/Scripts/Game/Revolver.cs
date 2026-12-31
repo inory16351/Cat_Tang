@@ -216,6 +216,21 @@ namespace CatTang
 
         public static readonly int[] Tiers = { 2, 4, 6, 8, 10 };
 
+        // 집중 보너스 (2026-12-31 사용자: 잘 풀린 빌드와 안 풀린 빌드의 성장 체감이 달라야 함)
+        //   빌드를 맞추는 봇과 안 맞추는 봇의 완주가 24판 중 10판씩으로 같았음 → 한 특성을 깊게 모은 만큼 공격력을 더함. 가장 높은 특성 하나만 셈
+        /// <summary>6 · 8 · 10단계의 공격력 보너스</summary>
+        public static readonly float[] Focus = { 0.25f, 0.5f, 0.8f };
+        public float FocusBonus
+        {
+            get
+            {
+                int n = 0; foreach (var kv in TraitCounts()) if (kv.Value > n) n = kv.Value;
+                int t = TierOf(n); return t >= 6 ? Focus[(t - 6) / 2] : 0f;
+            }
+        }
+        /// <summary>특성 설명 상자의 집중 보너스 줄</summary>
+        public static string FocusLine(int red) => $"집중: 가장 많이 모은 특성이 {6 - red} / {8 - red} / {10 - red}개면 공격력 +{Focus[0] * 100:0}% / +{Focus[1] * 100:0}% / +{Focus[2] * 100:0}%";
+
         /// <summary>특성 trait의 지금 단계 (0 = 없음)</summary>
         public int TierOfTrait(int trait) => TraitCounts().TryGetValue(trait, out var c) ? TierOf(c) : 0;
 

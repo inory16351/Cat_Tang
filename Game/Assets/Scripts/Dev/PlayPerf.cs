@@ -41,6 +41,8 @@ namespace CatTang
                 var c = Tables.Chapter(int.Parse(t.Split('.')[0])); var fi = typeof(ChapterDef).GetField(t.Split('.', 2)[1].Split('=')[0]);
                 fi.SetValue(c, Convert.ChangeType(t.Split('=')[1], fi.FieldType, System.Globalization.CultureInfo.InvariantCulture)); Debug.Log($"[PlayPerf] {t} → {fi.GetValue(c)}");
             }
+            // -playFocus 0.25,0.5,0.8 : 집중 보너스(특성 6 · 8 · 10단계)를 이 판에서만 바꿔 봄
+            var fo = Arg("-playFocus", "").Split(',', StringSplitOptions.RemoveEmptyEntries); for (int i = 0; i < fo.Length && i < 3; i++) Revolver.Focus[i] = float.Parse(fo[i], System.Globalization.CultureInfo.InvariantCulture);
             var go = new GameObject("PlayPerf"); DontDestroyOnLoad(go); go.AddComponent<PlayPerf>();
         }
 

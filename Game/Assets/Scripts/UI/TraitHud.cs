@@ -175,6 +175,7 @@ namespace CatTang
             int next = Tiers.Select(k => k - red).Where(k => k > n).DefaultIfEmpty(0).First();
             if (next > 0) lines.Add($"\n<size=17>다음 단계까지 {next - n}개</size>");
             else lines.Add("\n<size=17><color=#FFD54A>최고 단계</color></size>");
+            lines.Add($"<size=17><color={(tier >= 6 ? "#FFD54A" : "#8C8696")}>{Revolver.FocusLine(red)}</color></size>");
             tipText.text = string.Join("\n", lines);
             float h = tipText.preferredHeight + 96 + 24;
             tip.sizeDelta = new Vector2(420, h);

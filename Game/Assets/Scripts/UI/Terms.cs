@@ -75,6 +75,7 @@ namespace CatTang
             }
             int next = Tiers.Select(k => k - red).Where(k => k > n).DefaultIfEmpty(0).First();
             lines.Add(next > 0 ? $"<size=13><color={Off}>다음 단계까지 {next - n}개</color></size>" : $"<size=13><color={On}>최고 단계</color></size>");
+            lines.Add($"<size=13><color={(tier >= 6 ? On : Off)}>{Revolver.FocusLine(red)}</color></size>");
             body = string.Join("\n", lines);
             return true;
         }

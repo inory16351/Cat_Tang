@@ -42,8 +42,8 @@ namespace CatTang
             return n;
         }
 
-        /// <summary>켜진 탄 한 발 10점 + 특성 단계 하나 6점</summary>
-        static int Score(Revolver r) => Active(r) * 10 + r.TraitCounts().Values.Sum(c => r.TierOf(c)) * 3;
+        /// <summary>켜진 탄 한 발 10점 + 특성 단계 하나 6점 + 집중 보너스(6 · 8 · 10단계) 15 · 30 · 48점</summary>
+        static int Score(Revolver r) => Active(r) * 10 + r.TraitCounts().Values.Sum(c => r.TierOf(c)) * 3 + (int)(r.FocusBonus * 60);
 
         /// <summary>더 나은 배치가 있으면 옮기고 true (rev · storage를 바꿈). 없으면 그대로 두고 false</summary>
         public static bool Apply(Revolver rev, Item[] storage)

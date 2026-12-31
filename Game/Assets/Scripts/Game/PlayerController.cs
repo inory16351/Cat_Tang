@@ -142,7 +142,7 @@ namespace CatTang
         /// <summary>확률형 효과 발동률 배율</summary>
         public float ProcMul => 1 + Effects.GlobalPassive(this, "ProcChanceAdd") + Meta.Stat("ProcChance");
         public float MoveSpeedMul => Mathf.Max(0.3f, 1 + Effects.GlobalPassive(this, "MoveSpeedAdd") + Meta.Stat("MoveSpeed"));
-        public float DamageMul => (1 + Meta.Stat("DamageMul")) * (1 + LowHpDamageBonus) * (1 + MeteorBuff);   // 펄서: 유성 발동 뒤 3초 +20%
+        public float DamageMul => (1 + Meta.Stat("DamageMul")) * (1 + LowHpDamageBonus) * (1 + MeteorBuff) * (1 + (rev?.FocusBonus ?? 0));   // 펄서: 유성 발동 뒤 3초 +20%
         /// <summary>코스튬 노인의 잠옷: 체력이 CondValue% 미만이면 공격력 +Value (2026-11-24 확정: 40% · +30%)</summary>
         public float LowHpDamageBonus
         {
