@@ -567,7 +567,7 @@ namespace CatTang
                 int price = Shop.PriceOf(it);
                 if (p.inv.gold < price) continue;
                 int owned = BulletLevel.Owned(p, it.bullet);
-                bool want = (owned >= 0 && owned < BulletLevel.Max) || (owned < 0 && (EmptySlot() > 0 || it.bullet.Damage > WeakestValue()) && p.inv.HasSpace);
+                bool want = (owned >= 0 && owned < BulletLevel.Max) || (owned < 0 && (EmptySlot() > 0 || it.bullet.Damage > WeakestValue() || Builder && BuildFit(p, it.bullet) >= 6) && p.inv.HasSpace);
                 if (!want) continue;
                 p.inv.gold -= price; m.sold[i] = true;
                 BulletLevel.Acquire(p, it, out _, out _);
@@ -581,9 +581,75 @@ namespace CatTang
         float SlotValue(int i) { var s = p.rev.slots[i]; return s.bullet == null ? 0 : BulletLevel.Damage(s.bullet, s.level); }
         float WeakestValue() { float w = float.MaxValue; for (int i = 1; i <= 12; i++) w = Mathf.Min(w, SlotValue(i)); return w; }
 
+        // ---------- 빌드를 맞추는 봇 (-playBuild, 2026-12-31) ----------
+        // 기본 봇은 피해량만 보고 골라 '빌드를 안 맞춘 판'만 잼 → 모으던 특성을 고르고, 발동 자리에 놓는 봇을 따로 둠 (연산은 여전히 안 씀)
+        static bool? builder;
+        public static bool Builder => builder ??= System.Environment.GetCommandLineArgs().Contains("-playBuild");
+        static float BuildFit(PlayerController pl, BulletDef b)
+        {
+            var d = BuildAffinity.Owned(pl); float s = 0;
+            foreach (var t in new[] { b.Trait1, b.Trait2 }) if (t != 0) s += 3f * Mathf.Min(8, d.GetValueOrDefault(t));
+            return s;
+        }
+
+        static float LoadoutScore(Revolver r)
+        {
+            float s = 0;
+            for (int i = 1; i <= 12; i++)
+            {
+                var x = r.slots[i]; if (x.bullet == null) continue;
+                s += BulletLevel.Damage(x.bullet, x.level) * (r.Awakened(i) ? 1.4f : 1f);
+            }
+            foreach (var kv in r.TraitCounts()) { int t = r.TierOf(kv.Value); s += t * t * 1.2f + t * 4f + kv.Value; }
+            return s;
+        }
+
+        int arranged;
+        void Arrange()
+        {
+            var st = p.inv.storage; int sig = 17;
+            for (int i = 1; i <= 12; i++) sig = sig * 31 + (p.rev.slots[i].bullet?.Id ?? 0) * 7 + p.rev.slots[i].level;
+            foreach (var it in st) sig = sig * 31 + (it != null && it.kind == ItemKind.Bullet ? it.bullet.Id * 7 + it.level : 0);
+            if (sig == arranged) return;
+            // 한 번에 두 자리씩 바꿔 보며 더 나아지는 동안 되풀이 (12칸 + 보관함의 탄)
+            var r = p.rev.Clone();
+            var bag = new List<int>(); for (int k = 0; k < st.Length; k++) if (st[k] != null && st[k].kind == ItemKind.Bullet) bag.Add(k);
+            var spare = bag.Select(k => new Slot { bullet = st[k].bullet, level = st[k].level, ops = new List<OpDef>(st[k].ops) }).ToList();
+            void Swap(Slot a, Slot b) { (a.bullet, b.bullet) = (b.bullet, a.bullet); (a.level, b.level) = (b.level, a.level); (a.ops, b.ops) = (b.ops, a.ops); }
+            float best = LoadoutScore(r);
+            for (int pass = 0; pass < 6; pass++)
+            {
+                bool better = false;
+                for (int i = 1; i <= 12; i++)
+                    for (int j = i + 1; j <= 12 + spare.Count; j++)
+                    {
+                        var a = r.slots[i]; var b = j <= 12 ? r.slots[j] : spare[j - 13];
+                        if (a.bullet == b.bullet) continue;
+                        Swap(a, b); float v = LoadoutScore(r);
+                        if (v > best + 0.01f) { best = v; better = true; } else Swap(a, b);
+                    }
+                if (!better) break;
+            }
+            for (int i = 1; i <= 12; i++) { var s = p.rev.slots[i]; s.bullet = r.slots[i].bullet; s.level = r.slots[i].level; s.ops = r.slots[i].ops; }
+            for (int n = 0; n < bag.Count; n++)
+                st[bag[n]] = spare[n].bullet == null || spare[n].bullet.Id == 1000 ? null : new Item { kind = ItemKind.Bullet, bullet = spare[n].bullet, level = spare[n].level, ops = spare[n].ops };
+            // 보관함이 차면 가장 안 맞는 탄부터 버림
+            while (!p.inv.HasSpace)
+            {
+                int w = -1; float wv = float.MaxValue;
+                for (int k = 0; k < st.Length; k++) if (st[k] != null && st[k].kind == ItemKind.Bullet) { float v = st[k].bullet.Damage + BuildFit(p, st[k].bullet); if (v < wv) { wv = v; w = k; } }
+                if (w < 0) break; st[w] = null;
+            }
+            sig = 17;
+            for (int i = 1; i <= 12; i++) sig = sig * 31 + (p.rev.slots[i].bullet?.Id ?? 0) * 7 + p.rev.slots[i].level;
+            foreach (var it in st) sig = sig * 31 + (it != null && it.kind == ItemKind.Bullet ? it.bullet.Id * 7 + it.level : 0);
+            arranged = sig;
+        }
+
         void Equip()
         {
             if (rm.inCombat) return;
+            if (Builder) { Arrange(); return; }
             var st = p.inv.storage;
             for (int k = 0; k < st.Length; k++)
             {
@@ -624,6 +690,7 @@ namespace CatTang
                     {
                         int owned = BulletLevel.Owned(pl, it.bullet);
                         s = it.bullet.Damage + (owned >= 0 ? 22 : b && b.EmptySlot() > 0 ? 18 : b && it.bullet.Damage > b.WeakestValue() ? 12 : 2);
+                        if (Builder && owned < 0) s = it.bullet.Damage * 0.5f + 14 + BuildFit(pl, it.bullet);
                     }
                     else if (it.kind == ItemKind.Gun)
                     {

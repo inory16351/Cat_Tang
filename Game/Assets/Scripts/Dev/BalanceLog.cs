@@ -57,7 +57,7 @@ namespace CatTang
             goldEarned = goldSpent = 0; deaths = 0; RoomsLogged = 0;
         }
 
-        const string Header = "who,profile,chapter,stage,room,kind,t_sec,spawned,killed,taken,healed,dealt,dps,hp_end,maxhp,level,gold,gold_earned,gold_spent,shards_run,shot_avg,crit,died,hp_start,forced";
+        const string Header = "who,profile,chapter,stage,room,kind,t_sec,spawned,killed,taken,healed,dealt,dps,hp_end,maxhp,level,gold,gold_earned,gold_spent,shards_run,shot_avg,crit,died,hp_start,forced,awake,top_trait,top_count,top_tier,tier_sum";   // 빌드: 켜진 탄 수 · 가장 많이 모은 특성과 수 · 그 단계 · 모든 특성 단계 합
         /// <summary>봇이 막혀 남은 적을 정리하고 넘긴 구간 (2026-12-02) — 곡선 계산에서 뺌</summary>
         public static bool SegForced;
         float segHpStart;
@@ -142,6 +142,15 @@ namespace CatTang
             return s / 12f;
         }
 
+        /// <summary>빌드가 얼마나 풀렸는지 (2026-12-31 사용자: 잘 풀린 빌드와 안 풀린 빌드의 차이를 봐야 함)</summary>
+        string BuildCols()
+        {
+            var d = p.rev.TraitCounts(); int awake = 0, top = 0, n = 0, sum = 0;
+            for (int i = 1; i <= 12; i++) if (p.rev.slots[i].bullet != null && p.rev.slots[i].bullet.Id != 1000 && p.rev.Awakened(i)) awake++;
+            foreach (var kv in d) { sum += p.rev.TierOf(kv.Value); if (kv.Value > n) { n = kv.Value; top = kv.Key; } }
+            return $"{awake},{top},{n},{p.rev.TierOf(n)},{sum}";
+        }
+
         void EndSeg(bool died)
         {
             if (!inSeg) return;
@@ -150,7 +159,7 @@ namespace CatTang
             var line = string.Join(",", Who, Profile, segChapter, segStage, segRoom, segKind, t.ToString("0.0"), segSpawned, segKilled,
                 segTaken.ToString("0"), segHealed.ToString("0"), segDealt.ToString("0"), (segDealt / t).ToString("0.0"),
                 p.health.hp.ToString("0"), p.health.maxHp.ToString("0"), rm.level, p.inv.gold, goldEarned, goldSpent, rm.shardsThisRun,
-                ShotAvg().ToString("0.0"), p.CritChance.ToString("0.00"), died ? 1 : 0, segHpStart.ToString("0"), SegForced ? 1 : 0);
+                ShotAvg().ToString("0.0"), p.CritChance.ToString("0.00"), died ? 1 : 0, segHpStart.ToString("0"), SegForced ? 1 : 0, BuildCols());
             SegForced = false;
             rows.AppendLine(line);
             RoomsLogged++;
