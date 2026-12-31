@@ -51,6 +51,11 @@ namespace CatTang
         public float BossDmgMul = 1f;
         /// <summary>중간 보스전 피해 배율 (2026-12-30 따로 뗌, 비면 BossDmgMul). 둘 다 패턴 피해에만 — 기믹 실패(최대 체력 %)엔 안 곱함</summary>
         public float MidDmgMul = 1f;
+        /// <summary>보통 방에서 고양이가 받는 피해 배율, 스테이지 1~4 (2026-12-31 전체 곡선: 장 첫 스테이지는 숨 고르기, 보스 앞이 가장 아프게). 비면 1</summary>
+        public float RoomDmg1 = 1f, RoomDmg2 = 1f, RoomDmg3 = 1f, RoomDmg4 = 1f;
+        public float RoomDmg(int stage) => stage <= 1 ? RoomDmg1 : stage == 2 ? RoomDmg2 : stage == 3 ? RoomDmg3 : RoomDmg4;
+        /// <summary>이 장을 넘고 다음 장으로 갈 때 회복 (최대 체력 비율). 비면 0.3</summary>
+        public float ClearHeal = 0.3f;
         /// <summary>3~5장 일반 적 · 중간 보스 체력 보정 — 문서 고정 체력에 곱함 (HpMul은 1 · 2장 적만 씀, 2026-12-02 밸런스)</summary>
         public float EnemyHpScale = 1f;
         /// <summary>2~5장 중간 보스 체력 보정 (2026-12-07: 잡몹 EnemyHpScale을 크게 내리면서 중간 보스는 그대로 두려고 따로 뗌, 비면 EnemyHpScale)</summary>
@@ -136,6 +141,11 @@ namespace CatTang
                     HpMul = F(r, "HpMul"), DmgMul = F(r, "DmgMul"), ShooterRatio = F(r, "ShooterRatio"),
                     BossName = r["BossName"], BossPattern = r["BossPattern"], BossHp = I(r, "BossHp"), Desc = r["Desc"],
                     BossDmgMul = r.ContainsKey("BossDmgMul") && r["BossDmgMul"] != "" ? F(r, "BossDmgMul") : 1f,
+                    RoomDmg1 = r.ContainsKey("RoomDmg1") && r["RoomDmg1"] != "" ? F(r, "RoomDmg1") : 1f,
+                    RoomDmg2 = r.ContainsKey("RoomDmg2") && r["RoomDmg2"] != "" ? F(r, "RoomDmg2") : 1f,
+                    RoomDmg3 = r.ContainsKey("RoomDmg3") && r["RoomDmg3"] != "" ? F(r, "RoomDmg3") : 1f,
+                    RoomDmg4 = r.ContainsKey("RoomDmg4") && r["RoomDmg4"] != "" ? F(r, "RoomDmg4") : 1f,
+                    ClearHeal = r.ContainsKey("ClearHeal") && r["ClearHeal"] != "" ? F(r, "ClearHeal") : 0.3f,
                     MidDmgMul = r.ContainsKey("MidDmgMul") && r["MidDmgMul"] != "" ? F(r, "MidDmgMul") : r.ContainsKey("BossDmgMul") && r["BossDmgMul"] != "" ? F(r, "BossDmgMul") : 1f,
                     EnemyHpScale = r.ContainsKey("EnemyHpScale") && r["EnemyHpScale"] != "" ? F(r, "EnemyHpScale") : 1f,
                     MidHpScale = r.ContainsKey("MidHpScale") && r["MidHpScale"] != "" ? F(r, "MidHpScale") : r.ContainsKey("EnemyHpScale") && r["EnemyHpScale"] != "" ? F(r, "EnemyHpScale") : 1f

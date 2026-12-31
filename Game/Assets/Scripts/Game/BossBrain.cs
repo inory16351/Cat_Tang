@@ -70,7 +70,7 @@ namespace CatTang
         public static string ActivePattern;
         static BossBrain activeOwner;
         /// <summary>지금 싸우는 보스 장의 보스전 피해 배율 (Chapter.csv BossDmgMul) — 보스가 살아 있는 동안 고양이가 받는 피해에 곱함 (Health)</summary>
-        public static float DamageScale => activeOwner ? activeOwner.dmgScale : 1f;
+        public static float DamageScale => activeOwner ? activeOwner.dmgScale : RunManager.Instance && !RunManager.StoryHold && RunManager.Instance.Chapter != null ? RunManager.Instance.Chapter.RoomDmg(RunManager.Instance.stageIndex + 1) : 1f;   // 보스가 없으면 방 배율
         float dmgScale = 1f;
         protected virtual void OnDestroy() { if (activeOwner == this) { ActivePattern = null; activeOwner = null; } }
 

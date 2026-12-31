@@ -879,11 +879,12 @@ namespace CatTang
             if (chapter >= frontier) { EndRun(true); return; }
             // 다음 장으로 이어감: 체력 30% 회복 · 골드 · 빌드 그대로
             ui?.CloseAll();
+            float clearHeal = Chapter != null ? Chapter.ClearHeal : 0.3f;   // 넘은 장의 회복 비율 (Chapter.csv)
             chapter++;
             Chapter = Tables.Chapter(chapter);
             merchantSeen = false;                        // 상인 보장은 챕터마다
             midBossDone = false;                         // 중간 보스도 장마다 (2026-11-30 밸런스 봇 측정: 1장에서 켜진 채 남아 2장부터 이어 가는 판엔 중간 보스가 안 나왔음)
-            player.health.Heal(player.health.maxHp * 0.3f);
+            player.health.Heal(player.health.maxHp * clearHeal);
             ui?.Toast((string.IsNullOrEmpty(bossPick) ? "" : $"{bossPick} 획득 · ") + $"{chapter - 1}장 돌파 — {chapter}장 · {Chapter?.Name}");
             bossPick = null;
             Music.PlayFor("stage", chapter);

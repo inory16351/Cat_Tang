@@ -129,7 +129,7 @@ namespace CatTang
                     if (jumped && rm.chapter > int.Parse(Arg("-playLast", "5")) && !quit) { quit = true; w.Flush(); Debug.Log("[BalanceBot] 끝"); if (!Application.isEditor) Application.Quit(); }
                     if ((object)rm.CurrentRoom != room) { room = rm.CurrentRoom; fightT = 0; if (!awake) CylinderArrange.Apply(p.rev, p.inv.storage); own = true; }
                     // 봇이 가려진 적을 못 찾아 헤매면(한 방 60초 · 보스 200초) 정리하고 넘김 — 점검 시간을 줄이려는 것
-                    if (rm.inCombat && !BossIntro.Playing && (fightT += Time.deltaTime) > (Enemy.All.Any(e => e && e.kind == Enemy.Kind.Boss) ? float.Parse(Arg("-playCap", "200")) : 60f))
+                    if (rm.inCombat && !BossIntro.Playing && (fightT += Time.deltaTime) > (Enemy.All.Any(e => e && e.kind == Enemy.Kind.Boss) ? float.Parse(Arg("-playCap", "200")) : float.Parse(Arg("-playRoomCap", "60"))))
                     {
                         fightT = 0; own = true; BalanceLog.SegForced = true; Debug.Log($"[PlayPerf] 오래 걸려 넘김: {rm.chapter}장 {rm.stageIndex} 남은 적 {Enemy.All.Count}");
                         foreach (var e in Enemy.All.ToList()) if (e && e.health && e.health.Alive) e.health.TakeDamage(e.health.maxHp * 100f);
